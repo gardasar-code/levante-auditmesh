@@ -113,24 +113,32 @@ internal sealed partial class Installation : IAsyncDisposable
     }
 
     /// <summary>A full audit with the fake agent, from the request to the end.</summary>
-    public async Task<string> AuditAsync(CancellationToken ct)
+    public Task<string> AuditAsync(CancellationToken ct) => AuditAsync("full", ["example"], ct);
+
+    public async Task<string> AuditAsync(string mode, string[] repositories, CancellationToken ct)
     {
         using var client = CreateApiClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, Runs)
         {
-            Content = JsonContent.Create(new { mode = "full", repositories = (string[])["example"] }),
+            Content = JsonContent.Create(new { mode, repositories }),
             Headers = { { "Idempotency-Key", Guid.NewGuid().ToString() } },
         };
         using var response = await client.SendAsync(request, ct);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = Text((await response.Content.ReadFromJsonAsync<JsonNode>(ct))!, "id");
+        await FinishAsync(client, id, ct);
+        return id;
+    }
+
+    public static async Task FinishAsync(HttpClient client, string id, CancellationToken ct)
+    {
         while (true)
         {
             var run = (await ReadAsync(client, $"{Runs}/{id}", ct))["run"]!;
             if (Final.Contains(Text(run, "status")))
             {
                 Assert.Equal("succeeded", Text(run, "status"));
-                return id;
+                return;
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(200), ct);

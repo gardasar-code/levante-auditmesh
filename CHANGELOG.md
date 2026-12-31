@@ -42,6 +42,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **[Monitoring](docs/operations/monitoring.md):** one trace for every audit, metrics, nine alerts in the portal, the API, the log and as a metric; expired evidence is removed (#34).
 - **Evaluation:** a tool that measures precision, recall, repeated claims and coverage of audits on synthetic repositories with known answers; real agents only by name and within a token limit (#35).
 - **Dry run of a release:** images with their digests, SBOM, a scan for known vulnerabilities and an installation from exactly these files; [nothing is published yet](docs/operations/releases.md) (#36).
+- **Pilot:** a [guide](docs/operations/pilot.md) and an automatic run of the whole way with synthetic code; an honest list of [what is not proven](docs/roadmap/mvp-readiness.md) (#37).
 
 ### Security
 
