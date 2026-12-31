@@ -26,6 +26,7 @@ public sealed class ReportHandler(
         var run = task.Run;
         var coverage = await AuditQueries.ReadCoverageAsync(reader, plans, run.Id, ct);
         var gap = FindGap(coverage, await reader.ListTasksAsync(run.Id, AuditTaskStatus.Failed, PageRequest.Create(null, PageRequest.MaxLimit), ct));
+        var edges = await plans.ListEdgesAsync(run.Id, ct);
         var report = new RunReport
         {
             SchemaVersion = RunReport.CurrentVersion,
@@ -45,13 +46,13 @@ public sealed class ReportHandler(
                 ? await ReadFindingsAsync(run.Id, ct)
                 : await ProposalFindings.ReadAsync(run, await candidates.ListAsync(run.Id, ct), findings, time.GetUtcNow(), ct),
             Coverage = coverage,
-            Links = LinkCounts.From(await plans.ListEdgesAsync(run.Id, ct)),
+            Links = LinkCounts.From(edges),
             Context = [.. (await plans.ListContextAsync(run.Id, ct)).Select(ContextView.From)],
             Usage = AuditQueries.Summarize(await reader.ListExecutionsAsync(run.Id, ct)),
             Artifacts = [],
         };
         var (matched, uses) = await MatchAsync(run, report, ct);
-        report = report with { Artifacts = await ReadManifestAsync(run.Workspace, report.Findings, ct), Findings = matched, Alerts = [.. uses.Select(AlertUseView.From)] };
+        report = report with { Contracts = ReportContract.From(edges), Artifacts = await ReadManifestAsync(run.Workspace, report.Findings, ct), Findings = matched, Alerts = [.. uses.Select(AlertUseView.From)] };
         EvidenceArtifact[] files =
         [
             await SaveAsync(RunReport.JsonMediaType, JsonSerializer.SerializeToUtf8Bytes(report, AuditMeshJson.Options)),

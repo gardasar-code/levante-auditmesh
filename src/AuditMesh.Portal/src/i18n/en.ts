@@ -74,6 +74,8 @@ export const en = {
     type: 'Type', direction: 'Direction', both: 'Both', uses: 'What it uses', usedBy: 'Who uses it', shown: '{{shown}} of {{total}} links', evidence: 'Evidence', show: 'Show', showLink: 'Show {{contract}}, {{consumer}}', origin: 'Known from', origins: { declared: 'the settings', static: 'the source code', declaredAndStatic: 'the settings and the source code' },
     version: 'Version', places: 'Places', noPlaces: 'No line in the source is known.', impact: 'What a change can reach', impactHelp: 'Repositories that use the changed one, also through others. It is a hint where to look and not a defect. A link that is not known can hide more.', changed: 'Changed repository', choose: 'Choose…', noImpact: 'No known consumer in this audit.', distance: 'Distance, 1 is direct',
     outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Choose a group or a repository, or use the table.', cluster: 'Group', clusterOf: '{{first}} and {{more}} more',
+    compatibility: 'Change of the contract', compatibilityHelp: 'A program compared the descriptions. It does not know whether the consumer uses the changed part, so this is not a finding.', basis: { earlierCommit: 'Compared with the earlier commit of the provider', consumerCopy: 'Compared with the description the consumer holds' }, before: 'Before', after: 'After', gone: 'Not described any more', notCompared: 'Not compared',
+    changes: 'Differences', element: 'Part', effect: 'Effect', change: 'What is different', moreChanges_one: '{{count}} more difference is not listed.', moreChanges_other: '{{count}} more differences are not listed.',
   },
   usage: {
     budget: 'Budget of the audit', budgetHelp: 'The audit ends as partial when a limit is reached. Calls without a report count with their estimate. There are no prices.', agent: 'Agent', share: '{{used}} of {{limit}}', counted: 'Counted tokens',
@@ -186,7 +188,8 @@ export const en = {
   role: { viewer: 'Viewer', reviewer: 'Reviewer', operator: 'Operator', admin: 'Administrator' },
   stage: { acquire: 'Reading the sources', plan: 'Planning', analyze: 'Analysis', verify: 'Independent check', reconcile: 'Comparing with known findings', report: 'Report' },
   contract: { nuget: 'NuGet package', msbuildSdk: 'MSBuild SDK', npm: 'npm package', http: 'HTTP', grpc: 'gRPC', kafka: 'Kafka', configuration: 'Configuration' },
-  link: { current: 'Current', consumerOlder: 'Older package', weak: 'Only the route fits', unknown: 'Not known' },
+  compatibility: { breaking: 'Can break the consumer', unknown: 'Cannot be decided', compatible: 'Compatible', unchanged: 'No difference', notCompared: 'Not compared' },
+  link: { current: 'Current', consumerOlder: 'Older package', weak: 'Only the name or the route fits', unknown: 'Not known' },
 };
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };

@@ -460,6 +460,11 @@ public sealed record LinkView
 
     public required string? Note { get; init; }
 
+    /// <summary>What the descriptions of the contract say about the change.</summary>
+    public required Compatibility Compatibility { get; init; }
+
+    public required IReadOnlyList<ContractComparison> Comparisons { get; init; }
+
     public static LinkView From(GraphEdge row) => new()
     {
         Consumer = row.Consumer,
@@ -476,6 +481,8 @@ public sealed record LinkView
         ConsumerPlaces = row.ConsumerPlaces,
         ProviderPlaces = row.ProviderPlaces,
         Note = row.Note,
+        Compatibility = row.Compatibility,
+        Comparisons = row.Comparisons,
     };
 }
 

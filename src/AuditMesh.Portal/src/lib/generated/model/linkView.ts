@@ -4,6 +4,8 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { Compatibility } from './compatibility';
+import type { ContractComparison } from './contractComparison';
 import type { ContractType } from './contractType';
 import type { EdgeOrigin } from './edgeOrigin';
 import type { EdgeStrength } from './edgeStrength';
@@ -32,4 +34,7 @@ export interface LinkView {
   providerPlaces: GraphPlace[];
   /** @nullable */
   note: string | null;
+  /** What the descriptions of the contract say about the change. */
+  compatibility: Compatibility;
+  comparisons: ContractComparison[];
 }

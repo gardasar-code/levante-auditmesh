@@ -48,6 +48,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Parallel calls or a broken provider use up the account | A reservation before every call, limits, a pause for everybody ([ADR-017](../adr/adr-017-budgets-and-circuit-breaker.md)) | Done (#26) |
 | An approved external server turns hostile between two deployments | An administrator stops it at once, also for running audits; the portal cannot approve anything ([ADR-021](../adr/adr-021-management-in-the-portal.md)) | Done (#32) |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
+| A description of a contract exhausts the host or hides a break | No reference leaves the file; limits on depth, size and elements; what is not understood makes the result unknown ([ADR-033](../adr/adr-033-changes-of-contracts.md)) | Done, tested with endless and hostile files (#45) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Done; a test looks for planted secrets in the database, files, logs, traces and metrics (#34) |
 | A client of MCP is talked into spending the budget or hiding a finding | Writing is off; a grant for each tool and token, taken back at once ([ADR-020](../adr/adr-020-writing-through-mcp.md)) | Done (#30). Whether a client asks its user is outside our control |
 | A token for another service opens MCP | Exact audience, issuer, signature and time; the subject has to be in the settings; only `/mcp` | Done (#30) |

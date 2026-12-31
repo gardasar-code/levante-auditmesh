@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
@@ -10,6 +11,7 @@ using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Agents;
@@ -96,8 +98,8 @@ public sealed class AnalyzeHandler(
     }
 
     /// <summary>
-    /// For a link: its sides and what external sources say about it. The verifier does not get these answers: a defect has to be proven
-    /// by the code alone.
+    /// For a link: its sides, what a program found in the descriptions of the contract and what external sources say about it. The verifier
+    /// gets none of it: a defect has to be proven by the code alone.
     /// </summary>
     private async Task<object?> ReadStatementAsync(AuditRun run, AnalysisUnit unit, CancellationToken ct)
     {
@@ -122,7 +124,11 @@ public sealed class AnalyzeHandler(
             });
         }
 
-        return new { consumer = unit.Repository, provider, external };
+        var comparisons = (await plans.ListEdgesAsync(run.Id, ct)).Where(edge => edge.IsCurrent && ContractPlanner.UnitKey(edge) == unit.Key)
+            .SelectMany(static edge => edge.Comparisons.Where(static item => item.Result > Compatibility.Unchanged).Select(item => new { edge.Contract, comparison = item }))
+            .OrderByDescending(static item => item.comparison.Result).Take(20)
+            .Select(static item => item with { comparison = item.comparison with { Changes = [.. item.comparison.Changes.Take(10)], MoreChanges = item.comparison.MoreChanges + Math.Max(0, item.comparison.Changes.Count - 10) } });
+        return new { consumer = unit.Repository, provider, comparisons, external };
     }
 
     /// <summary>One invented place is enough to throw the statement away. It is kept to measure the agent.</summary>

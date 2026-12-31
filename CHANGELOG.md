@@ -50,6 +50,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Webhooks and messages:** a new commit or a proposed change on [GitHub or GitLab](docs/operations/webhooks.md) starts an audit of exactly this commit; short signed messages tell the result without texts about defects (#42).
 - **Issues in GitHub and GitLab:** [approved texts](docs/operations/publishing.md) become issues of a private project, once and with labels; a page in the portal for plans, approvals and deliveries; the state in the tracker is shown and never changes a finding (#43).
 - **Results of static analysis tools:** a pipeline uploads [SARIF](docs/operations/alerts.md) of an approved tool, and agents get the alerts about unchanged files as hints; a finding still needs evidence and an independent check, and refused uploads stay visible (#44).
+- **Changes of contracts:** AuditMesh finds gRPC services and Kafka topics in the code and [compares descriptions](docs/operations/graph.md) in OpenAPI, AsyncAPI, Avro, JSON Schema and Protobuf with the earlier commit and with the copy of the consumer; what cannot be decided is named and never counts as compatible (#45).
 
 ### Security
 

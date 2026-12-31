@@ -13,7 +13,7 @@ import { Section } from '@/components/design/Section';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetGraph } from '@/lib/generated/api';
 import type { LinkView } from '@/lib/generated/model';
-import { clusters, filterLinks, layout, linkState, linkStates, maxPictureNodes } from '@/lib/graph';
+import { clusters, compatibilities, filterLinks, layout, linkState, linkStates, maxPictureNodes } from '@/lib/graph';
 import { isFinal } from '@/lib/runs';
 
 import { GraphPicture } from './GraphPicture';
@@ -34,6 +34,7 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
   const side = (['consumer', 'provider'] as const).find((item) => item === params.get('side'));
   const type = types.find((item) => item === params.get('type'));
   const state = linkStates.find((item) => item === params.get('link'));
+  const compatibility = compatibilities.find((item) => item === params.get('compatibility'));
 
   return (
     <Stack spacing={8}>
@@ -46,7 +47,7 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
 
             const groups = clusters(all);
             const cluster = groups.find(([first]) => first === params.get('cluster'));
-            const shown = filterLinks(all, { repository, side, type, state, cluster });
+            const shown = filterLinks(all, { repository, side, type, state, compatibility, cluster });
             const nodes = layout(shown).nodes.length;
             return (
               <Stack spacing={4}>
@@ -62,6 +63,7 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
                   />
                   <Filter id="type" label={t('graph.type')} value={type ?? ''} onChange={(value) => change({ type: value, page: null })} options={[['', t('common.all')], ...types.map((item) => [item, t(`contract.${item}`)] as const)]} />
                   <Filter id="link" label={t('graph.state')} value={state ?? ''} onChange={(value) => change({ link: value, page: null })} options={[['', t('common.all')], ...linkStates.map((item) => [item, t(`link.${item}`)] as const)]} />
+                  <Filter id="compatibility" label={t('graph.compatibility')} value={compatibility ?? ''} onChange={(value) => change({ compatibility: value, page: null })} options={[['', t('common.all')], ...compatibilities.map((item) => [item, t(`compatibility.${item}`)] as const)]} />
                   {groups.length > 1 ? (
                     <Filter
                       id="cluster"
@@ -92,6 +94,7 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
                       { title: t('graph.provider'), cell: (link) => link.provider ?? t('graph.outside') },
                       { title: t('graph.contract'), cell: (link) => `${link.contract} (${t(`contract.${link.type}`)})` },
                       { title: t('graph.state'), cell: (link) => t(`link.${linkState(link)}`) },
+                      { title: t('graph.compatibility'), cell: (link) => t(`compatibility.${link.compatibility}`) },
                       { title: t('graph.versions'), cell: versions },
                       { title: t('graph.note'), cell: (link) => <span lang="en">{link.note}</span> },
                       {

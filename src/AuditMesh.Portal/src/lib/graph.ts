@@ -1,4 +1,4 @@
-import type { LinkView } from './generated/model';
+import { Compatibility, type LinkView } from './generated/model';
 
 export const maxPictureNodes = 24;
 
@@ -18,8 +18,13 @@ export function linkState(link: LinkView): LinkState {
     return 'unknown';
   }
 
-  return link.version === 'same' || link.version === 'notVersioned' ? 'current' : link.version === 'consumerOlder' ? 'consumerOlder' : 'unknown';
+  // An answer or an event reaches the consumer without an upgrade.
+  const isPackage = link.type === 'nuget' || link.type === 'msbuildSdk' || link.type === 'npm';
+  return !isPackage || link.version === 'same' || link.version === 'notVersioned' ? 'current' : link.version === 'consumerOlder' ? 'consumerOlder' : 'unknown';
 }
+
+/** The worst first. */
+export const compatibilities: readonly Compatibility[] = [Compatibility.breaking, Compatibility.unknown, Compatibility.compatible, Compatibility.unchanged, Compatibility.notCompared];
 
 export interface LinkFilter {
   repository?: string;
@@ -27,17 +32,19 @@ export interface LinkFilter {
   side?: 'consumer' | 'provider';
   type?: LinkView['type'];
   state?: LinkState;
+  compatibility?: Compatibility;
   /** Only links between these. */
   cluster?: readonly string[];
 }
 
-export const filterLinks = (links: readonly LinkView[], { repository, side, type, state, cluster }: LinkFilter): LinkView[] =>
+export const filterLinks = (links: readonly LinkView[], { repository, side, type, state, compatibility, cluster }: LinkFilter): LinkView[] =>
   links.filter(
     (link) =>
       (!repository || (side !== 'provider' && link.consumer === repository) || (side !== 'consumer' && link.provider === repository)) &&
       (!cluster || [link.consumer, link.provider].some((id) => id !== null && cluster.includes(id))) &&
       (!type || link.type === type) &&
-      (!state || linkState(link) === state),
+      (!state || linkState(link) === state) &&
+      (!compatibility || link.compatibility === compatibility),
   );
 
 export interface Picture {

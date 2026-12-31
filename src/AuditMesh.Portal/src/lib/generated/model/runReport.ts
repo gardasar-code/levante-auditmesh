@@ -9,6 +9,7 @@ import type { ContextView } from './contextView';
 import type { CoverageView } from './coverageView';
 import type { LinkCounts } from './linkCounts';
 import type { ReportArtifact } from './reportArtifact';
+import type { ReportContract } from './reportContract';
 import type { ReportFinding } from './reportFinding';
 import type { RunMode } from './runMode';
 import type { RunTrigger } from './runTrigger';
@@ -54,6 +55,8 @@ export interface RunReport {
   context: ContextView[];
   /** Results of static analysis tools. They are hints for the agents and prove nothing. */
   alerts?: AlertUseView[];
+  /** Contracts whose descriptions differ in a way that can break a consumer. It is what a program found and not a finding. */
+  contracts?: ReportContract[];
   /** Evidence files the report refers to. */
   artifacts: ReportArtifact[];
 }

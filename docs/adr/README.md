@@ -38,3 +38,4 @@ a new one supersedes it.
 | [030](adr-030-webhooks-and-notifications.md) | An event reports a commit, a message reports a state | Accepted |
 | [031](adr-031-issue-trackers.md) | Trackers get what was approved, and their answers are not trusted | Accepted |
 | [032](adr-032-static-analysis-alerts.md) | Alerts of other tools are hints for the current code | Accepted |
+| [033](adr-033-changes-of-contracts.md) | A program compares the descriptions of a contract | Accepted |

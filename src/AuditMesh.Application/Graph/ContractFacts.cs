@@ -19,13 +19,15 @@ public sealed record PackageFact(ContractType Type, string Name, string? Version
 /// <param name="Route">Path with <c>{}</c> for every parameter.</param>
 /// <param name="Path">File.</param>
 /// <param name="Line">Line in it.</param>
-public sealed record RouteFact(string Method, string Route, string Path, int Line);
+/// <param name="Described">From a document and not from code.</param>
+public sealed record RouteFact(string Method, string Route, string Path, int Line, bool Described = false);
 
 /// <summary>
 /// Collects what a repository offers and uses, file by file. Everything is read as text: a project file is never evaluated, so a value that
 /// depends on a condition stays unknown.
 /// </summary>
-public sealed partial class ContractFacts
+/// <param name="yaml">Turns YAML into JSON. It throws a <see cref="FormatException"/>.</param>
+public sealed partial class ContractFacts(Func<string, JsonElement>? yaml = null)
 {
     private readonly Dictionary<string, XDocument> _projects = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _npm = new(StringComparer.Ordinal);
@@ -68,8 +70,18 @@ public sealed partial class ContractFacts
                 case ".csproj" or ".props" or ".targets":
                     _projects[path] = ParseXml(text);
                     break;
-                case ".json":
+                case ".json" or ".avsc":
                     ReadJson(path, text);
+                    break;
+                case ".yaml" or ".yml":
+                    if (!ReadDescription(path, text, yaml?.Invoke(text) ?? throw new FormatException("YAML cannot be read here.")))
+                    {
+                        Unreadable.Add(path);
+                    }
+
+                    break;
+                case ".proto":
+                    _protos.Read(path, text);
                     break;
                 default:
                     if (FileClassifier.LanguageOf(path) == SourceLanguage.TypeScript)
@@ -80,7 +92,7 @@ public sealed partial class ContractFacts
                     break;
             }
         }
-        catch (Exception exception) when (exception is XmlException or JsonException or InvalidOperationException)
+        catch (Exception exception) when (exception is XmlException or JsonException or InvalidOperationException or FormatException)
         {
             Unreadable.Add(path);
         }
@@ -196,6 +208,8 @@ public sealed partial class ContractFacts
 
     private void ReadCSharp(string path, string text)
     {
+        _topics.ReadCSharp(path, text);
+        ReadGrpc(path, text);
         if (Namespace().Match(text) is { Success: true } space)
         {
             Namespaces[path] = space.Groups[1].Value;
@@ -219,6 +233,7 @@ public sealed partial class ContractFacts
 
     private void ReadTypeScript(string path, string text)
     {
+        _topics.ReadTypeScript(path, text);
         Imports[path] = [.. Import().Matches(text).Select(match => ModuleOf(path, match.Groups[1].Value))];
         foreach (Match match in FetchCall().Matches(text))
         {
@@ -245,15 +260,10 @@ public sealed partial class ContractFacts
                 _locks[path] = root;
                 break;
             default:
-                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("openapi", out _) && root.TryGetProperty("paths", out var paths))
+                // A version that is not supported must not look like a document without contracts.
+                if (IsContractFile(path) && !ReadDescription(path, text, root))
                 {
-                    foreach (var route in paths.EnumerateObject())
-                    {
-                        foreach (var method in route.Value.EnumerateObject().Where(static item => HttpMethod().IsMatch(item.Name)))
-                        {
-                            AddRoute(Routes, method.Name, route.Name, path, text, Math.Max(0, text.IndexOf($"\"{route.Name}\"", StringComparison.Ordinal)));
-                        }
-                    }
+                    Unreadable.Add(path);
                 }
 
                 break;
@@ -264,7 +274,7 @@ public sealed partial class ContractFacts
     {
         if (NormalizeRoute(route) is { } normalized)
         {
-            list.Add(new RouteFact(method.ToUpperInvariant(), normalized, path, text.AsSpan(0, index).Count('\n') + 1));
+            list.Add(new RouteFact(method.ToUpperInvariant(), normalized, path, LineAt(text, index)));
         }
     }
 
@@ -363,7 +373,10 @@ public sealed partial class ContractFacts
     private const RegexOptions Safe = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
     private const string Url = @"(?:'(?<url>[^'\n]*)'|""(?<url>[^""\n]*)""|`(?<url>[^`\n]*)`)";
 
-    [GeneratedRegex(@"(\A|/)(global|package-lock|[^/]*(openapi|swagger)[^/]*)\.json\z|(\A|/)(openapi|swagger)/[^/]+\.json\z", Safe | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(
+        @"(\A|/)(global|package-lock)\.json\z|(\A|/)[^/]*(openapi|swagger|asyncapi)[^/]*\.(json|ya?ml)\z|(\A|/)(openapi|swagger|asyncapi)/[^/]+\.(json|ya?ml)\z"
+        + @"|\.proto\z|-value([._-]v[0-9]+)?\.(avsc|json)\z",
+        Safe | RegexOptions.IgnoreCase)]
     private static partial Regex ContractFile();
 
     [GeneratedRegex(@"\$\((\w+)\)", Safe)]
@@ -374,9 +387,6 @@ public sealed partial class ContractFacts
 
     [GeneratedRegex(@"\$\{[^}]*\}|\{[^}]*\}", Safe)]
     private static partial Regex Parameter();
-
-    [GeneratedRegex(@"\A(get|post|put|delete|patch)\z", Safe | RegexOptions.IgnoreCase)]
-    private static partial Regex HttpMethod();
 
     [GeneratedRegex(@"^\s*namespace\s+([\w.]+)", Safe | RegexOptions.Multiline)]
     private static partial Regex Namespace();

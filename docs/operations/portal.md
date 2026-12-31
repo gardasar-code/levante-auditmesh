@@ -68,7 +68,7 @@ it for good. Two clicks or a repeated request start one audit.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.
 - **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
-- **Links** can be filtered by repository, direction, type and state. "Show" names the commit and the lines of both sides. "What a change
+- **Links** can be filtered by repository, direction, type, state and [change of the contract](graph.md#what-has-changed). "Show" names the commit and the lines of both sides and what differs in the descriptions. "What a change
   can reach" lists consumers, also indirect ones: a hint where to look, not a defect.
 - **Large graphs** have no picture. Choose a **group** of connected repositories or one repository. Long tables have pages, and every button
   works with the keyboard.
