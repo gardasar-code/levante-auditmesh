@@ -1820,6 +1820,86 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/findings/{id}/evidence": {
+      "get": {
+        "tags": [
+          "Findings"
+        ],
+        "summary": "Lines of source code that prove the finding. Credentials are removed.",
+        "operationId": "getEvidence",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/findings/{id}/triage": {
       "post": {
         "tags": [
@@ -2071,6 +2151,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "mcpPrompts": {
+            "type": "integer",
+            "format": "int32"
+          },
           "accessConfiguration": {
             "type": "integer",
             "format": "int32"
@@ -2161,6 +2245,31 @@
         },
         "additionalProperties": false,
         "description": "A place in a snapshot. The hash makes it possible to check it later."
+      },
+      "EvidenceFile": {
+        "required": [
+          "schemaVersion",
+          "rule",
+          "places"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "The evidence of a defect as a file. It has no ids and dates, so the same evidence always has the same hash. Credentials are removed\nfrom the excerpts, the hashes belong to the original lines."
       },
       "FindingChange": {
         "enum": [
@@ -2704,6 +2813,26 @@
           "expectedVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Place": {
+        "required": [
+          "anchor",
+          "role",
+          "excerpt"
+        ],
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/EvidenceAnchor"
+          },
+          "role": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
           }
         },
         "additionalProperties": false
