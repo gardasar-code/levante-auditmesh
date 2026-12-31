@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="..\AuditMesh.Application\AuditMesh.Application.csproj" />
+    <ProjectReference Include="..\AuditMesh.ServiceDefaults\AuditMesh.ServiceDefaults.csproj" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.DependencyInjection" />
   </ItemGroup>
 </Project>

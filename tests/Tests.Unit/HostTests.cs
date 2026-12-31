@@ -22,6 +22,28 @@ public sealed class HostTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Not_Be_Ready_When_The_Database_Is_Not_Configured()
+    {
+        using var client = _host.CreateClient();
+
+        var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Should_Refuse_When_The_Request_Names_Another_Host()
+    {
+        using var client = _host.CreateClient();
+        client.DefaultRequestHeaders.Host = "attacker.example";
+
+        var response = await client.GetAsync("/api/v1/system", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Should_Return_The_Version_When_The_System_Is_Asked()
     {
         using var client = _host.CreateClient();
