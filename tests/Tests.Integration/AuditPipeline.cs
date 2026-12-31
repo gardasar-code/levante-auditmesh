@@ -5,6 +5,7 @@ using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
+using Levante.AuditMesh.Infrastructure.Execution;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Fixtures;
@@ -43,7 +44,8 @@ internal sealed class AuditPipeline : IAsyncDisposable
                     new SourceOptions { CacheDirectory = pipeline._temporary.Combine("cache"), LocalRoots = [pipeline._temporary.Path] },
                     new ArtifactOptions { Directory = pipeline._temporary.Combine("artifacts") },
                     new QueueOptions(),
-                    context ?? new ContextOptions());
+                    context ?? new ContextOptions(),
+                    new SandboxOptions());
                 configure?.Invoke(services);
             });
         var settings = pipeline.Settings();

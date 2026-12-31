@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
@@ -261,6 +262,9 @@ public sealed record StatementView
     /// <summary>SHA-256 of the evidence file, readable as an artifact.</summary>
     public required string Artifact { get; init; }
 
+    /// <summary>Null: no test was tried, the defect is shown by the source only.</summary>
+    public required TestDetails? Test { get; init; }
+
     public static StatementView From(Findings.OccurrenceDetails details) => new()
     {
         RootCause = details.Statement.RootCause,
@@ -274,6 +278,7 @@ public sealed record StatementView
         Check = details.Verification.Reasoning,
         Places = details.Anchors,
         Artifact = details.Artifact,
+        Test = details.Verification.Test,
     };
 }
 

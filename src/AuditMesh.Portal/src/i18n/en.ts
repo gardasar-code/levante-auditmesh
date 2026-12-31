@@ -43,7 +43,10 @@ export const en = {
   },
   finding: {
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
-    recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', history: 'History', version: 'Version {{version}}', system: 'by {{actor}}',
+    recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol',
+    test: 'Regression test', testFile: 'Download the test and its result',
+    testOutcomes: { reproduced: 'Shows the defect', notReproduced: 'Did not show the defect', inconclusive: 'No result' },
+    history: 'History', version: 'Version {{version}}', system: 'by {{actor}}',
     places: { statement: 'named by the analysis', evidence: 'read again by the independent check', contradiction: 'speaks against it' },
   },
   triage: {

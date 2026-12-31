@@ -10,6 +10,7 @@ namespace Levante.AuditMesh.Executor;
 internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace, ExecutorOptions options, TimeProvider clock, ILogger<JobRunner> logger) : IDisposable
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PrepareTimeout = TimeSpan.FromMinutes(2);
 
     private readonly DockerEngine _docker = docker;
     private readonly Workspace _workspace = workspace;
@@ -32,16 +33,16 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         {
             var image = await _workspace.FindImageAsync(recipe.Image, ct);
             _ = await ReadCredentialAsync(recipe, ct);
-            return new RecipeState(name, image, Problem);
+            return new RecipeState(name, image, recipe.Provider is not null, Problem);
         }
         catch (JobRefusedException exception)
         {
-            return new RecipeState(name, recipe.Image, exception.Message);
+            return new RecipeState(name, recipe.Image, recipe.Provider is not null, exception.Message);
         }
         catch (DockerException exception)
         {
             LogEngineFailed(exception);
-            return new RecipeState(name, recipe.Image, "The container engine did not answer.");
+            return new RecipeState(name, recipe.Image, recipe.Provider is not null, "The container engine did not answer.");
         }
     }
 
@@ -98,7 +99,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         catch (Exception exception)
         {
             await job.DisposeAsync();
-            if (exception is DockerException)
+            if (exception is DockerException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 LogEngineFailed(exception);
                 throw new JobRefusedException(Refusal.Unavailable, "The container engine could not start the job.");
@@ -232,33 +233,39 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         {
             var workspace = owner._workspace;
             var credential = await ReadCredentialAsync(recipe, ct);
-            _image = await workspace.FindImageAsync(recipe.Image, ct);
+            // A call to the engine is never given up halfway: what it creates after the cleanup would stay. The caller is asked between the calls.
+            using var limited = new CancellationTokenSource(PrepareTimeout);
+            var steady = limited.Token;
+            _image = await workspace.FindImageAsync(recipe.Image, steady);
             string volume;
             try
             {
                 await using var input = await InputArchive.RebuildAsync(archive, owner._options.MaxInputMb * 1024L * 1024, ct);
-                volume = await workspace.CreateInputAsync(id, _image, input, ct);
+                volume = await workspace.CreateInputAsync(id, _image, input, steady);
             }
             catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or FormatException)
             {
                 throw new JobRefusedException(Refusal.InvalidInput, exception is InvalidDataException ? exception.Message : "The archive is damaged.");
             }
 
+            ct.ThrowIfCancellationRequested();
             string? network = null;
             var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
             if (recipe.Provider is { } provider)
             {
-                network = await workspace.CreateNetworkAsync(id, ct);
+                network = await workspace.CreateNetworkAsync(id, steady);
                 await workspace.StartGatewayAsync(id, network,
-                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60), ct);
+                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60), steady);
+                ct.ThrowIfCancellationRequested();
             }
 
             var environment = recipe.Environment.ToDictionary(static item => item.Key, item => item.Value
                 .Replace("{gateway}", $"http://{Gateway.Alias}:{Gateway.Port}", StringComparison.Ordinal).Replace("{token}", token, StringComparison.Ordinal));
-            await workspace.CreateSandboxAsync(id, _image, recipe, environment, volume, network, ct);
-            _output = await owner._docker.AttachAsync(_container, ct);
+            await workspace.CreateSandboxAsync(id, _image, recipe, environment, volume, network, steady);
+            ct.ThrowIfCancellationRequested();
+            _output = await owner._docker.AttachAsync(_container, steady);
             _startedAt = Stopwatch.GetTimestamp();
-            await owner._docker.PostAsync($"containers/{_container}/start", null, ct);
+            await owner._docker.PostAsync($"containers/{_container}/start", null, steady);
         }
 
         /// <summary>The last event comes after everything of the job is removed.</summary>

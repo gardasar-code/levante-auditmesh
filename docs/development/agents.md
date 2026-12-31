@@ -32,6 +32,12 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
 The places with redacted excerpts are stored as a file under its SHA-256. The file holds no ids and dates, so the same evidence gives the same
 hash.
 
+## The test
+
+When the settings allow it, a confirmed candidate gets two more tasks: `write-test/<id>` asks the agent for a file with a control and a test
+of the defect, `run-test/<id>` runs it in the sandbox ([ADR-016](../adr/adr-016-regression-tests.md)). The answer adds `test` to the stored
+check and leaves the verdict alone.
+
 ## Failures
 
 | Failure | Reaction |

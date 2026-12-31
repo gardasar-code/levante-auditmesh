@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
@@ -30,6 +31,13 @@ public sealed partial class FakeAgentProvider : IAgentProvider
         if (request.Instructions.Prompt == PromptCatalog.Verifier)
         {
             yield return new AgentEvent.Output(JsonSerializer.Serialize(Verify(request.Evidence, documents), AuditMeshJson.Options));
+            yield return new AgentEvent.Completed();
+            yield break;
+        }
+
+        if (request.Instructions.Prompt == PromptCatalog.RegressionTest)
+        {
+            yield return new AgentEvent.Output(JsonSerializer.Serialize(WriteTest(request.Evidence), AuditMeshJson.Options));
             yield return new AgentEvent.Completed();
             yield break;
         }
@@ -72,6 +80,55 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             _ => Verdict.Inconclusive,
         };
         return Answer(verdict, [claim], [claim with { StartLine = guard, EndLine = guard }]);
+    }
+
+    /// <summary>It knows how to show a late answer in TypeScript, for the runner of Node.js.</summary>
+    private static TestProposal WriteTest(string evidence)
+    {
+        using var json = JsonDocument.Parse(evidence);
+        var statement = json.RootElement.GetProperty("statement");
+        var place = statement.GetProperty("places")[0].Deserialize<EvidenceAnchor>(AuditMeshJson.Options)!;
+        if (statement.GetProperty("rule").GetString() != "reliability.stale-response" || place.Symbol?.Split('.') is not [.., var type, var method])
+        {
+            return new TestProposal { SchemaVersion = TestProposal.CurrentVersion, Feasible = false, Reason = "This kind of defect is not known here." };
+        }
+
+        const string Control = "shows the answer of a single request";
+        const string Defect = "keeps the newer answer when an older one is late";
+        var root = string.Concat(statement.GetProperty("test").GetProperty("directory").GetString()!.Split('/').Select(static _ => "../"));
+        return new TestProposal
+        {
+            SchemaVersion = TestProposal.CurrentVersion,
+            Feasible = true,
+            Reason = "The older request is answered last.",
+            FileName = $"{type}.regression.test.ts",
+            Code = $$"""
+                import assert from 'node:assert/strict';
+                import { test } from 'node:test';
+                import { {{type}} } from '{{root}}{{place.Path}}';
+
+                test('{{Control}}', async () => {
+                  const subject = new {{type}}(async (text) => [text]);
+                  await subject.{{method}}('only');
+                  assert.deepEqual(subject.results, ['only']);
+                });
+
+                test('{{Defect}}', async () => {
+                  const answers = new Map<string, () => void>();
+                  const subject = new {{type}}((text) => new Promise((resolve) => answers.set(text, () => resolve([text]))));
+                  const older = subject.{{method}}('older');
+                  const newer = subject.{{method}}('newer');
+                  answers.get('newer')!();
+                  await newer;
+                  answers.get('older')!();
+                  await older;
+                  assert.deepEqual(subject.results, ['newer']);
+                });
+
+                """,
+            ControlTest = Control,
+            DefectTest = Defect,
+        };
     }
 
     /// <summary>The provider can give null, and the consumer calls something on the value without a check.</summary>

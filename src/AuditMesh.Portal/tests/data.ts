@@ -36,6 +36,7 @@ export const finding = (changes: Partial<FindingDetails['finding']> = {}): Findi
   statement: {
     rootCause: '<img src=x onerror=alert(1)>', expected: 'e', observed: 'o', trigger: 't', impact: 'i', assumptions: ['The route is public.'], counterEvidence: [], recommendedVerification: 'Call it.', check: 'c',
     places: [], artifact: 'c'.repeat(64),
+    test: { outcome: 'reproduced', reason: 'The test of the defect fails, the control passes.', artifact: 'd'.repeat(64) },
   },
   history: [{ version: 1, at, actor: 'auditmesh', status: 'open', reason: 'Confirmed.', runId: 'run-1', expiresAt: null }],
 });
