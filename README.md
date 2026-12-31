@@ -14,9 +14,31 @@ border between two repositories.
 | Area | State |
 |---|---|
 | Engineering conventions, contribution and security policy | In the repository |
-| Host with version over REST and MCP, portal shell, PostgreSQL, started together by Aspire | Runs and is tested, does nothing useful yet |
-| Access tokens, roles and workspace scopes for the API and MCP | Work; there is no data to protect yet |
-| Everything else in the [roadmap](docs/roadmap/README.md) | Not implemented yet |
+| The whole path of an audit: schedule or manual start, fixed commits, plan, analysis, independent check, findings with history, report | Works and is tested on synthetic repositories, **with a fake agent** |
+| Links and contracts between .NET and TypeScript repositories, context from external MCP servers | Work |
+| REST API, portal and MCP server (reading only) with the same rights | Work |
+| Real models | **Not connected yet.** The fake agent knows a few patterns and does not audit anything |
+| Isolated execution of agents, installation, notifications, measured quality | Not implemented yet, see the [roadmap](docs/roadmap/README.md) |
+
+This is the first complete slice, not the minimal product. It shows that the parts fit together and says nothing about the quality of findings.
+
+## Try it
+
+You need Docker, Node.js 26 and the .NET SDK from [`global.json`](global.json). No model and no account is used, nothing is paid for.
+
+```bash
+git clone https://github.com/gardasar-code/levante-auditmesh.git
+cd levante-auditmesh
+dotnet run --project src/AuditMesh.AppHost
+```
+
+1. Open the dashboard at the address from the console and wait until every resource is running.
+2. Copy the value of the parameter `access-token`, open the resource `portal` and sign in.
+3. Choose the workspace `demo` and start an audit. After some seconds it has four findings. "A field that can be null is used without a check"
+   has evidence in two repositories.
+
+The repositories, the settings and the database are created at the start and removed at the end. The API is at `http://localhost:5380`, the MCP
+server at `http://localhost:5380/mcp` with the same token.
 
 ## What it is going to be
 

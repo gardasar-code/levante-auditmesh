@@ -26,6 +26,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **MCP server:** read-only tools, resources and prompts over the same queries and rights as REST, with bounded answers (#18).
 - **External context:** questions about contracts to approved MCP servers, pinned by a digest; a missing answer makes a run partial (#20).
 - **Portal:** starting and following audits, coverage, links, evidence from both sides and decisions, in English and Russian (#19).
+- **Demo:** one command starts a complete audit of synthetic repositories without a model or an account (#21).
 
 ### Security
 
