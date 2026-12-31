@@ -29,6 +29,23 @@ is an error. A change needs a restart.
 
 The only provider today is `fake`: it calls no model.
 
+## Schedules
+
+- One planned moment gives one run, also when the event arrives twice. After a downtime a schedule gets **one** catch-up run.
+- When the clocks change, a nightly run still happens once: a missing 02:30 becomes 03:00, a repeated 02:30 is used once.
+- A pause is not made up for: missed moments are skipped.
+- Runs of one workspace that share a repository wait for each other. A manual run goes up to ten minutes ahead of the queue.
+
+`Queue__Workers` (2) limits the tasks of one process, `Queue__AgentLimit` (2) the tasks that use an agent in all processes.
+
+| State | Meaning |
+|---|---|
+| Queued, Running | Waits for a worker, is being executed |
+| Deferred | Continues by itself, for example after a quota is renewed |
+| Blocked | Needs an operator, then "resume" |
+| Partial | Finished with gaps; the reason and the report name them |
+| Succeeded | Everything planned was checked. It does not mean that the code has no defects |
+
 ## Credentials and variables
 
 - A credential is written as `secret:name`. A value, also inside a URL, is refused, and the message does not repeat it.

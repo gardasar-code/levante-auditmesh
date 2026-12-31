@@ -3,14 +3,14 @@ using Levante.AuditMesh.Infrastructure.Settings;
 using Levante.AuditMesh.Persistence.Postgres;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Levante.AuditMesh.Host;
+namespace Levante.AuditMesh.Host.Background;
 
 /// <summary>
 /// Reads the settings file at the start and stores it when the database is ready. With an invalid file the Host does not start; while
 /// the settings are not stored it is not ready.
 /// </summary>
 internal sealed partial class SettingsLoader(
-    IConfiguration configuration, ISettingsReader reader, IServiceScopeFactory scopes, ILogger<SettingsLoader> logger)
+    IConfiguration configuration, ISettingsReader reader, IServiceScopeFactory scopes, StartupGate gate, ILogger<SettingsLoader> logger)
     : BackgroundService, IHealthCheck
 {
     public const string FileKey = "Settings:File";
@@ -18,7 +18,6 @@ internal sealed partial class SettingsLoader(
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
     private IReadOnlyList<WorkspaceSettings> _workspaces = [];
-    private volatile bool _applied;
 
     public static void Register(IServiceCollection services)
     {
@@ -45,11 +44,11 @@ internal sealed partial class SettingsLoader(
     }
 
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken) =>
-        Task.FromResult(_applied ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("The settings are not stored yet."));
+        Task.FromResult(gate.IsOpen ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("The settings are not stored yet."));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!_applied)
+        while (!gate.IsOpen)
         {
             try
             {
@@ -67,7 +66,7 @@ internal sealed partial class SettingsLoader(
                         await store.DeactivateOthersAsync([.. _workspaces.Select(static item => item.Id)], stoppingToken);
                     }
 
-                    _applied = true;
+                    gate.Open();
                     return;
                 }
             }
