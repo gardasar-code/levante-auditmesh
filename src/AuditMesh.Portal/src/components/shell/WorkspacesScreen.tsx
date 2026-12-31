@@ -26,7 +26,7 @@ export function WorkspacesScreen() {
             <Stack spacing={2} sx={{ maxWidth: 480 }}>
               {items.map((item) => (
                 <Card key={item.id}>
-                  <CardActionArea component={NextLink} href={`/w/${item.id}/runs`}>
+                  <CardActionArea component={NextLink} href={`/w/${item.id}`}>
                     <CardContent>
                       <Typography variant="h4" component="h2">
                         {item.id}

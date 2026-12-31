@@ -27,13 +27,15 @@ import { QueryState } from '@/components/design/QueryState';
 import { startRun, useGetWorkspace } from '@/lib/generated/api';
 import { RunMode, type AgentChoice } from '@/lib/generated/model';
 
-export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: string; onClose: () => void }>) {
+/** @param only The one repository that is chosen in the beginning. Without it all are. */
+export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspace: string; only?: string; onClose: () => void }>) {
   const { t } = useTranslation();
   const router = useRouter();
   const settings = useGetWorkspace(workspace);
   const [mode, setMode] = useState<RunMode>(RunMode.full);
   const [agent, setAgent] = useState(0);
-  const [left, setLeft] = useState<readonly string[]>([]);
+  // Null: the person has not changed the choice yet.
+  const [picked, setPicked] = useState<readonly string[] | null>(only ? [only] : null);
   // One key for one choice: a repeated request does not start a second audit, a changed one is a new request.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const start = useMutation({
@@ -48,7 +50,7 @@ export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: str
       <QueryState query={settings}>
         {({ repositories, agents }) => {
           const chosenAgent = agents[agent]!;
-          const chosen = repositories.map((item) => item.id).filter((id) => !left.includes(id));
+          const chosen = repositories.map((item) => item.id).filter((id) => !picked || picked.includes(id));
           return (
             <>
               <DialogContent>
@@ -87,8 +89,8 @@ export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: str
                         <FormControlLabel
                           key={id}
                           label={id}
-                          control={<Checkbox checked={!left.includes(id)} onChange={(event) => {
-                                setLeft(event.target.checked ? left.filter((item) => item !== id) : [...left, id]);
+                          control={<Checkbox checked={chosen.includes(id)} onChange={(event) => {
+                                setPicked(event.target.checked ? [...chosen, id] : chosen.filter((item) => item !== id));
                                 setKey(crypto.randomUUID());
                               }} />}
                         />

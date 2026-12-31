@@ -6,6 +6,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { FindingScreen } from '@/components/findings/FindingScreen';
 import { FindingsScreen } from '@/components/findings/FindingsScreen';
+import { OverviewScreen } from '@/components/overview/OverviewScreen';
+import { RepositoriesScreen } from '@/components/overview/RepositoriesScreen';
 import { RunScreen } from '@/components/runs/RunScreen';
 import { RunsScreen } from '@/components/runs/RunsScreen';
 import { Shell } from '@/components/shell/Shell';
@@ -431,4 +433,120 @@ test('findings are searched and sorted by the API, not by the page', async () =>
   expect(router.replace).toHaveBeenLastCalledWith('/w/shop/findings?text=retry&sort=severity', { scroll: false });
   await user.selectOptions(screen.getByLabelText('Order'), 'newest');
   expect(router.replace).toHaveBeenLastCalledWith('/w/shop/findings?text=null', { scroll: false });
+});
+
+test('numbers of the overview lead to the list with the same filter', async () => {
+  address.path = '/w/shop';
+  const calls = stubApi({ [`GET ${w}/overview`]: { body: data.overview() } });
+  const user = show(<OverviewScreen workspace="shop" />);
+  const since = encodeURIComponent(data.at);
+
+  expect(await screen.findByRole('link', { name: 'High: 4' })).toHaveAttribute('href', '/w/shop/findings?severity=high');
+  expect(screen.getByRole('link', { name: 'New: 2' })).toHaveAttribute('href', `/w/shop/findings?status=all&newSince=${since}`);
+  expect(screen.getByRole('link', { name: 'Returned: 1' })).toHaveAttribute('href', `/w/shop/findings?status=regressed&changedSince=${since}`);
+  expect(screen.getByRole('link', { name: 'Not a defect: 5' })).toHaveAttribute('href', '/w/shop/findings?status=falsePositive');
+  // An audit that waits is counted whenever it was created, a finished one only in the period.
+  expect(screen.getByRole('link', { name: 'Blocked: 1' })).toHaveAttribute('href', '/w/shop/runs?status=blocked');
+  expect(screen.getByRole('link', { name: 'Partial: 2' })).toHaveAttribute('href', `/w/shop/runs?status=partial&since=${since}`);
+  expect(screen.getByText('10 of 12')).toBeInTheDocument();
+  expect(screen.getAllByText('unknown')).toHaveLength(2);
+  await user.selectOptions(screen.getByLabelText('Period'), '90');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop?days=90', { scroll: false });
+  expect(calls[0]!.path).toContain('days=30');
+});
+
+test.each([
+  [{ total: 3, complete: 1, incomplete: 1, unknown: 1 }, 'The numbers say nothing about what was not checked.', 'MuiAlert-colorWarning'],
+  [{ total: 0, complete: 0, incomplete: 0, unknown: 0 }, 'This does not mean that the code has no defects.', 'MuiAlert-colorWarning'],
+  [{ total: 2, complete: 2, incomplete: 0, unknown: 0 }, 'This does not mean that the code has no defects.', 'MuiAlert-colorInfo'],
+])('no open finding is never called clean: %o', async (repositories, text, look) => {
+  stubApi({ [`GET ${w}/overview`]: { body: data.overview({ findings: [], runs: [], lastComplete: null, repositories }) } });
+  show(<OverviewScreen workspace="shop" />);
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveClass(look);
+  expect(screen.getByRole('link', { name: 'Critical: 0' })).toBeInTheDocument();
+  expect(screen.getByText('No audit has checked everything planned yet.')).toBeInTheDocument();
+  expect(screen.getByText('There was no audit in this period.')).toBeInTheDocument();
+});
+
+test('repositories tell what is known, and one of them can be audited alone', async () => {
+  address.path = '/w/shop/repositories';
+  const calls = stubApi({ [`GET ${w}/repositories`]: { body: data.repositories }, [`GET ${w}`]: { body: data.workspace }, [`POST ${w}/runs`]: { status: 201, body: data.run() } });
+  const user = show(<RepositoriesScreen workspace="shop" />, { role: 'operator' });
+
+  const table = await screen.findByRole('table');
+  expect(within(table).getByText('Not complete')).toBeInTheDocument();
+  expect(within(table).getByText('No audit to see')).toBeInTheDocument();
+  expect(within(table).getByText('10 of 12')).toBeInTheDocument();
+  expect(within(table).getByRole('link', { name: 'Open findings of orders-api: 4' })).toHaveAttribute('href', '/w/shop/findings?repository=orders-api');
+  expect(within(table).getByRole('link', { name: 'Show the links of orders-api' })).toHaveAttribute('href', '/w/shop/runs/run-1?tab=graph&repository=orders-api');
+  await user.click(within(table).getByRole('button', { name: 'Start an audit of orders-web' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(await within(dialog).findByRole('checkbox', { name: 'orders-web' })).toBeChecked();
+  expect(within(dialog).getByRole('checkbox', { name: 'orders-api' })).not.toBeChecked();
+  await user.click(within(dialog).getByRole('button', { name: 'Start' }));
+  await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ repositories: ['orders-web'] }));
+});
+
+test('a viewer filters the repositories and starts nothing', async () => {
+  address.path = '/w/shop/repositories';
+  address.query = 'coverage=complete';
+  stubApi({ [`GET ${w}/repositories`]: { body: data.repositories } });
+  const user = show(<RepositoriesScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText('No repository fits this filter.')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('State'), 'unknown');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/repositories?coverage=unknown', { scroll: false });
+  expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument();
+});
+
+test('a moment that came with a link is shown and can be removed', async () => {
+  address.query = `status=all&newSince=${encodeURIComponent(data.at)}&changedSince=nonsense`;
+  const calls = stubApi({ [`GET ${w}/findings`]: empty, [`GET ${w}/runs`]: empty, [`GET ${w}`]: { body: data.workspace } });
+  const user = show(<FindingsScreen workspace="shop" />);
+  await screen.findByText(/There are no findings with these filters/);
+  const query = new URL(calls.find((call) => call.path.includes('/findings'))!.path, 'http://x').searchParams;
+  expect([query.get('newSince'), query.get('changedSince')]).toEqual([data.at, null]);
+  const chip = screen.getByRole('button', { name: /^New since/ });
+  chip.focus();
+  await user.keyboard('{Delete}');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?status=all&changedSince=nonsense', { scroll: false });
+
+  address.query = `since=${encodeURIComponent(data.at)}`;
+  show(<RunsScreen workspace="shop" />);
+  expect(await screen.findByText('No audit fits these filters.')).toBeInTheDocument();
+  expect(calls.find((call) => call.path.includes('/runs?'))!.path).toContain('since=2026');
+});
+
+test('a link shows the lines and commits of both sides, and a change shows whom it reaches', async () => {
+  address.query = 'tab=graph&repository=orders-web&side=consumer&changed=orders-api';
+  const details = data.details();
+  details.run.repositories = ['orders-api', 'orders-web'];
+  const calls = runApi({}, {
+    [`GET ${w}/runs/run-1`]: { body: details },
+    [`GET ${w}/runs/run-1/graph`]: {
+      body: {
+        links: [
+          data.link({ consumer: 'orders-web', provider: 'orders-api', consumerPlaces: [{ path: 'src/orders.ts', line: 12 }], note: 'The field is optional.' }),
+          data.link({ consumer: 'orders-api', provider: 'orders-web', type: 'npm' as never, contract: 'ui-kit' }),
+        ],
+        cycles: [], impact: [{ repository: 'orders-web', distance: 1 }],
+      },
+    },
+  });
+  const user = show(runScreen);
+
+  expect(await screen.findByText('1 of 2 links')).toBeInTheDocument();
+  expect(screen.queryByText(/ui-kit/)).not.toBeInTheDocument();
+  await waitFor(() => expect(calls.some((call) => call.path.includes('changed=orders-api'))).toBe(true));
+  expect(await screen.findByRole('columnheader', { name: 'Distance, 1 is direct' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Show GET /orders, orders-web' }));
+  const dialog = await screen.findByRole('dialog', { name: 'GET /orders' });
+  expect(within(dialog).getByText('src/orders.ts:12')).toBeInTheDocument();
+  expect(within(dialog).getAllByText('a'.repeat(40))).toHaveLength(2);
+  expect(within(dialog).getByText('No line in the source is known.')).toBeInTheDocument();
+  expect(within(dialog).getByText('the settings')).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await user.selectOptions(screen.getAllByLabelText('Repository')[0]!, '');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=graph&changed=orders-api', { scroll: false });
 });

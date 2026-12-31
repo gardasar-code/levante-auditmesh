@@ -13,6 +13,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | Путь внутри `/api/v1/workspaces/{workspace}` | Что даёт |
 |---|---|
 | `/` | Репозитории, группы, расписания, агенты на выбор |
+| `/overview`, `/repositories` | Состояние в числах за последние `days` дней; каждый репозиторий с последним аудитом |
 | `/runs`, `/runs/{id}` | Аудиты; `POST /runs` запускает, `/cancel` и `/resume` управляют |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Работа прогона, что проверено и что нет |
 | `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |

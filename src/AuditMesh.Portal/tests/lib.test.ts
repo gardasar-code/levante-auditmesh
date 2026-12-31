@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { en } from '@/i18n/en';
 import { ru } from '@/i18n/ru';
 import { preferredLocale } from '@/i18n/settings';
-import { layout, linkState } from '@/lib/graph';
+import { filterLinks, layout, linkState } from '@/lib/graph';
 import { request } from '@/lib/request';
 import { canManageRuns, canTriage } from '@/lib/rights';
 import { canCancel, canResume, isFinal, progress } from '@/lib/runs';
@@ -55,6 +55,17 @@ test('all pages of the tasks are read', async () => {
 test('the state of a link is never better than what is known', () => {
   expect([link(), link({ version: 'consumerOlder' }), link({ strength: 'weak' }), link({ consumer: null }), link({ version: 'unknown' as never })].map(linkState))
     .toEqual(['current', 'consumerOlder', 'weak', 'unknown', 'unknown']);
+});
+
+test('links are filtered by repository, side, type and state', () => {
+  const links = [link({ consumer: 'web', provider: 'api' }), link({ consumer: 'api', provider: 'core', type: 'nuget', version: 'consumerOlder' }), link({ consumer: null, provider: 'api', type: 'kafka' })];
+  const found = (filter: Parameters<typeof filterLinks>[1]) => filterLinks(links, filter).map((item) => links.indexOf(item));
+  expect(found({})).toEqual([0, 1, 2]);
+  expect(found({ repository: 'api' })).toEqual([0, 1, 2]);
+  expect(found({ repository: 'api', side: 'consumer' })).toEqual([1]);
+  expect(found({ repository: 'api', side: 'provider' })).toEqual([0, 2]);
+  expect(found({ repository: 'api', type: 'nuget' })).toEqual([1]);
+  expect(found({ state: 'unknown' })).toEqual([2]);
 });
 
 test('consumers stand left of providers, also when they depend on each other', () => {

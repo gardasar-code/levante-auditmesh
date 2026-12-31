@@ -12,6 +12,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { readSince, Since } from '@/components/design/Since';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -30,8 +31,9 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const settings = useGetWorkspace(workspace);
   const status = Object.values(RunStatus).find((item) => item === params.get('status'));
   const repository = params.get('repository') ?? '';
+  const since = readSince(params, 'since');
   const [starting, setStarting] = useState(false);
-  const runs = useListRuns(workspace, { status, repository: repository || undefined, cursor: params.get('cursor') ?? undefined, limit: 25 }, {
+  const runs = useListRuns(workspace, { status, repository: repository || undefined, since, cursor: params.get('cursor') ?? undefined, limit: 25 }, {
     query: { refetchInterval: (query) => (query.state.data?.items.some((run) => !isFinal(run.status)) ? 3_000 : 30_000) },
   });
 
@@ -60,12 +62,13 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
           onChange={(value) => change({ repository: value, cursor: null })}
           options={[['', t('common.all')], ...(settings.data?.repositories ?? []).map((item) => [item.id, item.id] as const)]}
         />
+        <Since name="since" />
       </Stack>
       <QueryState query={runs}>
         {(page) => (
           <>
             {page.items.length === 0 ? (
-              <Typography>{status || repository ? t('runs.emptyFilter') : t('runs.empty')}</Typography>
+              <Typography>{status || repository || since ? t('runs.emptyFilter') : t('runs.empty')}</Typography>
             ) : (
               <DataTable
                 label={t('runs.title')}

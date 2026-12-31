@@ -53,7 +53,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         return (
           <Stack spacing={4}>
             <Header workspace={workspace} run={details.run} seenAt={query.dataUpdatedAt} />
-            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null })} variant="scrollable" aria-label={t('run.sections')}>
+            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
               ))}

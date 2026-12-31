@@ -1,4 +1,4 @@
-import type { Caller, CoverageView, EvidenceFile, FindingDetails, LinkView, RunDetails, RunView, WorkspaceView } from '@/lib/generated/model';
+import type { Caller, CoverageView, EvidenceFile, FindingDetails, LinkView, OverviewView, RepositoryState, RunDetails, RunView, WorkspaceView } from '@/lib/generated/model';
 
 export const at = '2026-01-05T09:00:00Z';
 const commit = 'a'.repeat(40);
@@ -25,7 +25,7 @@ export const coverage = (units: Partial<CoverageView['units']> = {}): CoverageVi
 });
 
 export const link = (changes: Partial<LinkView> = {}): LinkView => ({
-  consumer: 'web', provider: 'api', type: 'http', contract: 'GET /orders', origin: 'configured' as LinkView['origin'], strength: 'strong', version: 'notVersioned',
+  consumer: 'web', provider: 'api', type: 'http', contract: 'GET /orders', origin: 'declared', strength: 'strong', version: 'notVersioned',
   consumerVersion: null, providerVersion: null, consumerCommit: commit, providerCommit: commit, consumerPlaces: [], providerPlaces: [], note: null, ...changes,
 });
 
@@ -59,3 +59,25 @@ export const workspace: WorkspaceView = {
   id: 'shop', provider: 'fake', agents: [{ provider: 'fake', model: null }, { provider: 'codex', model: null }], groups: [], schedules: [],
   repositories: ['orders-api', 'orders-web'].map((id) => ({ id, branch: 'main', profiles: [], tags: [] })),
 };
+
+const units = { planned: 0, checked: 8, reused: 2, deferred: 1, failed: 1 };
+
+export const overview = (changes: Partial<OverviewView> = {}): OverviewView => ({
+  since: at,
+  runs: [{ status: 'blocked', count: 1 }, { status: 'partial', count: 2 }],
+  findings: [{ status: 'open', severity: 'high', count: 3 }, { status: 'regressed', severity: 'high', count: 1 }, { status: 'falsePositive', severity: 'high', count: 5 }],
+  changes: { new: 2, resolved: 0, regressed: 1 },
+  repositories: { total: 3, complete: 1, incomplete: 1, unknown: 1 },
+  units,
+  lastComplete: run(),
+  usage: { calls: 7, callsWithoutUsage: 7, inputTokens: null, outputTokens: null },
+  ...changes,
+});
+
+export const repositories: RepositoryState[] = [
+  {
+    id: 'orders-api', branch: 'main', profiles: [], tags: [], coverage: 'incomplete', openFindings: 4, lastComplete: null,
+    last: { runId: 'run-1', mode: 'full', status: 'partial', finishedAt: at, commit, units, filesNotAnalyzed: 6 },
+  },
+  { id: 'orders-web', branch: 'main', profiles: [], tags: [], coverage: 'unknown', openFindings: 0, lastComplete: null, last: null },
+];

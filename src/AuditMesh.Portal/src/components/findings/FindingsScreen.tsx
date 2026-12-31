@@ -12,6 +12,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { readSince, Since } from '@/components/design/Since';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -35,6 +36,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
     severity: Object.values(Severity).filter((item) => item === severity),
     repository: repository || undefined,
     text: text || undefined,
+    newSince: readSince(params, 'newSince'),
+    changedSince: readSince(params, 'changedSince'),
     sort: sort === ListFindingsSort.newest ? undefined : sort,
     cursor: params.get('cursor') ?? undefined,
     limit: 25,
@@ -73,6 +76,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
           onChange={(value) => change({ sort: value === ListFindingsSort.newest ? null : value, cursor: null })}
           options={Object.values(ListFindingsSort).map((item) => [item, t(`findings.sorts.${item}`)] as const)}
         />
+        <Since name="newSince" />
+        <Since name="changedSince" />
         <Stack
           component="form"
           role="search"
