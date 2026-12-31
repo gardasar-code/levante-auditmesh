@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OrdersContractsVersion Condition="'$(OrdersContractsVersion)' == ''">1.4.0</OrdersContractsVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Synthetic.Orders.Contracts" Version="[$(OrdersContractsVersion)]" />
+  </ItemGroup>
+</Project>

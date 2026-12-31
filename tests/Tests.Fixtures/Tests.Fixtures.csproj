@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Contents of the synthetic repositories: data, not code of this solution. -->
+    <Compile Remove="repositories/**" />
+    <EmbeddedResource Remove="repositories/**" />
+    <None Remove="repositories/**" />
+    <Content Include="repositories/**;labels.json" CopyToOutputDirectory="PreserveNewest" Link="fixtures/%(Identity)" />
+  </ItemGroup>
+</Project>

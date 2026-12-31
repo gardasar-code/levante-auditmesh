@@ -114,9 +114,10 @@ jobs:
       - run: npm ci
         working-directory: src/AuditMesh.Portal
       - run: dotnet restore Levante.AuditMesh.slnx --locked-mode
-      - run: dotnet build tests/Tests.Aspire -c Release --no-restore
+      - run: dotnet build Levante.AuditMesh.slnx -c Release --no-restore
       # The AppHost starts the Host with "dotnet run", which builds the Debug configuration.
       - run: dotnet build src/AuditMesh.Host --no-restore
+      - run: dotnet test --project tests/Tests.Integration -c Release --no-build
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
   scripts:

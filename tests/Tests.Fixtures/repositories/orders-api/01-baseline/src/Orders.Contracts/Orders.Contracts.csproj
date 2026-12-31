@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Synthetic.Orders.Contracts</PackageId>
+    <Version>1.4.0</Version>
+  </PropertyGroup>
+</Project>
