@@ -48,6 +48,16 @@ The installation decides what can be read at all. Without these settings every s
 - Links are not followed, submodules are not loaded. Worktrees and repositories that borrow objects from others are refused.
 - The size of the mirrors is not limited yet. Watch the free space.
 
+## What a run looks at
+
+- A **unit** is a set of neighboring files of one project and one profile. A run takes at most `maxUnits` of them.
+- C# and TypeScript/JavaScript are analyzed. Tests, documents and project files serve as evidence. Generated, binary, empty and too
+  large files are left out.
+- Units that nobody has checked yet go first, then those with a higher risk. Risk only sets the order and says nothing about defects.
+- What does not fit is **deferred**, and the next run takes it first. Every file that is not analyzed is counted under a reason.
+- An incremental run skips units whose files and profile version were already checked. A new version of a profile makes them due again.
+- The profile `contracts` works on links between repositories and is not planned yet.
+
 ## Schedules
 
 - One planned moment gives one run, also when the event arrives twice. After a downtime a schedule gets **one** catch-up run.

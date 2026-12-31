@@ -31,6 +31,10 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<TaskAttempt> Attempts => Set<TaskAttempt>();
 
+    public DbSet<AnalysisUnit> Units => Set<AnalysisUnit>();
+
+    public DbSet<CoverageGap> Gaps => Set<CoverageGap>();
+
     public DbSet<Finding> Findings => Set<Finding>();
 
     public DbSet<FindingAlias> FindingAliases => Set<FindingAlias>();
@@ -105,6 +109,18 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("task_attempts").HasKey(static row => new { row.TaskId, row.Fencing });
             entity.HasOne<AuditTask>().WithMany().HasForeignKey(static row => row.TaskId);
+        });
+
+        modelBuilder.Entity<AnalysisUnit>(static entity =>
+        {
+            entity.ToTable("analysis_units").HasKey(static row => new { row.RunId, row.Key });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.HasIndex(static row => new { row.Repository, row.ContentHash }).HasFilter("status = 'Checked'");
+        });
+        modelBuilder.Entity<CoverageGap>(static entity =>
+        {
+            entity.ToTable("coverage_gaps").HasKey(static row => new { row.RunId, row.Repository, row.Kind, row.Reason });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
         });
 
         modelBuilder.Entity<Finding>(static entity =>

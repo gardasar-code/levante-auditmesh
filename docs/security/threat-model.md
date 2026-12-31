@@ -39,7 +39,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | The agent reads secrets or the host | A disposable container without them | Planned in #22 |
 | The agent sends source code out | Egress allowlist | Planned in #22 |
 | Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
-| A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; a limit on time | Done for git (#10), parsers follow in #12 |
+| A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
 | An MCP server changes a tool after the approval | Stored digest, automatic suspension | Planned in #20 |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |

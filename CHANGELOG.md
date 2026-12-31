@@ -17,6 +17,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Settings:** a strict YAML file with repositories, groups, dependencies and schedules, and the command `validate` (#9).
 - **Queue and schedules:** durable queue with leases, retries, cancel, pause and resume; one run for one planned moment (#11).
 - **Sources:** read-only snapshots of local and remote git repositories with fixed commits and a baseline for incremental runs (#10).
+- **Planning:** inventory without running code, versioned profiles for C# and TypeScript, bounded units, a reason for everything that is not checked (#12).
 
 ### Security
 
