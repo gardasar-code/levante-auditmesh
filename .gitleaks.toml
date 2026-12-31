@@ -6,3 +6,9 @@ useDefault = true
 description = "Invented value in SecretTests"
 regexTarget = "secret"
 regexes = ['^zxcv1234asdf$']
+
+# Invented values that show that a secret in the output of a test is removed.
+[[allowlists]]
+description = "Invented values in the tests of regression tests"
+regexTarget = "secret"
+regexes = ['^synthetic-canary-[19]$']
