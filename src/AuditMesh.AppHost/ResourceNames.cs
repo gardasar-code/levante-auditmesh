@@ -5,6 +5,7 @@ public static class ResourceNames
 {
     public const string Postgres = "postgres";
     public const string Database = "auditmesh";
+    public const string Migrations = "migrations";
     public const string Host = "host";
     public const string Portal = "portal";
 

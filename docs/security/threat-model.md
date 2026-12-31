@@ -30,8 +30,8 @@ The administrator of the machine and of the database is trusted. A compromised o
 | A caller reads or changes another workspace | Every use case requires an access context; an object outside the scope looks missing | Contract done; every use case adds its own test |
 | One interface is weaker than another | One command executor for REST, portal and MCP; endpoints are closed unless opened explicitly | Done; parity test planned in #18 |
 | A stolen configuration file gives access | Access tokens are stored as SHA-256, other credentials only as `secret:name` references | Done |
-| A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Contract done, storage in #8 |
-| Nobody knows who did it | Audit trail of accepted and denied commands | Contract done, storage in #8 |
+| A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Done |
+| Nobody knows who did it | Audit trail of accepted and denied commands | Done |
 | The local installation is reachable from the network | The Host refuses to listen outside loopback | Done |
 | DNS rebinding from a web page | List of allowed host names | Done |
 | Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie | Planned in #19 |
@@ -40,7 +40,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | The agent sends source code out | Egress allowlist | Planned in #22 |
 | Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Planned in #10 and #11 |
-| A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#8, #16) |
+| A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
 | An MCP server changes a tool after the approval | Stored digest, automatic suspension | Planned in #20 |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
 

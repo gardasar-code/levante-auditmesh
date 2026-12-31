@@ -57,3 +57,7 @@ dotnet_diagnostic.CA2007.severity = none
 
 [**/obj/**.cs]
 generated_code = true
+
+# Written by "dotnet ef migrations add".
+[**/Migrations/*.cs]
+generated_code = true
