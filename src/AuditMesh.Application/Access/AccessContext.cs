@@ -17,6 +17,11 @@ public sealed record AccessContext
 
     public required AccessChannel Channel { get; init; }
 
+    /// <summary>Names of the commands this caller was given one by one. Null: the role alone decides.</summary>
+    public IReadOnlySet<string>? AllowedCommands { get; init; }
+
+    public bool MayRun(string command) => AllowedCommands?.Contains(command) ?? true;
+
     public bool CanSee(WorkspaceId workspace) =>
         Role.Allows(AccessRight.Read) && Grants.Any(grant => grant.Workspace == workspace);
 

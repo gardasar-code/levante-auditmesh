@@ -25,6 +25,10 @@ public sealed class CommandExecutor(ICommandJournal journal, TimeProvider time)
         try
         {
             command.Authorize(access);
+            if (!access.MayRun(TCommand.Name))
+            {
+                throw new AccessForbiddenException($"The command '{TCommand.Name}' is not granted to this caller.");
+            }
         }
         catch (Exception exception) when (exception is ObjectNotFoundException or AccessForbiddenException)
         {

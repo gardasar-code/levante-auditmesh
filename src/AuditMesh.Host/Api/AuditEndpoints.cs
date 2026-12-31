@@ -157,6 +157,13 @@ internal static class AuditEndpoints
                 AccessContext access, FindingCommands commands, CancellationToken ct) =>
                 commands.TriageAsync(access, new TriageFinding(key, workspace, id, request.Status, request.Reason, request.ExpectedVersion, request.ExpiresAt), ct))
             .WithName("triageFinding").ProducesConflicts();
+        findings.MapPost("/{id:guid}/recheck", static async Task<Accepted<RunReference>> (
+                WorkspaceId workspace, Guid id, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, RunCommands commands, CancellationToken ct) =>
+            {
+                var run = await commands.RecheckAsync(access, new RecheckFinding(key, workspace, id), ct);
+                return TypedResults.Accepted($"/api/v1/workspaces/{workspace}/runs/{run.Id}", run);
+            })
+            .WithName("recheckFinding").WithSummary("Starts a full audit of the repositories of the finding.").ProducesConflicts();
     }
 
     /// <summary>The content comes from repositories and agents. A browser has to save it and never show it.</summary>

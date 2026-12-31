@@ -71,7 +71,13 @@ internal sealed class AuditPipeline : IAsyncDisposable
     }
 
     /// <summary>Starts a run and works until the queue is empty.</summary>
-    public async Task<AuditRun> RunAsync(CancellationToken ct, RunMode mode = RunMode.Full, params string[] repositories)
+    public Task<AuditRun> RunAsync(CancellationToken ct, RunMode mode = RunMode.Full, params string[] repositories) => RunAsync(mode, repositories, change: null, ct);
+
+    /// <param name="mode">Mode of the run.</param>
+    /// <param name="repositories">Without them the whole workspace.</param>
+    /// <param name="change">What an operator changes in the settings after the run was created.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async Task<AuditRun> RunAsync(RunMode mode, string[] repositories, Func<WorkspaceSettings, WorkspaceSettings>? change, CancellationToken ct)
     {
         Time.Advance(TimeSpan.FromHours(1));
         var settings = (await DoAsync<ISettingsStore, WorkspaceSettings?>(static (store, token) => store.FindAsync(TestData.Shop, token), ct))!;
@@ -91,6 +97,11 @@ internal sealed class AuditPipeline : IAsyncDisposable
                 return true;
             },
             ct);
+        if (change is not null)
+        {
+            await DoAsync<ISettingsStore, bool>((store, token) => store.ApplyAsync(change(settings), token), ct);
+        }
+
         await WorkAsync(ct);
         return (await DoAsync<IRunStore, AuditRun?>((runs, token) => runs.FindAsync(TestData.Shop, run.Id, token), ct))!;
     }

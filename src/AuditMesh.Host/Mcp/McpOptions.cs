@@ -7,4 +7,10 @@ internal sealed class McpOptions
 
     /// <summary>A larger answer is replaced by an error that says how to ask for less. It would only fill the context of the client.</summary>
     public int MaxResultBytes { get; init; } = 256 * 1024;
+
+    /// <summary>Without it the tools that change something do not exist.</summary>
+    public bool AllowWriteTools { get; init; }
+
+    /// <summary>For each caller. A client in a loop must not take the server from the others.</summary>
+    public int RequestsPerMinute { get; init; } = 300;
 }

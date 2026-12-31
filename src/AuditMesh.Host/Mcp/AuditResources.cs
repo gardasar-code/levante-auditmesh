@@ -29,6 +29,14 @@ internal sealed class AuditResources
     public static async Task<ResourceContents> GetWorkspaceAsync(AccessContext access, AuditQueries queries, string workspace, CancellationToken ct) =>
         ToJson($"auditmesh://workspaces/{workspace}", await queries.GetWorkspaceAsync(access, Workspace(workspace), ct));
 
+    [McpServerResource(UriTemplate = Workspaces + "/overview", Name = "overview", MimeType = Json), Description("The state of a workspace in numbers, for 30 days.")]
+    public static async Task<ResourceContents> GetOverviewAsync(AccessContext access, OverviewQueries queries, string workspace, CancellationToken ct) =>
+        ToJson($"auditmesh://workspaces/{workspace}/overview", await queries.GetAsync(access, Workspace(workspace), days: null, ct));
+
+    [McpServerResource(UriTemplate = Workspaces + "/repositories/{repository}", Name = "repository", MimeType = Json), Description("A repository with its last audit.")]
+    public static async Task<ResourceContents> GetRepositoryAsync(AccessContext access, OverviewQueries queries, string workspace, string repository, CancellationToken ct) =>
+        ToJson($"auditmesh://workspaces/{workspace}/repositories/{repository}", await queries.GetRepositoryAsync(access, Workspace(workspace), Repository(repository)!.Value, ct));
+
     [McpServerResource(UriTemplate = Runs, Name = "run", MimeType = Json), Description("State and exact commits of an audit run.")]
     public static async Task<ResourceContents> GetRunAsync(AccessContext access, AuditQueries queries, string workspace, string run, CancellationToken ct) =>
         ToJson(RunUri(workspace, run), await queries.GetRunAsync(access, Workspace(workspace), Id(run, "run"), ct));

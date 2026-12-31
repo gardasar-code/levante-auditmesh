@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.RateLimiting;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Artifacts;
@@ -16,11 +17,12 @@ using ModelContextProtocol.Server;
 namespace Levante.AuditMesh.Host.Mcp;
 
 /// <summary>
-/// The MCP server (ADR-008). It only reads: tools that change something do not exist. Rights are checked by the same queries as for
-/// REST, so nothing here decides about access.
+/// The MCP server (ADR-008). Rights are checked by the same queries and commands as for REST, so nothing here decides about access.
 /// </summary>
 internal static class McpExtensions
 {
+    public const string Path = "/mcp";
+
     private const string Instructions = """
         AuditMesh audits source code of several repositories. Start with list_workspaces. Lists have pages: follow nextCursor.
         A finding is confirmed by an independent check. An empty list does not mean that there are no defects: read the coverage too.
@@ -51,12 +53,37 @@ internal static class McpExtensions
     public static void AddAuditMcp(this WebApplicationBuilder builder)
     {
         var options = builder.Configuration.GetSection(McpOptions.Section).Get<McpOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new McpOptions();
+        if (options.RequestsPerMinute < 1 || options.MaxResultBytes < 1)
+        {
+            throw new InvalidOperationException($"{McpOptions.Section}: the limits have to be positive.");
+        }
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddRateLimiter(limiter =>
+        {
+            limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            limiter.OnRejected = static (context, _) =>
+            {
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                return ValueTask.CompletedTask;
+            };
+            limiter.AddPolicy(Path, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.RequestServices.GetRequiredService<AccessContext>().Actor,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = options.RequestsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+        });
         builder.Services.AddMcpServer(static server => server.ServerInstructions = Instructions)
             .WithHttpTransport(static http => http.SessionMode = HttpServerSessionMode.Stateless)
             .WithResources<AuditResources>()
             .WithPrompts<AuditPrompts>(AuditMeshJson.Options)
             .WithRequestFilters(filters =>
             {
+                filters.AddListToolsFilter(static next => async (request, ct) =>
+                {
+                    var result = await next(request, ct);
+                    var access = request.Services!.GetRequiredService<AccessContext>();
+                    result.Tools = [.. result.Tools.Where(tool => WriteTools.IsVisible(tool.Name, access))];
+                    return result;
+                });
                 filters.AddCallToolFilter(next => async (request, ct) =>
                 {
                     try
@@ -95,7 +122,8 @@ internal static class McpExtensions
                     }
                 });
             });
-        foreach (var method in typeof(AuditTools).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(static item => item.IsDefined(typeof(McpServerToolAttribute))))
+        foreach (var method in ((Type[])(options.AllowWriteTools ? [typeof(AuditTools), typeof(WriteTools)] : [typeof(AuditTools)]))
+            .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Static)).Where(static item => item.IsDefined(typeof(McpServerToolAttribute))))
         {
             builder.Services.AddSingleton(services => McpServerTool.Create(
                 method, target: null, new McpServerToolCreateOptions { Services = services, SerializerOptions = AuditMeshJson.Options, SchemaCreateOptions = Schema }));
@@ -103,7 +131,8 @@ internal static class McpExtensions
     }
 
     private static bool IsExpected(Exception exception) =>
-        exception is ObjectNotFoundException or AccessForbiddenException or InvalidCommandException or DamagedArtifactException;
+        exception is ObjectNotFoundException or AccessForbiddenException or InvalidCommandException or DamagedArtifactException
+            or IdempotencyConflictException or VersionConflictException;
 
     private static CallToolResult Limit(CallToolResult result, int maxBytes)
     {

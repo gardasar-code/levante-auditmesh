@@ -270,6 +270,29 @@ test('a decision about an old state is refused in words', async () => {
   expect(screen.getByLabelText(/Reason/)).toHaveValue('Checked.');
 });
 
+test('an operator has a finding checked again, once', async () => {
+  let refuse = true;
+  const calls = findingApi({ [`POST ${w}/findings/finding-1/recheck`]: () => (refuse ? { status: 500 } : { status: 202, body: { id: 'run-9', status: 'queued' } }) });
+  const user = show(findingScreen, { role: 'operator' });
+
+  await user.click(await screen.findByRole('button', { name: 'Start the audit' }));
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  refuse = false;
+  await user.click(screen.getByRole('button', { name: 'Start the audit' }));
+
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith('/w/shop/runs/run-9'));
+  const keys = calls.filter((call) => call.method === 'POST').map((call) => call.headers.get('idempotency-key'));
+  expect(keys).toHaveLength(2);
+  expect(new Set(keys).size).toBe(1);
+});
+
+test.each([['reviewer', 'open'], ['operator', 'falsePositive']] as const)('a %s cannot ask for a check of a finding that is %s', async (role, status) => {
+  stubApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ status }) }, [`GET ${w}/findings/finding-1/evidence`]: { body: data.evidence } });
+  show(findingScreen, { role });
+  expect(await screen.findByRole('heading', { name: 'Decision' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Check again' })).not.toBeInTheDocument();
+});
+
 test('a lost evidence file is not an empty one', async () => {
   findingApi({ [`GET ${w}/findings/finding-1/evidence`]: { status: 404, body: {} } });
   show(findingScreen, { locale: 'ru' });

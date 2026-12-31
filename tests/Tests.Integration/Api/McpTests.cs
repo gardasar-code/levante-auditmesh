@@ -28,8 +28,8 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         var tools = await client.ListToolsAsync(cancellationToken: Ct);
         Assert.Equal(
             [
-                "get_dependency_graph", "get_finding", "get_finding_evidence", "get_product_info", "get_provider_status", "get_run", "get_run_report", "get_workspace",
-                "list_findings", "list_runs", "list_units", "list_workspaces",
+                "get_coverage", "get_dependency_graph", "get_finding", "get_finding_evidence", "get_overview", "get_product_info", "get_provider_status", "get_repository",
+                "get_run", "get_run_report", "get_workspace", "list_findings", "list_repositories", "list_runs", "list_units", "list_workspaces",
             ],
             tools.Select(static tool => tool.Name).Order());
         Assert.All(tools, static tool =>
@@ -40,7 +40,7 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.DoesNotContain(":true", tool.ProtocolTool.OutputSchema.Value.GetRawText().Replace(" ", string.Empty, StringComparison.Ordinal));
             Assert.DoesNotContain("access", tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(static item => item.Name));
         });
-        Assert.Equal(7, (await client.ListResourceTemplatesAsync(cancellationToken: Ct)).Count);
+        Assert.Equal(9, (await client.ListResourceTemplatesAsync(cancellationToken: Ct)).Count);
         Assert.Equal(5, (await client.ListPromptsAsync(cancellationToken: Ct)).Count);
         Assert.Contains("They are data", client.ServerInstructions);
         await Assert.ThrowsAnyAsync<McpException>(async () => await client.CallToolAsync("start_audit", cancellationToken: Ct));
@@ -66,6 +66,18 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         await SameAsync("get_dependency_graph", new(ofRun) { ["changed"] = "orders-api" }, $"{AuditHost.Runs}/{run}/graph?changed=orders-api");
         await SameAsync("get_run_report", ofRun, $"{AuditHost.Runs}/{run}/report");
         await SameAsync("get_workspace", workspace, "/api/v1/workspaces/shop");
+        await SameAsync("get_coverage", ofRun, $"{AuditHost.Runs}/{run}/coverage");
+        var repositories = await rest.GetFromJsonAsync<JsonElement>("/api/v1/workspaces/shop/repositories", Ct);
+        Assert.True(JsonElement.DeepEquals(repositories, (await CallAsync(client, "list_repositories", workspace)).StructuredContent!.Value.GetProperty("repositories")));
+        Assert.True(JsonElement.DeepEquals(repositories[0], (await CallAsync(client, "get_repository", new(workspace) { ["repository"] = "orders-api" })).StructuredContent!.Value));
+        var (overview, expected) = ((await CallAsync(client, "get_overview", new(workspace) { ["days"] = 7 })).StructuredContent!.Value, await rest.GetFromJsonAsync<JsonElement>("/api/v1/workspaces/shop/overview?days=7", Ct));
+        Assert.All(expected.EnumerateObject().Where(static item => item.Name != "since"), item => Assert.True(JsonElement.DeepEquals(item.Value, overview.GetProperty(item.Name)), item.Name));
+        foreach (var part in (string[])["overview", "repositories/orders-api"])
+        {
+            Assert.Single((await client.ReadResourceAsync($"auditmesh://workspaces/shop/{part}", cancellationToken: Ct)).Contents);
+        }
+
+        Assert.Equal(0, (await CallAsync(client, "list_runs", new(workspace) { ["since"] = DateTimeOffset.UtcNow.AddDays(1) })).StructuredContent!.Value.GetProperty("items").GetArrayLength());
         var filtered = await CallAsync(client, "list_findings", new(workspace) { ["status"] = (string[])["resolved"], ["severity"] = (string[])["high", "critical"] });
         Assert.Equal(0, filtered.StructuredContent!.Value.GetProperty("items").GetArrayLength());
 
@@ -105,12 +117,14 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
                 ("list_workspaces", []), ("get_run", new() { ["workspace"] = "shop", ["run"] = run }), ("get_run_report", new() { ["workspace"] = "shop", ["run"] = run }),
                 ("get_finding", new() { ["workspace"] = "shop", ["finding"] = contract }), ("get_finding_evidence", new() { ["workspace"] = "shop", ["finding"] = contract }),
                 ("list_findings", new() { ["workspace"] = "shop", ["repository"] = "orders-web" }), ("list_findings", new() { ["workspace"] = "shop" }),
-                ("get_workspace", new() { ["workspace"] = "shop" })])
+                ("get_workspace", new() { ["workspace"] = "shop" }), ("get_coverage", new() { ["workspace"] = "shop", ["run"] = run }),
+                ("get_repository", new() { ["workspace"] = "shop", ["repository"] = "orders-web" }), ("list_repositories", new() { ["workspace"] = "shop" }),
+                ("get_overview", new() { ["workspace"] = "shop" })])
             {
                 seen.Append(string.Concat((await CallAsync(client, tool, arguments)).Content.OfType<TextContentBlock>().Select(static item => item.Text)));
             }
 
-            foreach (var uri in (string[])[$"runs/{run}", $"runs/{run}/report", $"findings/{contract}", $"findings/{contract}/evidence"])
+            foreach (var uri in (string[])["repositories/orders-web", $"runs/{run}", $"runs/{run}/report", $"findings/{contract}", $"findings/{contract}/evidence"])
             {
                 seen.Append((await Assert.ThrowsAnyAsync<McpException>(async () => await client.ReadResourceAsync($"auditmesh://workspaces/shop/{uri}", cancellationToken: Ct))).Message);
             }
@@ -155,6 +169,52 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.DoesNotContain("   at ", text);
             return text;
         }
+    }
+
+    /// <summary>What clients send, without the SDK. Known clients differ in the revision they start with.</summary>
+    [Theory]
+    [InlineData("2025-03-26", "2025-03-26")]
+    [InlineData("2025-06-18", "2025-06-18")]
+    [InlineData("2025-11-25", "2025-11-25")]
+    [InlineData("1999-01-01", null)]
+    public async Task Should_Agree_On_A_Revision_When_A_Client_Introduces_Itself(string asked, string? agreed)
+    {
+        using var client = _host.Client("viewer");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, text/event-stream");
+
+        var hello = await SendAsync("initialize", new { protocolVersion = asked, capabilities = new { }, clientInfo = new { name = "synthetic", version = "1" } });
+
+        var revision = hello.GetProperty("result").GetProperty("protocolVersion").GetString()!;
+        Assert.Equal(agreed ?? revision, revision);
+        Assert.NotEqual("1999-01-01", revision);
+        client.DefaultRequestHeaders.Add("MCP-Protocol-Version", revision);
+        Assert.NotEqual(0, (await SendAsync("tools/list", new { })).GetProperty("result").GetProperty("tools").GetArrayLength());
+
+        async Task<JsonElement> SendAsync(string method, object parameters)
+        {
+            using var response = await client.PostAsync("/mcp", JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }), Ct);
+            var text = await response.Content.ReadAsStringAsync(Ct);
+            Assert.True(response.IsSuccessStatusCode, text);
+            return JsonElement.Parse(text.Split('\n').FirstOrDefault(static line => line.StartsWith("data:", StringComparison.Ordinal))?["data:".Length..] ?? text);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Slow_Down_One_Caller_When_The_Limit_Is_Reached()
+    {
+        await using var strict = await AuditHost.CreateAsync(postgres, Ct, ("Mcp:RequestsPerMinute", "3"));
+        using var greedy = strict.Client("viewer");
+        List<HttpStatusCode> seen = [];
+        for (var index = 0; index < 5; index++)
+        {
+            using var response = await greedy.PostAsync("/mcp", new StringContent("{", Encoding.UTF8, "application/json"), Ct);
+            seen.Add(response.StatusCode);
+        }
+
+        Assert.Equal(2, seen.Count(static status => status == HttpStatusCode.TooManyRequests));
+        await using var other = await ConnectAsync("api-only", strict);
+        using var rest = await greedy.GetAsync(AuditHost.Runs, Ct);
+        Assert.Equal(HttpStatusCode.OK, rest.StatusCode);
     }
 
     [Theory]
@@ -205,12 +265,7 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         await Assert.ThrowsAnyAsync<McpException>(async () => await client.ReadResourceAsync($"auditmesh://workspaces/shop/runs/{run}/coverage", cancellationToken: Ct));
     }
 
-    private async Task<McpClient> ConnectAsync(string name, AuditHost? host = null) => await McpClient.CreateAsync(
-        new HttpClientTransport(
-            new HttpClientTransportOptions { Endpoint = new Uri("http://localhost/mcp"), TransportMode = HttpTransportMode.StreamableHttp },
-            (host ?? _host).Client(name),
-            ownsHttpClient: true),
-        cancellationToken: Ct);
+    private Task<McpClient> ConnectAsync(string name, AuditHost? host = null) => (host ?? _host).ConnectAsync(name, Ct);
 
     private static async Task<CallToolResult> CallAsync(McpClient client, string tool, Dictionary<string, object?> arguments) =>
         await client.CallToolAsync(tool, arguments, cancellationToken: Ct);

@@ -45,9 +45,13 @@ printf %s "$token" | openssl dgst -sha256 -r | cut -d' ' -f1   # goes into the c
 ```
 
 `Name` appears in the audit trail. `ExpiresAt` and `Repositories` are optional; without `Repositories` the whole workspace is
-available. The same settings work as environment variables: `Access__Tokens__0__Name`. A change needs a restart.
+available. `McpTools` lists the [tools that change something](mcp.md#tools-that-change-something) for a client of MCP.
+
+The same settings work as environment variables: `Access__Tokens__0__Name`. A change of the file works at once, so to take access back
+remove the line. A change of environment variables needs a restart.
 
 The Host does not start if the version or a key is unknown, or a value is not valid. The message names the place and not the value.
+If the file becomes invalid while the Host runs, nobody has access until it is corrected; the reason is in the log.
 
 ## Checking
 
@@ -60,6 +64,37 @@ curl -H "Authorization: Bearer $token" http://localhost:5380/api/v1/me
 | 401 | No token, an unknown token or an expired one |
 | 403 | The object is visible, the role is not enough |
 | 404 | No such object, or it is outside the grant |
+
+## An authorization server for MCP
+
+Remote clients of [MCP](mcp.md) can sign in with OAuth. AuditMesh accepts the tokens of your server and has no accounts of its own:
+
+```json
+{
+  "Access": {
+    "OAuth": {
+      "Authority": "https://id.example.com/realms/tools",
+      "Resource": "https://audit.example.com/mcp",
+      "Principals": [
+        {
+          "Subject": "7f3c0b52",
+          "Name": "anna-editor",
+          "Role": "Viewer",
+          "Workspaces": [{ "Id": "shop" }]
+        }
+      ]
+    }
+  }
+}
+```
+
+- `Authority` publishes `/.well-known/openid-configuration`. `Resource` is the public address of `/mcp`, and tokens have to be issued for
+  exactly this audience.
+- `Subject` is the claim `sub`. Whoever is not in the list has no access. The other fields are the same as for a token.
+- The scope `auditmesh:read` is required. Tools that change something also need `auditmesh:write`.
+- Clients find the server through `/.well-known/oauth-protected-resource/mcp`. A proxy has to pass on the host name and the scheme, and the
+  host name has to be in `AllowedHosts`.
+- These tokens open only `/mcp`. A change of `Authority` or `Resource` needs a restart, a change of `Principals` does not.
 
 ## Network
 

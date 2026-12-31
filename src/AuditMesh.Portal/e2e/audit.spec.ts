@@ -58,9 +58,9 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await look(page, 'workspaces');
 
   await page.getByRole('link', { name: /demo/ }).click();
-  // Nothing is known yet, and the overview says so.
+  // The planned audit of the demonstration may be done already, so the number is not known here.
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  await expect(page.getByText('The numbers say nothing about what was not checked.')).toBeVisible();
+  await expect(page.getByText(/Repositories whose last audit checked everything planned: \d of 3\./)).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Audits' }).click();
   await page.getByRole('button', { name: 'Start an audit' }).click();
   const dialog = page.getByRole('dialog');
