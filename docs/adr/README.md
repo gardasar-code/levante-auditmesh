@@ -6,9 +6,9 @@ a new one supersedes it.
 
 | ADR | Decision | Status |
 |---|---|---|
-| [001](adr-001-engineering-conventions.md) | Repository engineering and release conventions | Accepted |
+| [001](adr-001-engineering-conventions.md) | Repository engineering and release conventions | Accepted, .NET part superseded by 012 |
 | [002](adr-002-modular-monolith.md) | Modular monolith with a separate execution boundary | Accepted |
-| [003](adr-003-platform-and-versions.md) | Platform, toolchain and versions | Accepted |
+| [003](adr-003-platform-and-versions.md) | Platform, toolchain and versions | Accepted, .NET part superseded by 012 |
 | [004](adr-004-postgresql-queue-and-quartz.md) | PostgreSQL as the only store, its own queue, Quartz for time only | Accepted |
 | [005](adr-005-snapshots-and-graph.md) | Immutable snapshots and a typed dependency graph | Accepted |
 | [006](adr-006-agent-providers.md) | Agent providers and their lifecycle | Accepted |
@@ -17,3 +17,4 @@ a new one supersedes it.
 | [009](adr-009-portal-and-identity.md) | Portal stack, sessions and identity | Accepted |
 | [010](adr-010-aspire-and-compose.md) | Aspire for development, Compose for delivery | Accepted |
 | [011](adr-011-evidence-identity-retention.md) | Evidence, finding identity and retention | Accepted |
+| [012](adr-012-net-11.md) | .NET 11 as the target platform | Accepted |

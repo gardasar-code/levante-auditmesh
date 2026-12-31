@@ -2,6 +2,8 @@
 
 Status: accepted, [#1](https://github.com/gardasar-code/levante-auditmesh/issues/1). 31 December 2026.
 
+> The .NET version is superseded by [ADR-012](adr-012-net-11.md).
+
 ## Context
 
 AuditMesh starts from an empty repository. [Levante.Keyshift](https://github.com/gardasar-code/levante-keyshift), a library
