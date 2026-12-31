@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { GET, POST } from '@/app/api/v1/[...path]/route';
+import { DELETE, GET, POST, PUT } from '@/app/api/v1/[...path]/route';
 import { DELETE as signOut, POST as signIn } from '@/app/api/session/route';
 import { GET as ready } from '@/app/health/ready/route';
 import { GET as live } from '@/app/health/live/route';
@@ -128,6 +128,14 @@ test('a request goes on with the token and only with known headers', async () =>
   expect(init).toMatchObject({ method: 'POST', body: '{}', redirect: 'error', headers: { authorization: 'Bearer mine', 'idempotency-key': 'k', 'content-type': 'application/json' } });
   expect(init.headers).not.toHaveProperty('x-forwarded-for');
   expect(init.headers).not.toHaveProperty('cookie');
+});
+
+test.each([['PUT', PUT], ['DELETE', DELETE]] as const)('%s goes on, but not from another site', async (method, handler) => {
+  api.mockResolvedValue(Response.json({}));
+  expect((await handler(request('/api/v1/x?expectedVersion=1', { method, token: 'mine', headers: own }))).status).toBe(200);
+  expect(api.mock.calls[0]![1].method).toBe(method);
+  expect((await handler(request('/api/v1/x', { method, token: 'mine', headers: { ...own, 'sec-fetch-site': 'cross-site' } }))).status).toBe(403);
+  expect(api).toHaveBeenCalledTimes(1);
 });
 
 test('a request without a session or from another site does not reach the API', async () => {

@@ -29,6 +29,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<Schedule> Schedules => Set<Schedule>();
 
+    public DbSet<ConnectionState> Connections => Set<ConnectionState>();
+
     public DbSet<AuditRun> Runs => Set<AuditRun>();
 
     public DbSet<RunSnapshot> Snapshots => Set<RunSnapshot>();
@@ -92,6 +94,13 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         modelBuilder.Entity<Schedule>(static entity =>
         {
             entity.ToTable("schedules").HasKey(static row => new { row.Workspace, row.Id });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(static row => row.Version).IsConcurrencyToken();
+            RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
+        });
+        modelBuilder.Entity<ConnectionState>(static entity =>
+        {
+            entity.ToTable("connections").HasKey(static row => new { row.Workspace, row.Server });
             entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
             entity.Property(static row => row.Version).IsConcurrencyToken();
         });

@@ -33,6 +33,18 @@ public sealed class FileArtifacts(ArtifactOptions options) : IArtifactFiles
         return File.Exists(file) ? await File.ReadAllBytesAsync(file, ct) : null;
     }
 
+    public long? MeasureFreeSpace()
+    {
+        try
+        {
+            return new DriveInfo(Path.GetFullPath(options.Directory)).AvailableFreeSpace;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     private string Locate(WorkspaceId workspace, string sha256) => sha256.Length == 64 && sha256.All(char.IsAsciiHexDigitLower)
         ? Path.Combine(options.Directory, workspace.Value, sha256[..2], sha256)
         : throw new ArgumentException("Not a SHA-256 in lowercase.", nameof(sha256));

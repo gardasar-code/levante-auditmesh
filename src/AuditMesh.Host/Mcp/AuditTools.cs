@@ -25,6 +25,8 @@ internal static class AuditTools
 
     internal sealed record RepositoryList(IReadOnlyList<RepositoryState> Repositories);
 
+    internal sealed record ScheduleList(IReadOnlyList<ScheduleDetails> Schedules);
+
     internal sealed record ProviderList(IReadOnlyList<ProviderView> Providers);
 
     internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage,
@@ -62,6 +64,12 @@ internal static class AuditTools
     public static Task<RepositoryState> GetRepositoryAsync(
         AccessContext access, OverviewQueries queries, [Description(WorkspaceText)] string workspace, [Description("Id from list_repositories.")] string repository, CancellationToken ct) =>
         queries.GetRepositoryAsync(access, Workspace(workspace), Repository(repository)!.Value, ct);
+
+    [McpServerTool(Name = "list_schedules", Title = "List schedules", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the schedules of a workspace with their next moments in UTC and the last audit each of them started.")]
+    public static async Task<ScheduleList> ListSchedulesAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, CancellationToken ct) =>
+        new(await queries.ListSchedulesAsync(access, Workspace(workspace), ct));
 
     [McpServerTool(Name = "list_runs", Title = "List audit runs", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns audit runs, the newest first.")]
@@ -136,5 +144,6 @@ internal static class AuditTools
 
     [McpServerTool(Name = "get_provider_status", Title = "Get provider status", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Says which agents of the audit can be called. It names no accounts.")]
-    public static async Task<ProviderList> GetProviderStatusAsync(AuditQueries queries, CancellationToken ct) => new(await queries.ListProvidersAsync(ct));
+    public static async Task<ProviderList> GetProviderStatusAsync(AccessContext access, AuditQueries queries, CancellationToken ct) =>
+        new(await queries.ListProvidersAsync(access, ct));
 }

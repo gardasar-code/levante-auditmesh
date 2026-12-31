@@ -23,9 +23,11 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
 | `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
-| `/schedules/{id}/pause` | Pauses and continues a schedule |
+| `/schedules` | Schedules with their next moments and last audit. `PUT` and `DELETE /schedules/{id}` change those of operators, `/pause` works for all, `/schedules/preview` tries an expression |
+| `/connections` | [External sources](context.md) and what is approved; `/{id}/probe` asks what a server offers, `/{id}/suspend` stops it. For administrators |
 
-`/api/v1/providers` says which agents are enabled and can be called, their limits, and why calls are held back.
+`/api/v1/providers` says which agents are enabled and can be called, their limits, and why calls are held back. Administrators also get today's use, `POST /providers/{id}/update` and `/rollback`,
+and `/api/v1/system/state`, `/access` and `/audit-trail`. The answer `202` of an update means that the executor has the request.
 
 ## Rules
 

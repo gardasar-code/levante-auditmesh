@@ -12,5 +12,17 @@ internal sealed class PostgresScheduleStore(AuditMeshDbContext database) : ISche
 
     public async Task<IReadOnlyList<Schedule>> ListAsync(CancellationToken ct) => await database.Schedules.ToListAsync(ct);
 
+    public Task AddAsync(Schedule schedule, CancellationToken ct)
+    {
+        database.Add(schedule);
+        return database.SaveAsync(ct);
+    }
+
+    public Task RemoveAsync(Schedule schedule, CancellationToken ct)
+    {
+        database.Remove(schedule);
+        return database.SaveAsync(ct);
+    }
+
     public Task UpdateAsync(Schedule schedule, CancellationToken ct) => database.UpdateVersionedAsync(schedule, schedule.Version, ct);
 }

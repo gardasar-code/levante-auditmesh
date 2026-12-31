@@ -8,5 +8,5 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: 'line',
-  use: { baseURL: process.env.PORTAL_URL, locale: 'en-US', trace: 'off', screenshot: 'only-on-failure' },
+  use: { baseURL: process.env.PORTAL_URL, locale: 'en-US', timezoneId: 'America/New_York', trace: 'off', screenshot: 'only-on-failure' },
 });

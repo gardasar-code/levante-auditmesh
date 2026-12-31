@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Infrastructure.Execution;
@@ -17,8 +18,10 @@ public sealed record SandboxOptions
 }
 
 /// <summary>Asks the executor to run a recipe. It can name the recipe and send files, nothing else.</summary>
-public sealed class SandboxClient(SandboxOptions options) : IDisposable
+public sealed class SandboxClient(SandboxOptions options) : IAgentVersions, IDisposable
 {
+    private static readonly TimeSpan ChangeTimeout = TimeSpan.FromSeconds(15);
+
     private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, UseCookies = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
     /// <summary>Null: the executor has no such recipe.</summary>
@@ -71,7 +74,37 @@ public sealed class SandboxClient(SandboxOptions options) : IDisposable
         }
     }
 
+    public Task UpdateAsync(string provider, string? version, CancellationToken ct) => ChangeAsync(provider, "update", JsonContent.Create(new UpdateRequest(version), options: SandboxJson.Options), ct);
+
+    public Task RollBackAsync(string provider, CancellationToken ct) => ChangeAsync(provider, "rollback", null, ct);
+
     public void Dispose() => _http.Dispose();
+
+    private async Task ChangeAsync(string provider, string action, HttpContent? content, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(ChangeTimeout);
+        try
+        {
+            using var request = await CreateAsync(HttpMethod.Post, $"v1/recipes/{Uri.EscapeDataString(provider)}/{action}", timeout.Token);
+            request.Content = content;
+            using var response = await SendAsync(request, timeout.Token);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new AgentVersionException("The executor does not manage versions of this agent.");
+            }
+
+            await RequireSuccessAsync(response, timeout.Token);
+        }
+        catch (SandboxException exception)
+        {
+            throw new AgentVersionException(exception.Message, exception);
+        }
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
+        {
+            throw new AgentVersionException("The executor did not answer in time.", exception);
+        }
+    }
 
     private async Task<HttpRequestMessage> CreateAsync(HttpMethod method, string path, CancellationToken ct)
     {

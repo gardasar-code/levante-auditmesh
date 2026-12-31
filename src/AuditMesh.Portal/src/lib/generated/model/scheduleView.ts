@@ -5,9 +5,11 @@
  * OpenAPI spec version: v1
  */
 import type { RunMode } from './runMode';
+import type { ScheduleOrigin } from './scheduleOrigin';
 
 export interface ScheduleView {
   id: string;
+  origin: ScheduleOrigin;
   cron: string;
   timeZone: string;
   mode: RunMode;

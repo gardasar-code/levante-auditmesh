@@ -40,7 +40,7 @@ export function GET(request: NextRequest) {
   return forward(request);
 }
 
-export async function POST(request: NextRequest) {
+async function change(request: NextRequest) {
   const refused = refuseForeign(request);
   if (refused) {
     return refused;
@@ -49,3 +49,5 @@ export async function POST(request: NextRequest) {
   const body = await request.text();
   return Buffer.byteLength(body) > maxBodyBytes ? problem(413, 'The request is too large.') : forward(request, body);
 }
+
+export { change as POST, change as PUT, change as DELETE };

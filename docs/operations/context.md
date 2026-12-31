@@ -72,5 +72,7 @@ its own credential and never the one of a caller.
 - An approval has to hold when the question is asked. If you disable the server or a capability after a run was created, it is not asked.
 - **A question without an answer makes the run partial.** The audit goes on, and the agent is told what is missing.
 - After a failure of the connection the server is not asked again in the same run.
+- An administrator can stop a server in the [portal](portal.md#system) without a change of the file. It works at once and also for running
+  audits. It cannot allow more than the file does.
 
 A new answer alone does not repeat the analysis of unchanged code in an incremental run. Start a full run for it.

@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231150007_Budgets";
+    public override string LastMigrationId => "20261231165046_Management";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -938,6 +938,30 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("task_attempts", "auditmesh");
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Workspaces.ConnectionState", b =>
+            {
+                b.Property<string>("Workspace")
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.Property<string>("Server")
+                    .HasColumnType("text")
+                    .HasColumnName("server");
+
+                b.Property<bool>("Suspended")
+                    .HasColumnType("boolean")
+                    .HasColumnName("suspended");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Workspace", "Server");
+
+                b.ToTable("connections", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Workspaces.Repository", b =>
             {
                 b.Property<string>("Workspace")
@@ -976,9 +1000,28 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("cron");
 
+                b.Property<string>("Group")
+                    .HasColumnType("text")
+                    .HasColumnName("group");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("mode");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("origin");
+
                 b.Property<bool>("Paused")
                     .HasColumnType("boolean")
                     .HasColumnName("paused");
+
+                b.PrimitiveCollection<string[]>("Repositories")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("repositories");
 
                 b.Property<string>("TimeZone")
                     .IsRequired()
@@ -1249,6 +1292,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("TaskId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Workspaces.ConnectionState", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
