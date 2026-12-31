@@ -1,0 +1,41 @@
+# Dependency updates: weekly and grouped, to keep the number of PRs low. Nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+    ignore:
+      # Tied to the target framework (ADR-003): a new major version comes with a new .NET.
+      - dependency-name: Microsoft.Extensions.*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Npgsql*
+        update-types: ["version-update:semver-major"]
+    groups:
+      microsoft:
+        patterns: [Microsoft.*, Npgsql*]
+      aspire:
+        patterns: [Aspire.*]
+      opentelemetry:
+        patterns: [OpenTelemetry*]
+      build-and-tests:
+        patterns: [MinVer, xunit.*, NSubstitute, Testcontainers*]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

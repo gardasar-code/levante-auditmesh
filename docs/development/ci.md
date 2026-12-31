@@ -1,0 +1,36 @@
+# Continuous integration
+
+No check needs a secret or a paid service. A pull request from a fork gets the same checks as one from the owner, with a
+read-only token. `pull_request_target` is not used.
+
+| Check | What it does | On your machine |
+|---|---|---|
+| Build, format and fast tests | Locked restore, Release build with warnings as errors, format, tests | See [CONTRIBUTING](../../CONTRIBUTING.md) |
+| Workflows and scripts | Tests of `build/`, actionlint, shellcheck | `build/test-scripts.sh`, `actionlint`, `shellcheck build/*.sh` |
+| Secret scan | gitleaks over the whole history | `gitleaks git --config .gitleaks.toml --redact` |
+| Dependency review | New vulnerable packages and strong copyleft licenses in a pull request | Restore fails on a known vulnerability in any package |
+| **CI gate** | Combines the jobs of the CI workflow except the dependency review | `build/ci-gate.sh` |
+| C# analysis, Workflow analysis | CodeQL with the extended queries | — |
+| Scorecard | OpenSSF Scorecard on `main`. The result is an artifact of the run and is not published | — |
+
+## What may be skipped
+
+`build/check-scope.sh` says that the code checks are not needed when only documentation or templates changed. The script is
+taken from the target branch, so a pull request cannot turn off its own checks. An unknown file, a missing script or a failed
+scope job means that everything runs.
+
+The gate prints a job as `passed`, `not applicable`, `SKIPPED` or `FAILED`. Only the first two let it succeed.
+
+## Updating pinned tools
+
+Dependabot updates packages and actions once a week and merges nothing. The gitleaks and actionlint images are pinned by digest
+in `ci.yml` and updated by hand.
+
+## What the owner has to switch on
+
+Workflows do not protect `main` by themselves. After they have run on `main` once:
+
+1. Create the ruleset from [GitHub workflow](github-workflow.md#proposed-ruleset-for-main) with the required checks `CI gate`,
+   `Dependency review`, `C# analysis` and `Workflow analysis`.
+2. Turn on Dependabot alerts.
+3. Leave the default setup of code scanning off: it conflicts with `codeql.yml`.

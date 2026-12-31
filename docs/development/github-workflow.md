@@ -37,5 +37,6 @@ Same as the active ruleset of Keyshift, without bypass: no deletion, no force pu
 pull request with resolved conversations, rebase as the only method, required status checks with an up-to-date branch.
 Required approvals stay at zero while there is one maintainer: nobody can approve their own pull request.
 
-Required checks are added only after the workflows of #4 have run at least once. A required check with a name that never
+Required checks are listed in [Continuous integration](ci.md#what-the-owner-has-to-switch-on). They are added only after the
+workflows have run at least once. A required check with a name that never
 reports blocks every pull request.

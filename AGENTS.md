@@ -19,7 +19,7 @@ dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Dock
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
 ```
 
-Run all four before reporting a change as done.
+CI runs the same and a few more checks: [Continuous integration](docs/development/ci.md). Run all four before reporting a change as done.
 
 | Project | Put here |
 |---|---|
