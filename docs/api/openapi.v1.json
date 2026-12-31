@@ -1171,6 +1171,94 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/notifications": {
+      "get": {
+        "tags": [
+          "Publications"
+        ],
+        "summary": "Messages to other systems, the newest first. For callers with the whole workspace.",
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfNotificationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/schedules/{schedule}/pause": {
       "post": {
         "tags": [
@@ -5854,7 +5942,8 @@
       "DependencyState": {
         "required": [
           "pausedAgents",
-          "failingServers"
+          "failingServers",
+          "stuckDeliveries"
         ],
         "type": "object",
         "properties": {
@@ -5866,6 +5955,11 @@
           "failingServers": {
             "type": "integer",
             "description": "External servers that were asked in the last day and never answered.",
+            "format": "int32"
+          },
+          "stuckDeliveries": {
+            "type": "integer",
+            "description": "Messages and approved issues of the last day that need a person.",
             "format": "int32"
           }
         },
@@ -6693,6 +6787,72 @@
         },
         "additionalProperties": false
       },
+      "NotificationEvent": {
+        "enum": [
+          "auditFinished",
+          "auditStuck",
+          "approvalWaiting",
+          "deliveryStuck"
+        ]
+      },
+      "NotificationView": {
+        "required": [
+          "id",
+          "target",
+          "event",
+          "status",
+          "attempts",
+          "reason",
+          "createdAt",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Sent as \u0060webhook-id\u0060. A receiver can use it to recognize a repeated message.",
+            "format": "uuid"
+          },
+          "target": {
+            "type": "string",
+            "description": "Id in the settings."
+          },
+          "event": {
+            "description": "What it tells.",
+            "$ref": "#/components/schemas/NotificationEvent"
+          },
+          "status": {
+            "description": "Where it is.",
+            "$ref": "#/components/schemas/DeliveryStatus"
+          },
+          "attempts": {
+            "type": "integer",
+            "description": "How often it was sent.",
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it is not there yet."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was written.",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "OfferedCapability": {
         "required": [
           "name",
@@ -6877,6 +7037,30 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FindingView"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageOfNotificationView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationView"
             },
             "description": "In a fixed order."
           },
@@ -8191,6 +8375,14 @@
           "requestedBy": {
             "type": "string"
           },
+          "proposal": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Number of the pull or merge request. Then only units with changed files were looked at, \u0022new\u0022 was not known before, and \u0022resolved\u0022\nwould be fixed by the change.",
+            "format": "int32"
+          },
           "configurationHash": {
             "type": "string",
             "description": "Hash of the settings the run used."
@@ -8280,7 +8472,8 @@
       "RunTrigger": {
         "enum": [
           "manual",
-          "schedule"
+          "schedule",
+          "webhook"
         ]
       },
       "RunView": {
@@ -8292,6 +8485,7 @@
           "trigger",
           "scheduleId",
           "requestedBy",
+          "proposal",
           "status",
           "statusReason",
           "cancelRequested",
@@ -8330,6 +8524,14 @@
           },
           "requestedBy": {
             "type": "string"
+          },
+          "proposal": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Number of the pull or merge request. The results of such a run are in its report and change no findings.",
+            "format": "int32"
           },
           "status": {
             "$ref": "#/components/schemas/RunStatus"
@@ -8868,6 +9070,7 @@
           "runsBlocked",
           "agentPaused",
           "serverFailing",
+          "deliveryFailed",
           "lowSpace",
           "retentionLate"
         ],

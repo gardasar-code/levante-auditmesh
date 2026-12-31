@@ -1,7 +1,9 @@
+using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Reproduction;
@@ -12,6 +14,7 @@ using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Execution;
+using Levante.AuditMesh.Infrastructure.Integrations;
 using Levante.AuditMesh.Infrastructure.Publishing;
 using Levante.AuditMesh.Infrastructure.Semantics;
 using Levante.AuditMesh.Infrastructure.Sources;
@@ -71,6 +74,18 @@ public static class PipelineExtensions
         services.AddScoped<QueueProcessor>();
         services.AddSingleton<IIssuePublisher, FakePublisher>();
         services.AddScoped<PublicationSender>();
+        return services;
+    }
+
+    /// <summary>Everything that sends messages to other servers or gets events from them.</summary>
+    public static IServiceCollection AddIntegrations(this IServiceCollection services, IntegrationOptions options, PortalAddress portal)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton(portal);
+        services.AddSingleton<ISecretStore, FileSecrets>();
+        services.AddSingleton<OutgoingHttp>();
+        services.AddSingleton<INotificationChannel, NotificationClient>();
+        services.AddScoped<NotificationSender>();
         return services;
     }
 }

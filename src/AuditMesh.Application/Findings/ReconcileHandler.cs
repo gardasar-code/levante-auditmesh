@@ -19,7 +19,19 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
     public RunStage Stage => RunStage.Reconcile;
 
     public Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct) =>
-        Task.FromResult<TaskOutcome>(new TaskOutcome.Completed(Commit: token => ReconcileAsync(task.Run, token)));
+        Task.FromResult<TaskOutcome>(new TaskOutcome.Completed(Commit: token => task.Run.Proposal is null ? ReconcileAsync(task.Run, token) : CloseAsync(task.Run, token)));
+
+    /// <summary>A proposed change is not the state of the branch. Its results go into the report only (ADR-030).</summary>
+    private async Task CloseAsync(AuditRun run, CancellationToken ct)
+    {
+        await FinishUnitsAsync(run, ct);
+        foreach (var candidate in (await candidates.ListAsync(run.Id, ct)).Where(static item => item.Status == CandidateStatus.Pending))
+        {
+            await candidates.UpdateAsync(Unanswered(candidate), ct);
+        }
+    }
+
+    private static Candidate Unanswered(Candidate candidate) => candidate with { Status = CandidateStatus.Inconclusive, Reason = "The check did not finish." };
 
     private async Task ReconcileAsync(AuditRun run, CancellationToken ct)
     {
@@ -32,7 +44,7 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
         {
             if (candidate.Status == CandidateStatus.Pending)
             {
-                await candidates.UpdateAsync(candidate with { Status = CandidateStatus.Inconclusive, Reason = "The check did not finish." }, ct);
+                await candidates.UpdateAsync(Unanswered(candidate), ct);
             }
             else if (candidate.Status == CandidateStatus.Confirmed)
             {

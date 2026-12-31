@@ -24,7 +24,7 @@ import { useCaller } from '@/components/shell/CallerContext';
 import { cancelRun, resumeRun, useGetRun } from '@/lib/generated/api';
 import type { RunStatus, RunView } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
-import { canCancel, canResume, isFinal } from '@/lib/runs';
+import { canCancel, canResume, isFinal, startedBy } from '@/lib/runs';
 
 import { CompareTab } from './CompareTab';
 import { CoverageTab } from './CoverageTab';
@@ -114,11 +114,12 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
         {t(`runMessage.${run.status}`)}
         {/* The reason is a text of the API and is not translated. */}
         {run.statusReason ? <Typography lang="en">{run.statusReason}</Typography> : null}
+        {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
       </Alert>
       <Facts
         items={[
-          [t('runs.by'), run.scheduleId ? t('runs.schedule', { id: run.scheduleId }) : run.requestedBy],
+          [t('runs.by'), startedBy(run, t)],
           [t('runs.repositories'), run.repositories.join(', ')],
           [t('run.started'), run.startedAt ? <Time key="started" value={run.startedAt} /> : t('run.notStarted')],
           ...(run.finishedAt ? [[t('run.finished'), <Time key="finished" value={run.finishedAt} />] as const] : []),

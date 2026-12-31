@@ -28,6 +28,12 @@ export interface RunReport {
   mode: RunMode;
   trigger: RunTrigger;
   requestedBy: string;
+  /**
+     * Number of the pull or merge request. Then only units with changed files were looked at, "new" was not known before, and "resolved"
+     * would be fixed by the change.
+     * @nullable
+     */
+  proposal?: number | null;
   /** Hash of the settings the run used. */
   configurationHash: string;
   createdAt: string;

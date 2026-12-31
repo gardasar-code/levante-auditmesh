@@ -47,6 +47,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Portal, trends:** two equal periods and two audits compared over the repositories checked in both, groups and pages for large graphs, every call of an agent, saved filters, reports that say when they expire (#39).
 - **MCP, people and clients:** calls that wait for the approval of a person in the portal, completion of ids, a bridge for clients that start a program, a tested table of protocol revisions (#40).
 - **Facts of compilers:** agents see who calls a member and which state it changes, for C# at once and for TypeScript in a sandbox; nothing of a repository is built or run, and missing facts are named (#41).
+- **Webhooks and messages:** a new commit or a proposed change on [GitHub or GitLab](docs/operations/webhooks.md) starts an audit of exactly this commit; short signed messages tell the result without texts about defects (#42).
 
 ### Security
 

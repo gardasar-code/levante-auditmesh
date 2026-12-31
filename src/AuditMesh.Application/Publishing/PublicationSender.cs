@@ -12,18 +12,10 @@ namespace Levante.AuditMesh.Application.Publishing;
 public sealed class PublicationSender(
     IPublicationStore store, ISettingsStore settings, IFindingStore findings, IEnumerable<IIssuePublisher> publishers, TimeProvider time)
 {
-    private const int MaxAttempts = 6;
-
-    /// <summary>Much longer than one attempt: a request that was given up has ended on the other side before the next worker looks.</summary>
-    private static readonly TimeSpan Lease = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan MinPause = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan MaxPause = TimeSpan.FromHours(1);
-
     /// <returns>Null: there was nothing to send.</returns>
     public async Task<Delivery?> SendNextAsync(CancellationToken ct)
     {
-        if (await store.ClaimAsync(Lease, ct) is not { } delivery)
+        if (await store.ClaimAsync(OutboxPolicy.Lease, ct) is not { } delivery)
         {
             return null;
         }
@@ -49,7 +41,7 @@ public sealed class PublicationSender(
 
         var content = JsonSerializer.Deserialize<IssueContent>(delivery.Content, AuditMeshJson.Options)!;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(OutboxPolicy.Timeout);
         try
         {
             var known = (await store.ListIssuesAsync(delivery.Workspace, delivery.FindingId, ct)).FirstOrDefault(item => item.Destination == delivery.Destination);
@@ -71,7 +63,7 @@ public sealed class PublicationSender(
         catch (PublishException exception) when (exception.Failure == PublishFailure.Limited)
         {
             // Waiting is not a failure. The attempt is given back.
-            return (Later(exception.Message, exception.RetryAfter ?? Backoff()) with { Attempts = delivery.Attempts - 1 }, null);
+            return (Later(exception.Message, exception.RetryAfter ?? OutboxPolicy.Backoff(delivery.Attempts)) with { Attempts = delivery.Attempts - 1 }, null);
         }
         catch (PublishException exception)
         {
@@ -99,11 +91,9 @@ public sealed class PublicationSender(
             Status = DeliveryStatus.Pending,
             Reason = reason,
             LeaseExpiresAt = null,
-            AvailableAt = time.GetUtcNow() + (pause < MinPause ? MinPause : pause > MaxPause ? MaxPause : pause),
+            AvailableAt = time.GetUtcNow() + OutboxPolicy.Limit(pause),
         };
 
-        Delivery Again(string reason) => delivery.Attempts >= MaxAttempts ? End(DeliveryStatus.Failed, reason) : Later(reason, Backoff());
-
-        TimeSpan Backoff() => TimeSpan.FromSeconds(30 * Math.Pow(3, delivery.Attempts - 1));
+        Delivery Again(string reason) => delivery.Attempts >= OutboxPolicy.MaxAttempts ? End(DeliveryStatus.Failed, reason) : Later(reason, OutboxPolicy.Backoff(delivery.Attempts));
     }
 }

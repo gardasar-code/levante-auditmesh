@@ -3,15 +3,18 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Execution;
+using Levante.AuditMesh.Infrastructure.Integrations;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Npgsql;
 using Quartz;
@@ -47,6 +50,9 @@ internal static class BackgroundExtensions
             builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions(),
             ReadLimits(builder.Configuration),
             ReadSemantics(builder.Configuration));
+        builder.Services.AddIntegrations(
+            builder.Configuration.GetSection("Integrations").Get<IntegrationOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new IntegrationOptions(),
+            new PortalAddress(builder.Configuration[$"{McpOptions.Section}:{nameof(McpOptions.PortalUrl)}"]));
         if (connectionString.Length == 0)
         {
             return;
@@ -56,6 +62,7 @@ internal static class BackgroundExtensions
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
         builder.Services.AddHostedService<PublicationWorker>();
+        builder.Services.AddHostedService<NotificationWorker>();
         builder.Services.AddSingleton<SystemWatch>().AddHostedService(static services => services.GetRequiredService<SystemWatch>());
     }
 

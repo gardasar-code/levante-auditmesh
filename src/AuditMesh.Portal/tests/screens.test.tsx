@@ -52,6 +52,14 @@ test('a partial run says that it is not complete, with the reason', async () => 
   expect(screen.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('href', `${w}/runs/run-1/report?format=json`);
 });
 
+test('an audit of a proposed change says that findings stay as they are', async () => {
+  runApi({ trigger: 'webhook', requestedBy: 'webhook/orders', proposal: 7 });
+  show(runScreen);
+
+  expect(await screen.findByText(/only at the files of a proposed change/)).toBeInTheDocument();
+  expect(screen.getByText('webhook/orders, proposed change 7')).toBeInTheDocument();
+});
+
 test('stopping a run is asked for once more', async () => {
   const calls = runApi({ status: 'running' }, { [`POST ${w}/runs/run-1/cancel`]: { body: data.run({ status: 'running', cancelRequested: true }) } });
   const user = show(runScreen);

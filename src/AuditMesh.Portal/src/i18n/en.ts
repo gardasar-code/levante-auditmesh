@@ -46,9 +46,10 @@ export const en = {
   filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}' },
   runs: {
     title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
-    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', open: 'Audit of {{time}}',
+    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}',
   },
   run: {
+    proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
     resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
@@ -137,6 +138,7 @@ export const en = {
       runsBlocked: 'An audit needs an operator. Its page says why.',
       agentPaused: 'Calls of an agent are held back. The tab “Agents” says why.',
       serverFailing: 'An external source has not answered in the last day. The tab “External sources” shows which one.',
+      deliveryFailed: 'A message or an approved issue could not be sent. Check the address, the credential and its rights.',
       lowSpace: 'Less than 2 GB is free where the evidence files are.',
       retentionLate: 'Expired files are not being removed. Check the log of the Host.',
     },

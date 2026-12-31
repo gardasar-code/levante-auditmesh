@@ -13,7 +13,7 @@ public sealed class SystemAlertsTests
         Queue = new QueueState(0, 0, 0, 0, null, 0, 0),
         Scheduler = new SchedulerState(1, Now.AddHours(1), false),
         Storage = new StorageState(1, 1, SystemAlerts.MinFreeBytes, 0),
-        Dependencies = new DependencyState(0, 0),
+        Dependencies = new DependencyState(0, 0, 0),
         Alerts = [],
     };
 
@@ -28,7 +28,7 @@ public sealed class SystemAlertsTests
         { [SystemAlert.SchedulerLate], Quiet with { Scheduler = new SchedulerState(1, Now, true) } },
         { [SystemAlert.RunsBlocked], Quiet with { Queue = Quiet.Queue with { BlockedRuns = 1 } } },
         { [], Quiet with { Queue = Quiet.Queue with { DeferredRuns = 3, Later = 3 } } },
-        { [SystemAlert.AgentPaused, SystemAlert.ServerFailing], Quiet with { Dependencies = new DependencyState(1, 1) } },
+        { [SystemAlert.AgentPaused, SystemAlert.ServerFailing, SystemAlert.DeliveryFailed], Quiet with { Dependencies = new DependencyState(1, 1, 1) } },
         { [SystemAlert.LowSpace, SystemAlert.RetentionLate], Quiet with { Storage = new StorageState(1, 1, SystemAlerts.MinFreeBytes - 1, 1) } },
         { [], Quiet with { Storage = new StorageState(1, 1, null, 0) } },
     };

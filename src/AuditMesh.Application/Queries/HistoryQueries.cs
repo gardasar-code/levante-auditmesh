@@ -89,6 +89,11 @@ public sealed class HistoryQueries(IHistoryReader history, ISettingsStore settin
             throw new InvalidCommandException("Both audits have to be finished, and the one to compare with has to be the earlier one.");
         }
 
+        if (before.Proposal is not null || after.Proposal is not null)
+        {
+            throw new InvalidCommandException("The audit of a proposed change is not a state of the branch, so there is nothing to compare.");
+        }
+
         List<RepositoryId> common = [.. after.Repositories.Intersect(before.Repositories)];
         var (oldCommits, newCommits) = (await CommitsAsync(baseId), await CommitsAsync(id));
         var findings = await history.ListFindingsAsync(workspace, common, ct);

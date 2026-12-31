@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
+using Levante.AuditMesh.Domain.Publishing;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Settings;
@@ -36,6 +37,10 @@ public sealed record WorkspaceSettings
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
 
     public IReadOnlyList<PublishTargetSettings> PublishTargets { get; init; } = [];
+
+    public IReadOnlyList<WebhookSettings> Webhooks { get; init; } = [];
+
+    public IReadOnlyList<NotificationSettings> Notifications { get; init; } = [];
 
     [JsonIgnore]
     public AgentChoice DefaultAgent => new() { Provider = Provider, Model = Model };
@@ -256,4 +261,69 @@ public sealed record PublishTargetSettings
     public Severity MinSeverity { get; init; } = Severity.Medium;
 
     public IReadOnlyList<string> Labels { get; init; } = [];
+}
+
+public enum WebhookKind
+{
+    GitHub,
+    GitLab,
+}
+
+public enum WebhookEvent
+{
+    /// <summary>New commits on the branch of the repository.</summary>
+    Push,
+
+    /// <summary>A pull or merge request into this branch.</summary>
+    Proposal,
+}
+
+/// <summary>Lets a git server report new commits (ADR-030). An event can only start an audit of the repository that is named here.</summary>
+public sealed record WebhookSettings
+{
+    public required string Id { get; init; }
+
+    public required WebhookKind Kind { get; init; }
+
+    public bool Enabled { get; init; }
+
+    /// <summary>The key that signs the events.</summary>
+    public required SecretRef SecretRef { get; init; }
+
+    /// <summary>Full name of the project on the server, for example <c>group/orders-api</c>. An event of another one is refused.</summary>
+    public required string Project { get; init; }
+
+    public required RepositoryId Repository { get; init; }
+
+    public IReadOnlyList<WebhookEvent> Events { get; init; } = [WebhookEvent.Push, WebhookEvent.Proposal];
+
+    /// <summary>Changes from copies of the project too. Then a stranger can spend the budget.</summary>
+    public bool Forks { get; init; }
+
+    public int MaxRunsPerDay { get; init; } = 20;
+
+    /// <summary>A smaller budget for a run than the one of the workspace.</summary>
+    public int? MaxTokens { get; init; }
+}
+
+/// <summary>Where short messages go. They hold numbers, ids and states, never a text about a defect.</summary>
+public sealed record NotificationSettings
+{
+    public required string Id { get; init; }
+
+    public bool Enabled { get; init; }
+
+    /// <summary>Either this or <see cref="UrlRef"/>.</summary>
+    public string? Url { get; init; }
+
+    /// <summary>For services whose address is itself a secret.</summary>
+    public SecretRef? UrlRef { get; init; }
+
+    /// <summary>The key that signs the messages. Null: they are not signed.</summary>
+    public SecretRef? SecretRef { get; init; }
+
+    public required IReadOnlyList<NotificationEvent> Events { get; init; }
+
+    /// <summary>Only what concerns these repositories and no others. Empty: the whole workspace.</summary>
+    public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
 }

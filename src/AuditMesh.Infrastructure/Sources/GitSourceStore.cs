@@ -19,26 +19,25 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
 
     public async Task<SourceRevision> AcquireAsync(WorkspaceId workspace, RepositorySettings repository, CancellationToken ct)
     {
-        var (address, access) = Open(repository.Source);
-        var branch = $"refs/heads/{repository.Branch}";
-        var heads = await _git.RunAsync(access, ct, "ls-remote", "--", address, branch);
-        var head = heads.Split('\n').Select(static line => line.Split('\t')).FirstOrDefault(item => item is [_, var name] && name == branch)?[0]
-            ?? throw new SourceException($"The branch '{repository.Branch}' does not exist.", retryable: false);
+        // The branch can move at any moment: what was fetched counts, not what was listed.
+        var fetched = await FetchAsync(workspace, repository, BranchOf(repository), NoBranch(repository), ct);
+        return await KeepAsync(workspace, repository, repository.Branch, fetched, ct);
+    }
 
-        var mirror = Mirror(workspace, repository);
-        await _git.RunAsync(null, ct, "init", "--quiet", "--bare", "--template=", $"--object-format={(head.Length == 64 ? "sha256" : "sha1")}", mirror);
+    public async Task<SourceRevision> AcquireCommitAsync(WorkspaceId workspace, RepositorySettings repository, string reference, CommitSha commit, CancellationToken ct)
+    {
+        var head = await FetchAsync(workspace, repository, reference, new SourceException("The branch or the change of this event does not exist.", retryable: true), ct);
+        return (await _git.TryRunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "merge-base", "--is-ancestor", commit.Value, head.Value)).Code == 0
+            ? await KeepAsync(workspace, repository, reference == BranchOf(repository) ? repository.Branch : reference, commit, ct)
+            // A server shows a new commit to git a little later than it reports it.
+            : throw new SourceException("The reported commit is not a part of its branch or change.", retryable: true);
+    }
 
-        // The branch can move at any moment: what was fetched counts, not what was listed. The name is unique for parallel runs.
-        var fetched = $"refs/fetched/{Guid.NewGuid():N}";
-        await _git.RunAsync(
-            access, ct, GitDirectory(mirror), "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "--", address, $"{branch}:{fetched}");
-        var ids = (await _git.RunAsync(null, ct, GitDirectory(mirror), "rev-parse", "--verify", "--end-of-options", $"{fetched}^{{commit}}"))
-            + await _git.RunAsync(null, ct, GitDirectory(mirror), "rev-parse", "--verify", "--end-of-options", $"{fetched}^{{tree}}");
-        var lines = ids.Split('\n');
-        var revision = new SourceRevision(repository.Branch, CommitSha.Parse(lines[0]), CommitSha.Parse(lines[1]));
-        await _git.RunAsync(null, ct, GitDirectory(mirror), "update-ref", $"refs/snapshots/{revision.Commit}", revision.Commit.Value);
-        await _git.RunAsync(null, ct, GitDirectory(mirror), "update-ref", "-d", fetched);
-        return revision;
+    public async Task<CommitSha?> FindCommonAsync(WorkspaceId workspace, RepositorySettings repository, CommitSha commit, CancellationToken ct)
+    {
+        var head = await FetchAsync(workspace, repository, BranchOf(repository), NoBranch(repository), ct);
+        var (code, output, _) = await _git.TryRunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "merge-base", commit.Value, head.Value);
+        return code == 0 ? CommitSha.Parse(output.Split('\n')[0]) : null;
     }
 
     public async Task<string?> FindBaselineProblemAsync(
@@ -97,6 +96,39 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
         {
             GitClient.Stop(process);
         }
+    }
+
+    private static string BranchOf(RepositorySettings repository) => $"refs/heads/{repository.Branch}";
+
+    private static SourceException NoBranch(RepositorySettings repository) => new($"The branch '{repository.Branch}' does not exist.", retryable: false);
+
+    /// <summary>Brings the objects of a reference into the mirror.</summary>
+    private async Task<CommitSha> FetchAsync(WorkspaceId workspace, RepositorySettings repository, string reference, SourceException missing, CancellationToken ct)
+    {
+        var (address, access) = Open(repository.Source);
+        var heads = await _git.RunAsync(access, ct, "ls-remote", "--", address, reference);
+        var head = heads.Split('\n').Select(static line => line.Split('\t')).FirstOrDefault(item => item is [_, var name] && name == reference)?[0]
+            ?? throw missing;
+
+        var mirror = Mirror(workspace, repository);
+        await _git.RunAsync(null, ct, "init", "--quiet", "--bare", "--template=", $"--object-format={(head.Length == 64 ? "sha256" : "sha1")}", mirror);
+
+        // The name is unique for parallel runs.
+        var fetched = $"refs/fetched/{Guid.NewGuid():N}";
+        await _git.RunAsync(
+            access, ct, GitDirectory(mirror), "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "--", address, $"{reference}:{fetched}");
+        var id = await _git.RunAsync(null, ct, GitDirectory(mirror), "rev-parse", "--verify", "--end-of-options", $"{fetched}^{{commit}}");
+        await _git.RunAsync(null, ct, GitDirectory(mirror), "update-ref", "-d", fetched);
+        return CommitSha.Parse(id.Split('\n')[0]);
+    }
+
+    /// <summary>The commit gets its own reference and survives a rewritten branch.</summary>
+    private async Task<SourceRevision> KeepAsync(WorkspaceId workspace, RepositorySettings repository, string name, CommitSha commit, CancellationToken ct)
+    {
+        var mirror = GitDirectory(Mirror(workspace, repository));
+        var tree = await _git.RunAsync(null, ct, mirror, "rev-parse", "--verify", "--end-of-options", $"{commit}^{{tree}}");
+        await _git.RunAsync(null, ct, mirror, "update-ref", $"refs/snapshots/{commit}", commit.Value);
+        return new SourceRevision(name, commit, CommitSha.Parse(tree.Split('\n')[0]));
     }
 
     private static async Task<int> ReadHeaderAsync(BufferedStream output, CancellationToken ct)

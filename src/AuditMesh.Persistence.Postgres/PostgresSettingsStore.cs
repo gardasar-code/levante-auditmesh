@@ -91,6 +91,9 @@ internal sealed class PostgresSettingsStore(AuditMeshDbContext database, TimePro
         },
         ct);
 
+    public async Task<IReadOnlyList<WorkspaceSettings>> ListCurrentAsync(CancellationToken ct) =>
+        [.. (await database.Workspaces.Where(static row => row.ConfigurationHash != string.Empty).OrderBy(static row => row.Id).Select(static row => row.Configuration).ToListAsync(ct)).Select(WorkspaceSettings.FromJson)];
+
     public async Task<WorkspaceSettings?> FindAsync(WorkspaceId workspace, CancellationToken ct) =>
         await database.Workspaces.Where(row => row.Id == workspace).Select(static row => row.Configuration).FirstOrDefaultAsync(ct) is { } json
             ? WorkspaceSettings.FromJson(json)

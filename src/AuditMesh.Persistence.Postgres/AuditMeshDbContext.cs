@@ -75,6 +75,10 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<ExternalIssue> ExternalIssues => Set<ExternalIssue>();
 
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<NotificationTarget> NotificationTargets => Set<NotificationTarget>();
+
     public DbSet<ApprovalRequest> Approvals => Set<ApprovalRequest>();
 
     internal DbSet<ExecutedCommand> Commands => Set<ExecutedCommand>();
@@ -266,6 +270,19 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("external_issues").HasKey(static row => new { row.Workspace, row.Destination, row.FindingId });
             entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+        });
+
+        modelBuilder.Entity<Notification>(static entity =>
+        {
+            entity.ToTable("notifications");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => new { row.Workspace, row.Target, row.Event, row.SubjectId, row.SubjectVersion }).IsUnique();
+            entity.HasIndex(static row => row.AvailableAt).HasFilter("status IN ('Pending', 'Sending')");
+        });
+        modelBuilder.Entity<NotificationTarget>(static entity =>
+        {
+            entity.ToTable("notification_targets").HasKey(static row => new { row.Workspace, row.Id });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ApprovalRequest>(static entity =>

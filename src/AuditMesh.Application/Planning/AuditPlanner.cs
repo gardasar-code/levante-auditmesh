@@ -54,6 +54,12 @@ public static class AuditPlanner
             }
         }
 
+        if (run.Proposal is not null)
+        {
+            // The rest of the repository is the business of the audits of its branch.
+            units.RemoveAll(static item => item.Unit.Risk < ChangedRisk);
+        }
+
         foreach (var (unit, fresh, left) in ContractPlanner.Units(run.Id, limits, sources, edges))
         {
             units.Add((unit, fresh));

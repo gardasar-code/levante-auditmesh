@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231195909_CodeFacts";
+    public override string LastMigrationId => "20261231202142_WebhooksAndNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -711,6 +711,104 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("external_issues", "auditmesh");
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("AvailableAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("available_at");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Event")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("event");
+
+                b.Property<long>("Fencing")
+                    .HasColumnType("bigint")
+                    .HasColumnName("fencing");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("lease_expires_at");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<long>("SubjectVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("subject_version");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("target");
+
+                b.Property<string>("Workspace")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AvailableAt")
+                    .HasFilter("status IN ('Pending', 'Sending')");
+
+                b.HasIndex("Workspace", "Target", "Event", "SubjectId", "SubjectVersion")
+                    .IsUnique();
+
+                b.ToTable("notifications", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.NotificationTarget", b =>
+            {
+                b.Property<string>("Workspace")
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.Property<string>("Id")
+                    .HasColumnType("text")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("Since")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("since");
+
+                b.HasKey("Workspace", "Id");
+
+                b.ToTable("notification_targets", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Publication", b =>
             {
                 b.Property<Guid>("Id")
@@ -882,6 +980,18 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("mode");
+
+                b.Property<string>("PinnedCommit")
+                    .HasColumnType("text")
+                    .HasColumnName("pinned_commit");
+
+                b.Property<string>("PinnedRef")
+                    .HasColumnType("text")
+                    .HasColumnName("pinned_ref");
+
+                b.Property<int?>("Proposal")
+                    .HasColumnType("integer")
+                    .HasColumnName("proposal");
 
                 b.PrimitiveCollection<string[]>("Repositories")
                     .IsRequired()
@@ -1581,6 +1691,24 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("FindingId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Notification", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.NotificationTarget", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

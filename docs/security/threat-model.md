@@ -57,6 +57,9 @@ The administrator of the machine and of the database is trusted. A compromised o
 | An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |
 | Private code or a credential gets into a tracker | A person approves the exact texts; no lines of source, [redaction](#redaction); the target names its repositories ([ADR-026](../adr/adr-026-publishing-issues.md)) | Done (#38). The words still retell the code |
 | Text of a finding mentions people or commands the tracker | Words are written as plain text | Done, tested with hostile words (#38) |
+| Somebody sends false events of a git server | The signature is checked before anything is read; an event names only a commit; one repository and a daily number of audits ([ADR-030](../adr/adr-030-webhooks-and-notifications.md)) | Done, tested with forged, changed, old and repeated events (#42) |
+| A stranger spends the budget or runs code with a pull request | Copies of the project are ignored; tests never run for a proposed change; it cannot change findings | Done (#42) |
+| A message tells a chat about defects, or leads into the internal network | Numbers and ids only; allowed hosts, check of the resolved address, no redirects | Done (#42) |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
 
 ## Isolation
@@ -76,7 +79,7 @@ The Host has the database password and nothing from this table. The [executor](.
 ## Egress
 
 The Host itself connects to PostgreSQL and, if configured, to the telemetry collector. Everything else is off by default and
-becomes possible for one named destination at a time: a git server, a provider, an approved MCP server, the registry of packages. The resolved address and
+becomes possible for one named destination at a time: a git server, a provider, an approved MCP server, a receiver of messages, the registry of packages. The resolved address and
 every redirect are checked. Link-local, metadata and private ranges are blocked unless the host is approved explicitly.
 
 There is no telemetry to the authors of AuditMesh.

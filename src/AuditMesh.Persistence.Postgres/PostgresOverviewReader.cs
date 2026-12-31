@@ -30,14 +30,14 @@ internal sealed class PostgresOverviewReader(AuditMeshDbContext database) : IOve
         .GroupBy(static id => id).Select(static group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
 
     public Task<AuditRun?> FindLastCompleteAsync(WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, CancellationToken ct) =>
-        database.FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).OrderByDescending(static row => row.Id).FirstOrDefaultAsync(ct);
+        database.FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).Where(static row => row.Proposal == null).OrderByDescending(static row => row.Id).FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyDictionary<RepositoryId, RepositoryAudit>> ListLastAuditsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, bool complete, CancellationToken ct)
     {
         // The ids grow with the time. PostgreSQL 18 has no maximum of them.
         var last = await database.FilterRuns(workspace, visible, new RunFilter())
-            .Where(row => row.Mode != RunMode.CrossRepository && (complete ? row.Status == RunStatus.Succeeded : Final.Contains(row.Status)))
+            .Where(row => row.Mode != RunMode.CrossRepository && row.Proposal == null && (complete ? row.Status == RunStatus.Succeeded : Final.Contains(row.Status)))
             .SelectMany(static row => row.Repositories, static (row, repository) => new { row.Id, Repository = repository })
             .GroupBy(static item => item.Repository).Select(static group => new { Repository = group.Key, RunId = group.OrderByDescending(static item => item.Id).First().Id }).ToListAsync(ct);
         var ids = last.Select(static item => item.RunId).Distinct().ToList();

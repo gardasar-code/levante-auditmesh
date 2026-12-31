@@ -50,6 +50,7 @@ import type {
   ListAuditTrailParams,
   ListExecutionsParams,
   ListFindingsParams,
+  ListNotificationsParams,
   ListPublicationsParams,
   ListRunsParams,
   ListTasksParams,
@@ -59,6 +60,7 @@ import type {
   PageOfAttemptView,
   PageOfExecutionView,
   PageOfFindingView,
+  PageOfNotificationView,
   PageOfPublicationSummary,
   PageOfRunView,
   PageOfTaskView,
@@ -1607,6 +1609,123 @@ export function useListIssues<TData = Awaited<ReturnType<typeof listIssues>>, TE
   const queryOptions = getListIssuesQueryOptions(workspace,id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListNotificationsUrl = (workspace: string,
+    params?: ListNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/notifications?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/notifications`
+}
+
+/**
+ * @summary Messages to other systems, the newest first. For callers with the whole workspace.
+ */
+export const listNotifications = async (workspace: string,
+    params?: ListNotificationsParams, options?: Parameters<typeof request>[1]): Promise<PageOfNotificationView> => {
+
+  return request<PageOfNotificationView>(getListNotificationsUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNotificationsQueryKey = (workspace: string,
+    params?: ListNotificationsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/notifications`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listNotifications>>, ProblemDetails>;
+    }
+
+
+export const getListNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = ProblemDetails>(workspace: string,
+    params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNotificationsQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNotifications>>> = ({ signal }) => listNotifications(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> }
+}
+
+export type ListNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listNotifications>>>
+export type ListNotificationsQueryError = ProblemDetails
+
+
+/** @summary Messages to other systems, the newest first. For callers with the whole workspace. */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  ListNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof listNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> }
+/** @summary Messages to other systems, the newest first. For callers with the whole workspace. */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof listNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> }
+/** @summary Messages to other systems, the newest first. For callers with the whole workspace. */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> }
+/** @summary Messages to other systems, the newest first. For callers with the whole workspace. */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> } {
+
+  const queryOptions = getListNotificationsQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNotifications>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

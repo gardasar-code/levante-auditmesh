@@ -53,6 +53,10 @@ public sealed record WorkspaceSection
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
 
     public IReadOnlyList<PublishTargetSettings> PublishTargets { get; init; } = [];
+
+    public IReadOnlyList<WebhookSettings> Webhooks { get; init; } = [];
+
+    public IReadOnlyList<NotificationSettings> Notifications { get; init; } = [];
 }
 
 public sealed record RepositorySection

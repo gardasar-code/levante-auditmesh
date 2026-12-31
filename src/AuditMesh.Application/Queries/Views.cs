@@ -66,6 +66,9 @@ public sealed record RunView
 
     public required string RequestedBy { get; init; }
 
+    /// <summary>Number of the pull or merge request. The results of such a run are in its report and change no findings.</summary>
+    public required int? Proposal { get; init; }
+
     public required RunStatus Status { get; init; }
 
     /// <summary>Why it waits, failed or is not complete.</summary>
@@ -91,6 +94,7 @@ public sealed record RunView
         Trigger = run.Trigger,
         ScheduleId = run.ScheduleId,
         RequestedBy = run.RequestedBy,
+        Proposal = run.Proposal,
         Status = run.Status,
         StatusReason = run.StatusReason,
         CancelRequested = run.CancelRequested,

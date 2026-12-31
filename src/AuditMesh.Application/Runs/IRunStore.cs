@@ -8,6 +8,13 @@ public interface IRunStore
     /// <summary>Returns the existing run when the trigger key is already used in the workspace.</summary>
     Task<(AuditRun Run, bool Created)> AddAsync(AuditRun run, CancellationToken ct);
 
+    Task<AuditRun?> FindByKeyAsync(WorkspaceId workspace, string triggerKey, CancellationToken ct);
+
+    /// <summary>Runs of a caller that have not ended and look at the same git reference.</summary>
+    Task<IReadOnlyList<Guid>> ListActiveAsync(WorkspaceId workspace, string requestedBy, string pinnedRef, CancellationToken ct);
+
+    Task<int> CountRequestedAsync(WorkspaceId workspace, string requestedBy, DateTimeOffset since, CancellationToken ct);
+
     Task<AuditRun?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct);
 
     /// <summary>Saves a changed copy. Throws <see cref="Commands.VersionConflictException"/> when somebody was faster.</summary>

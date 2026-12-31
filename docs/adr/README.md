@@ -35,3 +35,4 @@ a new one supersedes it.
 | [027](adr-027-comparisons.md) | Comparisons use the same repositories on both sides | Accepted |
 | [028](adr-028-people-and-mcp-clients.md) | The yes of a person is given outside the client; what the MCP server offers | Accepted |
 | [029](adr-029-facts-of-compilers.md) | Facts of compilers help an agent and prove nothing | Accepted |
+| [030](adr-030-webhooks-and-notifications.md) | An event reports a commit, a message reports a state | Accepted |

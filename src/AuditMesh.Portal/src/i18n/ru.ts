@@ -51,9 +51,10 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
   filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}' },
   runs: {
     title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', start: 'Запустить аудит', startTitle: 'Запуск аудита', startHelp: 'Аудит смотрит последний коммит каждой ветки. Исходный код не меняется.',
-    mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', open: 'Аудит от {{time}}',
+    mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', proposal: '{{by}}, предложенное изменение {{number}}', open: 'Аудит от {{time}}',
   },
   run: {
+    proposal: 'Этот аудит смотрел только на файлы предложенного изменения. Что он нашёл, написано в отчёте, а находки рабочего пространства не меняются.',
     title: 'Аудит', cancel: 'Остановить аудит', cancelTitle: 'Остановить аудит?', cancelText: 'Уже сделанная работа сохранится. Продолжить аудит будет нельзя.', confirmCancel: 'Остановить', cancelling: 'Останавливаем…', cancelRequested: 'Аудит остановится после текущих шагов.',
     resume: 'Продолжить', keep: 'Не останавливать', finished: 'Завершён', notStarted: 'ещё нет', started: 'Начат', elapsed: 'Длительность', tabs: { overview: 'Обзор', work: 'Шаги', coverage: 'Охват', graph: 'Связи', usage: 'Расход', compare: 'Сравнение' }, sections: 'Части аудита',
     progress: 'Ход работы', stageCount: '{{done}} из {{total}}', stageFailed: 'с ошибкой: {{count}}', stageWaiting: 'не начат', commits: 'Коммиты', repository: 'Репозиторий', branch: 'Ветка', commit: 'Коммит', compared: 'Сравнение с',
@@ -142,6 +143,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
       runsBlocked: 'Аудиту нужен оператор. Причина указана на странице аудита.',
       agentPaused: 'Вызовы агента приостановлены. Причина указана на вкладке «Агенты».',
       serverFailing: 'Внешний источник не отвечал последние сутки. Какой именно, видно на вкладке «Внешние источники».',
+      deliveryFailed: 'Не удалось отправить сообщение или одобренную задачу. Проверьте адрес, учётные данные и их права.',
       lowSpace: 'Там, где лежат файлы доказательств, свободно меньше 2 ГБ.',
       retentionLate: 'Просроченные файлы не удаляются. Проверьте журнал Host.',
     },

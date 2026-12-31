@@ -132,6 +132,18 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Publish(target, known, $"{path}.publishTargets[{index}]", problems);
         }
 
+        Unique(section.Webhooks.Select(static item => item.Id), $"{path}.webhooks", problems);
+        foreach (var (webhook, index) in section.Webhooks.Select(static (item, index) => (item, index)))
+        {
+            Webhook(webhook, section.Limits, known, $"{path}.webhooks[{index}]", problems);
+        }
+
+        Unique(section.Notifications.Select(static item => item.Id), $"{path}.notifications", problems);
+        foreach (var (target, index) in section.Notifications.Select(static (item, index) => (item, index)))
+        {
+            Notification(target, known, $"{path}.notifications[{index}]", problems);
+        }
+
         return new WorkspaceSettings
         {
             Id = section.Id,
@@ -146,6 +158,8 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
                 Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
             ContextServers = section.ContextServers,
             PublishTargets = section.PublishTargets,
+            Webhooks = section.Webhooks,
+            Notifications = section.Notifications,
         };
     }
 
@@ -220,6 +234,50 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         if (target.Labels.Count > 10 || target.Labels.Any(static label => label.Length is 0 or > 50 || label.Trim() != label || !label.All(static symbol => char.IsLetterOrDigit(symbol) || symbol is ' ' or '-' or '_' or '.' or ':' or '/')))
         {
             problems.Add(new($"{path}.labels", "Up to 10 labels of 1 to 50 letters, digits, spaces and - _ . : /"));
+        }
+    }
+
+    private static void Webhook(WebhookSettings webhook, LimitSettings limits, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        Identifier(webhook.Id, path, problems);
+        Known([webhook.Repository], known, $"{path}.repository", problems);
+        if (webhook.Project.Length > 300 || webhook.Project.Split('/') is not { Length: > 1 } parts || Array.Exists(parts, static part => part.Length == 0 || part.Any(char.IsWhiteSpace)))
+        {
+            problems.Add(new($"{path}.project", "The full name of the project on the server is needed, for example group/orders-api."));
+        }
+
+        if (webhook.Events.Count == 0)
+        {
+            problems.Add(new($"{path}.events", "At least one event is required."));
+        }
+
+        if (webhook.MaxRunsPerDay is < 1 or > 1000)
+        {
+            problems.Add(new($"{path}.maxRunsPerDay", "Must be from 1 to 1000."));
+        }
+
+        if (webhook.MaxTokens < 1 || webhook.MaxTokens > limits.MaxTokens)
+        {
+            problems.Add(new($"{path}.maxTokens", $"Must be from 1 to {limits.MaxTokens}, the budget of the workspace."));
+        }
+    }
+
+    private static void Notification(NotificationSettings target, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        Identifier(target.Id, path, problems);
+        Known(target.Repositories, known, $"{path}.repositories", problems);
+        if (target.Url is null == target.UrlRef is null)
+        {
+            problems.Add(new($"{path}.url", "Use either url or urlRef."));
+        }
+        else if (target.Url is { } text && !NotificationAddress.IsValid(text))
+        {
+            problems.Add(new($"{path}.url", NotificationAddress.Rule));
+        }
+
+        if (target.Events.Count == 0)
+        {
+            problems.Add(new($"{path}.events", "At least one event is required."));
         }
     }
 

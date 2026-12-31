@@ -24,9 +24,12 @@ public sealed class AcquireHandler(ISourceStore sources, IRunStore runs) : IStag
             using var activity = AuditTelemetry.StartAcquire(repository.Id.Value);
             try
             {
-                var revision = await sources.AcquireAsync(run.Workspace, repository, ct);
+                var revision = run is { PinnedCommit: { } commit, PinnedRef: { } reference }
+                    ? await sources.AcquireCommitAsync(run.Workspace, repository, reference, commit, ct)
+                    : await sources.AcquireAsync(run.Workspace, repository, ct);
                 activity?.SetTag("auditmesh.commit", revision.Commit.Value);
-                var (baseline, reason) = run.Mode == RunMode.Incremental ? await BaselineAsync(run, repository, revision, ct) : default;
+                var (baseline, reason) = run.Proposal is not null ? await CommonAsync(run, repository, revision, ct)
+                    : run.Mode == RunMode.Incremental ? await BaselineAsync(run, repository, revision, ct) : default;
                 snapshots.Add(new RunSnapshot
                 {
                     RunId = run.Id,
@@ -50,6 +53,12 @@ public sealed class AcquireHandler(ISourceStore sources, IRunStore runs) : IStag
             JsonSerializer.Serialize(new { repositories = snapshots.Count }, AuditMeshJson.Options),
             Commit: token => runs.AddSnapshotsAsync(snapshots, token));
     }
+
+    /// <summary>A proposal is compared with the place where it left the branch, whatever was audited before.</summary>
+    private async Task<(CommitSha? Baseline, string? FullReason)> CommonAsync(AuditRun run, RepositorySettings repository, SourceRevision revision, CancellationToken ct) =>
+        await sources.FindCommonAsync(run.Workspace, repository, revision.Commit, ct) is { } common
+            ? (common, null)
+            : throw new SourceException("The change has no common history with the branch of the settings.", retryable: false);
 
     private async Task<(CommitSha? Baseline, string? FullReason)> BaselineAsync(
         AuditRun run, RepositorySettings repository, SourceRevision revision, CancellationToken ct)
