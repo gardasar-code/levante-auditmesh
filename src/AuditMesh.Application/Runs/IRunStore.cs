@@ -12,4 +12,11 @@ public interface IRunStore
 
     /// <summary>Saves a changed copy. Throws <see cref="Commands.VersionConflictException"/> when somebody was faster.</summary>
     Task UpdateAsync(AuditRun run, CancellationToken ct);
+
+    Task AddSnapshotsAsync(IReadOnlyList<RunSnapshot> snapshots, CancellationToken ct);
+
+    Task<IReadOnlyList<RunSnapshot>> ListSnapshotsAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>The commit of the last finished run for this repository and branch.</summary>
+    Task<CommitSha?> FindLastCommitAsync(WorkspaceId workspace, RepositoryId repository, string branch, CancellationToken ct);
 }
