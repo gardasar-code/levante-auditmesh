@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -24,6 +25,9 @@ public sealed record RepositoryInventory
 
     /// <summary>Project files. The directory of each is a component.</summary>
     public required IReadOnlyList<string> Manifests { get; init; }
+
+    /// <summary>Files that say which sources belong together.</summary>
+    public IReadOnlyList<ProjectFile> Projects { get; init; } = [];
 
     public required IReadOnlyList<string> EntryPoints { get; init; }
 
@@ -66,7 +70,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
             }
 
             skipped.Add((entry.Path, file));
-            if (entry.Kind == SourceEntryKind.File && entry.Size <= MaxManifestBytes && (IsManifest(entry.Path) || ContractFacts.IsContractFile(entry.Path))
+            if (entry.Kind == SourceEntryKind.File && entry.Size <= MaxManifestBytes && (IsManifest(entry.Path) || ContractFacts.IsContractFile(entry.Path) || CodeModule.IsProjectFile(entry.Path))
                 && file.Reason != FileClassifier.BySettings)
             {
                 read.Add((entry, null));
@@ -75,6 +79,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
 
         SortedSet<string> technologies = new(StringComparer.Ordinal);
         List<string> manifests = [];
+        List<ProjectFile> projects = [];
         List<string> entryPoints = [];
         List<SourceFile> files = [];
         var contracts = new ContractFacts();
@@ -85,6 +90,11 @@ public sealed partial class InventoryReader(ISourceStore sources)
             if (read[index++].Class is not { } file)
             {
                 contracts.Read(entry, text);
+                if (CodeModule.IsProjectFile(entry.Path))
+                {
+                    projects.Add(new ProjectFile(entry.Path, entry.ObjectId, text.TrimStart('\uFEFF')));
+                }
+
                 if (IsManifest(entry.Path))
                 {
                     manifests.Add(entry.Path);
@@ -117,6 +127,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
             Repository = repository.Id,
             Technologies = [.. technologies],
             Manifests = manifests,
+            Projects = projects,
             EntryPoints = entryPoints,
             Tests = tests,
             Files = files,

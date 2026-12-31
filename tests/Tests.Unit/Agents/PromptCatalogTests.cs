@@ -15,6 +15,7 @@ public sealed class PromptCatalogTests
     [InlineData("regression-test", 1, "691803a18774d2a7")]
     [InlineData("reliability", 1, "15e52e1be27c7b4b")]
     [InlineData("rules", 1, "f3d6611729d6afa6")]
+    [InlineData("rules", 2, "ca7114e06520f4e3")]
     [InlineData("security", 1, "03f01cb5e019c1ac")]
     [InlineData("verifier", 1, "81e952da16256c66")]
     public void Should_Not_Change_When_A_Version_Was_Published(string id, int version, string hash) =>
@@ -23,7 +24,7 @@ public sealed class PromptCatalogTests
     [Fact]
     public void Should_Begin_With_The_Common_Rules_When_Instructions_Are_Composed()
     {
-        Assert.Equal(8, PromptCatalog.All.Count);
+        Assert.Equal(9, PromptCatalog.All.Count);
         foreach (var profile in AuditProfiles.All)
         {
             var instructions = PromptCatalog.Compose(profile, ("Allowed values of `rule`", RuleCatalog.For(profile)));

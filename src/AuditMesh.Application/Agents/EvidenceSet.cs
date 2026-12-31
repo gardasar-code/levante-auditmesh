@@ -42,10 +42,11 @@ public sealed class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
     /// The form for an agent: every line has its number, and values that look like credentials are removed. In a JSON string no
     /// text can end the document and continue as an instruction.
     /// </summary>
-    public string Render(object? statement = null) => JsonSerializer.Serialize(
+    public string Render(object? statement = null, object? analysis = null) => JsonSerializer.Serialize(
         new
         {
             statement,
+            analysis,
             documents = Documents.Select(static item => new
             {
                 item.Repository,

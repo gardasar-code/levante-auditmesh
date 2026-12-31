@@ -47,6 +47,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<ContextCall> ContextCalls => Set<ContextCall>();
 
+    public DbSet<CodeFactsReference> CodeFacts => Set<CodeFactsReference>();
+
     public DbSet<GraphEdge> Edges => Set<GraphEdge>();
 
     public DbSet<AgentExecution> Executions => Set<AgentExecution>();
@@ -178,6 +180,13 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.ToTable("context_calls");
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
             entity.Property(static row => row.Arguments).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<CodeFactsReference>(static entity =>
+        {
+            entity.ToTable("code_facts").HasKey(static row => new { row.RunId, row.Repository, row.Language, row.Module });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.HasIndex(static row => new { row.Workspace, row.Repository, row.InputHash });
         });
 
         modelBuilder.Entity<RunReportFile>(static entity =>

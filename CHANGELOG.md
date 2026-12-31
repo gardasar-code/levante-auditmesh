@@ -46,6 +46,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Publishing:** a report in SARIF 2.1.0, a [plan of issues](docs/operations/publishing.md) that calls nobody, and an outbox that writes an approved issue once even when the answer is lost (#38).
 - **Portal, trends:** two equal periods and two audits compared over the repositories checked in both, groups and pages for large graphs, every call of an agent, saved filters, reports that say when they expire (#39).
 - **MCP, people and clients:** calls that wait for the approval of a person in the portal, completion of ids, a bridge for clients that start a program, a tested table of protocol revisions (#40).
+- **Facts of compilers:** agents see who calls a member and which state it changes, for C# at once and for TypeScript in a sandbox; nothing of a repository is built or run, and missing facts are named (#41).
 
 ### Security
 
