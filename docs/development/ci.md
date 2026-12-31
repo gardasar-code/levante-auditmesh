@@ -7,7 +7,7 @@ read-only token. `pull_request_target` is not used.
 |---|---|---|
 | Build, format and fast tests | Locked restore, Release build with warnings as errors, format, tests | See [CONTRIBUTING](../../CONTRIBUTING.md) |
 | Portal | Clean install, npm audit, types, lint, production build | `npm ci && npm run typecheck && npm run lint && npm run build` in `src/AuditMesh.Portal` |
-| Integration | The whole topology through Aspire with PostgreSQL in a container | `dotnet test --project tests/Tests.Aspire -c Release` |
+| Integration | [Synthetic repositories](fixtures.md), then the whole topology through Aspire with PostgreSQL in a container | `dotnet test --project tests/Tests.Integration -c Release`, `dotnet test --project tests/Tests.Aspire -c Release` |
 | Workflows and scripts | Tests of `build/`, actionlint, shellcheck | `build/test-scripts.sh`, `actionlint`, `shellcheck build/*.sh` |
 | Secret scan | gitleaks over the whole history | `gitleaks git --config .gitleaks.toml --redact` |
 | Dependency review | New vulnerable packages and strong copyleft licenses in a pull request | Restore fails on a known vulnerability in any package |
