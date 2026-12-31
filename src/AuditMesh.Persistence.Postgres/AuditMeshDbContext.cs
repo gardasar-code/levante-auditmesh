@@ -8,6 +8,7 @@ using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
+using Levante.AuditMesh.Domain.Publishing;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Domain.Workspaces;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,12 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<EvidenceArtifact> Artifacts => Set<EvidenceArtifact>();
 
     public DbSet<RunReportFile> Reports => Set<RunReportFile>();
+
+    public DbSet<Publication> Publications => Set<Publication>();
+
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
+
+    public DbSet<ExternalIssue> ExternalIssues => Set<ExternalIssue>();
 
     internal DbSet<ExecutedCommand> Commands => Set<ExecutedCommand>();
 
@@ -224,6 +231,29 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(static row => row.ExpiresAt);
             RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
+        });
+
+        modelBuilder.Entity<Publication>(static entity =>
+        {
+            entity.ToTable("publications");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(static row => row.Content).HasColumnType("jsonb");
+            RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
+        });
+        modelBuilder.Entity<Delivery>(static entity =>
+        {
+            entity.ToTable("deliveries");
+            entity.HasOne<Publication>().WithMany().HasForeignKey(static row => row.PublicationId);
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+            // Two deliveries of one finding at the same time could write two issues.
+            entity.HasIndex(static row => new { row.Destination, row.FindingId }).IsUnique().HasFilter("status IN ('Pending', 'Sending')");
+            entity.HasIndex(static row => row.AvailableAt).HasFilter("status IN ('Pending', 'Sending')");
+            entity.Property(static row => row.Content).HasColumnType("jsonb");
+        });
+        modelBuilder.Entity<ExternalIssue>(static entity =>
+        {
+            entity.ToTable("external_issues").HasKey(static row => new { row.Workspace, row.Destination, row.FindingId });
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
         });
 
         modelBuilder.Entity<ExecutedCommand>(static entity =>

@@ -20,11 +20,12 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
 | `/runs/{id}/usage` | Вызовы и токены |
-| `/runs/{id}/report` | Отчёт, `format=json` или `format=markdown` |
+| `/runs/{id}/report` | Отчёт, `format=json`, `markdown` или `sarif` |
 | `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми; `/triage` записывает решение, `/recheck` запускает полный аудит её репозиториев |
 | `/artifacts/{sha256}` | Файл доказательств или отчёт по хешу |
 | `/schedules` | Расписания с ближайшими моментами и последним аудитом. `PUT` и `DELETE /schedules/{id}` меняют расписания операторов, `/pause` работает для всех, `/schedules/preview` проверяет выражение |
 | `/connections` | [Внешние источники](context.ru.md) и что им разрешено; `/{id}/probe` спрашивает, что сервер предлагает, `/{id}/suspend` останавливает его. Для администраторов |
+| `/publications`, `/publish-targets`, `/findings/{id}/issues` | [Issues в трекере](publishing.ru.md): план, его одобрение, доставка |
 
 `/api/v1/providers` сообщает, доступны ли агенты, их ограничения и почему вызовы приостановлены. Администраторам доступны ещё расход за
 сегодня, `POST /providers/{id}/update` и `/rollback`, а также `/api/v1/system/state`, `/access` и `/audit-trail`. Ответ `202` на обновление
@@ -41,7 +42,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 
 ## Отчёты
 
-У каждого завершённого прогона есть отчёт в JSON и Markdown. Он пишется один раз: последующее решение о находке его не меняет.
+У каждого завершённого прогона есть отчёт в JSON, Markdown и [SARIF](publishing.ru.md#sarif). Он пишется один раз: последующее решение о находке его не меняет.
 
 - В нём указаны точные коммиты, что не проверено и почему, и что агенты утверждали без доказательств.
 - Список `artifacts` содержит SHA-256 и размер каждого файла доказательств. Скачанный файл проверяется командой `shasum -a 256`.

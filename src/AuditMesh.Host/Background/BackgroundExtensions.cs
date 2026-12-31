@@ -3,6 +3,7 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
@@ -27,6 +28,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<RunCommands>();
         builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
+        builder.Services.AddScoped<Publications>();
         builder.Services.AddScoped<ProviderCommands>();
         builder.Services.AddScoped<Connections>();
         builder.Services.AddScoped<SystemMonitor>();
@@ -50,6 +52,7 @@ internal static class BackgroundExtensions
         builder.Services.AddQuartz(quartz => Configure(quartz, connectionString));
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
+        builder.Services.AddHostedService<PublicationWorker>();
         builder.Services.AddSingleton<SystemWatch>().AddHostedService(static services => services.GetRequiredService<SystemWatch>());
     }
 

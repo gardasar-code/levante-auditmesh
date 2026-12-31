@@ -51,6 +51,8 @@ public sealed record WorkspaceSection
     public IReadOnlyList<ScheduleSettings> Schedules { get; init; } = [];
 
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
+
+    public IReadOnlyList<PublishTargetSettings> PublishTargets { get; init; } = [];
 }
 
 public sealed record RepositorySection

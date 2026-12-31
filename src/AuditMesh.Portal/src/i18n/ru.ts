@@ -39,7 +39,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     resume: 'Продолжить', keep: 'Не останавливать', finished: 'Завершён', notStarted: 'ещё нет', started: 'Начат', elapsed: 'Длительность', tabs: { overview: 'Обзор', work: 'Шаги', coverage: 'Охват', graph: 'Связи', usage: 'Расход' }, sections: 'Части аудита',
     progress: 'Ход работы', stageCount: '{{done}} из {{total}}', stageFailed: 'с ошибкой: {{count}}', stageWaiting: 'не начат', commits: 'Коммиты', repository: 'Репозиторий', branch: 'Ветка', commit: 'Коммит', compared: 'Сравнение с',
     results: 'Результаты', confirmed: 'Подтверждённые утверждения', undecided: 'Не решено', waiting: 'Ещё не проверено', refuted: 'Опровергнуто', rejected: 'Без настоящих доказательств', showFindings: 'Показать находки рабочего пространства',
-    reports: 'Отчёты', reportMarkdown: 'Скачать Markdown', reportJson: 'Скачать JSON',
+    reports: 'Отчёты', reportMarkdown: 'Скачать Markdown', reportJson: 'Скачать JSON', reportSarif: 'Скачать SARIF',
   },
   runMessage: {
     queued: 'Аудит ждёт своей очереди.', running: 'Аудит идёт. Результаты ещё не полные.', deferred: 'Аудит ждёт и продолжится сам.', blocked: 'Аудиту нужен оператор.',

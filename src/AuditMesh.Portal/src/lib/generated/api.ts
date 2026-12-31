@@ -25,6 +25,7 @@ import type {
 
 import type {
   AccessView,
+  ApprovePublicationRequest,
   Caller,
   ConnectionProbe,
   ConnectionStatus,
@@ -32,6 +33,7 @@ import type {
   ContextView,
   CoverageView,
   DeleteScheduleParams,
+  DeliveryView,
   EvidenceFile,
   FindingDetails,
   FindingState,
@@ -39,25 +41,32 @@ import type {
   GetOverviewParams,
   GetReportParams,
   GraphView,
+  IssueLinkView,
   ListAttemptsParams,
   ListAuditTrailParams,
   ListFindingsParams,
+  ListPublicationsParams,
   ListRunsParams,
   ListTasksParams,
   ListUnitsParams,
   OverviewView,
   PageOfAttemptView,
   PageOfFindingView,
+  PageOfPublicationSummary,
   PageOfRunView,
   PageOfTaskView,
   PageOfTrailEntry,
   PageOfUnitView,
   PauseScheduleRequest,
+  PreparePublicationRequest,
   PreviewScheduleParams,
   ProblemDetails,
   ProductInfo,
   ProviderRequest,
   ProviderView,
+  PublicationDetails,
+  PublicationView,
+  PublishTargetView,
   RepositoryState,
   RunDetails,
   RunReference,
@@ -1270,6 +1279,218 @@ export function useListRepositories<TData = Awaited<ReturnType<typeof listReposi
 
 
 
+export const getListPublishTargetsUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publish-targets`
+}
+
+/**
+ * @summary Issue trackers of the settings.
+ */
+export const listPublishTargets = async (workspace: string, options?: Parameters<typeof request>[1]): Promise<PublishTargetView[]> => {
+
+  return request<PublishTargetView[]>(getListPublishTargetsUrl(workspace),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublishTargetsQueryKey = (workspace: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/publish-targets`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPublishTargets>>, ProblemDetails>;
+    }
+
+
+export const getListPublishTargetsQueryOptions = <TData = Awaited<ReturnType<typeof listPublishTargets>>, TError = ProblemDetails>(workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublishTargetsQueryKey(workspace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublishTargets>>> = ({ signal }) => listPublishTargets(workspace, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> }
+}
+
+export type ListPublishTargetsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublishTargets>>>
+export type ListPublishTargetsQueryError = ProblemDetails
+
+
+/** @summary Issue trackers of the settings. */
+export function useListPublishTargets<TData = Awaited<ReturnType<typeof listPublishTargets>>, TError = ProblemDetails>(
+ workspace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublishTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listPublishTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> }
+/** @summary Issue trackers of the settings. */
+export function useListPublishTargets<TData = Awaited<ReturnType<typeof listPublishTargets>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublishTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listPublishTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> }
+/** @summary Issue trackers of the settings. */
+export function useListPublishTargets<TData = Awaited<ReturnType<typeof listPublishTargets>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> }
+/** @summary Issue trackers of the settings. */
+export function useListPublishTargets<TData = Awaited<ReturnType<typeof listPublishTargets>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublishTargets>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> } {
+
+  const queryOptions = getListPublishTargetsQueryOptions(workspace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublishTargets>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListIssuesUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/findings/${id}/issues`
+}
+
+/**
+ * @summary Issues of the finding in trackers.
+ */
+export const listIssues = async (workspace: string,
+    id: string, options?: Parameters<typeof request>[1]): Promise<IssueLinkView[]> => {
+
+  return request<IssueLinkView[]>(getListIssuesUrl(workspace,id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListIssuesQueryKey = (workspace: string,
+    id: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/findings/${id}/issues`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listIssues>>, ProblemDetails>;
+    }
+
+
+export const getListIssuesQueryOptions = <TData = Awaited<ReturnType<typeof listIssues>>, TError = ProblemDetails>(workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListIssuesQueryKey(workspace,id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listIssues>>> = ({ signal }) => listIssues(workspace,id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> }
+}
+
+export type ListIssuesQueryResult = NonNullable<Awaited<ReturnType<typeof listIssues>>>
+export type ListIssuesQueryError = ProblemDetails
+
+
+/** @summary Issues of the finding in trackers. */
+export function useListIssues<TData = Awaited<ReturnType<typeof listIssues>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIssues>>,
+          TError,
+          Awaited<ReturnType<typeof listIssues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> }
+/** @summary Issues of the finding in trackers. */
+export function useListIssues<TData = Awaited<ReturnType<typeof listIssues>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listIssues>>,
+          TError,
+          Awaited<ReturnType<typeof listIssues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> }
+/** @summary Issues of the finding in trackers. */
+export function useListIssues<TData = Awaited<ReturnType<typeof listIssues>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> }
+/** @summary Issues of the finding in trackers. */
+export function useListIssues<TData = Awaited<ReturnType<typeof listIssues>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listIssues>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> } {
+
+  const queryOptions = getListIssuesQueryOptions(workspace,id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listIssues>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getPauseScheduleUrl = (workspace: string,
     schedule: string,) => {
 
@@ -2073,6 +2294,450 @@ export const useProbeConnection = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getProbeConnectionMutationOptions(options), queryClient);
+    }
+
+export const getListPublicationsUrl = (workspace: string,
+    params?: ListPublicationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/publications?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/publications`
+}
+
+/**
+ * @summary The newest first.
+ */
+export const listPublications = async (workspace: string,
+    params?: ListPublicationsParams, options?: Parameters<typeof request>[1]): Promise<PageOfPublicationSummary> => {
+
+  return request<PageOfPublicationSummary>(getListPublicationsUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicationsQueryKey = (workspace: string,
+    params?: ListPublicationsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/publications`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPublications>>, ProblemDetails>;
+    }
+
+
+export const getListPublicationsQueryOptions = <TData = Awaited<ReturnType<typeof listPublications>>, TError = ProblemDetails>(workspace: string,
+    params?: ListPublicationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicationsQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublications>>> = ({ signal }) => listPublications(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> }
+}
+
+export type ListPublicationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublications>>>
+export type ListPublicationsQueryError = ProblemDetails
+
+
+/** @summary The newest first. */
+export function useListPublications<TData = Awaited<ReturnType<typeof listPublications>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  ListPublicationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublications>>,
+          TError,
+          Awaited<ReturnType<typeof listPublications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> }
+/** @summary The newest first. */
+export function useListPublications<TData = Awaited<ReturnType<typeof listPublications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListPublicationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublications>>,
+          TError,
+          Awaited<ReturnType<typeof listPublications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> }
+/** @summary The newest first. */
+export function useListPublications<TData = Awaited<ReturnType<typeof listPublications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListPublicationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> }
+/** @summary The newest first. */
+export function useListPublications<TData = Awaited<ReturnType<typeof listPublications>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListPublicationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublications>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> } {
+
+  const queryOptions = getListPublicationsQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPublications>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreparePublicationUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publications`
+}
+
+/**
+ * @summary A dry run: shows every text as it would be sent. Nothing leaves the installation.
+ */
+export const preparePublication = async (workspace: string,
+    preparePublicationRequest: PreparePublicationRequest, options?: Parameters<typeof request>[1]): Promise<PublicationView> => {
+
+  return request<PublicationView>(getPreparePublicationUrl(workspace),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(preparePublicationRequest)
+  }
+);}
+
+
+
+
+
+export const getPreparePublicationMutationKey = () => ['preparePublication'] as const;
+
+export const getPreparePublicationMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePublication>>, TError,PreparePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof preparePublication>>, TError,PreparePublicationMutationVariables, TContext> => {
+
+const mutationKey = getPreparePublicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preparePublication>>, PreparePublicationMutationVariables> = (props) => {
+          const {workspace,data} = props ?? {};
+
+          return  preparePublication(workspace,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreparePublicationMutationResult = NonNullable<Awaited<ReturnType<typeof preparePublication>>>
+    export type PreparePublicationMutationBody = PreparePublicationRequest
+    export type PreparePublicationMutationError = ProblemDetails
+    export type PreparePublicationMutationVariables = {workspace: string;data: PreparePublicationRequest}
+
+    /** @summary A dry run: shows every text as it would be sent. Nothing leaves the installation. */
+export const usePreparePublication = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePublication>>, TError,PreparePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof preparePublication>>,
+        TError,
+        PreparePublicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreparePublicationMutationOptions(options), queryClient);
+    }
+
+export const getGetPublicationUrl = (workspace: string,
+    publication: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publications/${publication}`
+}
+
+export const getPublication = async (workspace: string,
+    publication: string, options?: Parameters<typeof request>[1]): Promise<PublicationDetails> => {
+
+  return request<PublicationDetails>(getGetPublicationUrl(workspace,publication),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicationQueryKey = (workspace: string,
+    publication: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/publications/${publication}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublication>>, ProblemDetails>;
+    }
+
+
+export const getGetPublicationQueryOptions = <TData = Awaited<ReturnType<typeof getPublication>>, TError = ProblemDetails>(workspace: string,
+    publication: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicationQueryKey(workspace,publication);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublication>>> = ({ signal }) => getPublication(workspace,publication, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && publication !== null && publication !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> }
+}
+
+export type GetPublicationQueryResult = NonNullable<Awaited<ReturnType<typeof getPublication>>>
+export type GetPublicationQueryError = ProblemDetails
+
+
+export function useGetPublication<TData = Awaited<ReturnType<typeof getPublication>>, TError = ProblemDetails>(
+ workspace: string,
+    publication: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublication>>,
+          TError,
+          Awaited<ReturnType<typeof getPublication>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> }
+export function useGetPublication<TData = Awaited<ReturnType<typeof getPublication>>, TError = ProblemDetails>(
+ workspace: string,
+    publication: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublication>>,
+          TError,
+          Awaited<ReturnType<typeof getPublication>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> }
+export function useGetPublication<TData = Awaited<ReturnType<typeof getPublication>>, TError = ProblemDetails>(
+ workspace: string,
+    publication: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> }
+export function useGetPublication<TData = Awaited<ReturnType<typeof getPublication>>, TError = ProblemDetails>(
+ workspace: string,
+    publication: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublication>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> } {
+
+  const queryOptions = getGetPublicationQueryOptions(workspace,publication,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublication>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApprovePublicationUrl = (workspace: string,
+    publication: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publications/${publication}/approve`
+}
+
+/**
+ * @summary Allows to send exactly these texts. For administrators.
+ */
+export const approvePublication = async (workspace: string,
+    publication: string,
+    approvePublicationRequest: ApprovePublicationRequest, options?: Parameters<typeof request>[1]): Promise<PublicationView> => {
+
+  return request<PublicationView>(getApprovePublicationUrl(workspace,publication),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(approvePublicationRequest)
+  }
+);}
+
+
+
+
+
+export const getApprovePublicationMutationKey = () => ['approvePublication'] as const;
+
+export const getApprovePublicationMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePublication>>, TError,ApprovePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvePublication>>, TError,ApprovePublicationMutationVariables, TContext> => {
+
+const mutationKey = getApprovePublicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvePublication>>, ApprovePublicationMutationVariables> = (props) => {
+          const {workspace,publication,data} = props ?? {};
+
+          return  approvePublication(workspace,publication,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovePublicationMutationResult = NonNullable<Awaited<ReturnType<typeof approvePublication>>>
+    export type ApprovePublicationMutationBody = ApprovePublicationRequest
+    export type ApprovePublicationMutationError = ProblemDetails
+    export type ApprovePublicationMutationVariables = {workspace: string;publication: string;data: ApprovePublicationRequest}
+
+    /** @summary Allows to send exactly these texts. For administrators. */
+export const useApprovePublication = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePublication>>, TError,ApprovePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvePublication>>,
+        TError,
+        ApprovePublicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApprovePublicationMutationOptions(options), queryClient);
+    }
+
+export const getRetryDeliveryUrl = (workspace: string,
+    publication: string,
+    delivery: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publications/${publication}/deliveries/${delivery}/retry`
+}
+
+/**
+ * @summary Sends a failed or blocked issue again.
+ */
+export const retryDelivery = async (workspace: string,
+    publication: string,
+    delivery: string, options?: Parameters<typeof request>[1]): Promise<DeliveryView> => {
+
+  return request<DeliveryView>(getRetryDeliveryUrl(workspace,publication,delivery),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryDeliveryMutationKey = () => ['retryDelivery'] as const;
+
+export const getRetryDeliveryMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryDelivery>>, TError,RetryDeliveryMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryDelivery>>, TError,RetryDeliveryMutationVariables, TContext> => {
+
+const mutationKey = getRetryDeliveryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryDelivery>>, RetryDeliveryMutationVariables> = (props) => {
+          const {workspace,publication,delivery} = props ?? {};
+
+          return  retryDelivery(workspace,publication,delivery,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryDeliveryMutationResult = NonNullable<Awaited<ReturnType<typeof retryDelivery>>>
+
+    export type RetryDeliveryMutationError = ProblemDetails
+    export type RetryDeliveryMutationVariables = {workspace: string;publication: string;delivery: string}
+
+    /** @summary Sends a failed or blocked issue again. */
+export const useRetryDelivery = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryDelivery>>, TError,RetryDeliveryMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryDelivery>>,
+        TError,
+        RetryDeliveryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryDeliveryMutationOptions(options), queryClient);
     }
 
 export const getStartRunUrl = (workspace: string,) => {

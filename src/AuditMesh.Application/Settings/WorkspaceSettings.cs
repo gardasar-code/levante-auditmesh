@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 
@@ -33,6 +34,8 @@ public sealed record WorkspaceSettings
     public required IReadOnlyList<ScheduleSettings> Schedules { get; init; }
 
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
+
+    public IReadOnlyList<PublishTargetSettings> PublishTargets { get; init; } = [];
 
     [JsonIgnore]
     public AgentChoice DefaultAgent => new() { Provider = Provider, Model = Model };
@@ -228,4 +231,29 @@ public sealed record ContextCapabilitySettings
 
     [JsonIgnore]
     public string Name => Tool ?? Resource!;
+}
+
+public enum PublishKind
+{
+    /// <summary>Keeps the issues in memory and calls nobody. For trying it out.</summary>
+    Fake,
+}
+
+/// <summary>An issue tracker for findings. Nothing is written there without an approval of the exact texts.</summary>
+public sealed record PublishTargetSettings
+{
+    public required string Id { get; init; }
+
+    public required PublishKind Kind { get; init; }
+
+    /// <summary>Without it plans are possible, and none can be approved.</summary>
+    public bool Enabled { get; init; }
+
+    /// <summary>A finding is published only when all its repositories are here.</summary>
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
+    /// <summary>What is less severe is not planned unless somebody names it.</summary>
+    public Severity MinSeverity { get; init; } = Severity.Medium;
+
+    public IReadOnlyList<string> Labels { get; init; } = [];
 }

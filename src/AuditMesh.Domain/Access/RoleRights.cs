@@ -10,7 +10,7 @@ public static class RoleRights
             AccessRight.Read => Role.Viewer,
             AccessRight.TriageFindings => Role.Reviewer,
             AccessRight.ManageRuns or AccessRight.ManageSchedules => Role.Operator,
-            AccessRight.Administer => Role.Admin,
+            AccessRight.Publish or AccessRight.Administer => Role.Admin,
             _ => null,
         };
 
