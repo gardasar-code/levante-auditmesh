@@ -85,6 +85,15 @@ internal sealed class Gateway : IDisposable
             return;
         }
 
+        if (_settings.Canned is { } canned)
+        {
+            await context.Request.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+            context.Response.StatusCode = canned.Status;
+            context.Response.ContentType = canned.ContentType;
+            await context.Response.WriteAsync(canned.Body, context.RequestAborted);
+            return;
+        }
+
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_settings.Url, context.Request.Path.Value + context.Request.QueryString.ToUriComponent()))
         {
             Content = new StreamContent(context.Request.Body),
@@ -144,4 +153,5 @@ internal sealed class Gateway : IDisposable
 /// <param name="Private">A private address is allowed.</param>
 /// <param name="Token">The key of this job.</param>
 /// <param name="Seconds">How long the gateway lives.</param>
-internal sealed record GatewaySettings(Uri Url, string[] Paths, string Header, string Credential, bool Private, string Token, int Seconds);
+/// <param name="Canned">Set for a rehearsal: this is said, and nobody is asked.</param>
+internal sealed record GatewaySettings(Uri Url, string[] Paths, string Header, string Credential, bool Private, string Token, int Seconds, CannedAnswer? Canned = null);

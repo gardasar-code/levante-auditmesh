@@ -57,6 +57,41 @@ Executor__Recipes__claude__Provider__Prefix=
 Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
 ```
 
+## Версии
+
+Без дополнительных настроек агент остаётся на версии из своего образа. Исполнитель умеет устанавливать и более новые:
+
+```bash
+Executor__StateDirectory=/var/lib/auditmesh-executor
+Executor__Recipes__codex__Updates__Program=codex       # или claude
+Executor__Recipes__codex__Updates__Policy=OnStart
+```
+
+| Политика | Что делает |
+|---|---|
+| `Pinned` | Устанавливает ровно `Updates__Version` |
+| `OnStart` | Один раз после каждого запуска устанавливает новейшую совместимую версию |
+| `Scheduled` | То же каждые `Updates__Hours` часов (24) |
+| `Manual` | Только по вашей команде |
+
+- Пакет должен быть подписан npm. До использования программа проходит репетицию с выдуманным провайдером: без вызова модели и без учётных
+  данных. Если что-то не удалось, остаётся работающая версия.
+- Совместимая версия — от указанной в таблице выше и ниже следующей главной (Codex: ниже 1.0).
+- Прогон сохраняет версию, с которой начался. Работающее задание не затрагивается никогда.
+- `/api/v1/providers` показывает версию и последние события. `/health/ready` исполнителя после неудачного обновления отвечает «Degraded».
+
+```bash
+A="Authorization: Bearer $(cat token)"
+curl -H "$A" http://127.0.0.1:5390/v1/recipes/codex
+curl -H "$A" --json '{"version":"0.181.0"}' http://127.0.0.1:5390/v1/recipes/codex/update
+curl -H "$A" -X POST http://127.0.0.1:5390/v1/recipes/codex/rollback
+```
+
+Откат действует и на прогоны, которые начались с плохой версией. Она вернётся, только если вы сами её запросите.
+
+Зеркало: `Executor__Registry__Url`, а в своей сети ещё и `Executor__Registry__Private=true`. Оно должно передавать подписи npm или назвать
+свой ключ в `Executor__Registry__Keys__0__Id` и `__Key`.
+
 ## Кто что делает
 
 ```yaml

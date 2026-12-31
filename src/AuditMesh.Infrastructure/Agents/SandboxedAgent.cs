@@ -16,13 +16,21 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
 {
     public string Id => id;
 
-    /// <summary>Asks the executor about the recipe. The program is not started, so its version is not known here.</summary>
+    /// <summary>Asks the executor about the recipe. The program is not started: its version is known only when the executor manages it.</summary>
     /// <exception cref="SandboxException">The agent cannot run.</exception>
     public async Task<AgentCapabilities> ProbeAsync(CancellationToken ct)
     {
         var recipe = await sandbox.FindRecipeAsync(id, ct) ?? throw new SandboxException(SandboxFailure.Unavailable, $"The executor has no recipe '{id}'.");
         return recipe.Problem is null
-            ? new AgentCapabilities(Version: null, StructuredOutput: true, Usage: true)
+            ? new AgentCapabilities(
+                recipe.Runtime?.Version,
+                StructuredOutput: true,
+                Usage: true,
+                recipe.Runtime is { } runtime
+                    ? new AgentRuntime(
+                        runtime.Policy, runtime.Previous, runtime.Updating,
+                        [.. runtime.Events.Select(static item => new AgentRuntimeEvent(item.At, JsonNamingPolicy.CamelCase.ConvertName(item.Kind.ToString()), item.Version, item.Detail))])
+                    : null)
             : throw new SandboxException(SandboxFailure.Unavailable, recipe.Problem);
     }
 
@@ -39,7 +47,7 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
         AgentEvent.Started? started = null;
         SandboxEvent.Finished? finished = null;
         AgentFailureKind? refused = null;
-        await using var events = sandbox.RunAsync(request.Id, id, files, ct).GetAsyncEnumerator(ct);
+        await using var events = sandbox.RunAsync(request.Id, id, files, ct, request.RunId).GetAsyncEnumerator(ct);
         while (finished is null && refused is null)
         {
             try

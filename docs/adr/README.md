@@ -23,3 +23,4 @@ a new one supersedes it.
 | [015](adr-015-executor.md) | The executor: named recipes, measured isolation, a gateway that keeps the credential | Accepted |
 | [016](adr-016-regression-tests.md) | A regression test supports a finding and never decides | Accepted |
 | [017](adr-017-budgets-and-circuit-breaker.md) | A call is reserved before it is made, and a refusal of a provider stops everybody | Accepted |
+| [018](adr-018-versions-of-agents.md) | Another version of an agent is a new image that passed a rehearsal | Accepted |

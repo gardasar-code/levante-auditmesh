@@ -16,7 +16,7 @@ public sealed class ExecutorCollection : ICollectionFixture<ExecutorImage>;
 public sealed class ExecutorImage : IAsyncLifetime
 {
     /// <summary>A shell and the usual tools: what an attacker inside a sandbox would like to have.</summary>
-    private const string Shell = "alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2";
+    public const string Shell = "alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2";
 
     public static string Root { get; } = FindRoot();
 
@@ -108,6 +108,8 @@ internal sealed class ExecutorProcess : IAsyncDisposable
     public string Installation { get; }
 
     public Uri Url { get; }
+
+    public string Token => _token;
 
     public SandboxClient Client { get; }
 

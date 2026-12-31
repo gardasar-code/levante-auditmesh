@@ -36,6 +36,7 @@ dotnet src/AuditMesh.Executor/bin/Release/net11.0/Levante.AuditMesh.Executor.dll
 | `Executor__Runtime` | как в движке | Более строгая среда запуска, например `runsc` |
 | `Executor__MaxJobs` | 2 | Сколько заданий идёт одновременно |
 | `Executor__MaxInputMb` | 64 | Объём файлов одного задания |
+| `Executor__StateDirectory` | нет | Нужен для [версий агентов](agents.ru.md#версии). Если он потерян, используются образы из настроек |
 
 ## Рецепты
 

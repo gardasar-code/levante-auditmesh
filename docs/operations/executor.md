@@ -36,6 +36,7 @@ An unknown key stops the start.
 | `Executor__Runtime` | default of the engine | A stronger runtime, for example `runsc` |
 | `Executor__MaxJobs` | 2 | Jobs at the same time |
 | `Executor__MaxInputMb` | 64 | Files of one job |
+| `Executor__StateDirectory` | none | Needed for [versions of agents](agents.md#versions). When it is lost, the images of the settings are used |
 
 ## Recipes
 

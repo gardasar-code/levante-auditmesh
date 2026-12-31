@@ -25,6 +25,11 @@ internal sealed partial record ExecutorOptions
 
     public int MaxInputMb { get; init; } = 64;
 
+    /// <summary>For versions of agents. Required when a recipe has updates.</summary>
+    public string StateDirectory { get; init; } = string.Empty;
+
+    public RegistryOptions Registry { get; init; } = new();
+
     public Dictionary<string, Recipe> Recipes { get; init; } = [];
 
     public IEnumerable<string> Validate()
@@ -47,6 +52,16 @@ internal sealed partial record ExecutorOptions
         if (MaxJobs is < 1 or > 32 || MaxInputMb is < 1 or > 512)
         {
             yield return "MaxJobs is from 1 to 32, MaxInputMb from 1 to 512.";
+        }
+
+        if (Recipes.Values.Any(static recipe => recipe.Updates is not null) && !Path.IsPathFullyQualified(StateDirectory))
+        {
+            yield return "StateDirectory: a recipe with updates needs an absolute path.";
+        }
+
+        foreach (var problem in Registry.Validate())
+        {
+            yield return $"Registry: {problem}";
         }
 
         foreach (var (name, recipe) in Recipes)
@@ -84,6 +99,9 @@ internal sealed record Recipe
     /// <summary>Null: a sandbox without any network.</summary>
     public ProviderAccess? Provider { get; init; }
 
+    /// <summary>Null: the image above is used and nothing else.</summary>
+    public UpdateOptions? Updates { get; init; }
+
     public int MemoryMb { get; init; } = 2048;
 
     public double Cpus { get; init; } = 1;
@@ -118,6 +136,16 @@ internal sealed record Recipe
             || OutputMb is < 1 or > 256 || TimeoutSeconds is < 1 or > 7200)
         {
             yield return "a limit is missing or out of range.";
+        }
+
+        if (Updates is not null && Provider is null)
+        {
+            yield return "Updates are for agents, and an agent needs a Provider.";
+        }
+
+        foreach (var problem in Updates?.Validate() ?? [])
+        {
+            yield return $"Updates: {problem}";
         }
 
         foreach (var problem in Provider?.Validate() ?? [])
