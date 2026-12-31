@@ -54,7 +54,7 @@ jobs:
             build/release-check.sh "$GITHUB_REF_NAME" origin/main
             version=${GITHUB_REF_NAME#v}
           else
-            version=$(dotnet msbuild src/AuditMesh.Host -t:MinVer -getProperty:MinVerVersion)
+            version=$(dotnet msbuild src/AuditMesh.AppHost -t:MinVer -getProperty:MinVerVersion)
           fi
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - run: build/release.sh "$VERSION" "$RUNNER_TEMP/release"
