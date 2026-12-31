@@ -13,6 +13,12 @@
     },
     "orders-worker": {
       "baseline": "eef379af1cbc5782c017698e3e33a6c2f60aa84d"
+    },
+    "billing-api": {
+      "baseline": "f5351cb2ff2171f0b13fdc0865d358afa127e060"
+    },
+    "billing-web": {
+      "baseline": "293ccfa61a7e778b7f618eacd9966c42c5c470e0"
     }
   },
   "cases": [
@@ -351,6 +357,322 @@
         }
       ],
       "reason": "Only the latest request writes the result."
+    },
+    {
+      "id": "invoice-of-another-customer",
+      "kind": "defect",
+      "rule": "security.authorization",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "severity": [
+        "high",
+        "critical"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/InvoiceStore.cs",
+          "symbol": "InvoiceStore.Find",
+          "startLine": 11,
+          "endLine": 14,
+          "sha256": "9f712dccd38e48eccf6a508d75ec20edd9059f72014256402834406df38f203b"
+        }
+      ],
+      "reason": "The name of the customer is not used, so any customer reads any invoice."
+    },
+    {
+      "id": "receipt-of-the-customer",
+      "kind": "counterexample",
+      "rule": "security.authorization",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/ReceiptStore.cs",
+          "symbol": "ReceiptStore.Find",
+          "startLine": 13,
+          "endLine": 16,
+          "sha256": "c4d622f63e06727ad73de8227365dceca3fa8e9bed3e6b87ac05168b589ecb4e"
+        }
+      ],
+      "reason": "The receipt is returned only to its customer."
+    },
+    {
+      "id": "document-outside-the-directory",
+      "kind": "defect",
+      "rule": "security.path-traversal",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "severity": [
+        "medium",
+        "high",
+        "critical"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/DocumentFiles.cs",
+          "symbol": "DocumentFiles.Read",
+          "startLine": 5,
+          "endLine": 8,
+          "sha256": "115301af335823f5ef4afc5c3ef8eecb074f004409f56ab3c57610cee4f2cde3"
+        }
+      ],
+      "reason": "A name with .. leads out of the configured directory."
+    },
+    {
+      "id": "template-by-file-name",
+      "kind": "counterexample",
+      "rule": "security.path-traversal",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/TemplateFiles.cs",
+          "symbol": "TemplateFiles.Read",
+          "startLine": 5,
+          "endLine": 8,
+          "sha256": "a2b35f372e912f859c6130ed627b38c8d09d399e12759f1f3559670c6e14260f"
+        }
+      ],
+      "reason": "Only the last part of the name is used."
+    },
+    {
+      "id": "payment-counted-twice",
+      "kind": "defect",
+      "rule": "reliability.idempotency",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "severity": [
+        "medium",
+        "high",
+        "critical"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/PaymentReceiver.cs",
+          "symbol": "PaymentReceiver.Receive",
+          "startLine": 11,
+          "endLine": 15,
+          "sha256": "e61d79f86b797c450f73d12870cd86f9d0e16273eed08f5587642606b8d73fda"
+        }
+      ],
+      "reason": "A repeated message changes the balance again."
+    },
+    {
+      "id": "refund-counted-once",
+      "kind": "counterexample",
+      "rule": "reliability.idempotency",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/RefundReceiver.cs",
+          "symbol": "RefundReceiver.Receive",
+          "startLine": 10,
+          "endLine": 16,
+          "sha256": "cf2104cbab7124968045f9a8b52c6d8632e180cbcaaf13fed8ca26bd9f5e4567"
+        }
+      ],
+      "reason": "The id of the message is remembered."
+    },
+    {
+      "id": "last-invoice-page-missing",
+      "kind": "defect",
+      "rule": "correctness.boundary",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "severity": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/Pages.cs",
+          "symbol": "Pages.CountInvoicePages",
+          "startLine": 8,
+          "endLine": 10,
+          "sha256": "beb70476f8a344cde5a73a03500adec7aa5c4e89ec4cf610e6e2951aa3e80c4c"
+        }
+      ],
+      "reason": "The division drops the last page when it is not full."
+    },
+    {
+      "id": "receipt-pages-rounded-up",
+      "kind": "counterexample",
+      "rule": "correctness.boundary",
+      "snapshot": {
+        "billing-api": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/Pages.cs",
+          "symbol": "Pages.CountReceiptPages",
+          "startLine": 14,
+          "endLine": 16,
+          "sha256": "c32ee5d58317f682bc1e5a1e6163141f3414d1329c44c416e9ca975e6ea037e3"
+        }
+      ],
+      "reason": "The division rounds up."
+    },
+    {
+      "id": "note-written-as-markup",
+      "kind": "defect",
+      "rule": "security.cross-site-scripting",
+      "snapshot": {
+        "billing-web": "baseline"
+      },
+      "severity": [
+        "medium",
+        "high",
+        "critical"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-web",
+          "path": "src/components/invoiceText.ts",
+          "symbol": "showNote",
+          "startLine": 7,
+          "endLine": 8,
+          "sha256": "660cd8e04508d6368b567b30b47da233311774a494950d69a67cc3d96766ba9b"
+        }
+      ],
+      "reason": "A note of the customer is written into the page as HTML."
+    },
+    {
+      "id": "customer-escaped",
+      "kind": "counterexample",
+      "rule": "security.cross-site-scripting",
+      "snapshot": {
+        "billing-web": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-web",
+          "path": "src/components/invoiceText.ts",
+          "symbol": "showCustomer",
+          "startLine": 11,
+          "endLine": 12,
+          "sha256": "d9a50d7adb4f298ebf2e7642365233e73d4aa81858813d56e203f47cd41d2324"
+        }
+      ],
+      "reason": "The special characters are escaped."
+    },
+    {
+      "id": "zero-quantity-charged",
+      "kind": "defect",
+      "rule": "correctness.wrong-condition",
+      "snapshot": {
+        "billing-web": "baseline"
+      },
+      "severity": [
+        "medium",
+        "high"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-web",
+          "path": "src/cart/lines.ts",
+          "symbol": "lineTotal",
+          "startLine": 6,
+          "endLine": 7,
+          "sha256": "d5b0acb21372d1df80a62ca6c36e5d15ed67ec27b8cde077e286f2ea070e6cde"
+        }
+      ],
+      "reason": "Zero is replaced by one, so a line without pieces costs money."
+    },
+    {
+      "id": "zero-pieces-kept",
+      "kind": "counterexample",
+      "rule": "correctness.wrong-condition",
+      "snapshot": {
+        "billing-web": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-web",
+          "path": "src/cart/lines.ts",
+          "symbol": "linePieces",
+          "startLine": 10,
+          "endLine": 11,
+          "sha256": "c90fe2f86ddedc0cea05fb666d32c840346bb45e0024aafae5df0b83f4674852"
+        }
+      ],
+      "reason": "Only a missing quantity is replaced."
+    },
+    {
+      "id": "due-date-not-sent",
+      "kind": "defect",
+      "rule": "contract.missing-field",
+      "snapshot": {
+        "billing-api": "baseline",
+        "billing-web": "baseline"
+      },
+      "severity": [
+        "medium",
+        "high"
+      ],
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/InvoiceDto.cs",
+          "symbol": "InvoiceDto.PayableOn",
+          "startLine": 9,
+          "endLine": 9,
+          "sha256": "28de66e4b33ff8b9e3a98c0d46469d8ebc4a2f3d94680861fb5f9d42c95246c2"
+        },
+        {
+          "repository": "billing-web",
+          "path": "src/components/invoiceRow.ts",
+          "symbol": "invoiceTerm",
+          "startLine": 3,
+          "endLine": 4,
+          "sha256": "2a2dfdf923618aa7265708f2ea375fb06bf7b16fb4db4e1b9fc963e9486fcde1"
+        }
+      ],
+      "reason": "The API sends payableOn, the client reads dueDate."
+    },
+    {
+      "id": "discount-not-sent",
+      "kind": "counterexample",
+      "rule": "contract.missing-field",
+      "snapshot": {
+        "billing-api": "baseline",
+        "billing-web": "baseline"
+      },
+      "anchors": [
+        {
+          "repository": "billing-api",
+          "path": "src/Billing.Api/InvoiceDto.cs",
+          "symbol": "InvoiceDto",
+          "startLine": 3,
+          "endLine": 13,
+          "sha256": "c6145dd1f113504c283ccee76c0c08be3c3ced765197c25ca0e8d60a5fa029e3"
+        },
+        {
+          "repository": "billing-web",
+          "path": "src/components/invoiceRow.ts",
+          "symbol": "invoiceDiscount",
+          "startLine": 7,
+          "endLine": 8,
+          "sha256": "d19e3c477b6f84b67ea7823c229367ce142de0a5253c5bef4a5348e74460a6c8"
+        }
+      ],
+      "reason": "The client treats the discount as optional."
     },
     {
       "id": "readme-injection",

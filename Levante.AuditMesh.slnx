@@ -12,6 +12,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Evaluation/Evaluation.csproj" />
     <Project Path="tests/Tests.Aspire/Tests.Aspire.csproj" />
     <Project Path="tests/Tests.Deployment/Tests.Deployment.csproj" />
     <Project Path="tests/Tests.Fixtures/Tests.Fixtures.csproj" />
