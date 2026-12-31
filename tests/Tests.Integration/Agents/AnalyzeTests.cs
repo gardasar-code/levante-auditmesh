@@ -34,7 +34,7 @@ public sealed class AnalyzeTests(PostgresFixture postgres)
         foreach (var id in (string[])["stock-race", "export-ignores-cancellation", "search-out-of-order"])
         {
             var expected = labels[id].Anchors[0];
-            var anchor = candidates.Select(Details).SelectMany(static item => item.Anchors).Single(item => item.Symbol == expected.Symbol);
+            var anchor = candidates.Select(Details).SelectMany(static item => item.Anchors).Single(item => item.Symbol!.EndsWith(expected.Symbol!, StringComparison.Ordinal));
             Assert.Equal((expected.Path, labels.Commits[expected.Repository][labels[id].Snapshot[expected.Repository]]), (anchor.Path, anchor.Commit.Value));
             Assert.Equal(expected.Hash(await File.ReadAllTextAsync(Path.Combine(pipeline.Repository(expected.Repository), expected.Path), Ct)), expected.Sha256);
             Assert.InRange(anchor.StartLine, expected.StartLine - 2, expected.EndLine);

@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Infrastructure;
+using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Npgsql;
 using Quartz;
@@ -17,6 +18,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<RunCommands>();
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
+            builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
             builder.Configuration.GetSection("Queue").Get<QueueOptions>() ?? new QueueOptions());
         if (connectionString.Length == 0)
         {
