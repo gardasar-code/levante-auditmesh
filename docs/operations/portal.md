@@ -61,8 +61,8 @@ it for good. Two clicks or a repeated request start one audit.
 
 ## Reading the screens
 
-- **Partial** means that something planned has no result. The tab "Coverage" lists it, together with files that were not analyzed and
-  external sources that did not answer.
+- **Partial** means that something planned has no result. The tab "Coverage" lists it, together with files that were not analyzed,
+  external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
 - **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.

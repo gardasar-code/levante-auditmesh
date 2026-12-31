@@ -67,6 +67,7 @@ export const en = {
   coverage: {
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
     reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', more: 'Only the first {{count}} are shown.',
+    alerts: 'Static analysis', alertsHelp: 'Alerts are hints for the agents. One without a finding is neither confirmed nor refuted.', tool: 'Tool', alertCommit: 'Commit of the tool', alertsUsed: 'Used', alertsMatched: 'At a finding', alertsStale: 'File has changed', alertsOutside: 'In files not analyzed',
   },
   graph: {
     title: 'Links between repositories', empty: 'No links were found between the repositories of this audit.', pending: 'The links are known after the planning.', picture: 'Picture of the links. The table below has the same data.', consumer: 'Consumer', provider: 'Provider', contract: 'Contract', state: 'State', versions: 'Versions', note: 'Note',

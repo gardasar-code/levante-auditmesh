@@ -2876,6 +2876,261 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Uploaded results of tools, refused ones included, the newest first.",
+        "operationId": "listAlertImports",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAlertImportView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Takes a SARIF 2.1.0 file of an approved tool. The next audit gives its alerts to the agents as hints.",
+        "operationId": "importAlerts",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Id of the source in the settings.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "The commit the tool has looked at.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "root",
+            "in": "query",
+            "description": "Directory of the checkout, when the tool writes absolute paths.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/sarif\u002Bjson": {
+              "schema": {
+                "type": "object"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertImportResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs": {
       "post": {
         "tags": [
@@ -3842,6 +4097,89 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ContextView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs/{id}/alerts": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "What the audit did with the results of static analysis tools.",
+        "operationId": "getRunAlerts",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertUseView"
                   }
                 }
               }
@@ -5180,6 +5518,195 @@
           }
         },
         "additionalProperties": false
+      },
+      "AlertImportResult": {
+        "required": [
+          "imports"
+        ],
+        "type": "object",
+        "properties": {
+          "imports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertImportView"
+            },
+            "description": "One for each tool in the file."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AlertImportStatus": {
+        "enum": [
+          "accepted",
+          "rejected"
+        ]
+      },
+      "AlertImportView": {
+        "required": [
+          "id",
+          "repository",
+          "source",
+          "commit",
+          "tool",
+          "toolVersion",
+          "status",
+          "reason",
+          "total",
+          "kept",
+          "duplicates",
+          "ignored",
+          "unusable",
+          "createdBy",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repository": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "source": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A full git object id of a commit, SHA-1 or SHA-256. Short ids are refused: they can become ambiguous."
+          },
+          "tool": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toolVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertImportStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why nothing of it is used."
+          },
+          "total": {
+            "type": "integer",
+            "description": "All results: kept, duplicates, ignored and unusable ones.",
+            "format": "int32"
+          },
+          "kept": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ignored": {
+            "type": "integer",
+            "description": "The tool itself says that it is not a problem.",
+            "format": "int32"
+          },
+          "unusable": {
+            "type": "integer",
+            "description": "Without a rule, a text or lines in the repository.",
+            "format": "int32"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AlertUseView": {
+        "required": [
+          "repository",
+          "source",
+          "tool",
+          "toolVersion",
+          "commit",
+          "current",
+          "stale",
+          "outside",
+          "duplicates",
+          "matched",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "source": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "toolVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The commit the tool has looked at. Null: nothing was uploaded."
+          },
+          "current": {
+            "type": "integer",
+            "description": "Alerts the agents saw.",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "integer",
+            "description": "Their file has changed since.",
+            "format": "int32"
+          },
+          "outside": {
+            "type": "integer",
+            "description": "In files that are not analyzed.",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "integer",
+            "description": "Said by another source too.",
+            "format": "int32"
+          },
+          "matched": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Current ones at the place of a finding of the run. The others are neither confirmed nor refuted. Null until the run has ended.",
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a run did with the results of one static analysis tool."
       },
       "ApprovalStatus": {
         "enum": [
@@ -6974,6 +7501,30 @@
         "additionalProperties": false,
         "description": "The state of a workspace in numbers. Every number is counted with the filter of a list, so the list with the same filter has exactly\nas many items."
       },
+      "PageOfAlertImportView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertImportView"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfApprovalView": {
         "required": [
           "items",
@@ -7946,6 +8497,13 @@
           },
           "statement": {
             "$ref": "#/components/schemas/StatementView"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tool and rule of alerts at the same place. The finding does not rest on them."
           }
         },
         "additionalProperties": false
@@ -8455,6 +9013,13 @@
               "$ref": "#/components/schemas/ContextView"
             },
             "description": "What external sources were asked. Their answers prove nothing."
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertUseView"
+            },
+            "description": "Results of static analysis tools. They are hints for the agents and prove nothing."
           },
           "artifacts": {
             "type": "array",
@@ -9691,6 +10256,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Alerts"
+    },
     {
       "name": "Approvals"
     },

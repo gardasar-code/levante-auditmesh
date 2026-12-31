@@ -44,8 +44,9 @@ public static partial class MarkdownReport
             Line();
         }
 
-        foreach (var (change, finding, statement) in report.Findings)
+        foreach (var item in report.Findings)
         {
+            var ((change, finding, statement), alerts) = (item, item.Alerts);
             Line($"### {Name(finding.Severity)}: {Escape(finding.Title)}");
             Line();
             Line($"`{finding.Rule}`, {Name(change)}, confidence {Name(finding.Confidence)}, id `{finding.Id}`");
@@ -62,6 +63,11 @@ public static partial class MarkdownReport
             Line($"- **Impact:** {Escape(statement.Impact)}");
             Line($"- **Check:** {Escape(statement.Check)}");
             Line($"- **Evidence:** `{statement.Artifact}`");
+            if (alerts.Count > 0)
+            {
+                Line($"- **Alerts at the same place:** {Escape(string.Join(", ", alerts))}");
+            }
+
             if (statement.Test is { } test)
             {
                 Line($"- **Regression test:** {Name(test.Outcome)}. {Escape(test.Reason)}{(test.Artifact is { } artifact ? $" `{artifact}`" : string.Empty)}");
@@ -72,6 +78,7 @@ public static partial class MarkdownReport
 
         WriteCoverage(report);
         WriteContext(report.Context);
+        WriteAlerts(report.Alerts);
         WriteUsage(report.Usage);
         Line("## Evidence files");
         Line();
@@ -119,6 +126,27 @@ public static partial class MarkdownReport
             foreach (var item in context)
             {
                 Line($"| {Escape(item.Server)}, {Escape(item.Capability)} | {Escape(string.Join(", ", item.Arguments.Values))} | {Name(item.Status)}{(item.Reason is null ? string.Empty : ": " + Escape(item.Reason))} | {Time(item.RequestedAt)} |");
+            }
+
+            Line();
+        }
+
+        void WriteAlerts(IReadOnlyList<AlertUseView> uses)
+        {
+            if (uses.Count == 0)
+            {
+                return;
+            }
+
+            Line("## Static analysis");
+            Line();
+            Line("Alerts are hints for the agents. One without a finding is neither confirmed nor refuted.");
+            Line();
+            Line("| Repository | Tool | Used | At a finding | Outdated | In files not analyzed | Note |");
+            Line("|---|---|---|---|---|---|---|");
+            foreach (var item in uses)
+            {
+                Line($"| {Escape(item.Repository.Value)} | {Escape($"{item.Tool} {item.ToolVersion}".TrimEnd())}, source {Escape(item.Source)} | {item.Current} | {item.Matched ?? 0} | {item.Stale} | {item.Outside} | {Escape(item.Reason ?? string.Empty)} |");
             }
 
             Line();

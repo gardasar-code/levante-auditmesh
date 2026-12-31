@@ -12,4 +12,6 @@ export interface ReportFinding {
   change: FindingChange;
   finding: FindingView;
   statement: StatementView;
+  /** Tool and rule of alerts at the same place. The finding does not rest on them. */
+  alerts?: string[];
 }

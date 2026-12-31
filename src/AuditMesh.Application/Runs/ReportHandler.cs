@@ -1,12 +1,14 @@
 using System.Text;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Alerts;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 
@@ -14,7 +16,8 @@ namespace Levante.AuditMesh.Application.Runs;
 
 /// <summary>Ends a run: writes the report and says whether everything was looked at.</summary>
 public sealed class ReportHandler(
-    IRunStore runs, IPlanStore plans, IFindingStore findings, ICandidateStore candidates, IAuditReader reader, IArtifactStore artifacts, ArtifactService storage, TimeProvider time) : IStageHandler
+    IRunStore runs, IPlanStore plans, IFindingStore findings, ICandidateStore candidates, IAuditReader reader, IAlertStore alertStore, AlertsView alertsView,
+    IArtifactStore artifacts, ArtifactService storage, TimeProvider time) : IStageHandler
 {
     public RunStage Stage => RunStage.Report;
 
@@ -47,7 +50,8 @@ public sealed class ReportHandler(
             Usage = AuditQueries.Summarize(await reader.ListExecutionsAsync(run.Id, ct)),
             Artifacts = [],
         };
-        report = report with { Artifacts = await ReadManifestAsync(run.Workspace, report.Findings, ct) };
+        var (matched, uses) = await MatchAsync(run, report, ct);
+        report = report with { Artifacts = await ReadManifestAsync(run.Workspace, report.Findings, ct), Findings = matched, Alerts = [.. uses.Select(AlertUseView.From)] };
         EvidenceArtifact[] files =
         [
             await SaveAsync(RunReport.JsonMediaType, JsonSerializer.SerializeToUtf8Bytes(report, AuditMeshJson.Options)),
@@ -63,6 +67,7 @@ public sealed class ReportHandler(
                     await artifacts.AddAsync(file, token);
                 }
 
+                await alertStore.UpdateUsesAsync(uses, token);
                 await reader.AddReportsAsync(
                     [
                         new RunReportFile { RunId = run.Id, Format = ReportFormat.Json, Sha256 = files[0].Sha256 },
@@ -75,6 +80,31 @@ public sealed class ReportHandler(
         // The texts retell the source, so a report is protected like it.
         Task<EvidenceArtifact> SaveAsync(string mediaType, byte[] content) =>
             storage.SaveAsync(run.Workspace, run.Repositories, mediaType, Sensitivity.Source, content, ct);
+    }
+
+    /// <summary>Only the same lines count. A tool and an agent can mean different things there, so this is for the reader and decides nothing.</summary>
+    private async Task<(IReadOnlyList<ReportFinding> Findings, IReadOnlyList<AlertUse> Uses)> MatchAsync(AuditRun run, RunReport report, CancellationToken ct)
+    {
+        var uses = await alertStore.ListUsesAsync(run.Id, ct);
+        List<(RepositoryId Repository, CommitSha Commit, Alert Alert)> alerts = [];
+        foreach (var repository in uses.Select(static use => use.Repository).Distinct())
+        {
+            var commit = report.Snapshots.First(item => item.Repository == repository).Commit;
+            alerts.AddRange((await alertsView.ReadAsync(run, repository, uses, ct)).Select(alert => (repository, commit, alert)));
+        }
+
+        HashSet<(RepositoryId, CommitSha, Alert)> found = [];
+        List<ReportFinding> findings = [];
+        foreach (var finding in report.Findings)
+        {
+            var same = finding.Change == FindingChange.Resolved ? [] : alerts.Where(item => finding.Statement.Places.Any(place =>
+                place.Repository == item.Repository && place.Commit == item.Commit && place.Path == item.Alert.Path
+                && place.StartLine <= item.Alert.EndLine && item.Alert.StartLine <= place.EndLine)).ToList();
+            found.UnionWith(same);
+            findings.Add(finding with { Alerts = [.. same.Select(static item => $"{item.Alert.Tool}: {item.Alert.Rule}").Distinct()] });
+        }
+
+        return (findings, [.. uses.Select(use => use with { Matched = found.Count(item => item.Item1 == use.Repository && item.Item3.Source == use.Source && item.Item3.Tool == use.Tool) })]);
     }
 
     private static string? FindGap(CoverageView coverage, IReadOnlyList<AuditTask> failed)

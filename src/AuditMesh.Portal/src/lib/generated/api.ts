@@ -25,6 +25,8 @@ import type {
 
 import type {
   AccessView,
+  AlertImportResult,
+  AlertUseView,
   ApprovalView,
   ApprovePublicationRequest,
   Caller,
@@ -44,7 +46,11 @@ import type {
   GetReportParams,
   GetTrendsParams,
   GraphView,
+  ImportAlertsBodyOne,
+  ImportAlertsBodyTwo,
+  ImportAlertsParams,
   IssueLinkView,
+  ListAlertImportsParams,
   ListApprovalsParams,
   ListAttemptsParams,
   ListAuditTrailParams,
@@ -56,6 +62,7 @@ import type {
   ListTasksParams,
   ListUnitsParams,
   OverviewView,
+  PageOfAlertImportView,
   PageOfApprovalView,
   PageOfAttemptView,
   PageOfExecutionView,
@@ -3177,6 +3184,205 @@ export const useDecideApproval = <TError = ProblemDetails,
       return useMutation(getDecideApprovalMutationOptions(options), queryClient);
     }
 
+export const getListAlertImportsUrl = (workspace: string,
+    params?: ListAlertImportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/alerts?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/alerts`
+}
+
+/**
+ * @summary Uploaded results of tools, refused ones included, the newest first.
+ */
+export const listAlertImports = async (workspace: string,
+    params?: ListAlertImportsParams, options?: Parameters<typeof request>[1]): Promise<PageOfAlertImportView> => {
+
+  return request<PageOfAlertImportView>(getListAlertImportsUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAlertImportsQueryKey = (workspace: string,
+    params?: ListAlertImportsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/alerts`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAlertImports>>, ProblemDetails>;
+    }
+
+
+export const getListAlertImportsQueryOptions = <TData = Awaited<ReturnType<typeof listAlertImports>>, TError = ProblemDetails>(workspace: string,
+    params?: ListAlertImportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAlertImportsQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAlertImports>>> = ({ signal }) => listAlertImports(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> }
+}
+
+export type ListAlertImportsQueryResult = NonNullable<Awaited<ReturnType<typeof listAlertImports>>>
+export type ListAlertImportsQueryError = ProblemDetails
+
+
+/** @summary Uploaded results of tools, refused ones included, the newest first. */
+export function useListAlertImports<TData = Awaited<ReturnType<typeof listAlertImports>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  ListAlertImportsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAlertImports>>,
+          TError,
+          Awaited<ReturnType<typeof listAlertImports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> }
+/** @summary Uploaded results of tools, refused ones included, the newest first. */
+export function useListAlertImports<TData = Awaited<ReturnType<typeof listAlertImports>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListAlertImportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAlertImports>>,
+          TError,
+          Awaited<ReturnType<typeof listAlertImports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> }
+/** @summary Uploaded results of tools, refused ones included, the newest first. */
+export function useListAlertImports<TData = Awaited<ReturnType<typeof listAlertImports>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListAlertImportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> }
+/** @summary Uploaded results of tools, refused ones included, the newest first. */
+export function useListAlertImports<TData = Awaited<ReturnType<typeof listAlertImports>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListAlertImportsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertImports>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> } {
+
+  const queryOptions = getListAlertImportsQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAlertImports>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getImportAlertsUrl = (workspace: string,
+    params: ImportAlertsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/alerts?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/alerts`
+}
+
+/**
+ * @summary Takes a SARIF 2.1.0 file of an approved tool. The next audit gives its alerts to the agents as hints.
+ */
+export const importAlerts = async (workspace: string,
+    importAlertsBody: ImportAlertsBodyOne | ImportAlertsBodyTwo,
+    params: ImportAlertsParams, options?: Parameters<typeof request>[1]): Promise<AlertImportResult> => {
+
+  return request<AlertImportResult>(getImportAlertsUrl(workspace,params),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: JSON.stringify(importAlertsBody)
+  }
+);}
+
+
+
+
+
+export const getImportAlertsMutationKey = () => ['importAlerts'] as const;
+
+export const getImportAlertsMutationOptions = <TError = ProblemDetails | AlertImportResult,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importAlerts>>, TError,ImportAlertsMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof importAlerts>>, TError,ImportAlertsMutationVariables, TContext> => {
+
+const mutationKey = getImportAlertsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importAlerts>>, ImportAlertsMutationVariables> = (props) => {
+          const {workspace,data,params} = props ?? {};
+
+          return  importAlerts(workspace,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportAlertsMutationResult = NonNullable<Awaited<ReturnType<typeof importAlerts>>>
+    export type ImportAlertsMutationBody = ImportAlertsBodyOne | ImportAlertsBodyTwo
+    export type ImportAlertsMutationError = ProblemDetails | AlertImportResult
+    export type ImportAlertsMutationVariables = {workspace: string;data: ImportAlertsBodyOne | ImportAlertsBodyTwo;params: ImportAlertsParams}
+
+    /** @summary Takes a SARIF 2.1.0 file of an approved tool. The next audit gives its alerts to the agents as hints. */
+export const useImportAlerts = <TError = ProblemDetails | AlertImportResult,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importAlerts>>, TError,ImportAlertsMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importAlerts>>,
+        TError,
+        ImportAlertsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportAlertsMutationOptions(options), queryClient);
+    }
+
 export const getStartRunUrl = (workspace: string,) => {
 
 
@@ -4189,6 +4395,116 @@ export function useGetContext<TData = Awaited<ReturnType<typeof getContext>>, TE
   const queryOptions = getGetContextQueryOptions(workspace,id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getContext>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRunAlertsUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/alerts`
+}
+
+/**
+ * @summary What the audit did with the results of static analysis tools.
+ */
+export const getRunAlerts = async (workspace: string,
+    id: string, options?: Parameters<typeof request>[1]): Promise<AlertUseView[]> => {
+
+  return request<AlertUseView[]>(getGetRunAlertsUrl(workspace,id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRunAlertsQueryKey = (workspace: string,
+    id: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/alerts`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRunAlerts>>, ProblemDetails>;
+    }
+
+
+export const getGetRunAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getRunAlerts>>, TError = ProblemDetails>(workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRunAlertsQueryKey(workspace,id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRunAlerts>>> = ({ signal }) => getRunAlerts(workspace,id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> }
+}
+
+export type GetRunAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getRunAlerts>>>
+export type GetRunAlertsQueryError = ProblemDetails
+
+
+/** @summary What the audit did with the results of static analysis tools. */
+export function useGetRunAlerts<TData = Awaited<ReturnType<typeof getRunAlerts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRunAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getRunAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> }
+/** @summary What the audit did with the results of static analysis tools. */
+export function useGetRunAlerts<TData = Awaited<ReturnType<typeof getRunAlerts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRunAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getRunAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> }
+/** @summary What the audit did with the results of static analysis tools. */
+export function useGetRunAlerts<TData = Awaited<ReturnType<typeof getRunAlerts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> }
+/** @summary What the audit did with the results of static analysis tools. */
+export function useGetRunAlerts<TData = Awaited<ReturnType<typeof getRunAlerts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRunAlerts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> } {
+
+  const queryOptions = getGetRunAlertsQueryOptions(workspace,id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRunAlerts>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

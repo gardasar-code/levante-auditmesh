@@ -19,6 +19,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
+| `/runs/{id}/alerts` | What the audit did with the results of [static analysis tools](alerts.md) |
 | `/approvals`, `/approvals/{id}/decision` | [Requests of programs](mcp.md#with-the-approval-of-a-person) that wait for a person |
 | `/trends` | The last `days` and the period before them, over repositories checked completely in both |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Calls and tokens; every call on its own |
@@ -29,6 +30,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/schedules` | Schedules with their next moments and last audit. `PUT` and `DELETE /schedules/{id}` change those of operators, `/pause` works for all, `/schedules/preview` tries an expression |
 | `/connections` | [External sources](context.md) and what is approved; `/{id}/probe` asks what a server offers, `/{id}/suspend` stops it. For administrators |
 | `/publications`, `/publish-targets`, `/findings/{id}/issues` | [Issues in a tracker](publishing.md): a plan, its approval, the deliveries |
+| `/alerts` | [Uploads of static analysis tools](alerts.md): `POST` a SARIF file, `GET` the list |
 
 `/api/v1/providers` says which agents are enabled and can be called, their limits, and why calls are held back. Administrators also get today's use, `POST /providers/{id}/update` and `/rollback`,
 and `/api/v1/system/state`, `/access` and `/audit-trail`. The answer `202` of an update means that the executor has the request.

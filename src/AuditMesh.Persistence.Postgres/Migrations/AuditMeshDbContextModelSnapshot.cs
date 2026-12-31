@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231204217_IssueStates";
+    public override string LastMigrationId => "20261231210503_StaticAnalysisAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -233,6 +233,158 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Provider");
 
                 b.ToTable("provider_states", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Alerts.AlertImport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Commit")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("commit");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content_hash");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<int>("Duplicates")
+                    .HasColumnType("integer")
+                    .HasColumnName("duplicates");
+
+                b.Property<int>("Ignored")
+                    .HasColumnType("integer")
+                    .HasColumnName("ignored");
+
+                b.Property<int>("Kept")
+                    .HasColumnType("integer")
+                    .HasColumnName("kept");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("repository");
+
+                b.Property<string>("Sha256")
+                    .HasColumnType("text")
+                    .HasColumnName("sha256");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("source");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("Tool")
+                    .HasColumnType("text")
+                    .HasColumnName("tool");
+
+                b.Property<string>("ToolVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("tool_version");
+
+                b.Property<int>("Total")
+                    .HasColumnType("integer")
+                    .HasColumnName("total");
+
+                b.Property<int>("Unusable")
+                    .HasColumnType("integer")
+                    .HasColumnName("unusable");
+
+                b.Property<string>("Workspace")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Workspace", "Repository", "Source", "Tool");
+
+                b.ToTable("alert_imports", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Alerts.AlertUse", b =>
+            {
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Repository")
+                    .HasColumnType("text")
+                    .HasColumnName("repository");
+
+                b.Property<string>("Source")
+                    .HasColumnType("text")
+                    .HasColumnName("source");
+
+                b.Property<string>("Tool")
+                    .HasColumnType("text")
+                    .HasColumnName("tool");
+
+                b.Property<string>("Commit")
+                    .HasColumnType("text")
+                    .HasColumnName("commit");
+
+                b.Property<int>("Current")
+                    .HasColumnType("integer")
+                    .HasColumnName("current");
+
+                b.Property<int>("Duplicates")
+                    .HasColumnType("integer")
+                    .HasColumnName("duplicates");
+
+                b.Property<Guid?>("ImportId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("import_id");
+
+                b.Property<int?>("Matched")
+                    .HasColumnType("integer")
+                    .HasColumnName("matched");
+
+                b.Property<int>("Outside")
+                    .HasColumnType("integer")
+                    .HasColumnName("outside");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Sha256")
+                    .HasColumnType("text")
+                    .HasColumnName("sha256");
+
+                b.Property<int>("Stale")
+                    .HasColumnType("integer")
+                    .HasColumnName("stale");
+
+                b.Property<string>("ToolVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("tool_version");
+
+                b.HasKey("RunId", "Repository", "Source", "Tool");
+
+                b.ToTable("alert_uses", "auditmesh");
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.Candidate", b =>
@@ -1597,6 +1749,24 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.AgentExecution", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Alerts.AlertImport", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Alerts.AlertUse", b =>
             {
                 b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
                     .WithMany()

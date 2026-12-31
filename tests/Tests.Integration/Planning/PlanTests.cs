@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
@@ -133,8 +134,10 @@ public sealed class PlanTests(PostgresFixture postgres) : IAsyncLifetime
         var collector = new ContextCollector(Substitute.For<IContextGateway>(), Substitute.For<ISettingsStore>(), Substitute.For<IConnectionStore>(), storage, TimeProvider.System);
         var facts = _scope.ServiceProvider.GetRequiredService<ICodeFactsStore>();
         var indexer = new CodeIndexer(_sources, facts, files, storage, [new CSharpAnalyzer(), typeScript], new SemanticOptions(), TimeProvider.System);
+        var alerts = _scope.ServiceProvider.GetRequiredService<IAlertStore>();
         var outcome = await DoAsync(
-            new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, indexer, facts, artifacts), RunStage.Plan, run);
+            new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, indexer, facts, new AlertSelector(_sources, alerts, files, storage), alerts, artifacts),
+            RunStage.Plan, run);
         Assert.Equal((await PlannedAsync(run.Id)).Order(), outcome.Next!.Select(static task => task.Key).Order());
         return (run.Id, outcome.Result);
     }

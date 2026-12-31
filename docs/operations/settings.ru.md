@@ -29,6 +29,7 @@ Host проверяет файл при запуске и **с неверным 
 | `groups[]` | Репозитории, которые проверяются вместе; `maxGraphDepth` от 1 до 5 |
 | `relationships[]` | Известные зависимости: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
 | `contextServers[]` | [Внешние источники контекста](context.ru.md) |
+| `alertSources[]` | [Статические анализаторы](alerts.ru.md), результаты которых можно загружать |
 | `publishTargets[]` | [Трекеры](publishing.ru.md) для находок |
 | `webhooks[]` | [Git-серверы](webhooks.ru.md), которым можно запускать аудит |
 | `notifications[]` | [Получатели](webhooks.ru.md#сообщения) коротких сообщений |

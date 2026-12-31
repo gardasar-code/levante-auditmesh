@@ -29,7 +29,7 @@ internal static partial class WebhookEndpoints
     private static async Task<IResult> ReceiveAsync(string workspace, string webhook, HttpRequest request, WebhookReceiver receiver, ILoggerFactory loggers, CancellationToken ct)
     {
         var logger = loggers.CreateLogger("Levante.AuditMesh.Host.Webhooks");
-        if (await ReadAsync(request.Body, ct) is not { } body)
+        if (await BoundedBody.ReadAsync(request.Body, MaxBytes, ct) is not { } body)
         {
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         }
@@ -49,24 +49,6 @@ internal static partial class WebhookEndpoints
         LogReceived(logger, webhook, result.Outcome, result.Reason, result.RunId);
         // A server switches a webhook off after several errors, so an event that is only not needed is not an error.
         return result.Outcome == WebhookOutcome.Invalid ? Results.BadRequest(result) : result.Outcome == WebhookOutcome.Started ? Results.Accepted(value: result) : Results.Ok(result);
-    }
-
-    private static async Task<ReadOnlyMemory<byte>?> ReadAsync(Stream body, CancellationToken ct)
-    {
-        using var copy = new MemoryStream();
-        var buffer = new byte[16 * 1024];
-        int count;
-        while ((count = await body.ReadAsync(buffer, ct)) > 0)
-        {
-            if (copy.Length + count > MaxBytes)
-            {
-                return null;
-            }
-
-            copy.Write(buffer, 0, count);
-        }
-
-        return copy.ToArray();
     }
 
     [LoggerMessage(LogLevel.Warning, "Webhook {Webhook} refused: {Reason}")]

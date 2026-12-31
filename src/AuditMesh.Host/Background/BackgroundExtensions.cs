@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
@@ -33,6 +34,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
         builder.Services.AddScoped<Publications>();
+        builder.Services.AddScoped<AlertImports>();
         builder.Services.AddScoped<ProviderCommands>();
         builder.Services.AddScoped<Connections>();
         builder.Services.AddScoped<SystemMonitor>();

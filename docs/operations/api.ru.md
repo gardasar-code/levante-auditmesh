@@ -19,6 +19,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
+| `/runs/{id}/alerts` | Что аудит сделал с результатами [статических анализаторов](alerts.ru.md) |
 | `/approvals`, `/approvals/{id}/decision` | [Запросы программ](mcp.ru.md#с-подтверждением-человека), которые ждут человека |
 | `/trends` | Последние `days` дней и период перед ними по репозиториям, проверенным полностью в обоих |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Вызовы и токены; каждый вызов отдельно |
@@ -29,6 +30,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/schedules` | Расписания с ближайшими моментами и последним аудитом. `PUT` и `DELETE /schedules/{id}` меняют расписания операторов, `/pause` работает для всех, `/schedules/preview` проверяет выражение |
 | `/connections` | [Внешние источники](context.ru.md) и что им разрешено; `/{id}/probe` спрашивает, что сервер предлагает, `/{id}/suspend` останавливает его. Для администраторов |
 | `/publications`, `/publish-targets`, `/findings/{id}/issues` | [Issues в трекере](publishing.ru.md): план, его одобрение, доставка |
+| `/alerts` | [Загрузки статических анализаторов](alerts.ru.md): `POST` файла SARIF, `GET` списка |
 
 `/api/v1/providers` сообщает, доступны ли агенты, их ограничения и почему вызовы приостановлены. Администраторам доступны ещё расход за
 сегодня, `POST /providers/{id}/update` и `/rollback`, а также `/api/v1/system/state`, `/access` и `/audit-trail`. Ответ `202` на обновление

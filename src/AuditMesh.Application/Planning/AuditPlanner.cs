@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -14,7 +16,11 @@ namespace Levante.AuditMesh.Application.Planning;
 /// <param name="Changed">Paths changed since the baseline.</param>
 /// <param name="Checked">Hashes of units checked by earlier runs.</param>
 public sealed record PlanSource(
-    RepositoryInventory Inventory, RepositorySettings Settings, IReadOnlySet<string> Changed, IReadOnlySet<string> Checked);
+    RepositoryInventory Inventory, RepositorySettings Settings, IReadOnlySet<string> Changed, IReadOnlySet<string> Checked)
+{
+    /// <summary>What static analysis tools say about the files.</summary>
+    public IReadOnlyList<Alert> Alerts { get; init; } = [];
+}
 
 public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps, IReadOnlyList<GraphEdge> Edges)
 {
@@ -100,6 +106,7 @@ public static class AuditPlanner
         var groups = source.Inventory.Files
             .GroupBy(file => (Component: components.First(path => path.Length == 0 || file.Path.StartsWith(path + "/", StringComparison.Ordinal)), file.Language))
             .OrderBy(static group => group.Key.Component, StringComparer.Ordinal).ThenBy(static group => group.Key.Language);
+        var alerts = source.Alerts.ToLookup(static alert => alert.Path, StringComparer.Ordinal);
         foreach (var group in groups)
         {
             var number = 0;
@@ -108,7 +115,7 @@ public static class AuditPlanner
                 number++;
                 foreach (var profile in source.Settings.Profiles.Select(id => ProfileCatalog.Find(id, group.Key.Language)).OfType<ProfileDefinition>())
                 {
-                    var hash = Hash(profile, files);
+                    var hash = Hash(profile, files, alerts);
                     yield return (
                         new AnalysisUnit
                         {
@@ -151,12 +158,17 @@ public static class AuditPlanner
         }
     }
 
-    internal static string Hash(ProfileDefinition profile, IEnumerable<SourceFile> files)
+    /// <summary>A new alert is a new question. Without alerts the hash is the one of the time before there were any.</summary>
+    internal static string Hash(ProfileDefinition profile, IEnumerable<SourceFile> files, ILookup<string, Alert>? alerts = null)
     {
         var text = new StringBuilder($"unit/1\0{profile.Id}\0{profile.Language}\0{profile.Version}\0{PromptCatalog.CurrentVersion(profile.Id)}\0");
         foreach (var file in files)
         {
             text.Append(file.Path).Append('\0').Append(file.ObjectId).Append('\0');
+            foreach (var alert in alerts?[file.Path] ?? [])
+            {
+                text.Append(CultureInfo.InvariantCulture, $"alert\0{alert.Tool}\0{alert.Rule}\0{alert.StartLine}-{alert.EndLine}\0");
+            }
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));

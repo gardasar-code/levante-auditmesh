@@ -29,6 +29,7 @@ is an error. A change needs a restart.
 | `groups[]` | Repositories that are audited together; `maxGraphDepth` from 1 to 5 |
 | `relationships[]` | Known dependencies: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
 | `contextServers[]` | [External sources of context](context.md) |
+| `alertSources[]` | [Static analysis tools](alerts.md) whose results may be uploaded |
 | `publishTargets[]` | [Issue trackers](publishing.md) for findings |
 | `webhooks[]` | [Git servers](webhooks.md) that may start an audit |
 | `notifications[]` | [Receivers](webhooks.md#messages) of short messages |

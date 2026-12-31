@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
@@ -63,6 +64,8 @@ public static class PipelineExtensions
         services.AddSingleton<ICodeAnalyzer, TypeScriptAnalyzer>();
         services.AddScoped<CodeIndexer>();
         services.AddScoped<FactsView>();
+        services.AddScoped<AlertSelector>();
+        services.AddScoped<AlertsView>();
         services.AddScoped<AgentRunner>();
         services.AddScoped<Reproducer>();
         services.AddScoped<IStageHandler, AcquireHandler>();
