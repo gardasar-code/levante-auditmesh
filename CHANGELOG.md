@@ -16,10 +16,12 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Database:** schema for runs, queue and findings, a separate migration step, readiness checks the schema version (#8).
 - **Settings:** a strict YAML file with repositories, groups, dependencies and schedules, and the command `validate` (#9).
 - **Queue and schedules:** durable queue with leases, retries, cancel, pause and resume; one run for one planned moment (#11).
+- **Sources:** read-only snapshots of local and remote git repositories with fixed commits and a baseline for incremental runs (#10).
 
 ### Security
 
 - **Local mode:** the Host refuses to listen outside the loopback interface and to start with an unknown setting (#6).
+- **Git:** isolated configuration without hooks and helpers, allowlists of directories and servers, no redirects (#10).
 
 ### Documentation
 

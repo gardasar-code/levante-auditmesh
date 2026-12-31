@@ -29,6 +29,25 @@ is an error. A change needs a restart.
 
 The only provider today is `fake`: it calls no model.
 
+## Access to sources
+
+The installation decides what can be read at all. Without these settings every source is refused.
+
+| Variable | Meaning |
+|---|---|
+| `Sources__LocalRoots__0` | A directory with local repositories. Mount it read-only |
+| `Sources__AllowedHosts__0` | A git server, with a port when it is not the usual one |
+| `Sources__SecretsDirectory` | One file per credential, named like it. For https it holds a token or `user:token`, for ssh a private key |
+| `Sources__CertificateAuthorityFile`, `Sources__KnownHostsFile` | Certificates of a private authority; public keys of ssh servers |
+| `Sources__CacheDirectory` | Mirrors. Can be deleted while the Host is stopped, they are filled again |
+| `Sources__Timeout` | Limit of one git call, `00:10:00` |
+
+- Only **committed** files of the branch are audited. The source itself is never changed, not even by a fetch.
+- A run looks at fixed commits, also when the branch moves in the meantime.
+- An incremental run becomes a full one when there is no finished audit of the branch or its history was rewritten. The run says why.
+- Links are not followed, submodules are not loaded. Worktrees and repositories that borrow objects from others are refused.
+- The size of the mirrors is not limited yet. Watch the free space.
+
 ## Schedules
 
 - One planned moment gives one run, also when the event arrives twice. After a downtime a schedule gets **one** catch-up run.
