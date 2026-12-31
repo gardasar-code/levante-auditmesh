@@ -1,0 +1,33 @@
+using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Runs;
+using Microsoft.EntityFrameworkCore;
+
+namespace Levante.AuditMesh.Persistence.Postgres;
+
+internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStore
+{
+    public Task AddAsync(AuditPlan plan, CancellationToken ct)
+    {
+        database.AddRange(plan.Units);
+        database.AddRange(plan.Gaps);
+        return database.SaveAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, CancellationToken ct) =>
+        await database.Units.Where(row => row.RunId == runId).OrderByDescending(static row => row.Risk).ThenBy(static row => row.Key).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct) =>
+        await database.Gaps.Where(row => row.RunId == runId)
+            .OrderBy(static row => row.Repository).ThenBy(static row => row.Kind).ThenBy(static row => row.Reason).ToListAsync(ct);
+
+    public Task SetUnitStatusAsync(Guid runId, string key, UnitStatus status, string? reason, CancellationToken ct) =>
+        database.Units.Where(row => row.RunId == runId && row.Key == key).ExecuteUpdateAsync(
+            set => set.SetProperty(static row => row.Status, status).SetProperty(static row => row.Reason, reason), ct);
+
+    public async Task<IReadOnlySet<string>> ListCheckedAsync(WorkspaceId workspace, RepositoryId repository, CancellationToken ct) =>
+        await database.Units
+            .Where(row => row.Repository == repository && row.Status == UnitStatus.Checked
+                && database.Runs.Any(run => run.Id == row.RunId && run.Workspace == workspace))
+            .Select(static row => row.ContentHash).Distinct().ToHashSetAsync(ct);
+}

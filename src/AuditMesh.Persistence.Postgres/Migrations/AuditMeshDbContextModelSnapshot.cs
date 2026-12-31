@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231114131_Queue";
+    public override string LastMigrationId => "20261231115532_Planning";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,6 +227,65 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("finding_occurrences", "auditmesh");
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AnalysisUnit", b =>
+            {
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Key")
+                    .HasColumnType("text")
+                    .HasColumnName("key");
+
+                b.Property<long>("Bytes")
+                    .HasColumnType("bigint")
+                    .HasColumnName("bytes");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content_hash");
+
+                b.PrimitiveCollection<string[]>("Files")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("files");
+
+                b.Property<string>("Profile")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("profile");
+
+                b.Property<int>("ProfileVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("profile_version");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("repository");
+
+                b.Property<int>("Risk")
+                    .HasColumnType("integer")
+                    .HasColumnName("risk");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.HasKey("RunId", "Key");
+
+                b.HasIndex("Repository", "ContentHash")
+                    .HasFilter("status = 'Checked'");
+
+                b.ToTable("analysis_units", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AuditRun", b =>
             {
                 b.Property<Guid>("Id")
@@ -396,6 +455,38 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_tasks_lease", "(status = 'Leased') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)");
                     });
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.CoverageGap", b =>
+            {
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Repository")
+                    .HasColumnType("text")
+                    .HasColumnName("repository");
+
+                b.Property<string>("Kind")
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.PrimitiveCollection<string[]>("Examples")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("examples");
+
+                b.Property<int>("Files")
+                    .HasColumnType("integer")
+                    .HasColumnName("files");
+
+                b.HasKey("RunId", "Repository", "Kind", "Reason");
+
+                b.ToTable("coverage_gaps", "auditmesh");
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.RunSnapshot", b =>
@@ -687,6 +778,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AnalysisUnit", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AuditRun", b =>
             {
                 b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
@@ -697,6 +797,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AuditTask", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.CoverageGap", b =>
             {
                 b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
                     .WithMany()
