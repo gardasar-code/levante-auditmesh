@@ -55,13 +55,13 @@ public sealed class HostTests : IDisposable
     }
 
     [Fact]
-    public async Task Should_Return_Problem_Details_When_The_Path_Is_Unknown()
+    public async Task Should_Return_Problem_Details_When_The_Caller_Is_Unknown()
     {
         using var client = _host.CreateClient();
 
-        var response = await client.GetAsync("/api/v1/nothing", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/v1/me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 

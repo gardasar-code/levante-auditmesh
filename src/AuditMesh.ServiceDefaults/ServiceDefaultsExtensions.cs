@@ -64,8 +64,10 @@ public static class ServiceDefaultsExtensions
     /// <summary>Liveness: the process answers. Readiness: its dependencies answer. Both return only the overall status.</summary>
     public static void MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = static _ => false });
+        endpoints.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = static _ => false })
+            .AllowAnonymous();
         endpoints.MapHealthChecks(
-            ReadyPath, new HealthCheckOptions { Predicate = static check => check.Tags.Contains(ReadyTag) });
+            ReadyPath, new HealthCheckOptions { Predicate = static check => check.Tags.Contains(ReadyTag) })
+            .AllowAnonymous();
     }
 }

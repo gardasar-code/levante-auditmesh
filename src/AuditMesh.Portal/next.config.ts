@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Next.js would write its own AGENTS.md. Instructions for agents are in the root of the repository.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {

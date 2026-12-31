@@ -10,6 +10,8 @@ public sealed record ProductInfo
     /// <summary>Version from the git tag, with the commit after "+".</summary>
     public required string Version { get; init; }
 
+    public ContractVersions Contracts { get; init; } = new();
+
     public static ProductInfo Current { get; } = new()
     {
         Name = "Levante.AuditMesh",
