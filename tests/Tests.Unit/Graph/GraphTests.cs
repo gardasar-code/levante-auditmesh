@@ -4,6 +4,7 @@ using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Infrastructure.Contracts;
 
 namespace Levante.AuditMesh.Tests.Unit.Graph;
 
@@ -151,6 +152,119 @@ public sealed class GraphTests
     }
 
     [Fact]
+    public void Should_Link_A_Service_When_Both_Sides_Have_The_Generated_Classes()
+    {
+        const string proto = "syntax = \"proto3\"; package shop.v1; service Stock { rpc Take (Item) returns (Item); } message Item { int32 id = 1; }";
+        const string client = "using Grpc.Core; class Basket(Stock.StockClient stock) { }";
+        var api = Source("api", ("protos/stock.proto", proto), ("StockService.cs", "namespace Api;\npublic class StockService : Shop.V1.Stock.StockBase { }"));
+        var basket = Source("basket", ("stock.proto", proto + " message More { }"), ("Basket.cs", client));
+
+        var edge = Assert.Single(Build(api, basket));
+        Assert.Equal(("basket>api/grpc/shop.v1.Stock", EdgeStrength.Strong, true, null), (edge.Key, edge.Strength, edge.IsCurrent, edge.Note));
+        Assert.Equal([new GraphPlace("Basket.cs", 1), new GraphPlace("stock.proto", 1)], edge.ConsumerPlaces);
+        Assert.Equal([new GraphPlace("StockService.cs", 2), new GraphPlace("protos/stock.proto", 1)], edge.ProviderPlaces);
+        Assert.Equal((ComparisonBasis.ConsumerCopy, Compatibility.Unchanged), Assert.Single(edge.Comparisons.Select(static item => (item.Basis, item.Result))));
+
+        // Without its own file the consumer shows only a short name, which another service can have too.
+        var shortName = Assert.Single(Build(api, Source("basket", ("Basket.cs", client))));
+        Assert.Equal(("basket>api/grpc/shop.v1.Stock", EdgeStrength.Weak), (shortName.Key, shortName.Strength));
+        Assert.Contains("Nobody in this run implements the service", Assert.Single(Build(basket)).Note);
+        // The same words in a file that has nothing to do with it.
+        Assert.Empty(Build(Source("basket", ("Basket.cs", "class Basket(Stock.StockClient stock) { }"))));
+        Assert.Contains("Several repositories", Build(api, api with { Snapshot = Source("other").Snapshot }, basket).First(static item => item.Consumer is not null).Note);
+    }
+
+    [Fact]
+    public void Should_Say_What_Is_Missing_When_Topics_Are_Linked()
+    {
+        const string producer = "using Confluent.Kafka; class A { void B() { producer.ProduceAsync(Topics.Orders, message); producer.Produce(options.Topic, message); } }";
+        const string topics = "static class Topics { public const string Orders = \"shop.orders\"; } static class Other { }";
+        const string schema = """{ "type": "record", "name": "Order", "fields": [{ "name": "id", "type": "long" }] }""";
+        var api = Source("api", ("Publisher.cs", producer), ("Topics.cs", topics), ("schemas/shop.orders-value.v2.avsc", schema), ("schemas/shop.orders-value.v3.avsc", schema));
+        const string consumer = "const topic = 'shop.orders';\nawait orderConsumer.subscribe({ fromBeginning: true, topics: [topic, `${prefix}.audit`] });";
+
+        var edges = Build([new RelationshipSettings { Provider = RepositoryId.Parse("api"), Consumer = RepositoryId.Parse("mail"), Type = ContractType.Kafka, Contract = "shop.orders" }],
+            api, Source("mail", ("src/orders.ts", consumer), ("shop.orders-value.v2.avsc", schema.Replace("\"id\"", "\"number\"", StringComparison.Ordinal))));
+
+        var edge = edges.Single(static item => item.Key == "mail>api/kafka/shop.orders");
+        Assert.Equal((EdgeStrength.Strong, VersionState.ConsumerOlder, "2", "3", true), (edge.Strength, edge.Version, edge.ConsumerVersion, edge.ProviderVersion, edge.IsCurrent));
+        Assert.Contains("at once", edge.Note);
+        Assert.Equal((Compatibility.Breaking, "value.number"), (edge.Compatibility, edge.Comparisons[0].Changes[0].Element));
+        Assert.Equal([RepositoryId.Parse("mail")], GraphWalk.Impact(edges, [RepositoryId.Parse("api")], 1).Keys);
+        // A name from the configuration stays visible on both sides.
+        Assert.Contains("does not show the name", edges.Single(static item => item.Key == "?>api/kafka/{options.Topic}").Note);
+        Assert.Contains("does not show the name", edges.Single(static item => item.Key == "mail>?/kafka/{`${prefix}.audit`}").Note);
+
+        // Without a version or a schema the link says so.
+        Assert.Contains("consumer has no schema", Link(("src/orders.ts", consumer)).Note);
+        Assert.Contains("schema of the consumer has no version", Link(("src/orders.ts", consumer), ("shop.orders-value.avsc", schema)).Note);
+        Assert.Equal(VersionState.Unknown, Link(("src/orders.ts", consumer)).Version);
+        Assert.Contains("no schema of the topic", Build(Source("api", ("Publisher.cs", producer), ("Topics.cs", topics))).Single(static item => item.Contract == "shop.orders").Note);
+
+        GraphEdge Link(params (string, string)[] files) => Build(api, Source("mail", files)).Single(static item => item.Key == "mail>api/kafka/shop.orders");
+    }
+
+    [Theory]
+    [InlineData("""var a = nameof(Topics); consumer.Subscribe("one");""", "one")]
+    [InlineData("""consumer.Subscribe(["one", Topics.Two]);""", "one two")]
+    [InlineData("""consumer.Subscribe(new[] { "one", Name });""", "one {Name}")]
+    [InlineData("""consumer.Subscribe($"{env}.one");""", """{$"{env}.one"}""")]
+    [InlineData("""consumer.Subscribe("^one.*");""", """{"^one.*"}""")]
+    [InlineData("""events.Subscribe(item => Handle("one"));""", "")]
+    public void Should_Know_Only_Written_Names_When_A_Topic_Is_Read(string code, string expected)
+    {
+        var facts = Facts(
+            ("A.cs", "IConsumer<string, string> consumer; " + code), ("B.cs", """class Topics { const string Two = "two"; const string Name = "x"; } """), ("C.cs", """class More { const string Name = "y"; const string Two = "z"; }"""));
+
+        Assert.Equal(expected, string.Join(' ', facts.Uses().Select(static item => item.Contract)));
+    }
+
+    [Fact]
+    public void Should_Not_Take_A_Copy_For_An_Offer_When_The_Consumer_Holds_The_Document()
+    {
+        static string Document(string version, string type) => $$"""
+            openapi: 3.0.3
+            info: { version: {{version}} }
+            paths:
+              /items/{id}:
+                get: { responses: { '200': { content: { application/json: { schema: { type: {{type}} } } } } } }
+            """;
+        var web = Source("web", ("api/openapi.yaml", Document("'1'", "string")), ("src/items.ts", "fetch(`/items/${id}`)"));
+        var api = Source("api", ("openapi.yaml", Document("'2'", "integer")), ("Program.cs", """app.MapGet("/items/{id}", () => 1);"""));
+
+        var edge = Assert.Single(Build(web, api));
+
+        Assert.Equal(("web>api/http/GET /items/{}", EdgeStrength.Weak, "1", "2", Compatibility.Breaking), (edge.Key, edge.Strength, edge.ConsumerVersion, edge.ProviderVersion, edge.Compatibility));
+        Assert.Equal(("api/openapi.yaml", 4, Sha("web")), (edge.Comparisons[0].Before.Path, edge.Comparisons[0].Before.Line, edge.Comparisons[0].Before.Commit));
+    }
+
+    [Fact]
+    public void Should_Tell_A_Removed_Contract_When_The_Earlier_Commit_Had_It()
+    {
+        var web = Source("web", ("src/items.ts", "fetch('/items')"));
+        const string before = """{ "openapi": "3.0.0", "paths": { "/items": { "get": {} }, "/other": { "get": {} } } }""";
+        var api = Source("api", ("openapi.json", """{ "openapi": "3.0.0", "paths": {} }"""));
+        api = new GraphSource(api.Snapshot with { Baseline = Sha("old") }, api.Facts, Facts(("openapi.json", before)));
+
+        var edges = Build(web, api);
+
+        Assert.Equal(["?>api/http/GET /other", "web>api/http/GET /items"], edges.Select(static item => item.Key));
+        Assert.All(edges, static edge => Assert.Equal((Compatibility.Breaking, null, false), (edge.Compatibility, edge.Comparisons[0].After, edge.IsCurrent)));
+        Assert.Equal(Sha("old"), edges[1].Comparisons[0].Before.Commit);
+        // The code still offers the route: only the description is gone.
+        var code = Facts(("Program.cs", """app.MapGet("/items", () => 1); app.MapGet("/other", () => 1);"""));
+        Assert.All(Build(web, api with { Facts = code }), static edge => Assert.Equal(Compatibility.Unknown, edge.Compatibility));
+    }
+
+    [Theory]
+    [InlineData("openapi.json", """{ "swagger": "2.0", "paths": {} }""")]
+    [InlineData("openapi.yaml", "a: *b")]
+    [InlineData("asyncapi.json", """{ "asyncapi": "1.2.0" }""")]
+    [InlineData("a.proto", "message A {")]
+    [InlineData("a.proto", "message A { int32 id 1; }")]
+    public void Should_Not_Hide_A_Document_When_It_Is_Not_Supported(string path, string text) => Assert.Equal([path], Facts((path, text)).Unreadable);
+
+    [Fact]
     public void Should_Stop_And_Name_The_Cycle_When_Repositories_Depend_On_Each_Other()
     {
         GraphEdge[] edges = [Edge("a", "b"), Edge("b", "c"), Edge("c", "a"), Edge("d", "a"), Edge("e", "d"), Edge("f", "a", VersionState.ConsumerOlder), Edge("x", null)];
@@ -187,10 +301,10 @@ public sealed class GraphTests
 
     private static ContractFacts Facts(params (string Path, string Text)[] files)
     {
-        var facts = new ContractFacts();
+        var facts = new ContractFacts(new YamlDocuments().ToJson);
         foreach (var (path, text) in files)
         {
-            facts.Read(new SourceEntry(path, SourceEntryKind.File, "id", text.Length), text);
+            facts.Read(new SourceEntry(path, SourceEntryKind.File, text, text.Length), text);
         }
 
         return facts;

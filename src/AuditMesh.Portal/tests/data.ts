@@ -26,7 +26,7 @@ export const coverage = (units: Partial<CoverageView['units']> = {}): CoverageVi
 
 export const link = (changes: Partial<LinkView> = {}): LinkView => ({
   consumer: 'web', provider: 'api', type: 'http', contract: 'GET /orders', origin: 'declared', strength: 'strong', version: 'notVersioned',
-  consumerVersion: null, providerVersion: null, consumerCommit: commit, providerCommit: commit, consumerPlaces: [], providerPlaces: [], note: null, ...changes,
+  consumerVersion: null, providerVersion: null, consumerCommit: commit, providerCommit: commit, consumerPlaces: [], providerPlaces: [], note: null, compatibility: 'notCompared', comparisons: [], ...changes,
 });
 
 export const finding = (changes: Partial<FindingDetails['finding']> = {}): FindingDetails => ({

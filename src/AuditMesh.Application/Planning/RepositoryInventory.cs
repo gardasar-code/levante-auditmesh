@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Levante.AuditMesh.Application.Contracts;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
@@ -42,8 +43,27 @@ public sealed record RepositoryInventory
 }
 
 /// <summary>Reads one commit and describes it. The same commit and settings always give the same answer.</summary>
-public sealed partial class InventoryReader(ISourceStore sources)
+public sealed partial class InventoryReader(ISourceStore sources, IYamlDocuments yaml)
 {
+    /// <summary>Only the descriptions of contracts, for a commit that is not analyzed itself.</summary>
+    public async Task<ContractFacts> ReadContractsAsync(
+        WorkspaceId workspace, RepositorySettings repository, LimitSettings limits, CommitSha commit, CancellationToken ct)
+    {
+        var classifier = new FileClassifier(repository, limits);
+        List<SourceEntry> entries =
+        [
+            .. (await sources.ListAsync(workspace, repository, commit, ct)).Where(entry =>
+                entry.Kind == SourceEntryKind.File && entry.Size <= MaxManifestBytes && ContractFacts.IsContractFile(entry.Path) && classifier.Classify(entry).Reason != FileClassifier.BySettings),
+        ];
+        var contracts = new ContractFacts(yaml.ToJson);
+        await foreach (var (entry, bytes) in sources.ReadAsync(workspace, repository, entries, ct))
+        {
+            contracts.Read(entry, Encoding.UTF8.GetString(bytes));
+        }
+
+        return contracts;
+    }
+
     private const int MaxManifestBytes = 4 * 1024 * 1024;
 
     public async Task<RepositoryInventory> ReadAsync(
@@ -82,7 +102,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
         List<ProjectFile> projects = [];
         List<string> entryPoints = [];
         List<SourceFile> files = [];
-        var contracts = new ContractFacts();
+        var contracts = new ContractFacts(yaml.ToJson);
         var index = 0;
         await foreach (var (entry, bytes) in sources.ReadAsync(workspace, repository, [.. read.Select(static item => item.Entry)], ct))
         {

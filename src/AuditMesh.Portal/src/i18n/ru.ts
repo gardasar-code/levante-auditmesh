@@ -2,6 +2,7 @@ import type { Dictionary } from './en';
 
 type MorePlurals = {
   workspaces: { repositories_few: string; repositories_many: string };
+  graph: { moreChanges_few: string; moreChanges_many: string };
   publications: { remaining_few: string; remaining_many: string; approveText_few: string; approveText_many: string };
 };
 
@@ -84,6 +85,8 @@ export const ru: Dictionary & MorePlurals = {
     type: 'Вид', direction: 'Направление', both: 'Оба', uses: 'Что использует', usedBy: 'Кто использует', shown: 'Связей: {{shown}} из {{total}}', evidence: 'Доказательства', show: 'Показать', showLink: 'Показать {{contract}}, {{consumer}}', origin: 'Известна из', origins: { declared: 'настроек', static: 'исходного кода', declaredAndStatic: 'настроек и исходного кода' },
     version: 'Версия', places: 'Места', noPlaces: 'Строка в исходном коде неизвестна.', impact: 'Кого затронет изменение', impactHelp: 'Репозитории, которые используют изменённый, в том числе через другие. Это подсказка, где смотреть, а не дефект. За неизвестной связью могут стоять и другие.', changed: 'Изменённый репозиторий', choose: 'Выберите…', noImpact: 'В этом аудите потребители неизвестны.', distance: 'Расстояние, 1 — напрямую',
     outside: 'вне аудита', cycles: 'Репозитории, зависящие друг от друга', tooLarge: 'Репозиториев слишком много для схемы. Выберите группу или репозиторий либо смотрите таблицу.', cluster: 'Группа', clusterOf: '{{first}} и ещё {{more}}',
+    compatibility: 'Изменение контракта', compatibilityHelp: 'Описания сравнила программа. Она не знает, использует ли потребитель изменённую часть, поэтому это не находка.', basis: { earlierCommit: 'Сравнение с прежним коммитом поставщика', consumerCopy: 'Сравнение с описанием, которое хранит потребитель' }, before: 'Было', after: 'Стало', gone: 'Больше не описан', notCompared: 'Не сравнивалось',
+    changes: 'Отличия', element: 'Часть', effect: 'Последствие', change: 'Что отличается', moreChanges_one: 'Ещё {{count}} отличие не показано.', moreChanges_few: 'Ещё {{count}} отличия не показаны.', moreChanges_many: 'Ещё {{count}} отличий не показаны.', moreChanges_other: 'Ещё {{count}} отличия не показано.',
   },
   usage: {
     budget: 'Бюджет аудита', budgetHelp: 'Когда предел достигнут, аудит завершается частично. Вызовы без сведений учитываются по оценке. Цен нет.', agent: 'Агент', share: '{{used}} из {{limit}}', counted: 'Учтено токенов',
@@ -197,5 +200,6 @@ export const ru: Dictionary & MorePlurals = {
   role: { viewer: 'Наблюдатель', reviewer: 'Рецензент', operator: 'Оператор', admin: 'Администратор' },
   stage: { acquire: 'Чтение исходников', plan: 'Планирование', analyze: 'Анализ', verify: 'Независимая проверка', reconcile: 'Сверка с известными находками', report: 'Отчёт' },
   contract: { nuget: 'Пакет NuGet', msbuildSdk: 'MSBuild SDK', npm: 'Пакет npm', http: 'HTTP', grpc: 'gRPC', kafka: 'Kafka', configuration: 'Конфигурация' },
-  link: { current: 'Текущая', consumerOlder: 'Старый пакет', weak: 'Совпал только маршрут', unknown: 'Неизвестно' },
+  compatibility: { breaking: 'Может сломать потребителя', unknown: 'Решить нельзя', compatible: 'Совместимо', unchanged: 'Отличий нет', notCompared: 'Не сравнивалось' },
+  link: { current: 'Текущая', consumerOlder: 'Старый пакет', weak: 'Совпало только имя или маршрут', unknown: 'Неизвестно' },
 };

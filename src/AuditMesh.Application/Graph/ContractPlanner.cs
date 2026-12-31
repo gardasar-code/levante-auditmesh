@@ -17,6 +17,9 @@ public static class ContractPlanner
     /// <summary>A link is worth more than an ordinary unit of the same files: nobody sees both sides in a review.</summary>
     private const int LinkRisk = 30;
 
+    /// <summary>A program has found a break. Whether the consumer feels it is a question for the agent.</summary>
+    private const int BreakRisk = 50;
+
     public static IEnumerable<(AnalysisUnit Unit, bool Fresh, IReadOnlyList<CoverageGap> Left)> Units(
         Guid runId, LimitSettings limits, IReadOnlyList<PlanSource> sources, IReadOnlyList<GraphEdge> edges)
     {
@@ -47,7 +50,7 @@ public static class ContractPlanner
                     RelatedFiles = [.. offered.Select(static file => file.Path)],
                     Bytes = used.Concat(offered).Sum(static file => file.Bytes),
                     ContentHash = hash,
-                    Risk = LinkRisk + used.Concat(offered).Max(static file => file.Risk)
+                    Risk = LinkRisk + (group.Any(static edge => edge.Compatibility == Compatibility.Breaking) ? BreakRisk : 0) + used.Concat(offered).Max(static file => file.Risk)
                         + (used.Exists(file => consumer.Changed.Contains(file.Path)) || offered.Exists(file => provider.Changed.Contains(file.Path)) ? AuditPlanner.ChangedRisk : 0),
                 },
                 !consumer.Checked.Contains(hash),
@@ -65,8 +68,8 @@ public static class ContractPlanner
         List<string> files = [.. edges.SelectMany(static edge => edge.ConsumerPlaces).Select(static place => place.Path).Distinct()];
         switch (edges[0].Type)
         {
-            case ContractType.Http:
-                Follow(files, consumer.ImportersOf);
+            case ContractType.Http or ContractType.Grpc or ContractType.Kafka:
+                Follow(files, path => Near(consumer, path));
                 break;
             case ContractType.Npm:
                 files.AddRange(consumer.ImportersOf(edges[0].Contract));
@@ -83,20 +86,28 @@ public static class ContractPlanner
     private static List<string> Providers(ContractFacts provider, IReadOnlyList<GraphEdge> edges)
     {
         List<string> files = [.. edges.SelectMany(static edge => edge.ProviderPlaces).Select(static place => place.Path).Distinct()];
-        if (edges[0].Type != ContractType.Http)
+        if (edges[0].IsPackage)
         {
             files.AddRange(InDirectory(provider, edges[0]));
             return files;
         }
 
-        Follow(files, path =>
-        {
-            var projects = provider.ProjectsAround(path).Select(ContractFacts.DirectoryOf).ToList();
-            var names = provider.Usings.GetValueOrDefault(path, []).Append(provider.Namespaces.GetValueOrDefault(path)).ToHashSet();
-            return provider.Namespaces.Where(item => names.Contains(item.Value) && projects.Exists(directory => item.Key.StartsWith(directory, StringComparison.Ordinal)))
-                .Select(static item => item.Key);
-        });
+        Follow(files, path => Near(provider, path));
         return files;
+    }
+
+    /// <summary>In C# the files whose namespace is used, in TypeScript the files that import this one.</summary>
+    private static IEnumerable<string> Near(ContractFacts facts, string path)
+    {
+        if (!path.EndsWith(".cs", StringComparison.Ordinal))
+        {
+            return facts.ImportersOf(path);
+        }
+
+        var projects = facts.ProjectsAround(path).Select(ContractFacts.DirectoryOf).ToList();
+        var names = facts.Usings.GetValueOrDefault(path, []).Append(facts.Namespaces.GetValueOrDefault(path)).ToHashSet();
+        return facts.Namespaces.Where(item => names.Contains(item.Value) && projects.Exists(directory => item.Key.StartsWith(directory, StringComparison.Ordinal)))
+            .Select(static item => item.Key);
     }
 
     private static IEnumerable<string> InDirectory(ContractFacts provider, GraphEdge edge)

@@ -551,6 +551,40 @@ test('a moment that came with a link is shown and can be removed', async () => {
   expect(calls.find((call) => call.path.includes('/runs?'))!.path).toContain('since=2026');
 });
 
+test('a changed contract shows both descriptions, what differs and what was not compared', async () => {
+  address.query = 'tab=graph&compatibility=breaking';
+  const place = { repository: 'orders-api', commit: 'b'.repeat(40), path: 'openapi.json', line: 7, objectId: 'c', version: '1.4.0' };
+  runApi({}, {
+    [`GET ${w}/runs/run-1/graph`]: {
+      body: {
+        links: [
+          data.link({
+            compatibility: 'breaking',
+            comparisons: [
+              { basis: 'earlierCommit', result: 'breaking', before: place, after: { ...place, version: null, line: 9 }, changes: [{ effect: 'breaking', element: 'response 200 body.name', text: 'Can be null now.' }], moreChanges: 2, notCompared: ['A reference leads out of the file.'] },
+              { basis: 'consumerCopy', result: 'breaking', before: { ...place, repository: 'web' }, after: null },
+            ],
+          }),
+          data.link({ contract: 'GET /same' }),
+        ],
+        cycles: [], impact: [],
+      },
+    },
+  });
+  const user = show(runScreen);
+
+  expect(await screen.findByText('1 of 2 links')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Show GET /orders, web' }));
+  const earlier = within(await screen.findByRole('region', { name: 'Compared with the earlier commit of the provider' }));
+  expect(earlier.getByRole('row', { name: /response 200 body.name.*Can break the consumer.*Can be null now/ })).toBeInTheDocument();
+  expect(earlier.getByText('orders-api: openapi.json:7')).toBeInTheDocument();
+  expect(earlier.getByText('2 more differences are not listed.')).toBeInTheDocument();
+  expect(earlier.getByText('A reference leads out of the file.')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'Compared with the description the consumer holds' })).getByText('Not described any more')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Change of the contract', { selector: 'select' }), '');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=graph', { scroll: false });
+});
+
 test('a link shows the lines and commits of both sides, and a change shows whom it reaches', async () => {
   address.query = 'tab=graph&repository=orders-web&side=consumer&changed=orders-api';
   const details = data.details();

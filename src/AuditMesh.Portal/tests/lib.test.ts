@@ -53,8 +53,8 @@ test('all pages of the tasks are read', async () => {
 });
 
 test('the state of a link is never better than what is known', () => {
-  expect([link(), link({ version: 'consumerOlder' }), link({ strength: 'weak' }), link({ consumer: null }), link({ version: 'unknown' as never })].map(linkState))
-    .toEqual(['current', 'consumerOlder', 'weak', 'unknown', 'unknown']);
+  expect([link(), link({ type: 'nuget', version: 'consumerOlder' }), link({ type: 'kafka', version: 'consumerOlder' }), link({ strength: 'weak' }), link({ consumer: null }), link({ type: 'npm', version: 'unknown' as never })].map(linkState))
+    .toEqual(['current', 'consumerOlder', 'current', 'weak', 'unknown', 'unknown']);
 });
 
 test('links are filtered by repository, side, type and state', () => {

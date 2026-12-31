@@ -183,7 +183,11 @@ test('the numbers of the overview are the lengths of the lists', async ({ page }
   await page.getByRole('button', { name: /^Show .*orders-web$/ }).first().focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(/^[0-9a-f]{40}$/)).toHaveCount(2);
+  // A comparison of the descriptions names further commits below.
+  for (const side of ['Consumer', 'Provider']) {
+    await expect(dialog.getByRole('region', { name: side }).getByText(/^[0-9a-f]{40}$/)).toHaveCount(1);
+  }
+
   await expect(dialog.getByText(/orders\.ts:\d+/).first()).toBeVisible();
   await look(page, 'link');
   await page.keyboard.press('Escape');

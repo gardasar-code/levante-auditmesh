@@ -64,8 +64,31 @@ public sealed record RunReport
     /// <summary>Results of static analysis tools. They are hints for the agents and prove nothing.</summary>
     public IReadOnlyList<AlertUseView> Alerts { get; init; } = [];
 
+    /// <summary>Contracts whose descriptions differ in a way that can break a consumer. It is what a program found and not a finding.</summary>
+    public IReadOnlyList<ReportContract> Contracts { get; init; } = [];
+
     /// <summary>Evidence files the report refers to.</summary>
     public required IReadOnlyList<ReportArtifact> Artifacts { get; init; }
+}
+
+/// <param name="Consumer">Null: nobody in the audit uses it.</param>
+/// <param name="Provider">Who offers it.</param>
+/// <param name="Type">Kind of the contract.</param>
+/// <param name="Contract">Its name.</param>
+/// <param name="Comparison">Both descriptions and the difference.</param>
+public sealed record ReportContract(RepositoryId? Consumer, RepositoryId? Provider, ContractType Type, string Contract, ContractComparison Comparison)
+{
+    public const int MaxCount = 100;
+
+    /// <summary>The worst first. The graph of the audit has all of them.</summary>
+    public static IReadOnlyList<ReportContract> From(IReadOnlyList<GraphEdge> edges) =>
+    [
+        .. edges.SelectMany(static edge => edge.Comparisons.Select(item => new ReportContract(edge.Consumer, edge.Provider, edge.Type, edge.Contract, item)))
+            .Where(static item => item.Comparison.Result >= Compatibility.Unknown)
+            .OrderByDescending(static item => item.Comparison.Result).ThenBy(static item => item.Consumer is null)
+            .ThenBy(static item => item.Contract, StringComparer.Ordinal).ThenBy(static item => item.Consumer?.Value, StringComparer.Ordinal)
+            .Take(MaxCount),
+    ];
 }
 
 public enum FindingChange
@@ -98,7 +121,7 @@ public sealed record LinkCounts(int Current, int ConsumerOlder, int Weak, int Un
     {
         var links = edges.Where(static edge => edge.Consumer is not null).ToList();
         var current = links.Count(static edge => edge.IsCurrent);
-        var older = links.Count(static edge => edge.Strength == EdgeStrength.Strong && edge.Version == VersionState.ConsumerOlder);
+        var older = links.Count(static edge => edge.Strength == EdgeStrength.Strong && edge.WaitsForUpgrade);
         var weak = links.Count(static edge => edge.Strength == EdgeStrength.Weak);
         return new LinkCounts(current, older, weak, links.Count - current - older - weak);
     }

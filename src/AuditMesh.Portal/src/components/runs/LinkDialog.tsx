@@ -9,9 +9,10 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
 import { Section } from '@/components/design/Section';
-import type { GraphPlace, LinkView } from '@/lib/generated/model';
+import type { ContractComparison, GraphPlace, LinkView, SchemaPlace } from '@/lib/generated/model';
 import { linkState } from '@/lib/graph';
 
 /** Where a link comes from: the commit, the lines and the version of both sides. */
@@ -34,12 +35,60 @@ export function LinkDialog({ link, onClose }: Readonly<{ link: LinkView; onClose
           />
           <Side title={t('graph.consumer')} repository={link.consumer} commit={link.consumerCommit} version={link.consumerVersion} places={link.consumerPlaces} />
           <Side title={t('graph.provider')} repository={link.provider} commit={link.providerCommit} version={link.providerVersion} places={link.providerPlaces} />
+          {link.comparisons.map((comparison) => (
+            <Comparison key={comparison.basis} comparison={comparison} />
+          ))}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+/** What a program found in two descriptions of the contract. */
+function Comparison({ comparison }: Readonly<{ comparison: ContractComparison }>) {
+  const { t } = useTranslation();
+  const { before, after, changes = [], moreChanges = 0, notCompared = [] } = comparison;
+  return (
+    <Section title={t(`graph.basis.${comparison.basis}`)}>
+      <Facts
+        items={[
+          [t('graph.compatibility'), t(`compatibility.${comparison.result}`)],
+          [t('graph.before'), <Description key="before" place={before} />],
+          [t('graph.after'), after ? <Description key="after" place={after} /> : t('graph.gone')],
+          ...(notCompared.length > 0 ? [[t('graph.notCompared'), <span key="not" lang="en">{notCompared.join(' ')}</span>] as const] : []),
+        ]}
+      />
+      {changes.length > 0 ? (
+        <DataTable
+          label={t('graph.changes')}
+          rows={changes}
+          rowKey={(change) => `${change.element} ${change.text}`}
+          columns={[
+            { title: t('graph.element'), cell: (change) => <code>{change.element}</code> },
+            { title: t('graph.effect'), cell: (change) => t(`compatibility.${change.effect}`) },
+            { title: t('graph.change'), cell: (change) => <span lang="en">{change.text}</span> },
+          ]}
+        />
+      ) : null}
+      {moreChanges > 0 ? <Typography>{t('graph.moreChanges', { count: moreChanges })}</Typography> : null}
+      <Typography color="textSecondary">{t('graph.compatibilityHelp')}</Typography>
+    </Section>
+  );
+}
+
+function Description({ place }: Readonly<{ place: SchemaPlace }>) {
+  return (
+    <>
+      <code>
+        {place.repository}: {place.path}:{place.line}
+      </code>
+      {place.version ? ` (${place.version})` : null}
+      <br />
+      <code>{place.commit}</code>
+    </>
   );
 }
 

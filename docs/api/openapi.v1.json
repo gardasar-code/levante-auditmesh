@@ -6071,6 +6071,23 @@
         },
         "additionalProperties": false
       },
+      "ComparisonBasis": {
+        "enum": [
+          "earlierCommit",
+          "consumerCopy"
+        ],
+        "description": "What the current description of the provider is compared with."
+      },
+      "Compatibility": {
+        "enum": [
+          "notCompared",
+          "unchanged",
+          "compatible",
+          "unknown",
+          "breaking"
+        ],
+        "description": "What a change of a contract means for a consumer that knows only the version before. A later value is worse."
+      },
       "Confidence": {
         "enum": [
           "low",
@@ -6324,6 +6341,80 @@
         },
         "additionalProperties": false,
         "description": "A question to an external source and where the answer came from."
+      },
+      "ContractChange": {
+        "required": [
+          "effect",
+          "element",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "effect": {
+            "description": "What it means for the consumer.",
+            "$ref": "#/components/schemas/Compatibility"
+          },
+          "element": {
+            "type": "string",
+            "description": "Part of the contract, for example \u0060response 200.customer.name\u0060."
+          },
+          "text": {
+            "type": "string",
+            "description": "What is different."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContractComparison": {
+        "required": [
+          "basis",
+          "result",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/ComparisonBasis"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Compatibility"
+          },
+          "before": {
+            "$ref": "#/components/schemas/SchemaPlace"
+          },
+          "after": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: the provider does not describe the contract any more. A break when it does not offer it either.",
+                "$ref": "#/components/schemas/SchemaPlace"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractChange"
+            },
+            "description": "The worst first, at most 50."
+          },
+          "moreChanges": {
+            "type": "integer",
+            "description": "Number of changes that are not listed.",
+            "format": "int32"
+          },
+          "notCompared": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts that were not compared, with the reason."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Two descriptions of one contract, compared by a program. It shows what differs, not that a consumer relies on it."
       },
       "ContractType": {
         "enum": [
@@ -7225,7 +7316,9 @@
           "providerCommit",
           "consumerPlaces",
           "providerPlaces",
-          "note"
+          "note",
+          "compatibility",
+          "comparisons"
         ],
         "type": "object",
         "properties": {
@@ -7297,6 +7390,16 @@
               "null",
               "string"
             ]
+          },
+          "compatibility": {
+            "description": "What the descriptions of the contract say about the change.",
+            "$ref": "#/components/schemas/Compatibility"
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractComparison"
+            }
           }
         },
         "additionalProperties": false
@@ -8481,6 +8584,45 @@
         },
         "additionalProperties": false
       },
+      "ReportContract": {
+        "required": [
+          "consumer",
+          "provider",
+          "type",
+          "contract",
+          "comparison"
+        ],
+        "type": "object",
+        "properties": {
+          "consumer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null: nobody in the audit uses it."
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who offers it."
+          },
+          "type": {
+            "description": "Kind of the contract.",
+            "$ref": "#/components/schemas/ContractType"
+          },
+          "contract": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "comparison": {
+            "description": "Both descriptions and the difference.",
+            "$ref": "#/components/schemas/ContractComparison"
+          }
+        },
+        "additionalProperties": false
+      },
       "ReportFinding": {
         "required": [
           "change",
@@ -9021,6 +9163,13 @@
             },
             "description": "Results of static analysis tools. They are hints for the agents and prove nothing."
           },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportContract"
+            },
+            "description": "Contracts whose descriptions differ in a way that can break a consumer. It is what a program found and not a finding."
+          },
           "artifacts": {
             "type": "array",
             "items": {
@@ -9379,6 +9528,49 @@
           }
         },
         "additionalProperties": false
+      },
+      "SchemaPlace": {
+        "required": [
+          "repository",
+          "commit",
+          "path",
+          "line",
+          "objectId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Where the file is."
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit."
+          },
+          "path": {
+            "type": "string",
+            "description": "The file."
+          },
+          "line": {
+            "type": "integer",
+            "description": "Where the contract begins in it.",
+            "format": "int32"
+          },
+          "objectId": {
+            "type": "string",
+            "description": "Git id of the content."
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Version the description names. Null when it names none."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A description at a fixed commit. With these values the comparison can be repeated."
       },
       "SchemaState": {
         "required": [

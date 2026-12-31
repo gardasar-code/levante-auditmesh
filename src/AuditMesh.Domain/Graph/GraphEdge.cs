@@ -83,6 +83,19 @@ public sealed record GraphEdge
     /// <summary>What is not known and what would settle it.</summary>
     public string? Note { get; init; }
 
+    /// <summary>The current description of the provider against the earlier one and against the one of the consumer.</summary>
+    public IReadOnlyList<ContractComparison> Comparisons { get; init; } = [];
+
+    /// <summary>The worst result of the comparisons.</summary>
+    public Compatibility Compatibility => Comparisons.Count == 0 ? Compatibility.NotCompared : Comparisons.Max(static item => item.Result);
+
+    /// <summary>The consumer decides when a new version reaches it. An answer or an event of a running provider arrives at once.</summary>
+    public bool IsPackage => Type is ContractType.Nuget or ContractType.MsbuildSdk or ContractType.Npm;
+
     /// <summary>Both sides are known, and the consumer uses the source of the provider that is in the run.</summary>
-    public bool IsCurrent => Strength == EdgeStrength.Strong && Consumer is not null && Provider is not null && Version is VersionState.Same or VersionState.NotVersioned;
+    public bool IsCurrent => Strength == EdgeStrength.Strong && Consumer is not null && Provider is not null
+        && (!IsPackage || Version is VersionState.Same or VersionState.NotVersioned);
+
+    /// <summary>A change of the provider reaches the consumer only after an upgrade.</summary>
+    public bool WaitsForUpgrade => IsPackage && Version == VersionState.ConsumerOlder;
 }

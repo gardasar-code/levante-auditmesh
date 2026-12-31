@@ -1,8 +1,11 @@
+using System.Text;
 using System.Text.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
@@ -60,6 +63,43 @@ public sealed class ContractTests(PostgresFixture postgres) : IAsyncLifetime
         var unit = Assert.Single(await _pipeline.QueryAsync(database => database.Units.Where(row => row.RunId == run.Id), Ct));
         Assert.Equal(("orders-web>orders-api/http/src/api/orders.ts/contracts", UnitStatus.Checked), (unit.Key, unit.Status));
         Assert.Contains("src/Orders.Contracts/OrderDto.cs", unit.RelatedFiles);
+    }
+
+    [Fact]
+    public async Task Should_Compare_Fixed_Commits_When_The_Description_Of_The_Provider_Changes()
+    {
+        await MoveAsync("baseline", "baseline");
+        await _pipeline.RunAsync(Ct);
+        await MoveAsync("guest-orders", "baseline");
+
+        var run = await _pipeline.RunAsync(Ct, RunMode.Incremental);
+
+        var edge = Link(await EdgesAsync(run));
+        var comparison = Assert.Single(edge.Comparisons);
+        Assert.Equal((ComparisonBasis.EarlierCommit, Compatibility.Breaking), (comparison.Basis, comparison.Result));
+        Assert.Equal((_pipeline.Commit("orders-api", "baseline"), _pipeline.Commit("orders-api", "guest-orders")), (comparison.Before.Commit.Value, comparison.After!.Commit.Value));
+        Assert.Contains(comparison.Changes, static change => change is { Effect: Compatibility.Breaking, Element: "response 200 body.customerName", Text: "Can be null now." });
+        Assert.Equal((40, "openapi/orders.json"), (comparison.Before.ObjectId.Length, comparison.Before.Path));
+        Assert.NotEqual(comparison.Before.ObjectId, comparison.After.ObjectId);
+
+        var report = JsonSerializer.Deserialize<RunReport>(await ReadAsync(ReportFormat.Json), AuditMeshJson.Options)!;
+        Assert.Equal(comparison.Changes, Assert.Single(report.Contracts, static item => item.Consumer == Web).Comparison.Changes);
+        Assert.Contains("body.customerName: Can be null now.", Encoding.UTF8.GetString(await ReadAsync(ReportFormat.Markdown)), StringComparison.Ordinal);
+
+        // The same commits give the same answer, and a run without an earlier commit does not pretend to have compared.
+        await MoveAsync("baseline", "baseline");
+        await _pipeline.RunAsync(Ct);
+        await MoveAsync("guest-orders", "baseline");
+        Assert.Equal(JsonSerializer.Serialize(comparison, AuditMeshJson.Options), JsonSerializer.Serialize(Assert.Single(Link(await EdgesAsync(await _pipeline.RunAsync(Ct, RunMode.Incremental))).Comparisons), AuditMeshJson.Options));
+        Assert.Equal(Compatibility.NotCompared, Link(await EdgesAsync(await _pipeline.RunAsync(Ct))).Compatibility);
+
+        static GraphEdge Link(List<GraphEdge> edges) => edges.Single(static edge => edge.Consumer == Web && edge.Provider == Api);
+
+        async Task<byte[]> ReadAsync(ReportFormat format)
+        {
+            var file = Assert.Single(await _pipeline.QueryAsync(database => database.Reports.Where(row => row.RunId == run.Id && row.Format == format), Ct));
+            return (await _pipeline.DoAsync<IArtifactFiles, byte[]?>((files, ct) => files.ReadAsync(TestData.Shop, file.Sha256, ct), Ct))!;
+        }
     }
 
     [Fact]

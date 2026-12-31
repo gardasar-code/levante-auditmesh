@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Domain.Graph;
 
 namespace Levante.AuditMesh.Application.Reports;
 
@@ -76,6 +77,7 @@ public static partial class MarkdownReport
             Line();
         }
 
+        WriteContracts(report.Contracts);
         WriteCoverage(report);
         WriteContext(report.Context);
         WriteAlerts(report.Alerts);
@@ -90,6 +92,35 @@ public static partial class MarkdownReport
         }
 
         return text.ToString();
+
+        void WriteContracts(IReadOnlyList<ReportContract> contracts)
+        {
+            if (contracts.Count == 0)
+            {
+                return;
+            }
+
+            Line("## Changed contracts");
+            Line();
+            Line("A program compared the descriptions of the contracts. It does not know whether a consumer uses the changed part, so this is not a finding.");
+            Line();
+            Line("| Contract | Consumer | Provider | Result | Before | After | What changed |");
+            Line("|---|---|---|---|---|---|---|");
+            foreach (var item in contracts)
+            {
+                var comparison = item.Comparison;
+                var changes = comparison.Changes.Where(static change => change.Effect >= Compatibility.Unknown).ToList();
+                var more = changes.Count - 5 + comparison.MoreChanges;
+                Line($"| {Escape(item.Contract)}, {Name(item.Type)} | {Escape(item.Consumer?.Value ?? "none in this audit")} | {Escape(item.Provider?.Value ?? "unknown")} | {Name(comparison.Result)} "
+                    + $"| {Place(comparison.Before)} | {(comparison.After is { } after ? Place(after) : "gone")} "
+                    + $"| {string.Join(' ', changes.Take(5).Select(static change => $"{Escape(change.Element)}: {Escape(change.Text)}").Concat(comparison.NotCompared.Take(3).Select(static reason => $"Not compared: {Escape(reason)}")))}"
+                    + $"{(more > 0 ? $" And {more} more." : string.Empty)} |");
+            }
+
+            Line();
+
+            static string Place(SchemaPlace place) => $"{Escape($"{place.Repository}: {place.Path}")} at `{place.Commit.Value[..12]}`";
+        }
 
         void WriteCoverage(RunReport source)
         {

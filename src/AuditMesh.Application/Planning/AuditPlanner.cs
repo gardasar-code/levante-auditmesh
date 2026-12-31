@@ -54,6 +54,19 @@ public static class AuditPlanner
                     Files = group.Count(),
                     Examples = [.. group.Select(static item => item.Path).Take(CoverageGap.MaxExamples)],
                 }));
+            if (source.Inventory.Contracts.Unreadable is { Count: > 0 } unreadable)
+            {
+                gaps.Add(new CoverageGap
+                {
+                    RunId = run.Id,
+                    Repository = source.Settings.Id,
+                    Kind = GapKind.Unsupported,
+                    Reason = "The file describes contracts or projects and cannot be read, so its contracts are not known.",
+                    Files = unreadable.Count,
+                    Examples = [.. unreadable.Order(StringComparer.Ordinal).Take(CoverageGap.MaxExamples)],
+                });
+            }
+
             if (run.Mode != RunMode.CrossRepository)
             {
                 units.AddRange(Units(run, limits, source));

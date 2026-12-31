@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Contracts;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Graph;
@@ -7,14 +8,16 @@ namespace Levante.AuditMesh.Application.Graph;
 
 /// <param name="Snapshot">The fixed commit.</param>
 /// <param name="Facts">What was found in it.</param>
-public sealed record GraphSource(RunSnapshot Snapshot, ContractFacts Facts);
+/// <param name="Earlier">Descriptions of contracts at the commit the audit is compared with. Null when there is none.</param>
+public sealed record GraphSource(RunSnapshot Snapshot, ContractFacts Facts, ContractFacts? Earlier = null);
 
 /// <summary>Links the repositories of one run. Unknown things stay visible as unknown.</summary>
 public static class GraphBuilder
 {
     public static IReadOnlyList<GraphEdge> Build(Guid runId, WorkspaceSettings settings, IReadOnlyList<GraphSource> sources)
     {
-        List<GraphEdge> edges = [.. Packages(runId, sources), .. Routes(runId, settings, sources)];
+        List<LinkSource> links = [.. sources.Select(static source => new LinkSource(source, [.. source.Facts.Offers()], [.. source.Facts.Uses()], [.. source.Earlier?.Offers() ?? []]))];
+        List<GraphEdge> edges = [.. Packages(runId, sources), .. Links(runId, settings, links)];
         foreach (var declared in settings.Relationships)
         {
             var consumer = sources.FirstOrDefault(item => item.Snapshot.Repository == declared.Consumer);
@@ -51,8 +54,8 @@ public static class GraphBuilder
             });
         }
 
-        edges.AddRange(Unused(runId, sources, edges));
-        return [.. edges.DistinctBy(static edge => edge.Key).OrderBy(static edge => edge.Key, StringComparer.Ordinal)];
+        edges.AddRange(Unused(runId, links, edges));
+        return [.. edges.DistinctBy(static edge => edge.Key).OrderBy(static edge => edge.Key, StringComparer.Ordinal).Select(edge => ContractComparer.Compare(edge, sources))];
     }
 
     private static IEnumerable<GraphEdge> Packages(Guid runId, IReadOnlyList<GraphSource> sources)
@@ -106,88 +109,153 @@ public static class GraphBuilder
         }
     }
 
-    private static IEnumerable<GraphEdge> Routes(Guid runId, WorkspaceSettings settings, IReadOnlyList<GraphSource> sources)
+    /// <summary>Links between running programs. There is no package manager that knows the other side, so the name has to fit.</summary>
+    private static IEnumerable<GraphEdge> Links(Guid runId, WorkspaceSettings settings, IReadOnlyList<LinkSource> sources)
     {
         foreach (var consumer in sources)
         {
-            foreach (var call in consumer.Facts.Calls.GroupBy(static item => (item.Method, item.Route)))
+            foreach (var use in consumer.Uses.GroupBy(static item => (item.Type, item.Contract)))
             {
-                var contract = $"{call.Key.Method} {call.Key.Route}";
-                var places = Places(call.Select(static item => new GraphPlace(item.Path, item.Line)));
-                var providers = sources.Where(item => item != consumer && item.Facts.Routes.Any(route => (route.Method, route.Route) == call.Key)).ToList();
-                var own = consumer.Facts.Routes.Any(route => (route.Method, route.Route) == call.Key);
+                var (type, contract) = use.Key;
+                var places = Places(use.Select(static item => new GraphPlace(item.Path, item.Line)));
+                if (!use.First().IsNamed)
+                {
+                    yield return Edge(null, EdgeStrength.Unknown, "The source does not show the name, so the other side is not known.");
+                    continue;
+                }
+
+                var words = Words(type);
+                var offers = sources.Where(item => item != consumer).Select(item => (Source: item, Facts: item.Offers.Where(offer => Fits(offer, type, contract)).ToList()))
+                    .Where(static item => item.Facts.Count > 0).ToList();
+                // A description can be a copy. It counts only when nobody shows the code, and never for somebody who uses the contract.
+                var isInCode = offers.Exists(static item => item.Facts.Exists(static fact => !fact.Described));
+                var providers = offers.Where(item => isInCode ? item.Facts.Exists(static fact => !fact.Described) : !item.Source.Uses.Any(other => Fits(other, type, contract))).ToList();
+                var own = consumer.Offers.Any(offer => !offer.Described && Fits(offer, type, contract));
                 if (providers.Count == 0)
                 {
                     if (!own)
                     {
-                        yield return Edge(null, EdgeStrength.Unknown, "Nobody in this run offers the route.");
+                        yield return sources.FirstOrDefault(item => item != consumer && Earlier(item, type, contract) is not null) is { } former
+                            ? Edge((former, []), EdgeStrength.Unknown, "The provider offered it at the earlier commit and does not offer it now.")
+                            : Edge(null, EdgeStrength.Unknown, $"Nobody in this run {words.Offers}.");
                     }
 
                     continue;
                 }
 
                 // The settings can say which of several services is meant.
-                var declared = providers.Where(item => settings.Relationships.Any(relation => relation.Type == ContractType.Http
-                    && relation.Consumer == consumer.Snapshot.Repository && relation.Provider == item.Snapshot.Repository)).ToList();
+                var declared = providers.Where(item => settings.Relationships.Any(relation => relation.Type == type
+                    && relation.Consumer == consumer.Repository && relation.Provider == item.Source.Repository
+                    && (type == ContractType.Http || relation.Contract == contract || item.Facts.Exists(fact => fact.Contract == relation.Contract)))).ToList();
                 foreach (var provider in declared.Count > 0 ? declared : providers)
                 {
                     yield return declared.Count > 0 ? Edge(provider, EdgeStrength.Strong, null)
-                        : providers.Count > 1 || own ? Edge(provider, EdgeStrength.Unknown, "Several repositories offer the same route. Name the right one in relationships.")
-                        : Edge(provider, EdgeStrength.Weak, "Only the route fits. Name the link in relationships to have it checked.");
+                        : providers.Count > 1 || own ? Edge(provider, EdgeStrength.Unknown, $"Several repositories {words.OfferTheSame}. Name the right one in relationships.")
+                        // A service has a name with its package, which nobody else should use.
+                        : type == ContractType.Grpc && isInCode && contract.Contains('.', StringComparison.Ordinal) && provider.Facts.Exists(fact => fact.Contract == contract)
+                            ? Edge(provider, EdgeStrength.Strong, null)
+                        : Edge(provider, EdgeStrength.Weak, $"Only {words.Name} fits. Name the link in relationships to have it checked.");
                 }
 
-                GraphEdge Edge(GraphSource? provider, EdgeStrength strength, string? note) => new()
+                GraphEdge Edge((LinkSource Source, List<LinkFact> Facts)? provider, EdgeStrength strength, string? note)
                 {
-                    RunId = runId,
-                    Key = Key(consumer.Snapshot.Repository, provider?.Snapshot.Repository, ContractType.Http, contract),
-                    Consumer = consumer.Snapshot.Repository,
-                    Provider = provider?.Snapshot.Repository,
-                    Type = ContractType.Http,
-                    Contract = contract,
-                    Origin = strength == EdgeStrength.Strong ? EdgeOrigin.DeclaredAndStatic : EdgeOrigin.Static,
-                    Strength = strength,
-                    Version = VersionState.NotVersioned,
-                    ConsumerCommit = consumer.Snapshot.Commit,
-                    ProviderCommit = provider?.Snapshot.Commit,
-                    ConsumerPlaces = places,
-                    ProviderPlaces = Places(provider?.Facts.Routes.Where(route => (route.Method, route.Route) == call.Key).Select(static item => new GraphPlace(item.Path, item.Line)) ?? []),
-                    Note = note,
-                };
+                    // The side with the longer name knows it completely.
+                    var name = provider?.Facts.Select(static fact => fact.Contract).Append(contract).MaxBy(static item => item.Length) ?? contract;
+                    return new GraphEdge
+                    {
+                        RunId = runId,
+                        Key = Key(consumer.Repository, provider?.Source.Repository, type, name),
+                        Consumer = consumer.Repository,
+                        Provider = provider?.Source.Repository,
+                        Type = type,
+                        Contract = name,
+                        Origin = strength == EdgeStrength.Strong && settings.Relationships.Any(relation => relation.Type == type && relation.Consumer == consumer.Repository && relation.Provider == provider?.Source.Repository)
+                            ? EdgeOrigin.DeclaredAndStatic : EdgeOrigin.Static,
+                        Strength = strength,
+                        Version = VersionState.NotVersioned,
+                        ConsumerCommit = consumer.Source.Snapshot.Commit,
+                        ProviderCommit = provider?.Source.Source.Snapshot.Commit,
+                        ConsumerPlaces = places,
+                        ProviderPlaces = Places(provider?.Facts.Select(static item => new GraphPlace(item.Path, item.Line)) ?? []),
+                        Note = note,
+                    };
+                }
             }
         }
     }
 
     /// <summary>A contract without a visible consumer is not a contract without consumers.</summary>
-    private static IEnumerable<GraphEdge> Unused(Guid runId, IReadOnlyList<GraphSource> sources, List<GraphEdge> edges)
+    private static IEnumerable<GraphEdge> Unused(Guid runId, IReadOnlyList<LinkSource> sources, List<GraphEdge> edges)
     {
-        var used = edges.Select(static edge => (edge.Provider, Contract: edge.Contract.ToUpperInvariant())).ToHashSet();
+        // An SDK is used and made as different kinds of a package.
+        var used = edges.Select(static edge => (edge.Provider, Type: edge.IsPackage ? null : (ContractType?)edge.Type, Contract: edge.Contract.ToUpperInvariant())).ToHashSet();
         foreach (var source in sources)
         {
-            foreach (var (type, contract, version, places) in source.Facts.Offered()
-                .Select(static fact => (fact.Type, fact.Name, fact.Version, Places([new GraphPlace(fact.Path, fact.Line)])))
-                .Concat(source.Facts.Routes.GroupBy(static route => $"{route.Method} {route.Route}")
-                    .Select(static group => (ContractType.Http, group.Key, (string?)null, Places(group.Select(static item => new GraphPlace(item.Path, item.Line)))))))
+            foreach (var fact in source.Source.Facts.Offered().Where(fact => !used.Contains((source.Repository, null, fact.Name.ToUpperInvariant()))))
             {
-                if (!used.Contains((source.Snapshot.Repository, contract.ToUpperInvariant())))
+                yield return Edge(fact.Type, fact.Name, [new GraphPlace(fact.Path, fact.Line)], "No consumer in this run. Others can exist.") with { Version = VersionState.Unknown, ProviderVersion = fact.Version };
+            }
+
+            foreach (var offer in source.Offers.GroupBy(static item => (item.Type, item.Contract)))
+            {
+                var (type, contract) = offer.Key;
+                var isCopy = offer.All(static fact => fact.Described)
+                    && (source.Uses.Any(use => Fits(use, type, contract)) || sources.Any(other => other != source && other.Offers.Any(item => !item.Described && Fits(item, type, contract))));
+                if (!isCopy && !used.Contains((source.Repository, type, contract.ToUpperInvariant())))
                 {
-                    yield return new GraphEdge
-                    {
-                        RunId = runId,
-                        Key = Key(null, source.Snapshot.Repository, type, contract),
-                        Provider = source.Snapshot.Repository,
-                        Type = type,
-                        Contract = contract,
-                        Origin = EdgeOrigin.Static,
-                        Strength = EdgeStrength.Unknown,
-                        Version = type == ContractType.Http ? VersionState.NotVersioned : VersionState.Unknown,
-                        ProviderVersion = version,
-                        ProviderCommit = source.Snapshot.Commit,
-                        ProviderPlaces = places,
-                        Note = "No consumer in this run. Others can exist.",
-                    };
+                    yield return Edge(type, contract, Places(offer.Select(static item => new GraphPlace(item.Path, item.Line))), offer.First().IsNamed
+                        ? "No consumer in this run. Others can exist."
+                        : "The source does not show the name, so the consumers are not known.");
                 }
             }
+
+            // What was described earlier and has no trace now can still have consumers outside of the run.
+            foreach (var schema in source.Source.Earlier?.AllSchemas().Where(item => !used.Contains((source.Repository, item.Type, item.Contract.ToUpperInvariant())) && Earlier(source, item.Type, item.Contract) is not null)
+                .DistinctBy(static item => (item.Type, item.Contract)) ?? [])
+            {
+                yield return Edge(schema.Type, schema.Contract, [], "It was described at the earlier commit and is gone. No consumer in this run, others can exist.");
+            }
+
+            GraphEdge Edge(ContractType type, string contract, IReadOnlyList<GraphPlace> places, string note) => new()
+            {
+                RunId = runId,
+                Key = Key(null, source.Repository, type, contract),
+                Provider = source.Repository,
+                Type = type,
+                Contract = contract,
+                Origin = EdgeOrigin.Static,
+                Strength = EdgeStrength.Unknown,
+                Version = VersionState.NotVersioned,
+                ProviderCommit = source.Source.Snapshot.Commit,
+                ProviderPlaces = places,
+                Note = note,
+            };
         }
+    }
+
+    /// <returns>The earlier description of a contract that the repository offered then and does not offer or describe now.</returns>
+    private static ContractSchema? Earlier(LinkSource source, ContractType type, string contract) =>
+        source.EarlierOffers.Any(offer => Fits(offer, type, contract)) && !source.Offers.Any(offer => Fits(offer, type, contract)) && !source.Uses.Any(use => Fits(use, type, contract))
+            && source.Source.Earlier!.SchemasOf(type, contract) is [var first, ..] ? first : null;
+
+    private static bool Fits(LinkFact fact, ContractType type, string contract) => fact.Type == type && fact.IsNamed && (fact.Contract == contract
+        || (type == ContractType.Grpc && (IsShort(fact.Contract) || IsShort(contract)) && ShortName(fact.Contract) == ShortName(contract)));
+
+    private static bool IsShort(string service) => !service.Contains('.', StringComparison.Ordinal);
+
+    private static string ShortName(string service) => service[(service.LastIndexOf('.') + 1)..];
+
+    private static (string Offers, string OfferTheSame, string Name) Words(ContractType type) => type switch
+    {
+        ContractType.Http => ("offers the route", "offer the same route", "the route"),
+        ContractType.Grpc => ("implements the service", "offer a service with this name", "the name of the service"),
+        _ => ("publishes to the topic", "publish to this topic", "the name of the topic"),
+    };
+
+    /// <summary>What a repository offers and uses, collected once.</summary>
+    private sealed record LinkSource(GraphSource Source, IReadOnlyList<LinkFact> Offers, IReadOnlyList<LinkFact> Uses, IReadOnlyList<LinkFact> EarlierOffers)
+    {
+        public RepositoryId Repository => Source.Snapshot.Repository;
     }
 
     private static string Key(RepositoryId? consumer, RepositoryId? provider, ContractType type, string contract) =>
@@ -212,7 +280,7 @@ public static class GraphWalk
                 continue;
             }
 
-            foreach (var consumer in edges.Where(edge => edge.Provider == current && edge.Consumer is not null && edge.Version != VersionState.ConsumerOlder).Select(static edge => edge.Consumer!.Value).Distinct())
+            foreach (var consumer in edges.Where(edge => edge.Provider == current && edge.Consumer is not null && !edge.WaitsForUpgrade).Select(static edge => edge.Consumer!.Value).Distinct())
             {
                 if (distance.TryAdd(consumer, distance[current] + 1))
                 {
