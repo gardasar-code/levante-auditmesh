@@ -1,0 +1,61 @@
+using System.Text.Json;
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Application.Sources;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Runs;
+
+/// <summary>
+/// Freezes the commits of all repositories of a run. They are stored together or not at all, and all later stages use only them.
+/// </summary>
+public sealed class AcquireHandler(ISourceStore sources, IRunStore runs) : IStageHandler
+{
+    public RunStage Stage => RunStage.Acquire;
+
+    public async Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct)
+    {
+        var run = task.Run;
+        var settings = WorkspaceSettings.FromJson(run.Configuration);
+        List<RunSnapshot> snapshots = [];
+        foreach (var repository in settings.Repositories.Where(item => run.Repositories.Contains(item.Id)))
+        {
+            try
+            {
+                var revision = await sources.AcquireAsync(run.Workspace, repository, ct);
+                var (baseline, reason) = run.Mode == RunMode.Incremental ? await BaselineAsync(run, repository, revision, ct) : default;
+                snapshots.Add(new RunSnapshot
+                {
+                    RunId = run.Id,
+                    Repository = repository.Id,
+                    Ref = revision.Ref,
+                    Commit = revision.Commit,
+                    Tree = revision.Tree,
+                    Baseline = baseline,
+                    FullReason = reason,
+                });
+            }
+            catch (SourceException exception)
+            {
+                var message = $"{repository.Id}: {exception.Message}";
+                return exception.Retryable ? new TaskOutcome.Retry(message, QueueProcessor.Backoff(task.Task)) : new TaskOutcome.Blocked(message);
+            }
+        }
+
+        return new TaskOutcome.Completed(
+            JsonSerializer.Serialize(new { repositories = snapshots.Count }, AuditMeshJson.Options),
+            Commit: token => runs.AddSnapshotsAsync(snapshots, token));
+    }
+
+    private async Task<(CommitSha? Baseline, string? FullReason)> BaselineAsync(
+        AuditRun run, RepositorySettings repository, SourceRevision revision, CancellationToken ct)
+    {
+        if (await runs.FindLastCommitAsync(run.Workspace, repository.Id, revision.Ref, ct) is not { } baseline)
+        {
+            return (null, "There is no finished audit of this branch.");
+        }
+
+        var problem = await sources.FindBaselineProblemAsync(run.Workspace, repository, baseline, revision.Commit, ct);
+        return problem is null ? (baseline, null) : (null, problem);
+    }
+}

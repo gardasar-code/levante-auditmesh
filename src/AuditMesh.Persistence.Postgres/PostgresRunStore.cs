@@ -29,4 +29,25 @@ internal sealed class PostgresRunStore(AuditMeshDbContext database) : IRunStore
         database.Runs.FirstOrDefaultAsync(row => row.Workspace == workspace && row.Id == id, ct);
 
     public Task UpdateAsync(AuditRun run, CancellationToken ct) => database.UpdateVersionedAsync(run, run.Version, ct);
+
+    public Task AddSnapshotsAsync(IReadOnlyList<RunSnapshot> snapshots, CancellationToken ct)
+    {
+        database.AddRange(snapshots);
+        return database.SaveAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<RunSnapshot>> ListSnapshotsAsync(Guid runId, CancellationToken ct) =>
+        await database.Snapshots.Where(row => row.RunId == runId).OrderBy(static row => row.Repository).ToListAsync(ct);
+
+    public async Task<CommitSha?> FindLastCommitAsync(WorkspaceId workspace, RepositoryId repository, string branch, CancellationToken ct) =>
+        (await database.Runs
+            .Where(run => run.Workspace == workspace && (run.Status == RunStatus.Succeeded || run.Status == RunStatus.Partial))
+            .Join(
+                database.Snapshots.Where(row => row.Repository == repository && row.Ref == branch),
+                static run => run.Id,
+                static row => row.RunId,
+                static (run, row) => new { run.CreatedAt, Snapshot = row })
+            .OrderByDescending(static item => item.CreatedAt)
+            .Select(static item => item.Snapshot)
+            .FirstOrDefaultAsync(ct))?.Commit;
 }
