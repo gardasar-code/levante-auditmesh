@@ -91,8 +91,11 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(page.getByRole('table')).toBeVisible();
   await look(page, 'findings');
   await page.getByLabel('Order').selectOption('severity');
+  await expect(page).toHaveURL(/sort=severity/);
   await page.getByRole('searchbox').fill('no such title');
   await page.keyboard.press('Enter');
+  // The field starts again when the address changes, so the next text has to wait for the answer.
+  await expect(page.getByText('There are no findings with these filters.')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await page.getByRole('searchbox').fill('');
   await page.keyboard.press('Enter');
