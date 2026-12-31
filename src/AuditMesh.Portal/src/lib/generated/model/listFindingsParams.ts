@@ -17,6 +17,10 @@ export type ListFindingsParams = {
   text?: string;
   /** newest by default. */
   sort?: ListFindingsSort;
+  /** Seen for the first time then or later. */
+  newSince?: string;
+  /** In its current state since then or later. */
+  changedSince?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

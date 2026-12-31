@@ -13,6 +13,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | Path under `/api/v1/workspaces/{workspace}` | What it gives |
 |---|---|
 | `/` | Repositories, groups, schedules, agents to choose from |
+| `/overview`, `/repositories` | The state in numbers for the last `days`; every repository with its last audit |
 | `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/cancel` and `/resume` control it |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not |
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |

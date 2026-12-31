@@ -19,6 +19,18 @@ next request.
 
 A hidden button is only a convenience: the API checks the rights.
 
+## Overview and repositories
+
+The overview counts findings, audits, coverage and calls of a workspace. Every number leads to the list with the same filter, and the list
+has exactly as many items. A person with rights for some repositories gets numbers about those only.
+
+- The first message says for how many repositories the last audit checked everything planned. Without that, an empty list of findings proves
+  nothing.
+- **Repositories** shows the last audit of each one, its commit, units with a result and files that were not analyzed. "No audit to see"
+  can also mean that an audit exists that includes a repository hidden from you.
+- An audit of the links alone does not make a repository look checked.
+- Repositories are added and removed in the [settings](settings.md), not here.
+
 ## Starting an audit
 
 Choose the repositories, a full audit or changes only, and the agent if the workspace offers [more than one](agents.md). A warning says when
@@ -34,6 +46,8 @@ it for good. Two clicks or a repeated request start one audit.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.
 - **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
+- **Links** can be filtered by repository, direction, type and state. "Show" names the commit and the lines of both sides. "What a change
+  can reach" lists consumers, also indirect ones: a hint where to look, not a defect.
 - Texts of a finding are written by an agent. They are shown as plain text and are not translated.
 - The page asks for the state every two seconds while an audit runs. When the connection is lost, it keeps the last state, says from when it
   is, and goes on by itself.

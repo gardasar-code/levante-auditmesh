@@ -26,6 +26,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<FindingCommands>();
         builder.Services.AddScoped<GraphReader>();
         builder.Services.AddScoped<AuditQueries>();
+        builder.Services.AddScoped<OverviewQueries>();
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),

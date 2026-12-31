@@ -58,6 +58,10 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await look(page, 'workspaces');
 
   await page.getByRole('link', { name: /demo/ }).click();
+  // Nothing is known yet, and the overview says so.
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByText('The numbers say nothing about what was not checked.')).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Audits' }).click();
   await page.getByRole('button', { name: 'Start an audit' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('checkbox', { name: 'orders-api' })).toBeChecked();
@@ -120,6 +124,40 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   expect(cookie?.value).not.toContain(tokens.admin);
 });
 
+test('the numbers of the overview are the lengths of the lists', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, tokens.viewer);
+  await page.goto('/w/demo');
+  const main = page.getByRole('main');
+  // An audit of the schedule can still run. Its number would change between the two pages.
+  await expect(async () => {
+    await page.reload();
+    await expect(main.getByRole('link', { name: /^Medium: / })).toBeVisible();
+    await expect(main.getByRole('link', { name: /^(Queued|Running): / })).toHaveCount(0, { timeout: 100 });
+  }).toPass({ timeout: 60_000 });
+  const links = await main.getByRole('link', { name: /: \d+$/ }).evaluateAll((items) => items.map((item) => ({ name: item.getAttribute('aria-label')!, href: item.getAttribute('href')! })));
+  expect(links.length).toBeGreaterThan(8);
+  for (const { name, href } of links) {
+    const expected = Number(name.split(': ')[1]);
+    await page.goto(href);
+    await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+    await expect(page.getByRole('table').getByRole('link'), name).toHaveCount(expected);
+  }
+
+  await page.goto('/w/demo/repositories');
+  await page.getByRole('link', { name: 'Show the links of orders-api' }).click();
+  await page.getByLabel('Direction').selectOption('provider');
+  await page.getByRole('button', { name: /^Show .*orders-web$/ }).first().focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/^[0-9a-f]{40}$/)).toHaveCount(2);
+  await expect(dialog.getByText(/orders\.ts:\d+/).first()).toBeVisible();
+  await look(page, 'link');
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Changed repository').selectOption('orders-api');
+  await expect(page.getByRole('region', { name: 'What a change can reach' }).last()).toContainText('orders-web');
+});
+
 test('a viewer reads everything and changes nothing', async ({ page }) => {
   await signIn(page, tokens.viewer);
   await page.goto('/w/demo/runs');
@@ -177,13 +215,13 @@ test('errors are said as they are', async ({ page, request }) => {
 });
 
 test('every screen fits, in both themes and languages', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await signIn(page, tokens.viewer);
   await page.goto('/w/demo/findings?status=all');
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { overview: '/w/demo', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

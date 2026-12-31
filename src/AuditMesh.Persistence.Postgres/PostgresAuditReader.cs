@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
@@ -11,28 +10,17 @@ namespace Levante.AuditMesh.Persistence.Postgres;
 internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditReader
 {
     public async Task<IReadOnlyList<AuditRun>> ListRunsAsync(
-        WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, RunFilter filter, PageRequest page, CancellationToken ct) => await If(
-            If(
-                If(
-                    If(database.Runs.Where(row => row.Workspace == workspace), visible is not null, row => row.Repositories.All(id => visible!.Contains(id))),
-                    filter.Status is not null, row => row.Status == filter.Status),
-                filter.Repository is not null, row => row.Repositories.Contains(filter.Repository!.Value)),
-            page.AfterId is not null, row => row.Id < page.AfterId)
+        WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, RunFilter filter, PageRequest page, CancellationToken ct) => await database
+        .FilterRuns(workspace, visible, filter).If(page.AfterId is not null, row => row.Id < page.AfterId)
         .OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Finding>> ListFindingsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter, PageRequest page, CancellationToken ct)
     {
-        var rows = If(database.Findings.Where(row => row.Workspace == workspace), visible is not null, row => row.Repositories.All(id => visible!.Contains(id)));
-        rows = If(rows, filter.Statuses is { Count: > 0 }, row => filter.Statuses!.Contains(row.Status));
-        rows = If(rows, filter.Severities is { Count: > 0 }, row => filter.Severities!.Contains(row.Severity));
-        rows = If(rows, filter.Repository is not null, row => row.Repositories.Contains(filter.Repository!.Value));
-        rows = If(rows, filter.Rule is not null, row => row.Rule == filter.Rule);
-        rows = If(rows, filter.Text is not null, row => EF.Functions.ILike(row.Title, Pattern(filter.Text!), "\\") || EF.Functions.ILike(row.Rule, Pattern(filter.Text!), "\\"));
+        var rows = database.FilterFindings(workspace, visible, filter);
         if (filter.Sort == FindingSort.Newest)
         {
-            rows = If(rows, page.AfterId is not null, row => row.Id < page.AfterId);
-            return await rows.OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+            return await rows.If(page.AfterId is not null, row => row.Id < page.AfterId).OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
         }
 
         if (page.AfterSeverity is var (severity, id))
@@ -47,20 +35,18 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
             .ThenByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<AuditTask>> ListTasksAsync(Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct) => await If(
-            If(database.Tasks.Where(row => row.RunId == runId), status is not null, row => row.Status == status),
-            page.AfterId is not null, row => row.Id > page.AfterId)
+    public async Task<IReadOnlyList<AuditTask>> ListTasksAsync(Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct) => await database.Tasks
+        .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status).If(page.AfterId is not null, row => row.Id > page.AfterId)
         .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct) => await If(
-            database.Attempts.Where(row => row.TaskId == taskId && database.Tasks.Any(task => task.Id == taskId && task.RunId == runId)),
-            page.AfterNumber is not null, row => row.Fencing < page.AfterNumber)
+    public async Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct) => await database.Attempts
+        .Where(row => row.TaskId == taskId && database.Tasks.Any(task => task.Id == taskId && task.RunId == runId))
+        .If(page.AfterNumber is not null, row => row.Fencing < page.AfterNumber)
         .OrderByDescending(static row => row.Fencing).Take(page.Limit + 1).ToListAsync(ct);
 
 #pragma warning disable CA1309 // Runs in the database, in the same order as the sorting.
-    public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct) => await If(
-            If(database.Units.Where(row => row.RunId == runId), status is not null, row => row.Status == status),
-            page.After is not null, row => string.Compare(row.Key, page.After) > 0)
+    public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct) => await database.Units
+        .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status).If(page.After is not null, row => string.Compare(row.Key, page.After) > 0)
         .OrderBy(static row => row.Key).Take(page.Limit + 1).ToListAsync(ct);
 #pragma warning restore CA1309
 
@@ -100,9 +86,4 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         database.AddRange(reports);
         return database.SaveAsync(ct);
     }
-
-    /// <summary>The text of a person is never a pattern.</summary>
-    private static string Pattern(string text) => $"%{text.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("%", @"\%", StringComparison.Ordinal).Replace("_", @"\_", StringComparison.Ordinal)}%";
-
-    private static IQueryable<T> If<T>(IQueryable<T> rows, bool condition, Expression<Func<T, bool>> filter) => condition ? rows.Where(filter) : rows;
 }
