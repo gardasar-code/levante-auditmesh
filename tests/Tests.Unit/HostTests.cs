@@ -1,0 +1,47 @@
+using System.Net;
+using System.Net.Http.Json;
+using Levante.AuditMesh.Application;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Levante.AuditMesh.Tests.Unit;
+
+public sealed class HostTests : IDisposable
+{
+    private readonly WebApplicationFactory<Program> _host =
+        new WebApplicationFactory<Program>().WithWebHostBuilder(static web => web.UseEnvironment("Production"));
+
+    [Fact]
+    public async Task Should_Report_Liveness_When_The_Process_Runs()
+    {
+        using var client = _host.CreateClient();
+
+        var response = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Should_Return_The_Version_When_The_System_Is_Asked()
+    {
+        using var client = _host.CreateClient();
+
+        var info = await client.GetFromJsonAsync<ProductInfo>("/api/v1/system", TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProductInfo.Current, info);
+        Assert.NotEqual("unknown", info?.Version);
+    }
+
+    [Fact]
+    public async Task Should_Return_Problem_Details_When_The_Path_Is_Unknown()
+    {
+        using var client = _host.CreateClient();
+
+        var response = await client.GetAsync("/api/v1/nothing", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    public void Dispose() => _host.Dispose();
+}

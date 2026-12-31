@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AuditMesh.Domain\AuditMesh.Domain.csproj" />
+  </ItemGroup>
+</Project>
