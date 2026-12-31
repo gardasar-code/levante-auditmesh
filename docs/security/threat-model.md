@@ -32,7 +32,10 @@ The administrator of the machine and of the database is trusted. A compromised o
 | A stolen configuration file gives access | Access tokens are stored as SHA-256, other credentials only as `secret:name` references | Done |
 | A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Done |
 | Nobody knows who did it | Audit trail of accepted and denied commands | Done |
-| The local installation is reachable from the network | The Host refuses to listen outside loopback | Done |
+| The local installation is reachable from the network | Host and executor refuse to listen outside loopback. In Compose they may, ports are published for the machine only | Done |
+| A process of the installation is taken over | No root, no capabilities, read-only file system, limits, separate networks; only the executor has the socket ([ADR-022](../adr/adr-022-delivery-with-compose.md)) | Done, a test reads the description (#33) |
+| Somebody who can inspect containers or read logs gets a secret | Secrets are mounted files, not variables | Done, a test looks for them (#33) |
+| A foreign image with our name is downloaded | A missing image is an error; base images by digest | Done (#33) |
 | DNS rebinding from a web page | List of allowed host names | Done |
 | Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie; scripts only with a nonce; changes only from the own origin | Done; browser tests look for the token in the page |
 | Text in a repository steers the agent | Text is data: scope, tools, network and prompts come from the policy only | Done for the pipeline (#13, #14) and the sandbox (#22) |

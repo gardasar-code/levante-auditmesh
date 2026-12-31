@@ -13,6 +13,8 @@ export ConnectionStrings__auditmesh="Host=...;Database=auditmesh;Username=...;Pa
 dotnet Levante.AuditMesh.Host.dll migrate
 ```
 
+С `Database__PasswordFile` пароль берётся из файла, в строке подключения его нет.
+
 Команду можно повторять; при ошибке код завершения не равен нулю. Пока схема старше или новее нужной, `/health/ready` отвечает 503,
 а `/health/live` — 200.
 
@@ -23,6 +25,8 @@ dotnet Levante.AuditMesh.Host.dll migrate
 пока нет.
 
 ## Резервная копия
+
+В установке с Compose используйте [`backup.sh`](deployment.ru.md#резервная-копия). Вручную:
 
 ```bash
 pg_dump -Fc auditmesh > auditmesh.backup

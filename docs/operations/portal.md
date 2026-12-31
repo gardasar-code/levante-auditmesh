@@ -86,6 +86,7 @@ and the portal cannot tell whether there is a [backup](database.md).
 |---|---|
 | `AUDITMESH_API_URL` | Address of the Host. Required |
 | `PORTAL_SESSION_KEY` | 32 random bytes in base64: `openssl rand -base64 32`. Without it every restart signs everybody out, and several copies of the portal do not understand each other |
+| `PORTAL_SESSION_KEY_FILE` | A file with this key instead of the variable |
 | `PORT`, `HOSTNAME` | Where the portal listens |
 
 The cookie is marked `Secure` when the request came over https; a proxy in front has to set `X-Forwarded-Proto`. Without https use the

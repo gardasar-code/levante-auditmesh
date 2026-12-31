@@ -15,6 +15,8 @@ executor for both.
 
 ## Start
 
+In an installation with Compose: [Sandboxes](deployment.md#sandboxes). By hand:
+
 ```bash
 dotnet publish src/AuditMesh.Executor -c Release -t:PublishContainer
 docker image inspect levante-auditmesh-executor --format '{{.Id}}'   # the value for Executor__Image
@@ -30,7 +32,8 @@ An unknown key stops the start.
 | Variable | Default | Meaning |
 |---|---|---|
 | `Executor__TokenSha256` | required | SHA-256 of the token of the Host |
-| `Executor__Image` | required | Image of the executor by digest. The gateway and the check of the isolation use it |
+| `Executor__Image` | its own image in a container, otherwise required | Image of the executor by digest. The gateway and the check of the isolation use it |
+| `Executor__AllowNonLoopback` | `false` | Listen on other interfaces too. Only for a network where nobody but the Host is: the connection is not encrypted |
 | `Executor__Installation` | `auditmesh` | Marks everything the executor creates. **Two executors on one engine need different names**: each removes what it does not know |
 | `Executor__DockerSocket` | `/var/run/docker.sock` | Local socket of the engine |
 | `Executor__Runtime` | default of the engine | A stronger runtime, for example `runsc` |

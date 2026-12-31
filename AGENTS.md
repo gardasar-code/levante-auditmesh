@@ -18,6 +18,7 @@ dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Docker
 dotnet test --project tests/Tests.Integration -c Release          # needs git, Node.js and Docker
 dotnet test --project tests/Tests.Aspire -c Release               # the whole topology, needs Docker
+dotnet test --project tests/Tests.Deployment -c Release           # builds the images, needs Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
 ```
 
@@ -39,6 +40,7 @@ CI runs the same and a few more checks: [Continuous integration](docs/developmen
 | `tests/Tests.Integration` | Real git, PostgreSQL and processes |
 | `tests/Tests.Fixtures` | Synthetic repositories with known answers ([guide](docs/development/fixtures.md)) |
 | `tests/Tests.Aspire` | The whole topology from outside |
+| `tests/Tests.Deployment` | Installations made with `deploy/`: images, start, backup, upgrade |
 
 A new project needs code and a boundary to protect ([ADR-002](docs/adr/adr-002-modular-monolith.md)).
 

@@ -15,6 +15,8 @@
 
 ## Запуск
 
+В установке с Compose: [Песочницы](deployment.ru.md#песочницы). Вручную:
+
 ```bash
 dotnet publish src/AuditMesh.Executor -c Release -t:PublishContainer
 docker image inspect levante-auditmesh-executor --format '{{.Id}}'   # значение для Executor__Image
@@ -30,7 +32,8 @@ dotnet src/AuditMesh.Executor/bin/Release/net11.0/Levante.AuditMesh.Executor.dll
 | Переменная | По умолчанию | Значение |
 |---|---|---|
 | `Executor__TokenSha256` | обязательна | SHA-256 токена Host |
-| `Executor__Image` | обязательна | Образ исполнителя по digest. На нём работают шлюз и проверка изоляции |
+| `Executor__Image` | в контейнере — его образ, иначе обязательна | Образ исполнителя по digest. На нём работают шлюз и проверка изоляции |
+| `Executor__AllowNonLoopback` | `false` | Слушать и другие интерфейсы. Только для сети, где кроме Host никого нет: соединение не шифруется |
 | `Executor__Installation` | `auditmesh` | Метка всего, что создаёт исполнитель. **Двум исполнителям на одном движке нужны разные имена**: каждый удаляет то, чего не знает |
 | `Executor__DockerSocket` | `/var/run/docker.sock` | Локальный сокет движка |
 | `Executor__Runtime` | как в движке | Более строгая среда запуска, например `runsc` |

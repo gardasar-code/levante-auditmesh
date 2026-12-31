@@ -123,6 +123,27 @@ jobs:
       - run: dotnet test --project tests/Tests.Integration -c Release --no-build
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
+  deployment:
+    name: Deployment
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore tests/Tests.Deployment --locked-mode
+      - run: dotnet build tests/Tests.Deployment -c Release --no-restore
+      # Builds the images and runs whole installations of them. Nothing is published.
+      - run: dotnet test --project tests/Tests.Deployment -c Release --no-build
+
   scripts:
     name: Workflows and scripts
     runs-on: ubuntu-latest
@@ -139,7 +160,7 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo:ro" -w /repo
           rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
-      - run: shellcheck build/*.sh
+      - run: shellcheck build/*.sh deploy/*.sh
 
   secrets:
     name: Secret scan
@@ -179,7 +200,7 @@ jobs:
   gate:
     name: CI gate
     # The only check a ruleset has to require from this workflow: new jobs are added here, not in the settings.
-    needs: [changes, build, portal, integration, scripts, secrets]
+    needs: [changes, build, portal, integration, deployment, scripts, secrets]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
