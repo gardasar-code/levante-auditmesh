@@ -2,8 +2,16 @@
 
 # Участие в разработке
 
-Правила следуют [ADR-001](docs/adr/adr-001-engineering-conventions.md). Команды сборки и тестов появятся вместе с решением
-([#3](https://github.com/gardasar-code/levante-auditmesh/issues/3)).
+Нужен .NET SDK из [`global.json`](global.json).
+
+```bash
+dotnet restore Levante.AuditMesh.slnx
+dotnet build Levante.AuditMesh.slnx -c Release
+dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # быстрые, без Docker
+dotnet format Levante.AuditMesh.slnx --verify-no-changes
+```
+
+Причины правил — в [ADR-001](docs/adr/adr-001-engineering-conventions.md).
 
 ## Правила
 
@@ -14,6 +22,10 @@
 - Никогда не публикуйте закрытые данные: названия, пути, адреса, исходники и находки закрытых репозиториев, учётные
   данные, сырые диалоги с моделью. Примеры и фикстуры синтетические и написаны для этого проекта.
 - Не копируйте код, промпты и тестовые наборы других проектов без проверки лицензии, записанной в pull request.
+- Предупреждения считаются ошибками. Перед коммитом выполните `dotnet format Levante.AuditMesh.slnx`.
+- Версии зависимостей задаются только в `Directory.Packages.props`. После изменения выполните `dotnet restore` и закоммитьте
+  изменённые `packages.lock.json`: CI восстанавливает пакеты в режиме блокировки.
+- Тесты: xUnit v3 с его собственными проверками, NSubstitute, имена `Should_X_When_Y`.
 - На каждое новое поведение есть тест, включая то, как оно отказывает. Пропущенный тест называется пропущенным, а не
   пройденным.
 

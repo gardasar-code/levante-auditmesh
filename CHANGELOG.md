@@ -13,3 +13,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 
 - **Project:** goals and current state, contribution and security policy, roadmap (#1).
 - **Architecture:** overview, trust boundaries and decisions on platform, storage, agents, access and evidence (#2).
+
+### Build
+
+- **Solution:** .NET 10, locked dependencies, warnings as errors, version from the git tag (#3).
