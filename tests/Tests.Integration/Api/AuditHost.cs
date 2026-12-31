@@ -29,7 +29,7 @@ internal sealed class AuditHost : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
-    public static async Task<AuditHost> CreateAsync(PostgresFixture postgres, CancellationToken ct)
+    public static async Task<AuditHost> CreateAsync(PostgresFixture postgres, CancellationToken ct, params (string Key, string Value)[] settings)
     {
         var host = new AuditHost();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
@@ -48,6 +48,11 @@ internal sealed class AuditHost : IAsyncDisposable
                 .UseSetting("Sources:LocalRoots:0", host._temporary.Path)
                 .UseSetting("Sources:CacheDirectory", host._temporary.Combine("cache"))
                 .UseSetting("Artifacts:Directory", host._temporary.Combine("artifacts"));
+            foreach (var (key, value) in settings)
+            {
+                web.UseSetting(key, value);
+            }
+
             var index = 0;
             AddToken("viewer", Role.Viewer);
             AddToken("reviewer", Role.Reviewer);

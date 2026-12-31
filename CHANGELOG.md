@@ -23,6 +23,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Findings:** one finding for one defect across runs, closed and reopened only with evidence, decisions of people with history (#16).
 - **Links:** a graph of packages and routes between repositories, version comparison, contract defects confirmed from both sides (#14).
 - **API and reports:** REST with paging, idempotent commands and an OpenAPI document; a JSON and a Markdown report of every run with hashes of the evidence (#17).
+- **MCP server:** read-only tools, resources and prompts over the same queries and rights as REST, with bounded answers (#18).
 
 ### Security
 

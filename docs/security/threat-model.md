@@ -28,7 +28,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Threat | Measure | State |
 |---|---|---|
 | A caller reads or changes another workspace | Every use case requires an access context; an object outside the scope looks missing | Contract done; every use case adds its own test |
-| One interface is weaker than another | One command executor for REST, portal and MCP; endpoints are closed unless opened explicitly | Done; parity test planned in #18 |
+| One interface is weaker than another | One command executor for REST, portal and MCP; endpoints are closed unless opened explicitly | Done; a test compares MCP with REST |
 | A stolen configuration file gives access | Access tokens are stored as SHA-256, other credentials only as `secret:name` references | Done |
 | A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Done |
 | Nobody knows who did it | Audit trail of accepted and denied commands | Done |
