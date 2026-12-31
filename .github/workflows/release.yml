@@ -1,0 +1,116 @@
+name: Release
+
+# A tag vX.Y.Z or vX.Y.Z-suffix on a commit of main makes a release. Without RELEASE_ENABLED it is only a dry run.
+# A manual run and a pull request that changes the delivery are always a dry run: everything is built, tested and scanned, nothing is published.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "build/**", "deploy/**", "tests/Tests.Deployment/**"]
+  workflow_dispatch:
+
+# Permissions are granted only per job. Before the job "publish" nobody can write anywhere.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  checks:
+    name: All checks
+    # A pull request runs them anyway.
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build, scan and install
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer computes the version from tags: the full history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore tests/Tests.Deployment --locked-mode
+      - run: dotnet build tests/Tests.Deployment -c Release --no-restore
+      - id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            build/release-check.sh "$GITHUB_REF_NAME" origin/main
+            version=${GITHUB_REF_NAME#v}
+          else
+            version=$(dotnet msbuild src/AuditMesh.Host -t:MinVer -getProperty:MinVerVersion)
+          fi
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+      - run: build/release.sh "$VERSION" "$RUNNER_TEMP/release"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - run: build/test-release.sh "$RUNNER_TEMP/release"
+      # A new installation, a backup, an upgrade and the way back, from the files that would be published.
+      - run: AUDITMESH_TEST_RELEASE="$RUNNER_TEMP/release" dotnet test --project tests/Tests.Deployment -c Release --no-build
+      - run: build/release-verify.sh "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 30 }}
+          compression-level: 0
+
+  publish:
+    name: Publish
+    needs: [checks, build]
+    # The variable is set by the owner. A tag alone publishes nothing.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Copy the images
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/login"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          RELEASE_LOGIN=$DOCKER_CONFIG build/release-push.sh release "ghcr.io/$GITHUB_REPOSITORY_OWNER/" published
+          docker logout ghcr.io
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: published/subjects.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+      # A draft: a person reads it and makes it public.
+      - run: |
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file release/release-notes.md "${prerelease[@]}" \
+            "release/auditmesh-$VERSION-compose.tar.gz" published/compose.images.yaml release/release.json release/SHA256SUMS release/sbom/*.json

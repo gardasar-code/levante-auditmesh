@@ -42,12 +42,7 @@ internal sealed partial class Installation : IAsyncDisposable
     public static async Task<Installation> CreateAsync(string version, CancellationToken ct, params string[] options)
     {
         var installation = new Installation($"amtest-{Guid.NewGuid():N}"[..15]);
-        foreach (var file in System.IO.Directory.EnumerateFiles(Path.Combine(Root, "deploy")))
-        {
-            var target = installation.Combine(Path.GetFileName(file));
-            File.Copy(file, target);
-        }
-
+        await Images.UnpackAsync(installation.Directory, ct);
         var output = (await installation.RunAsync("./init.sh", ct, [version, .. options])).Succeeded();
         installation.Token = TokenLine().Match(output).Groups[1].Value;
         await installation.SetAsync(ct,

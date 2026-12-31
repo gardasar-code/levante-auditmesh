@@ -12,6 +12,7 @@ read-only token. `pull_request_target` is not used.
 | Workflows and scripts | Tests of `build/`, actionlint, shellcheck | `build/test-scripts.sh`, `actionlint`, `shellcheck build/*.sh deploy/*.sh` |
 | Secret scan | gitleaks over the whole history | `gitleaks git --config .gitleaks.toml --redact` |
 | Dependency review | New vulnerable packages and strong copyleft licenses in a pull request | Restore fails on a known vulnerability in any package |
+| Build, scan and install (workflow `Release`) | A [dry run of a release](../operations/releases.md#dry-run), when the delivery changes: SBOM, known vulnerabilities, installation and upgrade from its files | `build/release.sh 0.1.0-dry.1 <directory>`, `build/test-release.sh <directory>` |
 | **CI gate** | Combines the jobs of the CI workflow except the dependency review | `build/ci-gate.sh` |
 | C# analysis, TypeScript analysis, Workflow analysis | CodeQL with the extended queries | — |
 | Scorecard | OpenSSF Scorecard on `main`. The result is an artifact of the run and is not published | — |
@@ -27,7 +28,7 @@ The gate prints a job as `passed`, `not applicable`, `SKIPPED` or `FAILED`. Only
 ## Updating pinned tools
 
 Dependabot updates packages and actions once a week and merges nothing. The gitleaks and actionlint images are pinned by digest
-in `ci.yml` and updated by hand.
+in `ci.yml`, syft, grype and crane in `build/`, and updated by hand.
 
 ## What the owner has to switch on
 

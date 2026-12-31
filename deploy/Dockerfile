@@ -14,6 +14,8 @@ RUN --mount=type=cache,id=auditmesh-nuget,target=/root/.nuget/packages \
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0.1-alpine3.24@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c AS runtime
 WORKDIR /app
+# The base image is fixed, corrections of its packages are not in it yet.
+RUN apk upgrade --no-cache
 # No diagnostic port: the file system is read-only and nobody attaches to a container.
 ENV DOTNET_EnableDiagnostics=0 HOME=/tmp
 
@@ -24,7 +26,8 @@ RUN apk add --no-cache git openssh-client-default tzdata icu-libs icu-data-full 
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 COPY --from=dotnet /publish/host .
 ARG VERSION
-LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
+ARG REVISION=unknown
+LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
 USER $APP_UID
 ENTRYPOINT ["dotnet", "/app/Levante.AuditMesh.Host.dll"]
 
@@ -33,11 +36,12 @@ FROM runtime AS executor
 RUN install -d -o "$APP_UID" -g "$APP_UID" /data/state
 COPY --from=dotnet /publish/executor .
 ARG VERSION
-LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
+ARG REVISION=unknown
+LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
 USER $APP_UID
 ENTRYPOINT ["dotnet", "/app/Levante.AuditMesh.Executor.dll"]
 
-FROM node:26-alpine3.23@sha256:b8c56f4bf34a261b6f580d6b0bc56cee3bd0271208a8457935d47d5778b411cc AS node
+FROM node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS node
 WORKDIR /portal
 
 FROM node AS next
@@ -48,10 +52,13 @@ COPY src/AuditMesh.Portal ./
 RUN npm run build
 
 FROM node AS portal
+# The server needs neither npm nor what npm brings along.
+RUN apk upgrade --no-cache && rm -r /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=next /portal/.next/standalone ./
 COPY --from=next /portal/.next/static .next/static
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 ARG VERSION
-LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
+ARG REVISION=unknown
+LABEL org.opencontainers.image.version=$VERSION org.opencontainers.image.revision=$REVISION org.opencontainers.image.source=https://github.com/gardasar-code/levante-auditmesh org.opencontainers.image.licenses=Apache-2.0
 USER node
 ENTRYPOINT ["node", "server.js"]

@@ -1,0 +1,9 @@
+# What stops a release, see docs/operations/releases.md.
+fail-on-severity: high
+only-fixed: true
+db:
+  # An old database would find nothing new and look like a good result.
+  validate-age: true
+  max-allowed-built-age: 120h
+# An exception needs a reason and the condition under which it ends.
+ignore: []
