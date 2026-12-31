@@ -162,6 +162,8 @@ public sealed class CodexTests(ExecutorImage image, CodexTests.Setup setup) : IC
             var ct = TestContext.Current.CancellationToken;
             await File.WriteAllTextAsync(CredentialFile, Credential, ct);
             Image = await ExecutorImage.DockerAsync(ct, "build", "--quiet", Path.Combine(ExecutorImage.Root, "build", "agents", "codex"));
+            // Apart from "create": the progress of a download must not end up in the name of the container.
+            await ExecutorImage.DockerAsync(ct, "pull", "--quiet", Node);
             _container = await ExecutorImage.DockerAsync(ct, "create", "--publish", "8080", Node, "node", "/fake-provider.mjs");
             await ExecutorImage.DockerAsync(ct, "cp", Path.Combine(AppContext.BaseDirectory, "Execution", "fake-provider.mjs"), $"{_container}:/fake-provider.mjs");
             await ExecutorImage.DockerAsync(ct, "start", _container);
