@@ -5,8 +5,7 @@
     <AssemblyName>$(Company).AuditMesh.$(MSBuildProjectName)</AssemblyName>
     <RootNamespace>$(AssemblyName)</RootNamespace>
     <OutputType>Exe</OutputType>
-    <!-- CA1707: underscores in Should_X_When_Y test names. CA1861/CA1859/CA1822: micro-optimizations are not needed in tests.
-         CA1711: xUnit requires the Collection suffixes. -->
-    <NoWarn>$(NoWarn);CA1707;CA1861;CA1859;CA1822;CA1711</NoWarn>
+    <!-- CA1707: underscores in Should_X_When_Y test names. CA1861/CA1859/CA1822: micro-optimizations are not needed in tests. -->
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA1859;CA1822</NoWarn>
   </PropertyGroup>
 </Project>

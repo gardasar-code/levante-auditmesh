@@ -6,4 +6,7 @@
     <ProjectReference Include="..\AuditMesh.ServiceDefaults\AuditMesh.ServiceDefaults.csproj" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Integration" />
+  </ItemGroup>
 </Project>

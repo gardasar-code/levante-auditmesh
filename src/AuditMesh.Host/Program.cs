@@ -4,6 +4,7 @@ using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
+using Levante.AuditMesh.Host.Background;
 using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.ServiceDefaults;
@@ -17,10 +18,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(static options => AuditMeshJson.Configure(options.SerializerOptions));
 
-builder.Services.AddPostgresPersistence(
-    builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty);
+var connectionString = builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty;
+builder.Services.AddPostgresPersistence(connectionString);
 builder.Services.AddScoped<CommandExecutor>();
-SettingsLoader.Register(builder.Services);
+builder.AddBackgroundWork(connectionString);
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5))
     .AddCheck<SettingsLoader>("settings", tags: [ServiceDefaultsExtensions.ReadyTag]);
@@ -48,6 +49,7 @@ if (args is ["migrate"])
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<SchemaMigrator>().ApplyAsync(app.Lifetime.ApplicationStopping);
+    await BackgroundExtensions.ProvisionSchedulerAsync(connectionString, app.Lifetime.ApplicationStopping);
     return;
 }
 

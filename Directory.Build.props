@@ -17,9 +17,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- Needed by IDE0005 (unused usings) in a command-line build. CS1591: a comment on every public member is not required. -->
+    <!-- Needed by IDE0005 (unused usings) in a command-line build. CS1591: a comment on every public member is not required.
+         CA1711: ITaskQueue is a queue although it does not derive from Queue. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CA1711</NoWarn>
     <NeutralLanguage>en</NeutralLanguage>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
