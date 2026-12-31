@@ -21,3 +21,4 @@ a new one supersedes it.
 | [013](adr-013-infrastructure-project.md) | A project for untrusted input and processes | Accepted |
 | [014](adr-014-approval-of-external-context.md) | External context is approved in the settings and collected before the analysis | Accepted |
 | [015](adr-015-executor.md) | The executor: named recipes, measured isolation, a gateway that keeps the credential | Accepted |
+| [016](adr-016-regression-tests.md) | A regression test supports a finding and never decides | Accepted |

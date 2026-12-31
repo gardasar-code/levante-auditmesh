@@ -1,5 +1,6 @@
 'use client';
 
+import Button from '@mui/material/Button';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Stack from '@mui/material/Stack';
@@ -12,7 +13,7 @@ import { Section } from '@/components/design/Section';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
-import { useGetFinding } from '@/lib/generated/api';
+import { getGetArtifactUrl, useGetFinding } from '@/lib/generated/api';
 import type { FindingDetails } from '@/lib/generated/model';
 import { canTriage } from '@/lib/rights';
 
@@ -78,6 +79,19 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
         />
       </Section>
       <Evidence workspace={workspace} finding={finding.id} artifact={statement.artifact} />
+      {statement.test ? (
+        <Section title={t('finding.test')}>
+          <Typography>{t(`finding.testOutcomes.${statement.test.outcome}`)}</Typography>
+          <Typography color="textSecondary" lang="en">
+            {statement.test.reason}
+          </Typography>
+          {statement.test.artifact ? (
+            <Button component="a" href={getGetArtifactUrl(workspace, statement.test.artifact)} download variant="outlined" sx={{ alignSelf: 'flex-start' }}>
+              {t('finding.testFile')}
+            </Button>
+          ) : null}
+        </Section>
+      ) : null}
       {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
       <Section title={t('finding.history')}>
         <List dense disablePadding>

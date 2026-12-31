@@ -99,6 +99,7 @@ configuration and an unknown key in it stop the start. JSON with an unknown memb
 
 - The executor can do everything the container engine can. Whoever takes it over has the machine: use a dedicated one or a rootless
   engine. A container shares the kernel with the machine; a stronger runtime can be set.
+- Code under a regression test can write its own report. A test therefore never changes a verdict (ADR-016).
 - Git still runs in the Host, not in a container of its own.
 - After a crash of the executor a running sandbox goes on, within its limits, until the executor starts again. Its way to the provider
   closes with the time limit of the job.

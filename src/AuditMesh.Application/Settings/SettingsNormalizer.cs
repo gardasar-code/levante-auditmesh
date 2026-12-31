@@ -194,6 +194,24 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             problems.Add(new($"{path}.exclude", "A pattern is relative to the root of the repository and has no '..'."));
         }
 
+        if (section.Tests is { } tests)
+        {
+            if (!WorkspaceId.TryParse(tests.Recipe, out _))
+            {
+                problems.Add(new($"{path}.tests.recipe", "Use lowercase letters, digits and hyphens."));
+            }
+
+            if (tests.Directory.Length > 200 || tests.Directory.Split('/').Any(static part => part is "" or "." or ".." || !part.All(static symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '.' or '_' or '-')))
+            {
+                problems.Add(new($"{path}.tests.directory", "The directory is relative to the root of the repository and has no '..'."));
+            }
+
+            if (string.IsNullOrWhiteSpace(tests.Framework) || tests.Framework.Length > 500)
+            {
+                problems.Add(new($"{path}.tests.framework", "Must have 1 to 500 characters."));
+            }
+        }
+
         return new RepositorySettings
         {
             Id = section.Id,
@@ -202,6 +220,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Profiles = [.. profiles.Distinct()],
             Exclude = exclude,
             Tags = [.. section.Tags.Distinct()],
+            Tests = section.Tests,
         };
     }
 

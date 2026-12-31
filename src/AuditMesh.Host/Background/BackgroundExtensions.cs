@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
+using Levante.AuditMesh.Infrastructure.Execution;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Npgsql;
 using Quartz;
@@ -27,7 +28,8 @@ internal static class BackgroundExtensions
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
             builder.Configuration.GetSection("Queue").Get<QueueOptions>() ?? new QueueOptions(),
-            builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions());
+            builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions(),
+            builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions());
         if (connectionString.Length == 0)
         {
             return;

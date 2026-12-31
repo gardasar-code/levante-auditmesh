@@ -30,6 +30,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Executor:** a separate process that runs named recipes in disposable containers with limits, cancel and cleanup after a crash (#22).
 - **Codex:** an adapter for Codex CLI 0.180.0 without tools; failures of the account, the quota and the provider are told apart (#23).
 - **Claude Code:** an adapter for Claude Code 2.1.358 with the same rules (#24).
+- **Regression tests:** an agent can write a test for a confirmed defect, which runs without a network and is kept as evidence; off by default (#25).
 
 ### Security
 
