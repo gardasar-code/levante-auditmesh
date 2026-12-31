@@ -1,4 +1,6 @@
 using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
@@ -18,6 +20,8 @@ internal static class BackgroundExtensions
         builder.Services.AddSingleton<StartupGate>();
         builder.Services.AddScoped<RunCommands>();
         builder.Services.AddScoped<FindingCommands>();
+        builder.Services.AddScoped<GraphReader>();
+        builder.Services.AddScoped<AuditQueries>();
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),

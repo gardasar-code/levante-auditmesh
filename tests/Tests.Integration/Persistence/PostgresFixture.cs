@@ -15,6 +15,8 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public PostgreSqlContainer Server { get; } = new PostgreSqlBuilder("postgres:18.7")
         .WithDatabase("empty")
+        // Every test has a database and pools of its own, and many run at once.
+        .WithCommand("-c", "max_connections=400")
         .Build();
 
     public async ValueTask InitializeAsync()

@@ -10,7 +10,7 @@ namespace Levante.AuditMesh.Application.Graph;
 /// <param name="Edges">Links between repositories the caller can see.</param>
 /// <param name="Cycles">Repositories that depend on each other.</param>
 /// <param name="Impact">Consumers of the asked repository and their distance.</param>
-public sealed record GraphView(
+public sealed record RunGraph(
     IReadOnlyList<GraphEdge> Edges, IReadOnlyList<IReadOnlyList<RepositoryId>> Cycles, IReadOnlyDictionary<RepositoryId, int> Impact);
 
 /// <summary>
@@ -21,7 +21,7 @@ public sealed class GraphReader(IRunStore runs, IPlanStore plans)
 {
     public const int MaxDepth = 5;
 
-    public async Task<GraphView> ReadAsync(AccessContext access, WorkspaceId workspace, Guid runId, RepositoryId? changed, int depth, CancellationToken ct)
+    public async Task<RunGraph> ReadAsync(AccessContext access, WorkspaceId workspace, Guid runId, RepositoryId? changed, int depth, CancellationToken ct)
     {
         access.Demand(AccessRight.Read, workspace, changed is { } asked ? [asked] : []);
         var run = await runs.FindAsync(workspace, runId, ct);
@@ -31,7 +31,7 @@ public sealed class GraphReader(IRunStore runs, IPlanStore plans)
         }
 
         List<GraphEdge> edges = [.. (await plans.ListEdgesAsync(runId, ct)).Where(edge => CanSee(edge.Consumer) && CanSee(edge.Provider))];
-        return new GraphView(
+        return new RunGraph(
             edges,
             GraphWalk.Cycles(edges),
             changed is { } repository ? GraphWalk.Impact(edges, [repository], Math.Clamp(depth, 1, MaxDepth)) : new Dictionary<RepositoryId, int>());
