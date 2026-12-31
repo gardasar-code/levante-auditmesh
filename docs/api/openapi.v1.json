@@ -321,6 +321,160 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/overview": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "The state of the workspace in numbers. A list with the same filter has as many items.",
+        "operationId": "getOverview",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Length of the period, 1 to 365, 30 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/repositories": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "Repositories with their last audit and their open findings.",
+        "operationId": "listRepositories",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryState"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/schedules/{schedule}/pause": {
       "post": {
         "tags": [
@@ -663,6 +817,15 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Created then or later.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -1878,6 +2041,24 @@
             }
           },
           {
+            "name": "newSince",
+            "in": "query",
+            "description": "Seen for the first time then or later.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "changedSince",
+            "in": "query",
+            "description": "In its current state since then or later.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "nextCursor of the previous page.",
@@ -2797,6 +2978,53 @@
           "reopened"
         ]
       },
+      "FindingChanges": {
+        "required": [
+          "new",
+          "resolved",
+          "regressed"
+        ],
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "integer",
+            "description": "Seen for the first time in the period.",
+            "format": "int32"
+          },
+          "resolved": {
+            "type": "integer",
+            "description": "Resolved now, since a moment in the period.",
+            "format": "int32"
+          },
+          "regressed": {
+            "type": "integer",
+            "description": "Returned and still there, since a moment in the period.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FindingCount": {
+        "required": [
+          "status",
+          "severity",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "FindingDetails": {
         "required": [
           "finding",
@@ -3221,6 +3449,66 @@
         },
         "additionalProperties": false
       },
+      "OverviewView": {
+        "required": [
+          "since",
+          "runs",
+          "findings",
+          "changes",
+          "repositories",
+          "units",
+          "lastComplete",
+          "usage"
+        ],
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Beginning of the period.",
+            "format": "date-time"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunCount"
+            },
+            "description": "Audits that are not finished, whenever they were created, and finished ones created in the period."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingCount"
+            },
+            "description": "All findings, not only those of the period. Combinations without findings are left out."
+          },
+          "changes": {
+            "$ref": "#/components/schemas/FindingChanges"
+          },
+          "repositories": {
+            "$ref": "#/components/schemas/RepositoryCounts"
+          },
+          "units": {
+            "description": "Units of the last finished audit of every repository.",
+            "$ref": "#/components/schemas/UnitCounts"
+          },
+          "lastComplete": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The last audit in which everything planned was checked.",
+                "$ref": "#/components/schemas/RunView"
+              }
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageTotals"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The state of a workspace in numbers. Every number is counted with the filter of a list, so the list with the same filter has exactly\nas many items."
+      },
       "PageOfAttemptView": {
         "required": [
           "items",
@@ -3602,6 +3890,159 @@
         },
         "additionalProperties": false
       },
+      "RepositoryAudit": {
+        "required": [
+          "runId",
+          "mode",
+          "status",
+          "finishedAt",
+          "commit",
+          "units",
+          "filesNotAnalyzed"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The audit.",
+            "format": "uuid"
+          },
+          "mode": {
+            "description": "Whether everything was looked at or only changes.",
+            "$ref": "#/components/schemas/RunMode"
+          },
+          "status": {
+            "description": "Result of the whole audit.",
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null: the source could not be read."
+          },
+          "units": {
+            "description": "Units of this repository.",
+            "$ref": "#/components/schemas/UnitCounts"
+          },
+          "filesNotAnalyzed": {
+            "type": "integer",
+            "description": "Files of this repository that no profile looked at.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RepositoryCounts": {
+        "required": [
+          "total",
+          "complete",
+          "incomplete",
+          "unknown"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complete": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "incomplete": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknown": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RepositoryCoverage": {
+        "enum": [
+          "unknown",
+          "incomplete",
+          "complete"
+        ]
+      },
+      "RepositoryState": {
+        "required": [
+          "id",
+          "branch",
+          "profiles",
+          "tags",
+          "coverage",
+          "last",
+          "lastComplete",
+          "openFindings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Empty: every profile that fits."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/RepositoryCoverage"
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The last finished audit of its source. An audit of the links alone does not count.",
+                "$ref": "#/components/schemas/RepositoryAudit"
+              }
+            ]
+          },
+          "lastComplete": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The last one that checked everything it had planned.",
+                "$ref": "#/components/schemas/RepositoryAudit"
+              }
+            ]
+          },
+          "openFindings": {
+            "type": "integer",
+            "description": "Findings that are open or have returned.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "RepositoryView": {
         "required": [
           "id",
@@ -3641,6 +4082,23 @@
           "admin"
         ],
         "description": "What a caller may do. Every role includes the previous one."
+      },
+      "RunCount": {
+        "required": [
+          "status",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "RunDetails": {
         "required": [
@@ -4374,6 +4832,41 @@
           }
         },
         "additionalProperties": false
+      },
+      "UsageTotals": {
+        "required": [
+          "calls",
+          "callsWithoutUsage",
+          "inputTokens",
+          "outputTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "callsWithoutUsage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Calls of agents in the period. Tokens are null when no provider reported any."
       },
       "UsageView": {
         "required": [

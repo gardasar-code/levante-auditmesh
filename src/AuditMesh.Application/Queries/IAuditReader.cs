@@ -5,7 +5,10 @@ using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Queries;
 
-public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repository = null);
+/// <param name="Status">Null: all.</param>
+/// <param name="Repository">One of the repositories of the run.</param>
+/// <param name="Since">Created then or later.</param>
+public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repository = null, DateTimeOffset? Since = null);
 
 /// <param name="Statuses">Null or empty: all.</param>
 /// <param name="Severities">Null or empty: all.</param>
@@ -13,9 +16,11 @@ public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repositor
 /// <param name="Rule">The exact rule.</param>
 /// <param name="Text">A part of the title or of the rule, in any case.</param>
 /// <param name="Sort">Order of the list.</param>
+/// <param name="NewSince">Seen for the first time then or later.</param>
+/// <param name="ChangedSince">In its current state since then or later.</param>
 public sealed record FindingFilter(
     IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null,
-    string? Text = null, FindingSort Sort = FindingSort.Newest)
+    string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null)
 {
     public const int MaxText = 100;
 }

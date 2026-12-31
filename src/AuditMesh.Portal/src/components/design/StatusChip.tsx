@@ -3,7 +3,7 @@
 import Chip, { type ChipProps } from '@mui/material/Chip';
 import { useTranslation } from 'react-i18next';
 
-import type { AuditTaskStatus, ContextStatus, FindingStatus, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
+import type { AuditTaskStatus, ContextStatus, FindingStatus, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
 
 type Color = ChipProps['color'];
 
@@ -12,12 +12,13 @@ const colors = {
   finding: { open: 'warning', regressed: 'error', resolved: 'success', acceptedRisk: 'default', falsePositive: 'default', suppressed: 'default' } satisfies Record<FindingStatus, Color>,
   unit: { planned: 'default', checked: 'success', reused: 'success', deferred: 'warning', failed: 'error' } satisfies Record<UnitStatus, Color>,
   task: { pending: 'default', leased: 'info', completed: 'success', blocked: 'warning', failed: 'error', cancelled: 'default' } satisfies Record<AuditTaskStatus, Color>,
+  coverage: { unknown: 'default', incomplete: 'warning', complete: 'success' } satisfies Record<RepositoryCoverage, Color>,
   context: { received: 'success', unavailable: 'warning', denied: 'error', skipped: 'warning' } satisfies Record<ContextStatus, Color>,
 };
 
 const severityColors: Record<Severity, Color> = { info: 'default', low: 'default', medium: 'warning', high: 'error', critical: 'error' };
 
-type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'context'; value: ContextStatus };
+type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus };
 
 /** The word says everything. The colour only helps to find it. */
 export function StatusChip(props: Readonly<Props>) {

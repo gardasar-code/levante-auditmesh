@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 export const ru: Dictionary & { workspaces: { repositories_few: string; repositories_many: string } } = {
-  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', runs: 'Аудиты', findings: 'Находки', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
+  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
   signIn: {
     title: 'Вход', token: 'Токен доступа', help: 'Его выдаёт оператор этой установки.', submit: 'Войти', busy: 'Входим…',
     refused: 'Токен не принят. Проверьте, что он введён полностью и не истёк.', unavailable: 'API недоступен. Повторите попытку позже.',
@@ -19,6 +19,17 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     title: 'Рабочие пространства', empty: 'Вам не доступно ни одно рабочее пространство. Попросите доступ у оператора.',
     repositories_one: '{{count}} репозиторий', repositories_few: '{{count}} репозитория', repositories_many: '{{count}} репозиториев', repositories_other: '{{count}} репозитория',
   },
+  overview: {
+    title: 'Обзор', period: 'Период', periods: { 7: '7 дней', 30: '30 дней', 90: '90 дней', 365: '365 дней' },
+    complete: 'Репозитории, где последний аудит проверил всё запланированное: {{done}} из {{total}}.', gaps: 'Числа ничего не говорят о том, что не проверялось.', noProof: 'Это не значит, что в коде нет дефектов.', showRepositories: 'Показать репозитории',
+    open: 'Открытые находки', changes: 'Изменения с {{time}}', new: 'Новые', resolved: 'Исправленные', regressed: 'Вернувшиеся', decided: 'Находки с решением', runs: 'Аудиты', noRuns: 'За этот период аудитов не было.',
+    lastComplete: 'Последний полный аудит: {{time}}', neverComplete: 'Ещё ни один аудит не проверил всё запланированное.', units: 'Охват', unitsHelp: 'Единицы работы в последнем аудите каждого репозитория.', withResult: 'С результатом', usage: 'Вызовы агентов за период',
+  },
+  repositories: {
+    title: 'Репозитории', help: 'Список задан в настройках рабочего пространства. Аудит только связей здесь не учитывается.', empty: 'Под этот фильтр не подходит ни один репозиторий.', coverage: 'Состояние', last: 'Последний аудит', lastOf: 'Последний аудит {{repository}}: {{time}}', files: 'Файлы без анализа',
+    findings: 'Открытые находки', findingsOf: 'Открытые находки {{repository}}: {{count}}', links: 'Связи', linksOf: 'Показать связи {{repository}}', show: 'Показать', audit: 'Аудит', start: 'Запустить', startOf: 'Запустить аудит {{repository}}',
+  },
+  filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}' },
   runs: {
     title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', start: 'Запустить аудит', startTitle: 'Запуск аудита', startHelp: 'Аудит смотрит последний коммит каждой ветки. Исходный код не меняется.',
     mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', open: 'Аудит от {{time}}',
@@ -44,6 +55,8 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
   },
   graph: {
     title: 'Связи между репозиториями', empty: 'Связей между репозиториями этого аудита не найдено.', pending: 'Связи станут известны после планирования.', picture: 'Схема связей. В таблице ниже те же данные.', consumer: 'Потребитель', provider: 'Поставщик', contract: 'Контракт', state: 'Состояние', versions: 'Версии', note: 'Примечание',
+    type: 'Вид', direction: 'Направление', both: 'Оба', uses: 'Что использует', usedBy: 'Кто использует', shown: 'Связей: {{shown}} из {{total}}', evidence: 'Доказательства', show: 'Показать', showLink: 'Показать {{contract}}, {{consumer}}', origin: 'Известна из', origins: { declared: 'настроек', static: 'исходного кода', declaredAndStatic: 'настроек и исходного кода' },
+    version: 'Версия', places: 'Места', noPlaces: 'Строка в исходном коде неизвестна.', impact: 'Кого затронет изменение', impactHelp: 'Репозитории, которые используют изменённый, в том числе через другие. Это подсказка, где смотреть, а не дефект. За неизвестной связью могут стоять и другие.', changed: 'Изменённый репозиторий', choose: 'Выберите…', noImpact: 'В этом аудите потребители неизвестны.', distance: 'Расстояние, 1 — напрямую',
     outside: 'вне аудита', cycles: 'Репозитории, зависящие друг от друга', tooLarge: 'Репозиториев слишком много для схемы. Смотрите таблицу.',
   },
   usage: {
@@ -68,6 +81,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
   status: {
     run: { queued: 'В очереди', running: 'Выполняется', deferred: 'Отложен', blocked: 'Заблокирован', partial: 'Частично', succeeded: 'Выполнен', failed: 'Ошибка', cancelled: 'Остановлен' },
     finding: { open: 'Открыта', resolved: 'Исправлена', regressed: 'Вернулась', acceptedRisk: 'Риск принят', falsePositive: 'Не дефект', suppressed: 'Скрыта' },
+    coverage: { unknown: 'Аудитов не видно', incomplete: 'Проверен не полностью', complete: 'Проверено всё запланированное' },
     context: { received: 'Получено', unavailable: 'Недоступно', denied: 'Отклонено', skipped: 'Пропущено' },
     task: { pending: 'Ждёт', leased: 'Выполняется', completed: 'Готов', blocked: 'Заблокирован', failed: 'Ошибка', cancelled: 'Остановлен' },
     unit: { planned: 'Не завершена', checked: 'Проверена', reused: 'Не изменилась', deferred: 'Отложена', failed: 'Ошибка' },
@@ -78,5 +92,6 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
   mode: { full: 'Полный', incremental: 'Только изменения', crossRepository: 'Связи между репозиториями' },
   role: { viewer: 'Наблюдатель', reviewer: 'Рецензент', operator: 'Оператор', admin: 'Администратор' },
   stage: { acquire: 'Чтение исходников', plan: 'Планирование', analyze: 'Анализ', verify: 'Независимая проверка', reconcile: 'Сверка с известными находками', report: 'Отчёт' },
+  contract: { nuget: 'Пакет NuGet', msbuildSdk: 'MSBuild SDK', npm: 'Пакет npm', http: 'HTTP', grpc: 'gRPC', kafka: 'Kafka', configuration: 'Конфигурация' },
   link: { current: 'Текущая', consumerOlder: 'Старый пакет', weak: 'Совпал только маршрут', unknown: 'Неизвестно' },
 };

@@ -9,6 +9,8 @@ import type { ListRunsStatus } from './listRunsStatus';
 export type ListRunsParams = {
   status?: ListRunsStatus;
   repository?: string;
+  /** Created then or later. */
+  since?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

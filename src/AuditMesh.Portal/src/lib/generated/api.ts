@@ -31,6 +31,7 @@ import type {
   FindingDetails,
   FindingState,
   GetGraphParams,
+  GetOverviewParams,
   GetReportParams,
   GraphView,
   ListAttemptsParams,
@@ -38,6 +39,7 @@ import type {
   ListRunsParams,
   ListTasksParams,
   ListUnitsParams,
+  OverviewView,
   PageOfAttemptView,
   PageOfFindingView,
   PageOfRunView,
@@ -47,6 +49,7 @@ import type {
   ProblemDetails,
   ProductInfo,
   ProviderView,
+  RepositoryState,
   RunDetails,
   RunReference,
   RunReport,
@@ -565,6 +568,225 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
   const queryOptions = getGetWorkspaceQueryOptions(workspace,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspace>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOverviewUrl = (workspace: string,
+    params?: GetOverviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/overview?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/overview`
+}
+
+/**
+ * @summary The state of the workspace in numbers. A list with the same filter has as many items.
+ */
+export const getOverview = async (workspace: string,
+    params?: GetOverviewParams, options?: Parameters<typeof request>[1]): Promise<OverviewView> => {
+
+  return request<OverviewView>(getGetOverviewUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOverviewQueryKey = (workspace: string,
+    params?: GetOverviewParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/overview`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOverview>>, ProblemDetails>;
+    }
+
+
+export const getGetOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getOverview>>, TError = ProblemDetails>(workspace: string,
+    params?: GetOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOverviewQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOverview>>> = ({ signal }) => getOverview(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> }
+}
+
+export type GetOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getOverview>>>
+export type GetOverviewQueryError = ProblemDetails
+
+
+/** @summary The state of the workspace in numbers. A list with the same filter has as many items. */
+export function useGetOverview<TData = Awaited<ReturnType<typeof getOverview>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  GetOverviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> }
+/** @summary The state of the workspace in numbers. A list with the same filter has as many items. */
+export function useGetOverview<TData = Awaited<ReturnType<typeof getOverview>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> }
+/** @summary The state of the workspace in numbers. A list with the same filter has as many items. */
+export function useGetOverview<TData = Awaited<ReturnType<typeof getOverview>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> }
+/** @summary The state of the workspace in numbers. A list with the same filter has as many items. */
+export function useGetOverview<TData = Awaited<ReturnType<typeof getOverview>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetOverviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverview>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> } {
+
+  const queryOptions = getGetOverviewQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRepositoriesUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/repositories`
+}
+
+/**
+ * @summary Repositories with their last audit and their open findings.
+ */
+export const listRepositories = async (workspace: string, options?: Parameters<typeof request>[1]): Promise<RepositoryState[]> => {
+
+  return request<RepositoryState[]>(getListRepositoriesUrl(workspace),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRepositoriesQueryKey = (workspace: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/repositories`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRepositories>>, ProblemDetails>;
+    }
+
+
+export const getListRepositoriesQueryOptions = <TData = Awaited<ReturnType<typeof listRepositories>>, TError = ProblemDetails>(workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRepositoriesQueryKey(workspace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRepositories>>> = ({ signal }) => listRepositories(workspace, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> }
+}
+
+export type ListRepositoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listRepositories>>>
+export type ListRepositoriesQueryError = ProblemDetails
+
+
+/** @summary Repositories with their last audit and their open findings. */
+export function useListRepositories<TData = Awaited<ReturnType<typeof listRepositories>>, TError = ProblemDetails>(
+ workspace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRepositories>>,
+          TError,
+          Awaited<ReturnType<typeof listRepositories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> }
+/** @summary Repositories with their last audit and their open findings. */
+export function useListRepositories<TData = Awaited<ReturnType<typeof listRepositories>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRepositories>>,
+          TError,
+          Awaited<ReturnType<typeof listRepositories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> }
+/** @summary Repositories with their last audit and their open findings. */
+export function useListRepositories<TData = Awaited<ReturnType<typeof listRepositories>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> }
+/** @summary Repositories with their last audit and their open findings. */
+export function useListRepositories<TData = Awaited<ReturnType<typeof listRepositories>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRepositories>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> } {
+
+  const queryOptions = getListRepositoriesQueryOptions(workspace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRepositories>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

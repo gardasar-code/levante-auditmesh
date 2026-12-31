@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { OverviewScreen } from '@/components/overview/OverviewScreen';
 
-export default async function WorkspacePage({ params }: Readonly<{ params: Promise<{ workspace: string }> }>) {
-  redirect(`/w/${(await params).workspace}/runs`);
+export default async function OverviewPage({ params }: Readonly<{ params: Promise<{ workspace: string }> }>) {
+  return <OverviewScreen workspace={(await params).workspace} />;
 }

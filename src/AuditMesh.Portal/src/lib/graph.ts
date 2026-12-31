@@ -21,12 +21,28 @@ export function linkState(link: LinkView): LinkState {
   return link.version === 'same' || link.version === 'notVersioned' ? 'current' : link.version === 'consumerOlder' ? 'consumerOlder' : 'unknown';
 }
 
+export interface LinkFilter {
+  repository?: string;
+  /** Which side the repository is on. */
+  side?: 'consumer' | 'provider';
+  type?: LinkView['type'];
+  state?: LinkState;
+}
+
+export const filterLinks = (links: readonly LinkView[], { repository, side, type, state }: LinkFilter): LinkView[] =>
+  links.filter(
+    (link) =>
+      (!repository || (side !== 'provider' && link.consumer === repository) || (side !== 'consumer' && link.provider === repository)) &&
+      (!type || link.type === type) &&
+      (!state || linkState(link) === state),
+  );
+
 export interface Picture {
   nodes: { id: string; column: number; row: number }[];
   arrows: { consumer: string; provider: string; state: LinkState; count: number }[];
 }
 
-const strongest: readonly LinkState[] = ['current', 'consumerOlder', 'weak', 'unknown'];
+export const linkStates: readonly LinkState[] = ['current', 'consumerOlder', 'weak', 'unknown'];
 
 /** Consumers on the left, their providers to the right of them. In a cycle the columns stop growing at the number of repositories. */
 export function layout(links: readonly LinkView[]): Picture {
@@ -40,7 +56,7 @@ export function layout(links: readonly LinkView[]): Picture {
     const state = linkState(link);
     const known = arrows.get(key);
     arrows.set(key, known
-      ? { ...known, count: known.count + 1, state: strongest.indexOf(state) < strongest.indexOf(known.state) ? state : known.state }
+      ? { ...known, count: known.count + 1, state: linkStates.indexOf(state) < linkStates.indexOf(known.state) ? state : known.state }
       : { consumer: link.consumer, provider: link.provider, state, count: 1 });
   }
 

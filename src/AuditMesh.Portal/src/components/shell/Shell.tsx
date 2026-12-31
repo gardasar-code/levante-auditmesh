@@ -43,11 +43,12 @@ export function Shell({ caller, children }: Readonly<{ caller: Caller; children:
             {t('app.name')}
           </Link>
           {workspace ? (
-            <Stack component="nav" direction="row" spacing={2} aria-label={t('app.menu')} sx={{ alignItems: 'center' }}>
+            <Stack component="nav" direction="row" aria-label={t('app.menu')} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
               <Typography color="textSecondary">{workspace}</Typography>
-              {(['runs', 'findings'] as const).map((section) => {
-                const href = `/w/${workspace}/${section}`;
-                const current = path.startsWith(href);
+              {(['overview', 'repositories', 'runs', 'findings'] as const).map((section) => {
+                const home = `/w/${workspace}`;
+                const href = section === 'overview' ? home : `${home}/${section}`;
+                const current = section === 'overview' ? path === home : path.startsWith(href);
                 return (
                   <Button key={section} component={NextLink} href={href} size="small" color={current ? 'primary' : 'inherit'} aria-current={current ? 'page' : undefined}>
                     {t(`app.${section}`)}
