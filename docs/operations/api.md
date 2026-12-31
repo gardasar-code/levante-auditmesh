@@ -16,6 +16,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/cancel` and `/resume` control it |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
+| `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
 | `/runs/{id}/usage` | Calls and tokens |
 | `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
 | `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `/triage` records a decision |

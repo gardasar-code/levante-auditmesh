@@ -24,6 +24,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Links:** a graph of packages and routes between repositories, version comparison, contract defects confirmed from both sides (#14).
 - **API and reports:** REST with paging, idempotent commands and an OpenAPI document; a JSON and a Markdown report of every run with hashes of the evidence (#17).
 - **MCP server:** read-only tools, resources and prompts over the same queries and rights as REST, with bounded answers (#18).
+- **External context:** questions about contracts to approved MCP servers, pinned by a digest; a missing answer makes a run partial (#20).
 
 ### Security
 

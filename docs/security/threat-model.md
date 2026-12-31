@@ -41,7 +41,9 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
-| An MCP server changes a tool after the approval | Stored digest, automatic suspension | Planned in #20 |
+| An MCP server changes a tool after the approval | Approval by digest, a changed tool is not called ([ADR-014](../adr/adr-014-approval-of-external-context.md)) | Done |
+| An MCP server leads into the internal network | Allowed hosts, check of the resolved address, no redirects | Done |
+| An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
 
 ## Isolation

@@ -25,7 +25,8 @@ internal static class AuditTools
 
     internal sealed record ProviderList(IReadOnlyList<ProviderView> Providers);
 
-    internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage);
+    internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage,
+        IReadOnlyList<ContextView> Context);
 
     [McpServerTool(Name = "get_product_info", Title = "Product info", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the name and version of this AuditMesh server and the versions of its contracts.")]
@@ -49,14 +50,15 @@ internal static class AuditTools
         queries.ListRunsAsync(access, Workspace(workspace), new RunFilter(status, Repository(repository)), PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_run", Title = "Get audit run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns the state of a run, its exact commits, what was checked and what was not, and the usage the providers reported.")]
+    [Description("Returns the state of a run, its exact commits, what was checked and what was not, the usage the providers reported and what external sources were asked.")]
     public static async Task<RunOverview> GetRunAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct)
     {
         var (scope, id) = (Workspace(workspace), Id(run, "run"));
         var details = await queries.GetRunAsync(access, scope, id, ct);
         return new RunOverview(
-            details.Run, details.Snapshots, await queries.GetCoverageAsync(access, scope, id, ct), await queries.GetUsageAsync(access, scope, id, ct));
+            details.Run, details.Snapshots, await queries.GetCoverageAsync(access, scope, id, ct), await queries.GetUsageAsync(access, scope, id, ct),
+            await queries.GetContextAsync(access, scope, id, ct));
     }
 
     [McpServerTool(Name = "list_units", Title = "List units of work", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]

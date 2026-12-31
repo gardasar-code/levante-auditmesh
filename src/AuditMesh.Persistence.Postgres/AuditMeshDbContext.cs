@@ -41,6 +41,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<CoverageGap> Gaps => Set<CoverageGap>();
 
+    public DbSet<ContextCall> ContextCalls => Set<ContextCall>();
+
     public DbSet<GraphEdge> Edges => Set<GraphEdge>();
 
     public DbSet<AgentExecution> Executions => Set<AgentExecution>();
@@ -148,6 +150,13 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
                     static json => JsonSerializer.Deserialize<IReadOnlyList<GraphPlace>>(json, AuditMeshJson.Options)!,
                     new ValueComparer<IReadOnlyList<GraphPlace>>(static (left, right) => left!.SequenceEqual(right!), static list => list.Count, static list => list));
             }
+        });
+
+        modelBuilder.Entity<ContextCall>(static entity =>
+        {
+            entity.ToTable("context_calls");
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.Property(static row => row.Arguments).HasColumnType("jsonb");
         });
 
         modelBuilder.Entity<RunReportFile>(static entity =>

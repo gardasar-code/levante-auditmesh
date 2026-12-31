@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Domain;
 
 namespace Levante.AuditMesh.Application.Settings;
@@ -104,6 +105,12 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         }
 
         Unique(section.Schedules.Select(static item => item.Id), $"{path}.schedules", problems);
+        Unique(section.ContextServers.Select(static item => item.Id), $"{path}.contextServers", problems);
+        foreach (var (server, index) in section.ContextServers.Select(static (item, index) => (item, index)))
+        {
+            Context(server, $"{path}.contextServers[{index}]", problems);
+        }
+
         return new WorkspaceSettings
         {
             Id = section.Id,
@@ -114,7 +121,54 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Relationships = section.Relationships,
             Schedules = [.. section.Schedules.Select((item, index) =>
                 Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
+            ContextServers = section.ContextServers,
         };
+    }
+
+    private static void Context(ContextServerSettings server, string path, List<SettingsProblem> problems)
+    {
+        Identifier(server.Id, path, problems);
+        if (!Uri.TryCreate(server.Url, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http"))
+        {
+            problems.Add(new($"{path}.url", "An https:// URL is needed, or http:// inside the own network."));
+        }
+        else if (url.UserInfo.Length > 0 || url.Query.Length > 0 || url.Fragment.Length > 0)
+        {
+            problems.Add(new($"{path}.url", "The URL must not contain credentials or parameters. Use credentialsRef."));
+        }
+
+        foreach (var (name, value, max) in ((string, int, int)[])
+            [("maxCallsPerRun", server.MaxCallsPerRun, 200), ("maxResultBytes", server.MaxResultBytes, 512 * 1024), ("timeoutSeconds", server.TimeoutSeconds, 120)])
+        {
+            if (value < 1 || value > max)
+            {
+                problems.Add(new($"{path}.{name}", $"Must be from 1 to {max}."));
+            }
+        }
+
+        if (server is { Enabled: true, Capabilities.Count: 0 })
+        {
+            problems.Add(new($"{path}.capabilities", "An enabled server needs at least one approved capability. The command discover lists them."));
+        }
+
+        foreach (var (item, index) in server.Capabilities.Select(static (item, index) => (item, index)))
+        {
+            var place = $"{path}.capabilities[{index}]";
+            if (item.Tool is null == item.Resource is null)
+            {
+                problems.Add(new(place, "Use either tool or resource."));
+            }
+
+            if (item.Digest.Length != 64 || !item.Digest.All(char.IsAsciiHexDigitLower))
+            {
+                problems.Add(new($"{place}.digest", "The digest has 64 hexadecimal digits. The command discover shows it."));
+            }
+
+            if (!item.Arguments.Values.All(ContextArguments.IsValid))
+            {
+                problems.Add(new($"{place}.arguments", $"Known placeholders: {string.Join(", ", ContextArguments.Placeholders.Select(static name => $"{{{name}}}"))}."));
+            }
+        }
     }
 
     private static RepositorySettings Repository(

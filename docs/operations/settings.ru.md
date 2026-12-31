@@ -25,6 +25,7 @@ Host проверяет файл при запуске и **с неверным 
 | `repositories[].exclude` | Шаблоны, **добавляются** к унаследованным. `bin`, `obj`, `node_modules`, `dist` и `.next` исключены всегда |
 | `groups[]` | Репозитории, которые проверяются вместе; `maxGraphDepth` от 1 до 5 |
 | `relationships[]` | Известные зависимости: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
+| `contextServers[]` | [Внешние источники контекста](context.ru.md) |
 | `schedules[]` | `cron` в формате Quartz с секундами, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` или `repositories`, `enabled` |
 
 Единственный провайдер сейчас — `fake`: он не вызывает модель.

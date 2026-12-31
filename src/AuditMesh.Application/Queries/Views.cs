@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
@@ -106,6 +107,55 @@ public sealed record CoverageView
     public required CandidateCounts Candidates { get; init; }
 
     public required IReadOnlyList<GapView> Gaps { get; init; }
+
+    /// <summary>Questions to external sources. What is missing was not taken into account.</summary>
+    public required ContextCounts Context { get; init; }
+}
+
+public sealed record ContextCounts(int Received, int Missing);
+
+/// <summary>A question to an external source and where the answer came from.</summary>
+public sealed record ContextView
+{
+    public required string Server { get; init; }
+
+    public required string Capability { get; init; }
+
+    /// <summary>The approved version of the capability.</summary>
+    public required string Digest { get; init; }
+
+    public required IReadOnlyDictionary<string, string> Arguments { get; init; }
+
+    /// <summary>Keys of the units that saw the answer.</summary>
+    public required IReadOnlyList<string> Units { get; init; }
+
+    public required ContextStatus Status { get; init; }
+
+    public required string? Reason { get; init; }
+
+    public required string? ServerVersion { get; init; }
+
+    public required DateTimeOffset RequestedAt { get; init; }
+
+    public required int DurationMs { get; init; }
+
+    /// <summary>Hash of the stored answer.</summary>
+    public required string? Artifact { get; init; }
+
+    internal static ContextView From(ContextCall call) => new()
+    {
+        Server = call.Server,
+        Capability = call.Capability,
+        Digest = call.Digest,
+        Arguments = JsonSerializer.Deserialize<Dictionary<string, string>>(call.Arguments, AuditMeshJson.Options)!,
+        Units = call.Units,
+        Status = call.Status,
+        Reason = call.Reason,
+        ServerVersion = call.ServerVersion,
+        RequestedAt = call.RequestedAt,
+        DurationMs = call.DurationMs,
+        Artifact = call.Sha256,
+    };
 }
 
 public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferred, int Failed);

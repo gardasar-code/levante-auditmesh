@@ -33,7 +33,7 @@ Self-hosted платформа непрерывного AI-аудита исхо
 
 - [План](docs/roadmap/README.ru.md)
 - [Обзор архитектуры](docs/architecture/overview.md) и [решения](docs/adr/README.md) (на английском)
-- [Настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
+- [Настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
 - [Участие](CONTRIBUTING.ru.md), [Безопасность](SECURITY.ru.md), [Список изменений](CHANGELOG.ru.md)
 
 ## Лицензия

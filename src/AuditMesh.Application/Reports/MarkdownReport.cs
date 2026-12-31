@@ -60,6 +60,7 @@ public static partial class MarkdownReport
         }
 
         WriteCoverage(report);
+        WriteContext(report.Context);
         WriteUsage(report.Usage);
         Line("## Evidence files");
         Line();
@@ -86,6 +87,27 @@ public static partial class MarkdownReport
             foreach (var gap in source.Coverage.Gaps)
             {
                 Line($"| {Escape(gap.Repository.Value)}, {Name(gap.Kind)} | {Escape(gap.Reason)} | {gap.Files} |");
+            }
+
+            Line();
+        }
+
+        void WriteContext(IReadOnlyList<ContextView> context)
+        {
+            if (context.Count == 0)
+            {
+                return;
+            }
+
+            Line("## External sources");
+            Line();
+            Line("They explain contracts to the agents. No finding is proven by them.");
+            Line();
+            Line("| Source | Question | Result | Asked at |");
+            Line("|---|---|---|---|");
+            foreach (var item in context)
+            {
+                Line($"| {Escape(item.Server)}, {Escape(item.Capability)} | {Escape(string.Join(", ", item.Arguments.Values))} | {Name(item.Status)}{(item.Reason is null ? string.Empty : ": " + Escape(item.Reason))} | {Time(item.RequestedAt)} |");
             }
 
             Line();

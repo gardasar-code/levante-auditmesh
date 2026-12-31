@@ -86,7 +86,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         StringBuilder all = new();
         foreach (var path in (string[])[
             "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage",
-            $"{Runs}/{id}/usage", $"{Runs}/{id}/graph", $"{Runs}/{id}/report", $"{Runs}/{id}/report?format=markdown", Findings, $"{Findings}/{finding}"])
+            $"{Runs}/{id}/usage", $"{Runs}/{id}/context", $"{Runs}/{id}/graph", $"{Runs}/{id}/report", $"{Runs}/{id}/report?format=markdown", Findings, $"{Findings}/{finding}"])
         {
             all.Append(await client.GetStringAsync(path, Ct));
         }

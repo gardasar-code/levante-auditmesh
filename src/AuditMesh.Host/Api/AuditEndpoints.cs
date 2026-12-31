@@ -94,6 +94,8 @@ internal static class AuditEndpoints
             .WithName("listUnits").WithSummary("Units of work and whether they were checked.");
         runs.MapGet("/{id:guid}/coverage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetCoverageAsync(access, workspace, id, ct))
             .WithName("getCoverage");
+        runs.MapGet("/{id:guid}/context", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetContextAsync(access, workspace, id, ct))
+            .WithName("getContext").WithSummary("Questions to external sources and where the answers came from.");
         runs.MapGet("/{id:guid}/usage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetUsageAsync(access, workspace, id, ct))
             .WithName("getUsage").WithSummary("Calls and tokens as the providers reported them.");
         runs.MapGet("/{id:guid}/graph", static (

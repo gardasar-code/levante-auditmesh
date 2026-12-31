@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Runs;
@@ -24,6 +26,8 @@ public interface IPlanStore
 
     Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct);
 
+    Task<IReadOnlyList<ContextCall>> ListContextAsync(Guid runId, CancellationToken ct);
+
     Task SetUnitStatusAsync(Guid runId, string key, UnitStatus status, string? reason, CancellationToken ct);
 
     /// <summary>Content hashes of all units of a repository that were ever checked.</summary>
@@ -31,7 +35,8 @@ public interface IPlanStore
 }
 
 /// <summary>Describes the snapshots and decides what is analyzed. No model takes part.</summary>
-public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings) : IStageHandler
+public sealed class PlanHandler(
+    ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, IArtifactStore artifacts) : IStageHandler
 {
     public RunStage Stage => RunStage.Plan;
 
@@ -68,6 +73,7 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
         }
 
         var created = AuditPlanner.Create(run, settings.Limits, plan, incremental, GraphBuilder.Build(run.Id, settings, graph));
+        var context = await collector.CollectAsync(run, settings, created, ct);
         return new TaskOutcome.Completed(
             JsonSerializer.Serialize(
                 new
@@ -90,7 +96,15 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
                 .. created.Units.Where(static unit => unit.Status == UnitStatus.Planned).Select(static unit => new NewTask(RunStage.Analyze, unit.Key)),
                 .. await RechecksAsync(run, settings.Limits, plan, incremental, ct),
             ],
-            Commit: token => plans.AddAsync(created, token));
+            Commit: async token =>
+            {
+                foreach (var artifact in context.Artifacts)
+                {
+                    await artifacts.AddAsync(artifact, token);
+                }
+
+                await plans.AddAsync(created with { Context = context.Calls }, token);
+            });
     }
 
     /// <summary>

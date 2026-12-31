@@ -4,6 +4,7 @@ using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
+using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Fixtures;
@@ -24,7 +25,8 @@ internal sealed class AuditPipeline : IAsyncDisposable
     public FakeTimeProvider Time { get; } = new(TestData.Now);
 
     public static async Task<AuditPipeline> CreateAsync(
-        PostgresFixture postgres, CancellationToken ct, Func<WorkspaceSettings, WorkspaceSettings>? change = null, Action<IServiceCollection>? configure = null)
+        PostgresFixture postgres, CancellationToken ct, Func<WorkspaceSettings, WorkspaceSettings>? change = null, Action<IServiceCollection>? configure = null,
+        ContextOptions? context = null)
     {
         var pipeline = new AuditPipeline();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
@@ -40,7 +42,8 @@ internal sealed class AuditPipeline : IAsyncDisposable
                 services.AddAuditPipeline(
                     new SourceOptions { CacheDirectory = pipeline._temporary.Combine("cache"), LocalRoots = [pipeline._temporary.Path] },
                     new ArtifactOptions { Directory = pipeline._temporary.Combine("artifacts") },
-                    new QueueOptions());
+                    new QueueOptions(),
+                    context ?? new ContextOptions());
                 configure?.Invoke(services);
             });
         var settings = pipeline.Settings();

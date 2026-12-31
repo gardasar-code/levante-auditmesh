@@ -39,6 +39,7 @@ public sealed class ReportHandler(
             Findings = await ReadFindingsAsync(run.Id, ct),
             Coverage = coverage,
             Links = LinkCounts.From(await plans.ListEdgesAsync(run.Id, ct)),
+            Context = [.. (await plans.ListContextAsync(run.Id, ct)).Select(ContextView.From)],
             Usage = AuditQueries.Summarize(await reader.ListExecutionsAsync(run.Id, ct)),
             Artifacts = [],
         };
@@ -84,6 +85,11 @@ public sealed class ReportHandler(
         if (failed.Count(static task => task.Stage == RunStage.Verify) is var checks and > 0)
         {
             parts.Add($"Checks without an answer: {checks}{(failed.Count > PageRequest.MaxLimit ? " or more" : string.Empty)}.");
+        }
+
+        if (coverage.Context.Missing > 0)
+        {
+            parts.Add($"Questions to external sources without an answer: {coverage.Context.Missing}.");
         }
 
         return parts.Count == 0 ? null : string.Join(' ', parts);
