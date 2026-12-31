@@ -15,6 +15,13 @@ public sealed class ReferenceDirectionTests
     public void Should_Reference_Only_The_Domain_When_The_Assembly_Is_The_Application() =>
         Assert.Empty(ForeignReferences(typeof(ProductInfo).Assembly).Except(["Levante.AuditMesh.Domain"]));
 
+    /// <summary>ADR-015: the process with access to the container engine has as little code as possible.</summary>
+    [Fact]
+    public void Should_Not_Know_The_Audit_When_The_Assembly_Is_The_Executor() =>
+        Assert.Equal(
+            ["Levante.AuditMesh.Sandbox", "Levante.AuditMesh.ServiceDefaults"],
+            ForeignReferences(typeof(Executor.ExecutorOptions).Assembly).Where(static name => name.StartsWith("Levante.", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+
     /// <summary>ADR-010: the lock file lists transitive packages too.</summary>
     [Fact]
     public void Should_Not_Need_Aspire_When_The_Host_Is_Shipped()

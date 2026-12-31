@@ -30,6 +30,8 @@ CI runs the same and a few more checks: [Continuous integration](docs/developmen
 | `src/AuditMesh.Infrastructure` | Everything that reads untrusted input or starts processes: YAML, git, artifacts, agents |
 | `src/AuditMesh.Persistence.Postgres` | Schema, migrations and stores. New migration: `dotnet ef migrations add <Name> --project src/AuditMesh.Persistence.Postgres` |
 | `src/AuditMesh.Host` | Composition and thin adapters |
+| `src/AuditMesh.Executor` | The only process with access to the container engine. Keep it small |
+| `src/AuditMesh.Sandbox` | What the Host and the executor share: events, archives, rules for addresses |
 | `src/AuditMesh.Portal` | Next.js portal: talks only to the REST API, from its server part |
 | `src/AuditMesh.ServiceDefaults` | Telemetry, health and outgoing HTTP of every .NET process |
 | `src/AuditMesh.AppHost` | Development topology, not shipped |
@@ -51,6 +53,8 @@ These hold in every change. A task that seems to need an exception stops and ask
 - REST, portal and MCP call the same use cases with the same authorization.
 - The analyzed repository is read-only. No commits, no issues, no merges.
 - Real providers, real repositories and external MCP servers are off by default. Tests use fakes and synthetic fixtures.
+- Agents and analyzed code run only in a sandbox of the executor, never on the host. The executor takes no image, path, command or URL
+  from a caller.
 - Security checks fail closed.
 
 ## Never without explicit permission from the owner

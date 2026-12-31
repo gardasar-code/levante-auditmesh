@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\AuditMesh.Application\AuditMesh.Application.csproj" />
+    <ProjectReference Include="..\AuditMesh.Sandbox\AuditMesh.Sandbox.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="ModelContextProtocol.Core" />
     <PackageReference Include="Quartz" />

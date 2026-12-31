@@ -18,7 +18,8 @@ border between two repositories.
 | Links and contracts between .NET and TypeScript repositories, context from external MCP servers | Work |
 | REST API, portal and MCP server (reading only) with the same rights | Work |
 | Real models | **Not connected yet.** The fake agent knows a few patterns and does not audit anything |
-| Isolated execution of agents, installation, notifications, measured quality | Not implemented yet, see the [roadmap](docs/roadmap/README.md) |
+| Isolated execution in disposable containers | Works and is tested with hostile programs, the audit does not use it yet |
+| Installation, notifications, measured quality | Not implemented yet, see the [roadmap](docs/roadmap/README.md) |
 
 This is the first complete slice, not the minimal product. It shows that the parts fit together and says nothing about the quality of findings.
 
@@ -55,7 +56,7 @@ server at `http://localhost:5380/mcp` with the same token.
 
 - [Roadmap](docs/roadmap/README.md)
 - [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
-- [Settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
+- [Settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [executor](docs/operations/executor.md), [access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License
