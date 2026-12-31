@@ -4,7 +4,7 @@ import http from 'node:http';
 const answer = '{"schemaVersion":1,"candidates":[]}';
 let last = {};
 
-const responses = {
+const responses = new Map(Object.entries({
   answer: response => {
     stream(response, [
       { type: 'response.created', response: { id: 'r1' } },
@@ -31,7 +31,7 @@ const responses = {
     setTimeout(() => response.destroy(), 100);
   },
   silence: () => {},
-};
+}));
 
 const completed = {
   type: 'response.completed',
@@ -56,6 +56,8 @@ http.createServer((request, response) => {
     if (request.url === '/last') return json(response, 200, last);
     const body = JSON.parse(Buffer.concat(parts).toString());
     last = { calls: (last.calls ?? 0) + 1, path: request.url, headers: request.headers, body };
-    responses[body.model](response);
+    const scenario = responses.get(body.model);
+    if (typeof scenario !== 'function') return json(response, 404, { error: { message: 'No such model.' } });
+    scenario(response);
   });
 }).listen(8080);
