@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Infrastructure.Sources;
@@ -20,6 +21,7 @@ internal static class BackgroundExtensions
         builder.Services.AddSingleton(builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions());
         builder.Services.AddSingleton<ISourceStore, GitSourceStore>();
         builder.Services.AddScoped<IStageHandler, AcquireHandler>();
+        builder.Services.AddScoped<IStageHandler, PlanHandler>();
         if (connectionString.Length == 0)
         {
             return;

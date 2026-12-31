@@ -1,0 +1,137 @@
+using System.Security.Cryptography;
+using System.Text;
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Planning;
+
+/// <param name="Inventory">The files.</param>
+/// <param name="Settings">Settings of the repository.</param>
+/// <param name="Changed">Paths changed since the baseline.</param>
+/// <param name="Checked">Hashes of units checked by earlier runs.</param>
+public sealed record PlanSource(
+    RepositoryInventory Inventory, RepositorySettings Settings, IReadOnlySet<string> Changed, IReadOnlySet<string> Checked);
+
+public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps);
+
+/// <summary>
+/// Cuts repositories into units of work. A pure function. There is no expected number of defects anywhere: an empty answer is as good
+/// as any other.
+/// </summary>
+public static class AuditPlanner
+{
+    private const int ChangedRisk = 1000;
+
+    public static AuditPlan Create(AuditRun run, LimitSettings limits, IReadOnlyList<PlanSource> sources, IReadOnlyDictionary<RepositoryId, bool> incremental)
+    {
+        List<(AnalysisUnit Unit, bool Fresh)> units = [];
+        List<CoverageGap> gaps = [];
+        foreach (var source in sources)
+        {
+            gaps.AddRange(source.Inventory.Skipped
+                .GroupBy(static item => (Kind: item.Class.Gap!.Value, Reason: item.Class.Reason!))
+                .OrderBy(static group => group.Key.Kind).ThenBy(static group => group.Key.Reason, StringComparer.Ordinal)
+                .Select(group => new CoverageGap
+                {
+                    RunId = run.Id,
+                    Repository = source.Settings.Id,
+                    Kind = group.Key.Kind,
+                    Reason = group.Key.Reason,
+                    Files = group.Count(),
+                    Examples = [.. group.Select(static item => item.Path).Take(CoverageGap.MaxExamples)],
+                }));
+            if (run.Mode != RunMode.CrossRepository)
+            {
+                units.AddRange(Units(run, limits, source));
+            }
+        }
+
+        var place = 0;
+        return new AuditPlan(
+            [
+                .. units
+                    // What nobody has looked at yet goes first, so several runs cover more than one.
+                    .OrderBy(static item => item.Fresh ? 0 : 1)
+                    .ThenByDescending(static item => item.Unit.Risk)
+                    .ThenBy(static item => item.Unit.Key, StringComparer.Ordinal)
+                    .Select(item => !item.Fresh && incremental.GetValueOrDefault(item.Unit.Repository)
+                        ? item.Unit with { Status = UnitStatus.Reused, Reason = "The same content was checked by an earlier run." }
+                        : ++place > limits.MaxUnits
+                            ? item.Unit with { Status = UnitStatus.Deferred, Reason = $"The limit of {limits.MaxUnits} units is reached." }
+                            : item.Unit),
+            ],
+            gaps);
+    }
+
+    private static IEnumerable<(AnalysisUnit Unit, bool Fresh)> Units(AuditRun run, LimitSettings limits, PlanSource source)
+    {
+        var components = source.Inventory.Manifests
+            .Where(static path => !path.EndsWith(".props", StringComparison.Ordinal))
+            .Select(static path => path.Contains('/', StringComparison.Ordinal) ? path[..path.LastIndexOf('/')] : string.Empty)
+            .Append(string.Empty).Distinct().OrderByDescending(static path => path.Length).ToList();
+        var groups = source.Inventory.Files
+            .GroupBy(file => (Component: components.First(path => path.Length == 0 || file.Path.StartsWith(path + "/", StringComparison.Ordinal)), file.Language))
+            .OrderBy(static group => group.Key.Component, StringComparer.Ordinal).ThenBy(static group => group.Key.Language);
+        foreach (var group in groups)
+        {
+            var number = 0;
+            foreach (var files in Split(group, limits.MaxUnitBytes))
+            {
+                number++;
+                foreach (var profile in source.Settings.Profiles.Select(id => ProfileCatalog.Find(id, group.Key.Language)).OfType<ProfileDefinition>())
+                {
+                    var hash = Hash(profile, files);
+                    yield return (
+                        new AnalysisUnit
+                        {
+                            RunId = run.Id,
+                            Key = $"{source.Settings.Id}/{(group.Key.Component.Length == 0 ? "." : group.Key.Component)}#{group.Key.Language}{number}/{profile.Id}",
+                            Repository = source.Settings.Id,
+                            Profile = profile.Id,
+                            ProfileVersion = profile.Version,
+                            Files = [.. files.Select(static file => file.Path)],
+                            Bytes = files.Sum(static file => file.Bytes),
+                            ContentHash = hash,
+                            Risk = files.Max(static file => file.Risk) + (files.Any(file => source.Changed.Contains(file.Path)) ? ChangedRisk : 0),
+                        },
+                        !source.Checked.Contains(hash));
+                }
+            }
+        }
+    }
+
+    /// <summary>Neighbors stay together. A single larger file gets a unit of its own: its size is already limited.</summary>
+    private static IEnumerable<List<SourceFile>> Split(IEnumerable<SourceFile> files, int maxBytes)
+    {
+        List<SourceFile> current = [];
+        long size = 0;
+        foreach (var file in files.OrderBy(static file => file.Path, StringComparer.Ordinal))
+        {
+            if (current.Count > 0 && size + file.Bytes > maxBytes)
+            {
+                yield return current;
+                (current, size) = ([], 0);
+            }
+
+            current.Add(file);
+            size += file.Bytes;
+        }
+
+        if (current.Count > 0)
+        {
+            yield return current;
+        }
+    }
+
+    private static string Hash(ProfileDefinition profile, List<SourceFile> files)
+    {
+        var text = new StringBuilder($"unit/1\0{profile.Id}\0{profile.Language}\0{profile.Version}\0");
+        foreach (var file in files)
+        {
+            text.Append(file.Path).Append('\0').Append(file.ObjectId).Append('\0');
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+    }
+}
