@@ -31,6 +31,7 @@ public static class PersistenceExtensions
         services.AddScoped<IAgentCallStore, PostgresAgentStore>();
         services.AddScoped<ICandidateStore, PostgresAgentStore>();
         services.AddScoped<IArtifactStore, PostgresArtifactStore>();
+        services.AddScoped<IRetentionStore, PostgresArtifactStore>();
         services.AddScoped<IFindingStore, PostgresFindingStore>();
         services.AddScoped<IScheduleStore, PostgresScheduleStore>();
         services.AddScoped<IConnectionStore, PostgresConnectionStore>();

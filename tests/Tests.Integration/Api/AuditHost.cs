@@ -93,6 +93,8 @@ internal sealed class AuditHost : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<ISettingsStore>().ApplyAsync(change(Settings()), ct);
     }
 
+    public string Artifacts => _temporary.Combine("artifacts");
+
     public string Repository(string name) => _temporary.Combine("sources", name);
 
     public HttpClient Client(string name) => ClientWithToken("synthetic-" + name);

@@ -43,7 +43,17 @@ public sealed class McpContextGateway(ContextOptions options) : IContextGateway
                     using var limited = CancellationTokenSource.CreateLinkedTokenSource(token);
                     limited.CancelAfter(TimeSpan.FromSeconds(server.TimeoutSeconds));
                     var started = Stopwatch.GetTimestamp();
-                    var answer = await AskAsync(client, offered, server, question, limited.Token);
+                    using var activity = AuditTelemetry.StartQuestion(server.Id, question.Capability.Name);
+                    ContextAnswer? answer = null;
+                    try
+                    {
+                        answer = await AskAsync(client, offered, server, question, limited.Token);
+                    }
+                    finally
+                    {
+                        AuditTelemetry.EndQuestion(activity, answer?.Status ?? ContextStatus.Unavailable, Stopwatch.GetElapsedTime(started));
+                    }
+
                     answers.Add(answer with { ServerVersion = version, Duration = Stopwatch.GetElapsedTime(started) });
                 }
             },

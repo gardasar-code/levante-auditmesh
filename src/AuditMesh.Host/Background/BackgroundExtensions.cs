@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
@@ -28,10 +29,12 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<FindingCommands>();
         builder.Services.AddScoped<ProviderCommands>();
         builder.Services.AddScoped<Connections>();
+        builder.Services.AddScoped<SystemMonitor>();
         builder.Services.AddScoped<SystemQueries>();
         builder.Services.AddScoped<GraphReader>();
         builder.Services.AddScoped<AuditQueries>();
         builder.Services.AddScoped<OverviewQueries>();
+        builder.Services.AddSingleton(ReadRetention(builder.Configuration));
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
@@ -47,6 +50,7 @@ internal static class BackgroundExtensions
         builder.Services.AddQuartz(quartz => Configure(quartz, connectionString));
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
+        builder.Services.AddSingleton<SystemWatch>().AddHostedService(static services => services.GetRequiredService<SystemWatch>());
     }
 
     /// <summary>A mistyped limit would be no limit, so it stops the start.</summary>
@@ -54,6 +58,14 @@ internal static class BackgroundExtensions
     {
         var options = configuration.GetSection("Agents").Get<AgentOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new AgentOptions();
         var problems = options.Validate().Concat(options.Limits.Keys.Concat(options.Enabled).Except(SettingsNormalizer.Providers).Select(static name => $"Agents: there is no provider '{name}'.")).ToList();
+        return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
+    }
+
+    /// <summary>A mistyped name would keep files longer or shorter than somebody decided, so it stops the start.</summary>
+    private static RetentionOptions ReadRetention(ConfigurationManager configuration)
+    {
+        var options = configuration.GetSection("Retention").Get<RetentionOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new RetentionOptions();
+        var problems = options.Validate().ToList();
         return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }
 

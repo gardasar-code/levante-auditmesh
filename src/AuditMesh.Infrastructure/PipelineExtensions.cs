@@ -13,6 +13,7 @@ using Levante.AuditMesh.Infrastructure.Execution;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Infrastructure.Symbols;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Levante.AuditMesh.Infrastructure;
 
@@ -27,7 +28,10 @@ public static class PipelineExtensions
         services.AddSingleton<ISourceStore, GitSourceStore>();
         services.AddSingleton<IArtifactFiles, FileArtifacts>();
         services.AddSingleton<ISymbolReader, SymbolReader>();
+        // An installation registers its own before.
+        services.TryAddSingleton(new RetentionOptions());
         services.AddScoped<ArtifactService>();
+        services.AddScoped<RetentionService>();
         services.AddSingleton(context);
         services.AddSingleton<IContextGateway, McpContextGateway>();
         services.AddScoped<ContextCollector>();

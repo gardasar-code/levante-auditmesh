@@ -24,9 +24,14 @@ export function StateTab() {
 
   return (
     <QueryState query={state}>
-      {({ at, schema, queue, scheduler, storage }) => (
+      {({ at, schema, queue, scheduler, storage, alerts }) => (
         <Stack spacing={6}>
           <Typography color="textSecondary">{t('state.at', { time: formatTime(at, i18n.language) })}</Typography>
+          {alerts.length > 0 ? (
+            <Section title={t('state.alerts')}>
+              {alerts.map((alert) => <Alert key={alert} severity="warning">{t(`state.alert.${alert}`)}</Alert>)}
+            </Section>
+          ) : null}
           <Section title={t('state.queue')}>
             {queue.lost > 0 ? <Alert severity="warning">{t('state.lostHelp')}</Alert> : null}
             <Facts
@@ -42,7 +47,6 @@ export function StateTab() {
             />
           </Section>
           <Section title={t('state.scheduler')}>
-            {scheduler.late ? <Alert severity="error">{t('state.late')}</Alert> : null}
             <Facts
               items={[
                 [t('state.triggers'), number.format(scheduler.triggers)],
@@ -60,7 +64,6 @@ export function StateTab() {
             />
           </Section>
           <Section title={t('state.database')}>
-            {schema.current ? null : <Alert severity="error">{t('state.schemaWrong')}</Alert>}
             <Facts items={[[t('state.migration'), schema.last ?? t('common.unknown')], [t('state.migrations'), number.format(schema.applied)]]} />
           </Section>
           <Alert severity="info">{t('state.backup')}</Alert>

@@ -30,4 +30,9 @@ export interface RunView {
   startedAt: string | null;
   /** @nullable */
   finishedAt: string | null;
+  /**
+     * The trace of the audit in the telemetry of the installation. Null when it was not recorded.
+     * @nullable
+     */
+  traceId: string | null;
 }

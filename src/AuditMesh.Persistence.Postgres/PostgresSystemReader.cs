@@ -1,6 +1,7 @@
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,7 +39,26 @@ internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMi
     }
 
     public async Task<(int Count, long Bytes)> MeasureArtifactsAsync(CancellationToken ct) =>
-        (await database.Artifacts.CountAsync(ct), await database.Artifacts.SumAsync(static row => row.Size, ct));
+        (await database.Artifacts.CountAsync(static row => row.RemovedAt == null, ct), await database.Artifacts.Where(static row => row.RemovedAt == null).SumAsync(static row => row.Size, ct));
+
+    public async Task<DependencyState> GetDependenciesAsync(DateTimeOffset since, CancellationToken ct) => new(
+        await database.ProviderStates.CountAsync(static row => row.Reason != null, ct),
+        // Skipped and denied questions never reached the server.
+        await database.ContextCalls.Where(row => row.RequestedAt >= since && (row.Status == ContextStatus.Received || row.Status == ContextStatus.Unavailable))
+            .Join(database.Runs, static row => row.RunId, static run => run.Id, static (row, run) => new { run.Workspace, row.Server, row.Status })
+            .GroupBy(static row => new { row.Workspace, row.Server }).CountAsync(static group => group.All(row => row.Status == ContextStatus.Unavailable), ct));
+
+    public Task<IReadOnlyDictionary<RunStatus, int>> CountRunsAsync(CancellationToken ct) => CountAsync(database.Runs.GroupBy(static row => row.Status), ct);
+
+    public Task<IReadOnlyDictionary<FindingStatus, int>> CountFindingsAsync(CancellationToken ct) => CountAsync(database.Findings.GroupBy(static row => row.Status), ct);
+
+    /// <summary>With a zero for every value that does not occur, so a line of a chart does not break off.</summary>
+    private static async Task<IReadOnlyDictionary<TStatus, int>> CountAsync<TStatus, T>(IQueryable<IGrouping<TStatus, T>> groups, CancellationToken ct)
+        where TStatus : struct, Enum
+    {
+        var counts = await groups.Select(static group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
+        return Enum.GetValues<TStatus>().ToDictionary(static status => status, status => counts.GetValueOrDefault(status));
+    }
 
     public async Task<IReadOnlyList<TrailEntry>> ListTrailAsync(IReadOnlyCollection<WorkspaceId> workspaces, TrailFilter filter, PageRequest page, CancellationToken ct)
     {

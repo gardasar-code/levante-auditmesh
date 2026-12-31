@@ -15,13 +15,17 @@ public interface IArtifactFiles
     /// <returns>Null when there is no such file.</returns>
     Task<byte[]?> ReadAsync(WorkspaceId workspace, string sha256, CancellationToken ct);
 
+    /// <summary>A file that does not exist counts as removed.</summary>
+    /// <returns>False: it was written after the given moment and stays.</returns>
+    bool Remove(WorkspaceId workspace, string sha256, DateTimeOffset writtenBefore);
+
     /// <returns>Free bytes where the files are. Null when it cannot be measured.</returns>
     long? MeasureFreeSpace();
 }
 
 public interface IArtifactStore
 {
-    /// <summary>For content that is already known the later expiry wins.</summary>
+    /// <summary>For content that is already known the later expiry wins. Content that was removed exists again.</summary>
     Task AddAsync(EvidenceArtifact artifact, CancellationToken ct);
 
     Task<EvidenceArtifact?> FindAsync(WorkspaceId workspace, string sha256, CancellationToken ct);
@@ -30,13 +34,13 @@ public interface IArtifactStore
 /// <summary>The stored file does not have the content its address promises.</summary>
 public sealed class DamagedArtifactException() : Exception("The stored artifact is damaged or missing.");
 
+/// <summary>The file was removed after its retention.</summary>
+public sealed class ExpiredArtifactException() : Exception("The file was removed when its retention ended.");
+
 public sealed record ArtifactContent(EvidenceArtifact Artifact, byte[] Bytes);
 
-public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifacts, TimeProvider time)
+public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifacts, RetentionOptions retention, TimeProvider time)
 {
-    /// <summary>ADR-011.</summary>
-    private static readonly TimeSpan Retention = TimeSpan.FromDays(180);
-
     /// <summary>Writes the file. The row has to be added in the transaction that refers to it.</summary>
     public async Task<EvidenceArtifact> SaveAsync(
         WorkspaceId workspace, IReadOnlyList<RepositoryId> repositories, string mediaType, Sensitivity sensitivity, ReadOnlyMemory<byte> content, CancellationToken ct)
@@ -53,7 +57,7 @@ public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifac
             Size = content.Length,
             Sensitivity = sensitivity,
             CreatedAt = now,
-            ExpiresAt = now + Retention,
+            ExpiresAt = now.AddDays(retention.EvidenceDays),
         };
     }
 
@@ -63,6 +67,11 @@ public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifac
         access.Demand(AccessRight.Read, workspace);
         var artifact = await artifacts.FindAsync(workspace, sha256, ct) ?? throw new ObjectNotFoundException();
         access.Demand(AccessRight.Read, workspace, artifact.Repositories);
+        if (artifact.RemovedAt is not null)
+        {
+            throw new ExpiredArtifactException();
+        }
+
         var bytes = await files.ReadAsync(workspace, artifact.Sha256, ct);
         return bytes is not null && Convert.ToHexStringLower(SHA256.HashData(bytes)) == artifact.Sha256
             ? new ArtifactContent(artifact, bytes)

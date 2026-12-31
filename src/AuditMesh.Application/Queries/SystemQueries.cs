@@ -4,6 +4,8 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Queries;
 
@@ -19,6 +21,11 @@ public sealed record SystemView
     public required SchedulerState Scheduler { get; init; }
 
     public required StorageState Storage { get; init; }
+
+    public required DependencyState Dependencies { get; init; }
+
+    /// <summary>What needs a person now.</summary>
+    public required IReadOnlyList<SystemAlert> Alerts { get; init; }
 }
 
 /// <param name="Current">The database is exactly as this version expects it.</param>
@@ -43,7 +50,12 @@ public sealed record SchedulerState(int Triggers, DateTimeOffset? NextAt, bool L
 /// <param name="Artifacts">Evidence files and reports.</param>
 /// <param name="Bytes">Their size.</param>
 /// <param name="FreeBytes">Free space where they are. Null: not known.</param>
-public sealed record StorageState(int Artifacts, long Bytes, long? FreeBytes);
+/// <param name="Overdue">Files that should have been removed more than two days ago.</param>
+public sealed record StorageState(int Artifacts, long Bytes, long? FreeBytes, int Overdue);
+
+/// <param name="PausedAgents">Providers whose calls are held back.</param>
+/// <param name="FailingServers">External servers that were asked in the last day and never answered.</param>
+public sealed record DependencyState(int PausedAgents, int FailingServers);
 
 /// <param name="Actor">Name of the caller, or part of it.</param>
 /// <param name="Command">The exact name, for example run.start.</param>
@@ -62,32 +74,54 @@ public interface ISystemReader
     /// <returns>Number of triggers and the earliest planned moment.</returns>
     Task<(int Triggers, DateTimeOffset? NextAt)> GetTriggersAsync(CancellationToken ct);
 
+    /// <returns>Number and size of the files that exist.</returns>
     Task<(int Count, long Bytes)> MeasureArtifactsAsync(CancellationToken ct);
+
+    Task<DependencyState> GetDependenciesAsync(DateTimeOffset since, CancellationToken ct);
+
+    Task<IReadOnlyDictionary<RunStatus, int>> CountRunsAsync(CancellationToken ct);
+
+    Task<IReadOnlyDictionary<FindingStatus, int>> CountFindingsAsync(CancellationToken ct);
 
     /// <summary>The newest first. Entries of the given workspaces and of the installation.</summary>
     Task<IReadOnlyList<TrailEntry>> ListTrailAsync(IReadOnlyCollection<WorkspaceId> workspaces, TrailFilter filter, PageRequest page, CancellationToken ct);
 }
 
-/// <summary>For administrators only.</summary>
-public sealed class SystemQueries(ISystemReader reader, IArtifactFiles files, TimeProvider time)
+/// <summary>Reads the state for the installation itself: metrics, alerts and, after a check of the access, the portal.</summary>
+public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retention, IArtifactFiles files, TimeProvider time)
 {
     /// <summary>The scheduler looks for changes every few seconds.</summary>
     private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(1);
 
-    public async Task<SystemView> GetAsync(AccessContext access, CancellationToken ct)
+    private const int MaxOverdue = 1000;
+
+    public async Task<SystemView> ReadAsync(CancellationToken ct)
     {
-        access.DemandInstallation(AccessRight.Administer);
         var now = time.GetUtcNow();
         var (triggers, next) = await reader.GetTriggersAsync(ct);
         var (count, bytes) = await reader.MeasureArtifactsAsync(ct);
-        return new SystemView
+        var overdue = await retention.ListExpiredAsync(now - TimeSpan.FromDays(2), MaxOverdue, ct);
+        var view = new SystemView
         {
             At = now,
             Schema = await reader.GetSchemaAsync(ct),
             Queue = await reader.GetQueueAsync(now, ct),
             Scheduler = new SchedulerState(triggers, next, next < now - Tolerance),
-            Storage = new StorageState(count, bytes, files.MeasureFreeSpace()),
+            Storage = new StorageState(count, bytes, files.MeasureFreeSpace(), overdue.Count),
+            Dependencies = await reader.GetDependenciesAsync(now - TimeSpan.FromDays(1), ct),
+            Alerts = [],
         };
+        return view with { Alerts = [.. SystemAlerts.Find(view)] };
+    }
+}
+
+/// <summary>For administrators only.</summary>
+public sealed class SystemQueries(ISystemReader reader, SystemMonitor monitor)
+{
+    public Task<SystemView> GetAsync(AccessContext access, CancellationToken ct)
+    {
+        access.DemandInstallation(AccessRight.Administer);
+        return monitor.ReadAsync(ct);
     }
 
     /// <summary>Only workspaces the caller has as a whole: a subject can name a repository outside a smaller grant.</summary>

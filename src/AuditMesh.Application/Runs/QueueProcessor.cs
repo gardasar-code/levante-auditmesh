@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Runs;
@@ -28,6 +29,10 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
             return null;
         }
 
+        // Not before: an empty queue is asked every second.
+        using var activity = AuditTelemetry.StartTask(claimed);
+        var started = Stopwatch.GetTimestamp();
+        string? error = null;
         using var work = CancellationTokenSource.CreateLinkedTokenSource(ct);
         work.CancelAfter(options.TaskTimeout);
         using var heartbeatStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -48,7 +53,8 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The type is enough for a report. The text can hold parts of analyzed code.
-            outcome = new TaskOutcome.Retry($"Unexpected error: {exception.GetType().Name}.", Backoff(claimed.Task));
+            error = exception.GetType().Name;
+            outcome = new TaskOutcome.Retry($"Unexpected error: {error}.", Backoff(claimed.Task));
         }
         finally
         {
@@ -56,13 +62,10 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
         }
 
         var state = await heartbeat;
-        if (state == LeaseState.Lost)
-        {
-            return (claimed, null);
-        }
-
         outcome = state == LeaseState.CancelRequested ? new TaskOutcome.Cancelled() : outcome;
-        return (claimed, await queue.FinishAsync(claimed.Task, outcome, ct) ? outcome : null);
+        var kept = state != LeaseState.Lost && await queue.FinishAsync(claimed.Task, outcome, ct);
+        AuditTelemetry.EndTask(activity, claimed.Task.Stage, kept ? outcome : null, error, Stopwatch.GetElapsedTime(started));
+        return (claimed, kept ? outcome : null);
     }
 
     /// <summary>5, 20, 80 seconds and so on up to ten minutes, with a random part so that workers do not come back together.</summary>
