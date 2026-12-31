@@ -24,3 +24,4 @@ a new one supersedes it.
 | [016](adr-016-regression-tests.md) | A regression test supports a finding and never decides | Accepted |
 | [017](adr-017-budgets-and-circuit-breaker.md) | A call is reserved before it is made, and a refusal of a provider stops everybody | Accepted |
 | [018](adr-018-versions-of-agents.md) | Another version of an agent is a new image that passed a rehearsal | Accepted |
+| [019](adr-019-consent-to-real-agents.md) | A real agent needs the consent of the installation | Accepted |

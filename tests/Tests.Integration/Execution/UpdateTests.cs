@@ -173,7 +173,7 @@ public sealed class UpdateTests(ExecutorImage image) : IAsyncLifetime
         Assert.StartsWith("The image of the settings:", state.Events[1].Detail, StringComparison.Ordinal);
     }
 
-    private static async Task<RuntimeState> WaitAsync(ExecutorProcess executor, Predicate<RuntimeState> done)
+    internal static async Task<RuntimeState> WaitAsync(ExecutorProcess executor, Predicate<RuntimeState> done)
     {
         for (var attempt = 0; attempt < 300; attempt++)
         {
@@ -212,7 +212,7 @@ public sealed class UpdateTests(ExecutorImage image) : IAsyncLifetime
         return version!;
     }
 
-    private static async Task AskAsync(ExecutorProcess executor, string action, string? version = null, HttpStatusCode? expected = null)
+    internal static async Task AskAsync(ExecutorProcess executor, string action, string? version = null, HttpStatusCode? expected = null)
     {
         using var http = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(executor.Url, $"/v1/recipes/codex/{action}"))

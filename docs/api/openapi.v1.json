@@ -2165,6 +2165,8 @@
         "enum": [
           "unavailable",
           "notIsolated",
+          "busy",
+          "noExecutor",
           "authentication",
           "quota",
           "rateLimit",
@@ -3243,6 +3245,7 @@
       "ProviderView": {
         "required": [
           "id",
+          "enabled",
           "available",
           "capabilities",
           "limits",
@@ -3253,6 +3256,10 @@
           "id": {
             "type": "string",
             "description": "Name used in the settings."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "The installation allows it."
           },
           "available": {
             "type": "boolean",

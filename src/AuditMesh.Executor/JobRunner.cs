@@ -18,7 +18,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
     private readonly ExecutorOptions _options = options;
     private readonly ConcurrentDictionary<Guid, byte> _active = new();
     private readonly SemaphoreSlim _slots = new(options.MaxJobs, options.MaxJobs);
-    private volatile Isolation _isolation = new("The isolation is not checked yet.", string.Empty, 0);
+    private volatile Isolation _isolation = new("The isolation is not checked yet.", Refusal.Later, string.Empty, 0);
 
     /// <summary>Why jobs are refused now. Null: they are accepted.</summary>
     public string? Problem => _isolation.Problem;
@@ -65,7 +65,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         }
         catch (Exception exception) when (exception is JobRefusedException or DockerException)
         {
-            SetIsolation(exception.Message, engine);
+            SetIsolation(exception.Message, engine, exception is DockerException ? Refusal.Later : Refusal.Unavailable);
         }
     }
 
@@ -149,7 +149,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             if (exception is DockerException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 LogEngineFailed(exception);
-                throw new JobRefusedException(Refusal.Unavailable, "The container engine could not start the job.");
+                throw new JobRefusedException(Refusal.Later, "The container engine could not start the job.");
             }
 
             throw;
@@ -160,18 +160,18 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
     {
         if (Problem is { } problem)
         {
-            throw new JobRefusedException(Refusal.Unavailable, problem);
+            throw new JobRefusedException(_isolation.Refusal, problem);
         }
     }
 
-    private void SetIsolation(string? problem, string? engine)
+    private void SetIsolation(string? problem, string? engine, Refusal refusal = Refusal.Unavailable)
     {
         if (problem != _isolation.Problem)
         {
             LogIsolation(problem ?? "confirmed");
         }
 
-        _isolation = new Isolation(problem, engine ?? string.Empty, clock.GetTimestamp());
+        _isolation = new Isolation(problem, refusal, engine ?? string.Empty, clock.GetTimestamp());
     }
 
     private async Task<string> MeasureAsync(CancellationToken ct)
@@ -263,7 +263,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
     [LoggerMessage(LogLevel.Warning, "Not everything of the job {Job} was removed. It will be tried again")]
     private partial void LogCleanupFailed(Guid job, Exception exception);
 
-    private sealed record Isolation(string? Problem, string Engine, long CheckedAt);
+    private sealed record Isolation(string? Problem, Refusal Refusal, string Engine, long CheckedAt);
 
     internal sealed class RunningJob(JobRunner owner, Guid id, Recipe recipe, Func<string> chooseImage, CannedAnswer? canned = null) : IAsyncDisposable
     {

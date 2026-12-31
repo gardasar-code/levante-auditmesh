@@ -10,6 +10,12 @@ public enum AgentFailureKind
     /// <summary>The executor cannot run the agent in isolation. Nothing else may run it.</summary>
     NotIsolated,
 
+    /// <summary>All places of the executor are taken. The agent was not started.</summary>
+    Busy,
+
+    /// <summary>The executor or its engine is starting or has stopped. The agent was not started.</summary>
+    NoExecutor,
+
     /// <summary>The account is not accepted.</summary>
     Authentication,
 

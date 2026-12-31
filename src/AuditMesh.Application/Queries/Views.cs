@@ -346,11 +346,12 @@ public sealed record GraphView(IReadOnlyList<LinkView> Links, IReadOnlyList<IRea
 public sealed record ImpactView(RepositoryId Repository, int Distance);
 
 /// <param name="Id">Name used in the settings.</param>
+/// <param name="Enabled">The installation allows it.</param>
 /// <param name="Available">It can be called now.</param>
 /// <param name="Capabilities">Null when it is not available.</param>
 /// <param name="Limits">Limits of its account in this installation.</param>
 /// <param name="Pause">Null: calls are not held back.</param>
-public sealed record ProviderView(string Id, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause);
+public sealed record ProviderView(string Id, bool Enabled, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause);
 
 /// <param name="Reason">The failure that stopped the calls.</param>
 /// <param name="RetryAt">When the next call may try. Null: after an operator resumed a run.</param>

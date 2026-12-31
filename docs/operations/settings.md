@@ -31,7 +31,7 @@ is an error. A change needs a restart.
 | `contextServers[]` | [External sources of context](context.md) |
 | `schedules[]` | `cron` in the Quartz format with seconds, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` or `repositories`, `enabled` |
 
-The only provider today is `fake`: it calls no model.
+Providers are `fake`, which calls no model, `codex` and `claude`. The real ones also have to be [enabled](agents.md#enable-an-agent) in the installation.
 
 ## Access to sources
 

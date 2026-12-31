@@ -35,8 +35,17 @@ public static class PipelineExtensions
         services.AddSingleton(agents);
         services.AddSingleton<SandboxClient>();
         services.AddSingleton<ITestSandbox, SandboxedTests>();
-        // The only provider until the sandbox exists (ADR-006).
         services.AddSingleton<IAgentProvider, FakeAgentProvider>();
+        if (agents.Enabled.Contains("codex"))
+        {
+            services.AddSingleton<IAgentProvider, CodexProvider>();
+        }
+
+        if (agents.Enabled.Contains("claude"))
+        {
+            services.AddSingleton<IAgentProvider, ClaudeProvider>();
+        }
+
         services.AddScoped<AgentRunner>();
         services.AddScoped<Reproducer>();
         services.AddScoped<IStageHandler, AcquireHandler>();

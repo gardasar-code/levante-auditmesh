@@ -41,7 +41,7 @@ internal sealed class PostgresAgentStore(AuditMeshDbContext database) : IAgentCa
             await database.LockAsync(Lock, token);
             var before = await FindStateAsync(execution.Provider, token);
             var after = change(before);
-            database.Update(execution);
+            _ = execution.Failure is AgentFailureKind.Busy or AgentFailureKind.NoExecutor ? database.Remove(execution) : database.Update(execution);
             await SaveStateAsync(after == before ? null : after, token);
             return true;
         },
