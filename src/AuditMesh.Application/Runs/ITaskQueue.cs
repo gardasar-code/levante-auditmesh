@@ -39,7 +39,9 @@ public abstract record TaskOutcome
     /// <summary>Tried again after a pause until the attempts are used up.</summary>
     public sealed record Retry(string Error, TimeSpan Delay) : TaskOutcome;
 
-    public sealed record Failed(string Error) : TaskOutcome;
+    /// <param name="Error">Why there is no result.</param>
+    /// <param name="OverBudget">Nothing was wrong with the task, it was only not affordable in this run.</param>
+    public sealed record Failed(string Error, bool OverBudget = false) : TaskOutcome;
 
     /// <summary>Needs an operator.</summary>
     public sealed record Blocked(string Error) : TaskOutcome;

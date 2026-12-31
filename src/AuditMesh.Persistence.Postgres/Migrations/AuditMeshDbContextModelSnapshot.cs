@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231124628_Context";
+    public override string LastMigrationId => "20261231150007_Budgets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -39,6 +39,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint")
                     .HasColumnName("cached_input_tokens");
 
+                b.Property<long>("CountedTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("counted_tokens");
+
                 b.Property<string>("EvidenceHash")
                     .IsRequired()
                     .HasColumnType("text")
@@ -48,7 +52,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("failure");
 
-                b.Property<DateTimeOffset>("FinishedAt")
+                b.Property<DateTimeOffset?>("FinishedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("finished_at");
 
@@ -91,6 +95,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("provider_version");
 
+                b.Property<string>("RequestedModel")
+                    .HasColumnType("text")
+                    .HasColumnName("requested_model");
+
                 b.Property<Guid>("RunId")
                     .HasColumnType("uuid")
                     .HasColumnName("run_id");
@@ -117,7 +125,36 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RunId");
 
+                b.HasIndex("Provider", "StartedAt");
+
                 b.ToTable("agent_executions", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.ProviderState", b =>
+            {
+                b.Property<string>("Provider")
+                    .HasColumnType("text")
+                    .HasColumnName("provider");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<int>("Failures")
+                    .HasColumnType("integer")
+                    .HasColumnName("failures");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset?>("RetryAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("retry_at");
+
+                b.HasKey("Provider");
+
+                b.ToTable("provider_states", "auditmesh");
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.Candidate", b =>
@@ -667,6 +704,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("MaxAttempts")
                     .HasColumnType("integer")
                     .HasColumnName("max_attempts");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
 
                 b.Property<string>("Result")
                     .HasColumnType("jsonb")

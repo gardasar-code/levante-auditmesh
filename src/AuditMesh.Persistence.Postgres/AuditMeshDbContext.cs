@@ -47,6 +47,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<AgentExecution> Executions => Set<AgentExecution>();
 
+    public DbSet<ProviderState> ProviderStates => Set<ProviderState>();
+
     public DbSet<Candidate> Candidates => Set<Candidate>();
 
     public DbSet<Finding> Findings => Set<Finding>();
@@ -169,7 +171,9 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("agent_executions");
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.HasIndex(static row => new { row.Provider, row.StartedAt });
         });
+        modelBuilder.Entity<ProviderState>(static entity => entity.ToTable("provider_states").HasKey(static row => row.Provider));
         modelBuilder.Entity<Candidate>(static entity =>
         {
             entity.ToTable("candidates");

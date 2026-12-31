@@ -6,6 +6,8 @@
  */
 
 export * from './agentCapabilities';
+export * from './agentChoice';
+export * from './agentFailureKind';
 export * from './auditTaskStatus';
 export * from './caller';
 export * from './candidateCounts';
@@ -55,6 +57,8 @@ export * from './pauseScheduleRequest';
 export * from './place';
 export * from './problemDetails';
 export * from './productInfo';
+export * from './providerLimits';
+export * from './providerPause';
 export * from './providerView';
 export * from './reportArtifact';
 export * from './reportFinding';

@@ -22,7 +22,7 @@ namespace Levante.AuditMesh.Application.Queries;
 /// </summary>
 public sealed class AuditQueries(
     IAuditReader reader, IRunStore runs, IPlanStore plans, IFindingStore findings, ISettingsStore settings, IScheduleStore schedules, GraphReader graph,
-    ArtifactService artifacts, IEnumerable<IAgentProvider> providers)
+    ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents)
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
 
@@ -166,17 +166,18 @@ public sealed class AuditQueries(
     public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(CancellationToken ct)
     {
         List<ProviderView> found = [];
+        var states = (await calls.ListStatesAsync(ct)).Where(static state => state.Reason is not null).ToDictionary(static state => state.Provider, static state => new ProviderPause(state.Reason!.Value, state.RetryAt));
         foreach (var provider in providers)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(ProbeTimeout);
             try
             {
-                found.Add(new ProviderView(provider.Id, Available: true, await provider.ProbeAsync(timeout.Token)));
+                found.Add(new ProviderView(provider.Id, Available: true, await provider.ProbeAsync(timeout.Token), agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException && !ct.IsCancellationRequested)
             {
-                found.Add(new ProviderView(provider.Id, Available: false, null));
+                found.Add(new ProviderView(provider.Id, Available: false, null, agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
             }
         }
 
@@ -215,11 +216,12 @@ public sealed class AuditQueries(
                 Stage = group.Key.Stage,
                 Calls = group.Count(),
                 FailedCalls = group.Count(static item => item.Failure is not null),
-                CallsWithoutUsage = group.Count(static item => (item.InputTokens, item.CachedInputTokens, item.OutputTokens) is (null, null, null)),
+                CallsWithoutUsage = group.Count(static item => item.InputTokens is null || item.OutputTokens is null),
                 InputTokens = Sum(group.Select(static item => item.InputTokens)),
                 CachedInputTokens = Sum(group.Select(static item => item.CachedInputTokens)),
                 OutputTokens = Sum(group.Select(static item => item.OutputTokens)),
-                Seconds = Math.Round(group.Sum(static item => (item.FinishedAt - item.StartedAt).TotalSeconds), 3),
+                EstimatedTokens = group.Where(static item => item.InputTokens is null || item.OutputTokens is null).Sum(static item => item.CountedTokens),
+                Seconds = Math.Round(group.Sum(static item => ((item.FinishedAt ?? item.StartedAt) - item.StartedAt).TotalSeconds), 3),
             }),
     ];
 

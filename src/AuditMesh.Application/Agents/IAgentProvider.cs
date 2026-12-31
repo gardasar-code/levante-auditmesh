@@ -8,6 +8,9 @@ public interface IAgentProvider
     /// <summary>The name used in the settings.</summary>
     string Id { get; }
 
+    /// <summary>False: nothing is sent anywhere, and no tokens are used.</summary>
+    bool UsesModel => true;
+
     /// <summary>Checks that the agent can be called. No model is called for it.</summary>
     Task<AgentCapabilities> ProbeAsync(CancellationToken ct);
 

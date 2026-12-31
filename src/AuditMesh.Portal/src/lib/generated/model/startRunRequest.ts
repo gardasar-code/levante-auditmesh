@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AgentChoice } from './agentChoice';
 import type { RunMode } from './runMode';
 
 /**
@@ -14,4 +15,10 @@ export interface StartRunRequest {
   /** @nullable */
   group?: string | null;
   repositories?: string[];
+  agent?: null | AgentChoice;
+  /**
+     * A budget below the one in the settings.
+     * @nullable
+     */
+  maxTokens?: number | null;
 }

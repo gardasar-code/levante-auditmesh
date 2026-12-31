@@ -36,15 +36,29 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
     {
         var defaults = section.Defaults;
         var provider = section.Provider ?? defaults.Provider ?? file.Provider ?? Providers[0];
-        if (!Providers.Contains(provider))
+        Agent(new AgentChoice { Provider = provider, Model = section.Model }, path, problems);
+        foreach (var (choice, place) in ((AgentChoice?, string)[])
+        [
+            (section.Agents.Verification, "verification"), .. section.Agents.Profiles.Select(static item => ((AgentChoice?)item.Value, $"profiles.{item.Key}")),
+            .. section.Agents.Alternatives.Select(static (item, index) => ((AgentChoice?)item, $"alternatives[{index}]")),
+        ])
         {
-            problems.Add(new($"{path}.provider", $"Available providers: {string.Join(", ", Providers)}."));
+            if (choice is not null)
+            {
+                Agent(choice, $"{path}.agents.{place}", problems);
+            }
+        }
+
+        if (section.Agents.Profiles.Keys.Except(AuditProfiles.All).Any())
+        {
+            problems.Add(new($"{path}.agents.profiles", $"Use one or more of: {string.Join(", ", AuditProfiles.All)}."));
         }
 
         foreach (var (name, value, max) in ((string, int, int)[])
         [
             ("maxUnits", section.Limits.MaxUnits, 1_000), ("maxFileBytes", section.Limits.MaxFileBytes, 4 * 1024 * 1024),
             ("maxUnitBytes", section.Limits.MaxUnitBytes, 8 * 1024 * 1024), ("maxFiles", section.Limits.MaxFiles, 200_000),
+            ("maxCalls", section.Limits.MaxCalls, 10_000), ("maxTokens", section.Limits.MaxTokens, 1_000_000_000),
         ])
         {
             if (value < 1 || value > max)
@@ -115,6 +129,8 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         {
             Id = section.Id,
             Provider = provider,
+            Model = section.Model,
+            Agents = section.Agents,
             Limits = section.Limits,
             Repositories = repositories,
             Groups = section.Groups,
@@ -123,6 +139,19 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
                 Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
             ContextServers = section.ContextServers,
         };
+    }
+
+    private static void Agent(AgentChoice choice, string path, List<SettingsProblem> problems)
+    {
+        if (!Providers.Contains(choice.Provider))
+        {
+            problems.Add(new($"{path}.provider", $"Available providers: {string.Join(", ", Providers)}."));
+        }
+
+        if (choice.Model is { } model && (model.Length is 0 or > 100 || model[0] == '-' || !model.All(static symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '-' or '.' or '_' or ':' or '/')))
+        {
+            problems.Add(new($"{path}.model", "Not a valid name of a model."));
+        }
     }
 
     private static void Context(ContextServerSettings server, string path, List<SettingsProblem> problems)

@@ -57,16 +57,47 @@ Executor__Recipes__claude__Provider__Prefix=
 Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
 ```
 
+## Who does what
+
+```yaml
+provider: codex
+model: model-a                                       # optional
+agents:
+  verification: { provider: claude }                 # another vendor makes the check more independent
+  profiles:
+    security: { provider: codex, model: model-b }
+  alternatives:                                      # what `agent` in the request of a single run may name
+    - { provider: claude, model: model-c }
+```
+
+A run keeps the choice it started with. AuditMesh never changes to another provider by itself: not after a failure and not when a quota is
+used up.
+
+## Limits
+
+| Limit | Where | When it is reached |
+|---|---|---|
+| Calls and tokens of a run | `limits.maxCalls`, `limits.maxTokens`; `maxTokens` in a request can only lower it | The run ends as partial, the next one begins with what is left |
+| Parallel calls of a provider | `Agents__Limits__codex__MaxConcurrent` (2) | Tasks wait for a place |
+| Calls and tokens of a provider per day | `Agents__Limits__codex__MaxCallsPerDay` (1000), `…__MaxTokensPerDay` (10000000) | Tasks wait until midnight UTC |
+
+- Every call is reserved with an upper estimate before it is made. The reported usage replaces the estimate. A call without a report keeps
+  it, because it may have been paid for.
+- The analysis takes at most 70 % of the budget of a run. The rest is for the checks.
+- The usage shows what providers **reported**. "Unknown" is not zero, and the estimate has its own column. There are no prices.
+- These limits do not replace a spending limit at the provider.
+
 ## What a failure means
 
 | Failure | What the queue does |
 |---|---|
 | The executor refuses to run the agent | The run is blocked. Nothing runs outside a sandbox |
-| The account is not accepted | The run is blocked |
-| The quota is used up | The task waits for the moment the provider named, otherwise for an hour |
-| Too many calls | The task waits as the provider asked |
+| The account is not accepted | The run is blocked, and no run calls the provider. Repair the account and resume a run |
+| The quota is used up | All calls of the provider wait for the moment it named, otherwise for an hour |
+| Too many calls | All calls wait as the provider asked, otherwise from one minute up to half an hour |
+| Five outages in a row | All calls wait from five minutes up to an hour, then one call tries |
 | The model declined | The unit is recorded as not checked |
 | No answer, a broken answer, an outage | A limited number of repeated attempts |
 
 The programs do not repeat a call after a failure of the provider. Claude Code asks the model once more when an answer does not follow the
-schema or was stopped by a filter. Messages of the programs are not stored: they only choose a row of this table.
+schema or was stopped by a filter. `/api/v1/providers` and the MCP server show why a provider is held back and until when. Messages of the programs are not stored: they only choose a row of this table.

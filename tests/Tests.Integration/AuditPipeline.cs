@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -27,7 +28,7 @@ internal sealed class AuditPipeline : IAsyncDisposable
 
     public static async Task<AuditPipeline> CreateAsync(
         PostgresFixture postgres, CancellationToken ct, Func<WorkspaceSettings, WorkspaceSettings>? change = null, Action<IServiceCollection>? configure = null,
-        ContextOptions? context = null)
+        ContextOptions? context = null, AgentOptions? limits = null)
     {
         var pipeline = new AuditPipeline();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
@@ -45,7 +46,8 @@ internal sealed class AuditPipeline : IAsyncDisposable
                     new ArtifactOptions { Directory = pipeline._temporary.Combine("artifacts") },
                     new QueueOptions(),
                     context ?? new ContextOptions(),
-                    new SandboxOptions());
+                    new SandboxOptions(),
+                    limits ?? new AgentOptions());
                 configure?.Invoke(services);
             });
         var settings = pipeline.Settings();

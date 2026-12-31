@@ -19,7 +19,7 @@ namespace Levante.AuditMesh.Infrastructure;
 public static class PipelineExtensions
 {
     /// <summary>The stages of an audit and everything they need except the database.</summary>
-    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context, SandboxOptions sandbox)
+    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context, SandboxOptions sandbox, AgentOptions agents)
     {
         services.AddSingleton(sources);
         services.AddSingleton(artifacts);
@@ -32,6 +32,7 @@ public static class PipelineExtensions
         services.AddSingleton<IContextGateway, McpContextGateway>();
         services.AddScoped<ContextCollector>();
         services.AddSingleton(sandbox);
+        services.AddSingleton(agents);
         services.AddSingleton<SandboxClient>();
         services.AddSingleton<ITestSandbox, SandboxedTests>();
         // The only provider until the sandbox exists (ADR-006).

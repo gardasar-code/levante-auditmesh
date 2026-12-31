@@ -48,6 +48,10 @@ public sealed record AgentExecution
     /// <summary>Reported by the provider, otherwise unknown.</summary>
     public string? ProviderVersion { get; init; }
 
+    /// <summary>From the settings. Null: the provider chose.</summary>
+    public string? RequestedModel { get; init; }
+
+    /// <summary>The model that answered, when the provider names it.</summary>
     public string? Model { get; init; }
 
     public required string Prompt { get; init; }
@@ -66,7 +70,8 @@ public sealed record AgentExecution
 
     public required DateTimeOffset StartedAt { get; init; }
 
-    public required DateTimeOffset FinishedAt { get; init; }
+    /// <summary>Null while it runs and when the worker disappeared.</summary>
+    public DateTimeOffset? FinishedAt { get; init; }
 
     public AgentFailureKind? Failure { get; init; }
 
@@ -75,4 +80,7 @@ public sealed record AgentExecution
     public long? CachedInputTokens { get; init; }
 
     public long? OutputTokens { get; init; }
+
+    /// <summary>What the limits count: the reported tokens, otherwise an upper estimate. It is not a statement about the usage.</summary>
+    public long CountedTokens { get; init; }
 }
