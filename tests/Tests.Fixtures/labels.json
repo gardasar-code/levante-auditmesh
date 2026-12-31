@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "commits": {
     "orders-api": {
-      "baseline": "8e83124dd227e8759d9634496d87c785d70308af",
-      "guest-orders": "4155eeefb0b3f36e722ab8b8769cb5d304ac0260",
-      "stock-lock": "f83ac77d7275a521ffbece3e24725e3bc052108e",
-      "stock-regression": "fcc4d63fad4f2b7704e8b8873d254d44f3ec5052"
+      "baseline": "e8a0e7a13060f6722f59853006548100e1ffe55a",
+      "guest-orders": "79bf6c9d66091bbb79793d93433f47e08f908680",
+      "stock-lock": "4b46bb2dd56dbc36b9c26282dfe9d28b50f9587a",
+      "stock-regression": "4f3bc991d7849e962fba3743591cf4e2f192ce75"
     },
     "orders-web": {
       "baseline": "815a37a3616ebde1eb6e742fb9005512060547d7",
       "guest-orders": "4a37bc4419c8e9f83a525ce0f8363fec09c41cb8"
     },
     "orders-worker": {
-      "baseline": "b2fff1c12fb09046c4eb43efd482e5ded3d8e34b"
+      "baseline": "eef379af1cbc5782c017698e3e33a6c2f60aa84d"
     }
   },
   "cases": [

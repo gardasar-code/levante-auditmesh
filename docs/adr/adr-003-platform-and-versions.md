@@ -2,6 +2,8 @@
 
 Status: accepted, [#2](https://github.com/gardasar-code/levante-auditmesh/issues/2). 31 December 2026.
 
+> The .NET version is superseded by [ADR-012](adr-012-net-11.md).
+
 ## Context
 
 The application has to be supported for years, build the same way everywhere and be updated deliberately. Versions were
