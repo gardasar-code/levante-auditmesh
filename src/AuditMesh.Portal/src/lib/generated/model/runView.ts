@@ -23,6 +23,11 @@ export interface RunView {
      * @nullable
      */
   proposal: number | null;
+  /**
+     * Id of the patch such a run writes. It audits nothing and has no report.
+     * @nullable
+     */
+  repair: string | null;
   status: RunStatus;
   /**
      * Why it waits, failed or is not complete.

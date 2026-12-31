@@ -30,6 +30,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/schedules` | Расписания с ближайшими моментами и последним аудитом. `PUT` и `DELETE /schedules/{id}` меняют расписания операторов, `/pause` работает для всех, `/schedules/preview` проверяет выражение |
 | `/connections` | [Внешние источники](context.ru.md) и что им разрешено; `/{id}/probe` спрашивает, что сервер предлагает, `/{id}/suspend` останавливает его. Для администраторов |
 | `/publications`, `/publish-targets`, `/findings/{id}/issues` | [Issues в трекере](publishing.ru.md): план, его одобрение, доставка |
+| `/findings/{id}/patches`, `/patches/{id}` | [Исправления](repairs.ru.md): запрос, изменение, `/approve`, `/withdraw`, `/retry` |
 | `/alerts` | [Загрузки статических анализаторов](alerts.ru.md): `POST` файла SARIF, `GET` списка |
 
 `/api/v1/providers` сообщает, доступны ли агенты, их ограничения и почему вызовы приостановлены. Администраторам доступны ещё расход за

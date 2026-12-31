@@ -51,6 +51,9 @@ public sealed record AuditRun
     /// </summary>
     public int? Proposal { get; init; }
 
+    /// <summary>Id of a patch. Such a run audits nothing: it only writes and tests this repair.</summary>
+    public Guid? Repair { get; init; }
+
     public required string RequestedBy { get; init; }
 
     /// <summary>The settings as they were at the moment of the request. Later changes do not affect the run.</summary>

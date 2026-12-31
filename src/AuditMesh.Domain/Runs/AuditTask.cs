@@ -9,6 +9,9 @@ public enum RunStage
     Verify = 4,
     Reconcile = 5,
     Report = 6,
+
+    /// <summary>Writes and tests a repair. It follows the first stage and is the last one.</summary>
+    Repair = 7,
 }
 
 public enum AuditTaskStatus

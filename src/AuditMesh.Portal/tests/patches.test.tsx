@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import './navigation';
+
+import { screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+
+import { PatchesSection } from '@/components/findings/PatchesSection';
+import type { FindingPatches, PatchView } from '@/lib/generated/model';
+
+import * as data from './data';
+import { type Answer, show, stubApi } from './render';
+
+const w = '/api/v1/workspaces/shop';
+const commit = 'a'.repeat(40);
+const list = `GET ${w}/findings/finding-1/patches`;
+const section = <PatchesSection workspace="shop" finding={data.finding().finding} />;
+
+beforeEach(() => vi.clearAllMocks());
+
+const patch = (changes: Partial<PatchView> = {}): PatchView => ({
+  id: 'p1', findingId: 'finding-1', repository: 'orders-api', commit, runId: 'run-9', status: 'proposed', check: 'repaired', reason: 'The test of the defect fails without the patch and passes with it.', contentHash: 'hash',
+  destination: 'github:api.github.com/example/orders', branch: 'auditmesh/repair-1', url: null, requestedBy: 'anna', createdAt: data.at, expiresAt: data.at, approvedBy: null, approvedAt: null, withdrawnBy: null, canBeApproved: true, ...changes,
+});
+const patches = (items: PatchView[] = [], changes: Partial<FindingPatches> = {}): Answer => ({ body: { problem: null, commit, destination: 'github:api.github.com/example/orders', items, ...changes } });
+const change: Answer = { body: { patch: patch(), summary: 'Keeps only the last answer.', diff: '-old line\n+<b>new line</b>\n' } };
+
+test('nothing is shown when the settings do not mention repairs', async () => {
+  const calls = stubApi({ [list]: patches([], { commit: null, destination: null, problem: 'The settings do not allow repairs for this repository.' }) });
+  show(section);
+  await waitFor(() => expect(calls).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Repair' })).not.toBeInTheDocument());
+});
+
+test('an operator asks for a repair of the commit on the screen and cannot allow it', async () => {
+  let asked = false;
+  const calls = stubApi({
+    [list]: () => (asked ? patches([patch()]) : patches()) as { body: unknown },
+    [`POST ${w}/findings/finding-1/patches`]: () => {
+      asked = true;
+      return { body: patch({ status: 'requested' }) };
+    },
+    [`GET ${w}/patches/p1`]: change,
+  });
+  const user = show(section, { role: 'operator' });
+
+  await user.click(await screen.findByRole('button', { name: 'Ask for a repair' }));
+  expect(await screen.findByText(/An administrator has to read this change/)).toBeInTheDocument();
+  expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ commit });
+  expect(screen.queryByRole('button', { name: 'Withdraw…' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Show the change' }));
+  expect(await screen.findByLabelText('Changed lines')).toHaveTextContent('+<b>new line</b>');
+  expect(screen.queryByRole('button', { name: 'Allow and publish' })).not.toBeInTheDocument();
+});
+
+test('an administrator allows exactly the change that was read', async () => {
+  const calls = stubApi({ [list]: patches([patch()]), [`GET ${w}/patches/p1`]: change, [`POST ${w}/patches/p1/approve`]: { body: patch({ status: 'approved' }) } });
+  const user = show(section);
+
+  await user.click(await screen.findByRole('button', { name: 'Read and decide…' }));
+  const dialog = screen.getByRole('dialog');
+  expect(await within(dialog).findByText('Keeps only the last answer.')).toBeInTheDocument();
+  expect(dialog).toHaveTextContent('a new branch in github:api.github.com/example/orders');
+  await user.click(within(dialog).getByRole('button', { name: 'Allow and publish' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ contentHash: 'hash' });
+});
+
+test('a refused approval stays in the dialog', async () => {
+  stubApi({ [list]: patches([patch()]), [`GET ${w}/patches/p1`]: change, [`POST ${w}/patches/p1/approve`]: { status: 409 } });
+  const user = show(section);
+  await user.click(await screen.findByRole('button', { name: 'Read and decide…' }));
+  await within(screen.getByRole('dialog')).findByText('Keeps only the last answer.');
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Allow and publish' }));
+  expect(await within(screen.getByRole('dialog')).findByText(/Somebody changed it/)).toBeInTheDocument();
+});
+
+test('a published change has a link and can be withdrawn', async () => {
+  const calls = stubApi({
+    [list]: patches([
+      patch({ status: 'published', canBeApproved: false, approvedBy: 'anna', url: 'https://git.example/pull/1' }),
+      patch({ id: 'p2', status: 'withdrawn', canBeApproved: false, withdrawnBy: 'boris', url: 'javascript:alert(1)', branch: 'auditmesh/repair-2' }),
+    ], { problem: 'There is a published patch for this finding already.' }),
+    [`POST ${w}/patches/p1/withdraw`]: { body: patch({ status: 'withdrawing' }) },
+  });
+  const user = show(section);
+
+  expect(await screen.findByRole('link', { name: 'auditmesh/repair-1' })).toHaveAttribute('href', 'https://git.example/pull/1');
+  expect(screen.queryByRole('link', { name: 'auditmesh/repair-2' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ask for a repair' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Withdraw…' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Withdraw' }));
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/p1/withdraw'))).toBe(true));
+});
+
+test('a blocked change says why and can be tried again', async () => {
+  const calls = stubApi({
+    [list]: patches([patch({ status: 'blocked', canBeApproved: false, reason: 'The credential has no right to do this (403).' })]),
+    [`POST ${w}/patches/p1/retry`]: { body: patch({ status: 'approved' }) },
+  });
+  const user = show(section, { locale: 'ru' });
+  expect(await screen.findByText('The credential has no right to do this (403).')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Попробовать снова' }));
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/p1/retry'))).toBe(true));
+});

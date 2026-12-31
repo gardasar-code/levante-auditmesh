@@ -34,7 +34,7 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
         <QueryState query={tasks}>
           {(items) => (
             <Stack component="ol" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none', maxWidth: 640 }}>
-              {progress(items).map(({ stage, done, failed, total }) => (
+              {progress(items, run.repair !== null).map(({ stage, done, failed, total }) => (
                 <li key={stage}>
                   <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
                     <span>{t(`stage.${stage}`)}</span>
@@ -50,24 +50,26 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
           )}
         </QueryState>
       </Section>
-      <Section title={t('run.results')}>
-        <QueryState query={coverage}>
-          {({ candidates }) => (
-            <Facts
-              items={[
-                [t('run.confirmed'), candidates.confirmed],
-                [t('run.undecided'), candidates.inconclusive],
-                ...(candidates.pending > 0 ? [[t('run.waiting'), candidates.pending] as const] : []),
-                [t('run.refuted'), candidates.refuted],
-                [t('run.rejected'), candidates.rejected],
-              ]}
-            />
-          )}
-        </QueryState>
-        <Link component={NextLink} href={`/w/${workspace}/findings`}>
-          {t('run.showFindings')}
-        </Link>
-      </Section>
+      {run.repair !== null ? null : (
+        <Section title={t('run.results')}>
+          <QueryState query={coverage}>
+            {({ candidates }) => (
+              <Facts
+                items={[
+                  [t('run.confirmed'), candidates.confirmed],
+                  [t('run.undecided'), candidates.inconclusive],
+                  ...(candidates.pending > 0 ? [[t('run.waiting'), candidates.pending] as const] : []),
+                  [t('run.refuted'), candidates.refuted],
+                  [t('run.rejected'), candidates.rejected],
+                ]}
+              />
+            )}
+          </QueryState>
+          <Link component={NextLink} href={`/w/${workspace}/findings`}>
+            {t('run.showFindings')}
+          </Link>
+        </Section>
+      )}
       {details.snapshots.length > 0 ? (
         <Section title={t('run.commits')}>
           <DataTable

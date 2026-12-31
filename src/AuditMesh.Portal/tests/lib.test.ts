@@ -41,6 +41,7 @@ test('only a waiting run is continued, a final one is not stopped', () => {
 const task = (stage: TaskView['stage'], status: TaskView['status']): TaskView => ({ id: `${stage}${Math.random()}`, stage, key: '', status, attempts: 1, availableAt: '', deferReason: null, error: null });
 
 test('progress counts failed tasks apart from finished ones', () => {
+  expect(progress([task('repair', 'completed')], true).map((item) => [item.stage, item.done])).toEqual([['acquire', 0], ['repair', 1]]);
   const result = progress([task('acquire', 'completed'), task('analyze', 'completed'), task('analyze', 'failed'), task('analyze', 'queued' as TaskView['status'])]);
   expect(result.find((item) => item.stage === 'analyze')).toEqual({ stage: 'analyze', done: 1, failed: 1, total: 3 });
   expect(result.find((item) => item.stage === 'report')).toMatchObject({ total: 0 });

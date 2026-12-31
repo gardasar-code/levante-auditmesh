@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
@@ -33,10 +32,6 @@ public sealed record TestEvidenceFile(
 public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateStore candidates, IArtifactStore artifacts, ArtifactService storage, ITestSandbox sandbox, AgentRunner agents,
     TimeProvider time)
 {
-    /// <summary>Files of one test run. The executor has its own limit.</summary>
-    private const long MaxBytes = 48 * 1024 * 1024;
-
-    private const int MaxFiles = 19_000;
     private const string WritePrefix = "write-test/";
     private const string RunPrefix = "run-test/";
 
@@ -113,10 +108,8 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
         TestRun result;
         try
         {
-            var entries = await sources.ListAsync(task.Run.Workspace, repository, snapshot.Commit, ct);
-            result = entries.Any(entry => entry.Path == path || entry.Path.StartsWith($"{path}/", StringComparison.Ordinal)) ? new TestRun.Useless("The repository already has a file with the name of the test.")
-                : entries.Count > MaxFiles || entries.Sum(static entry => entry.Size) > MaxBytes ? new TestRun.Useless("The repository is too large for a test run.")
-                : await sandbox.RunAsync(tests.Recipe, await ReadAsync(task.Run, repository, entries, path, proposal, ct), ct);
+            var (files, problem) = await TestInput.ReadAsync(sources, task.Run.Workspace, repository, snapshot.Commit, path, proposal.Code!, ct);
+            result = problem is null ? await sandbox.RunAsync(tests.Recipe, files, ct) : new TestRun.Useless(problem);
         }
         catch (SourceException exception)
         {
@@ -155,19 +148,6 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
         var artifact = await storage.SaveAsync(
             task.Run.Workspace, [repository.Id], TestEvidenceFile.MediaType, Sensitivity.Source, JsonSerializer.SerializeToUtf8Bytes(file, AuditMeshJson.Options), ct);
         return Finish(candidate, new TestDetails(outcome, reason, artifact.Sha256), artifact);
-    }
-
-    /// <summary>The committed files as they are, and the test. Links and submodules are not followed.</summary>
-    private async Task<IReadOnlyCollection<TestFile>> ReadAsync(
-        AuditRun run, RepositorySettings repository, IReadOnlyList<SourceEntry> entries, string path, TestProposal proposal, CancellationToken ct)
-    {
-        List<TestFile> files = [new("test.txt", Encoding.UTF8.GetBytes(path)), new($"repository/{path}", Encoding.UTF8.GetBytes(proposal.Code!))];
-        await foreach (var (entry, bytes) in sources.ReadAsync(run.Workspace, repository, [.. entries.Where(static entry => entry.Kind == SourceEntryKind.File)], ct))
-        {
-            files.Add(new($"repository/{entry.Path}", bytes));
-        }
-
-        return files;
     }
 
     private TaskOutcome.Completed Finish(Candidate candidate, TestDetails test, EvidenceArtifact? artifact = null)

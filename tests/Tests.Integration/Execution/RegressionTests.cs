@@ -1,7 +1,15 @@
 using System.Diagnostics;
 using System.Text;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Reproduction;
+using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Repairs;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Infrastructure.Execution;
 using Levante.AuditMesh.Tests.Integration.Agents;
@@ -30,6 +38,30 @@ public sealed class RegressionTests(ExecutorImage image, PostgresFixture postgre
         var (candidate, test) = await ReproductionTests.FindAsync(pipeline, run);
         Assert.Equal((CandidateStatus.Confirmed, TestOutcome.Reproduced), (candidate.Status, test!.Outcome));
         Assert.NotNull(test.Artifact);
+        Assert.Empty(await executor.LeftoversAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Should_Prove_The_Repair_When_The_Same_Test_Runs_Again()
+    {
+        await using var executor = await StartAsync();
+        await using var pipeline = await AuditPipeline.CreateAsync(
+            postgres, Ct,
+            static settings => ReproductionTests.WithTests(settings) is var result
+                ? result with { Repositories = [.. result.Repositories.Select(static item => item.Tests is null ? item : item with { Repair = new RepairSettings() })] } : result,
+            services => services.Replace(ServiceDescriptor.Singleton<ITestSandbox>(new SandboxedTests(executor.Client)))
+                .AddScoped<CommandExecutor>().AddScoped<RunCommands>().AddScoped<Patches>());
+        await pipeline.MoveAsync("orders-web", "baseline", Ct);
+        await pipeline.RunAsync(Ct, repositories: "orders-web");
+        var finding = Assert.Single(await pipeline.QueryAsync(static database => database.Findings.Where(static row => row.Rule == "reliability.stale-response"), Ct));
+        var access = new AccessContext { Actor = "tester", Role = Role.Operator, Channel = AccessChannel.Rest, Grants = [new WorkspaceGrant { Workspace = TestData.Shop }] };
+
+        await pipeline.DoAsync<Patches, PatchView>(
+            (patches, ct) => patches.RequestAsync(access, new RequestPatch("key", TestData.Shop, finding.Id, CommitSha.Parse(pipeline.Commit("orders-web", "baseline"))), ct), Ct);
+        await pipeline.WorkAsync(Ct);
+
+        var patch = Assert.Single((await pipeline.DoAsync<Patches, FindingPatches>((patches, ct) => patches.ListAsync(access, TestData.Shop, finding.Id, ct), Ct)).Items);
+        Assert.Equal((PatchStatus.Proposed, PatchCheck.Repaired), (patch.Status, patch.Check));
         Assert.Empty(await executor.LeftoversAsync(Ct));
     }
 

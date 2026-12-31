@@ -51,14 +51,14 @@ server at `http://localhost:5380/mcp` with the same token.
 - **Cross-repository contracts.** A typed dependency graph connects providers and consumers, and a contract defect needs
   evidence from both sides.
 - **One model, three doors.** REST API, web portal and MCP server use the same use cases and the same authorization.
-- **Report only.** AuditMesh does not change the code it analyzes, does not merge anything, and writes an
-  issue only after an administrator has approved its exact text.
+- **People decide.** AuditMesh merges nothing. An issue, or a branch with a proposed repair, is written only if the settings
+  allow it and an administrator has approved its exact content.
 
 ## Documentation
 
 - [Roadmap](docs/roadmap/README.md)
 - [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
-- [Installation](docs/operations/deployment.md), [settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [executor](docs/operations/executor.md), [agents](docs/operations/agents.md), [regression tests](docs/operations/tests.md), [facts of compilers](docs/operations/analysis.md), [results of static analysis](docs/operations/alerts.md), [webhooks and messages](docs/operations/webhooks.md), [SARIF and issues](docs/operations/publishing.md), [limits of the integrations](docs/operations/integrations.md), [access](docs/operations/access.md), [monitoring](docs/operations/monitoring.md), [several processes](docs/operations/scaling.md), [releases](docs/operations/releases.md), [pilot](docs/operations/pilot.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
+- [Installation](docs/operations/deployment.md), [settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [executor](docs/operations/executor.md), [agents](docs/operations/agents.md), [regression tests](docs/operations/tests.md), [facts of compilers](docs/operations/analysis.md), [results of static analysis](docs/operations/alerts.md), [webhooks and messages](docs/operations/webhooks.md), [SARIF and issues](docs/operations/publishing.md), [repairs](docs/operations/repairs.md), [limits of the integrations](docs/operations/integrations.md), [access](docs/operations/access.md), [monitoring](docs/operations/monitoring.md), [several processes](docs/operations/scaling.md), [releases](docs/operations/releases.md), [pilot](docs/operations/pilot.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

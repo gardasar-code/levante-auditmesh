@@ -56,6 +56,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["repository"] = "orders-web",
             ["publication"] = publication.ToString(),
             ["baseRun"] = run,
+            ["patch"] = Guid.NewGuid().ToString(),
             ["approval"] = Guid.NewGuid().ToString(),
             ["delivery"] = Guid.NewGuid().ToString(),
         };
@@ -126,6 +127,8 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
         await using var client = await _host.ConnectAsync(name, Ct);
         var tools = await client.ListToolsAsync(cancellationToken: Ct);
         Assert.True(tools.Count >= 19);
+        // The clients are agents too. They must not let out what an agent has written.
+        Assert.DoesNotContain(tools, static tool => tool.Name.Contains("patch", StringComparison.Ordinal) || tool.Name.Contains("repair", StringComparison.Ordinal));
         foreach (var tool in tools)
         {
             var properties = tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(static item => item.Name).ToHashSet();
@@ -173,6 +176,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             "update" => new { },
             "publications" => new { target = "tracker" },
             "approve" => new { contentHash = "none" },
+            "patches" => new { commit = new string('a', 40) },
             "decision" => new { approved = true },
             "pause" => new { paused = true, expectedVersion = 1 },
             _ => null,

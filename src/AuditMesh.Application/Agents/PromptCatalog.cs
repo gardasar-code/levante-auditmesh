@@ -25,6 +25,7 @@ public static class PromptCatalog
     public const string Contracts = "contracts";
     public const string Verifier = "verifier";
     public const string RegressionTest = "regression-test";
+    public const string Repair = "repair";
 
     private const string Folder = "Prompts.";
 

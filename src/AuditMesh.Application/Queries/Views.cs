@@ -70,6 +70,9 @@ public sealed record RunView
     /// <summary>Number of the pull or merge request. The results of such a run are in its report and change no findings.</summary>
     public required int? Proposal { get; init; }
 
+    /// <summary>Id of the patch such a run writes. It audits nothing and has no report.</summary>
+    public required Guid? Repair { get; init; }
+
     public required RunStatus Status { get; init; }
 
     /// <summary>Why it waits, failed or is not complete.</summary>
@@ -96,6 +99,7 @@ public sealed record RunView
         ScheduleId = run.ScheduleId,
         RequestedBy = run.RequestedBy,
         Proposal = run.Proposal,
+        Repair = run.Repair,
         Status = run.Status,
         StatusReason = run.StatusReason,
         CancelRequested = run.CancelRequested,

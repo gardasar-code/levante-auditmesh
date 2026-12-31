@@ -8,6 +8,7 @@ using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Publishing;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
@@ -82,9 +83,12 @@ public static class PipelineExtensions
         services.AddScoped<IStageHandler, VerifyHandler>();
         services.AddScoped<IStageHandler, ReconcileHandler>();
         services.AddScoped<IStageHandler, ReportHandler>();
+        services.AddScoped<IStageHandler, RepairHandler>();
         services.AddScoped<QueueProcessor>();
         services.AddSingleton<IIssuePublisher, FakePublisher>();
         services.AddScoped<PublicationSender>();
+        services.AddSingleton<IPatchPublisher, FakePatchPublisher>();
+        services.AddScoped<PatchSender>();
         services.AddScoped<IssueWatcher>();
         return services;
     }
@@ -96,8 +100,11 @@ public static class PipelineExtensions
         services.AddSingleton(portal);
         services.AddSingleton<ISecretStore, FileSecrets>();
         services.AddSingleton<OutgoingHttp>();
+        services.AddSingleton<ProjectClient>();
         services.AddSingleton<IIssuePublisher, GitHubPublisher>();
         services.AddSingleton<IIssuePublisher, GitLabPublisher>();
+        services.AddSingleton<IPatchPublisher, GitHubPatchPublisher>();
+        services.AddSingleton<IPatchPublisher, GitLabPatchPublisher>();
         services.AddSingleton<INotificationChannel, NotificationClient>();
         services.AddScoped<NotificationSender>();
         return services;

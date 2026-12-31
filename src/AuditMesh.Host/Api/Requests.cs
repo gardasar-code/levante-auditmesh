@@ -83,6 +83,18 @@ internal sealed record ApprovePublicationRequest
     public required string ContentHash { get; init; }
 }
 
+internal sealed record RequestPatchRequest
+{
+    /// <summary>The commit of the finding that was read. Another one is refused.</summary>
+    public required CommitSha Commit { get; init; }
+}
+
+internal sealed record ApprovePatchRequest
+{
+    /// <summary>contentHash of the patch that was read.</summary>
+    public required string ContentHash { get; init; }
+}
+
 /// <summary>Without a version the newest compatible one is meant.</summary>
 internal sealed record UpdateProviderRequest
 {

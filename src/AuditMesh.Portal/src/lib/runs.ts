@@ -17,7 +17,7 @@ export function startedBy(run: RunView, t: TFunction): string {
   return run.proposal === null ? run.requestedBy : t('runs.proposal', { by: run.requestedBy, number: run.proposal });
 }
 
-export const stages: readonly RunStage[] = ['acquire', 'plan', 'analyze', 'verify', 'reconcile', 'report'];
+export const stages: readonly RunStage[] = ['acquire', 'plan', 'analyze', 'verify', 'reconcile', 'report', 'repair'];
 
 export interface StageProgress {
   stage: RunStage;
@@ -27,8 +27,10 @@ export interface StageProgress {
 }
 
 /** Tasks of a later stage are created by the one before, so a total can grow while the run goes on. */
-export function progress(tasks: readonly TaskView[]): StageProgress[] {
-  return stages.map((stage) => {
+export function progress(tasks: readonly TaskView[], repair = false): StageProgress[] {
+  // A run either audits or writes a repair.
+  const fitting = stages.filter((stage) => stage === 'acquire' || (stage === 'repair') === repair);
+  return fitting.map((stage) => {
     const own = tasks.filter((task) => task.stage === stage);
     return {
       stage,

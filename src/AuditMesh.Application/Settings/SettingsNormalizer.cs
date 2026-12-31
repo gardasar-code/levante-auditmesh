@@ -265,6 +265,11 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             problems.Add(new($"{path}.labels", "Up to 10 labels of 1 to 50 letters, digits, spaces and - _ . : /"));
         }
 
+        Project(target, path, problems);
+    }
+
+    private static void Project(IProjectAddress target, string path, List<SettingsProblem> problems)
+    {
         if (target.Kind == PublishKind.Fake)
         {
             if (target is not { Project: null, ApiUrl: null, CredentialsRef: null, AllowPublic: false })
@@ -377,6 +382,11 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             }
         }
 
+        if (section.Repair?.Publish is { } publish)
+        {
+            Project(publish, $"{path}.repair.publish", problems);
+        }
+
         return new RepositorySettings
         {
             Id = section.Id,
@@ -386,6 +396,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Exclude = exclude,
             Tags = [.. section.Tags.Distinct()],
             Tests = section.Tests,
+            Repair = section.Repair,
         };
     }
 
