@@ -21,7 +21,7 @@ public sealed class SecretTests
         { "eyJhbGciOiJub25l" + ".eyJzdWIiOiJ0ZXN0" + ".c2lnbmF0dXJl", "eyJzdWIiOiJ0ZXN0" },
         { "Password=correct horse; Host=db", "correct" },
         { "\"clientSecret\": \"not a real one\"", "not a real one" },
-        { "API_KEY=zxcv1234asdf", "zxcv1234asdf" },
+        { "API_KEY=" + Letters, Letters },
         { "-----BEGIN " + "PRIVATE KEY-----\nMIIBfake\n-----END " + "PRIVATE KEY-----", "MIIBfake" },
         { "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIBcut", "MIIBcut" },
     };
