@@ -298,8 +298,9 @@ test('an administrator keeps a schedule and looks after the system', async ({ pa
 test('files need a session with the right workspace', async ({ page, request }) => {
   await signIn(page, tokens.viewer);
   const { finding, run } = await page.evaluate(async () => {
-    const items = async (path: string) => ((await (await fetch(`/api/v1/workspaces/demo/${path}`)).json()) as { items: { id: string; status: string }[] }).items;
-    return { finding: (await items('findings'))[0]!.id, run: (await items('runs')).find((item) => ['partial', 'succeeded'].includes(item.status))!.id };
+    const items = async (path: string) => ((await (await fetch(`/api/v1/workspaces/demo/${path}`)).json()) as { items: { id: string; status: string; repair?: string | null }[] }).items;
+    // A run that only writes a repair has no report.
+    return { finding: (await items('findings'))[0]!.id, run: (await items('runs')).find((item) => !item.repair && ['partial', 'succeeded'].includes(item.status))!.id };
   });
   const files = [`findings/${finding}/evidence`, `runs/${run}/report?format=json`];
   for (const file of files) {
