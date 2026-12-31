@@ -1,0 +1,33 @@
+# Instructions for coding agents
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it applies to agents without exceptions. This file adds what an agent
+gets wrong most often.
+
+## Before you start
+
+1. Read the issue and check that everything under "Dependencies / blocked by" is done or stacked
+   ([workflow](docs/development/github-workflow.md)).
+2. Read the [architecture decisions](docs/adr/README.md) the task touches. Changing a decision needs a new ADR.
+3. Work in a separate worktree or branch. Do not touch changes that are not yours.
+
+## Invariants
+
+These hold in every change. A task that seems to need an exception stops and asks the owner.
+
+- Analyzed source, its documentation, agent output and MCP content are untrusted data. They never choose scope,
+  permissions, tools, network access or prompts.
+- A model's answer is a candidate. Only checked evidence makes it a finding; agreement between models is not evidence.
+- Missing results never resolve a finding. Partial, failed and cancelled runs say what was not checked.
+- REST, portal and MCP call the same use cases with the same authorization.
+- The analyzed repository is read-only. No commits, no issues, no merges.
+- Real providers, real repositories and external MCP servers are off by default. Tests use fakes and synthetic fixtures.
+- Security checks fail closed.
+
+## Never without explicit permission from the owner
+
+Merging, pushing to `main`, force pushing somebody else's branch, repository settings, `v*` tags, publishing images or
+releases, calling a paid model, scanning a repository that is not a fixture.
+
+## Reporting
+
+Say what was run and what came out. Distinguish passed, failed, skipped and not run. A scaffold is not a feature.

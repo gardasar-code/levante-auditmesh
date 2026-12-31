@@ -55,3 +55,31 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Web
+node_modules/
+.next/
+playwright-report/
+test-results/
+
+# IDE and OS
+.idea/
+.vs/
+.vscode/
+*.user
+.DS_Store
+
+# Local state and secrets
+.aspire/
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.token
+appsettings.*.local.json
+
+# Agents: worktrees, local settings and private handoff notes
+.claude/worktrees/
+.claude/settings.local.json
+handoff-state.md
