@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Planning;
@@ -17,6 +19,8 @@ public interface IPlanStore
     Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, CancellationToken ct);
 
     Task<AnalysisUnit?> FindUnitAsync(Guid runId, string key, CancellationToken ct);
+
+    Task<IReadOnlyList<GraphEdge>> ListEdgesAsync(Guid runId, CancellationToken ct);
 
     Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct);
 
@@ -37,6 +41,7 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
         var settings = WorkspaceSettings.FromJson(run.Configuration);
         var reader = new InventoryReader(sources);
         List<PlanSource> plan = [];
+        List<GraphSource> graph = [];
         Dictionary<RepositoryId, bool> incremental = [];
         try
         {
@@ -52,6 +57,7 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
                     repository,
                     changed,
                     await plans.ListCheckedAsync(run.Workspace, repository.Id, ct)));
+                graph.Add(new GraphSource(snapshot, plan[^1].Inventory.Contracts));
             }
         }
         catch (SourceException exception)
@@ -61,7 +67,7 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
                 : new TaskOutcome.Blocked(exception.Message);
         }
 
-        var created = AuditPlanner.Create(run, settings.Limits, plan, incremental);
+        var created = AuditPlanner.Create(run, settings.Limits, plan, incremental, GraphBuilder.Build(run.Id, settings, graph));
         return new TaskOutcome.Completed(
             JsonSerializer.Serialize(
                 new
@@ -74,7 +80,10 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
                         entryPoints = item.Inventory.EntryPoints.Count,
                         item.Inventory.Tests,
                         files = item.Inventory.Files.Count,
+                        unreadable = item.Inventory.Contracts.Unreadable,
                     }),
+                    links = created.Edges.Count(static edge => edge.Consumer is not null && edge.Provider is not null),
+                    unknownLinks = created.Edges.Count(static edge => edge.Consumer is not null && edge.Strength == EdgeStrength.Unknown),
                 },
                 AuditMeshJson.Options),
             [

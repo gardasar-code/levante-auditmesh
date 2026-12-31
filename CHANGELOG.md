@@ -21,6 +21,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Agents:** provider contract, versioned prompts, strict answers with places checked in the snapshot, a fake provider without a model (#13).
 - **Evidence:** an independent check of every candidate, evidence files addressed by their content (#15).
 - **Findings:** one finding for one defect across runs, closed and reopened only with evidence, decisions of people with history (#16).
+- **Links:** a graph of packages and routes between repositories, version comparison, contract defects confirmed from both sides (#14).
 
 ### Security
 

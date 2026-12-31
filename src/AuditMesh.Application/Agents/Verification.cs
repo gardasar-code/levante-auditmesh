@@ -165,7 +165,7 @@ public sealed class VerifyHandler(
             return failure;
         }
 
-        var verification = Judge(answer!, evidence);
+        var verification = Judge(candidate.Rule, answer!, evidence);
         var file = new EvidenceFile(1, candidate.Rule,
         [
             .. Places(anchors, "statement", evidence), .. Places(verification.Evidence, "evidence", evidence), .. Places(verification.Contradictions, "contradiction", evidence),
@@ -253,12 +253,14 @@ public sealed class VerifyHandler(
     }
 
     /// <summary>Only a real place can confirm, and only a real place can refute. Doubt is never turned into an answer.</summary>
-    private VerificationDetails Judge(VerificationAnswer answer, EvidenceSet evidence)
+    private VerificationDetails Judge(string rule, VerificationAnswer answer, EvidenceSet evidence)
     {
         var shown = answer.Evidence.Select(claim => Locate(claim, evidence)).ToList();
         var contradicting = answer.Contradictions.Select(claim => Locate(claim, evidence)).ToList();
         var problem = shown.Contains(null) || contradicting.Contains(null) ? "The check quoted a place that does not exist."
             : answer.Verdict == Verdict.Confirmed && shown.Count == 0 ? "The check named no place that shows the defect."
+            : answer.Verdict == Verdict.Confirmed && RuleCatalog.ProfileOf(rule) == AuditProfiles.Contracts
+                && !AnalyzeHandler.HasBothSides(shown.Select(static item => item!.Repository)) ? "The check showed only one side of the contract."
             : answer.Verdict == Verdict.Refuted && contradicting.Count == 0 ? "The check named no place that contradicts the statement."
             : null;
         return new VerificationDetails(
@@ -318,7 +320,7 @@ public sealed class VerifyHandler(
         foreach (var snapshot in await runs.ListSnapshotsAsync(run.Id, ct))
         {
             var paths = details.Anchors.Where(anchor => anchor.Repository == snapshot.Repository).Select(static anchor => anchor.Path)
-                .Concat(unit?.Repository == snapshot.Repository ? unit.Files : []).ToHashSet();
+                .Concat(unit?.FilesOf(snapshot.Repository) ?? []).ToHashSet();
             if (paths.Count > 0)
             {
                 documents.AddRange(await EvidenceSet.ReadAsync(

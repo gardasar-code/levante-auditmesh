@@ -11,16 +11,20 @@ public enum SourceLanguage
 }
 
 /// <param name="Id">One of <see cref="AuditProfiles"/>.</param>
-/// <param name="Language">Files it is made for.</param>
+/// <param name="Language">Files it is made for. Null: any, the profile looks at a link.</param>
 /// <param name="Version">Grows when the focus or the prompt changes. Files checked with an older version are checked again.</param>
 /// <param name="Focus">What to look for.</param>
-public sealed record ProfileDefinition(string Id, SourceLanguage Language, int Version, IReadOnlyList<string> Focus);
+public sealed record ProfileDefinition(string Id, SourceLanguage? Language, int Version, IReadOnlyList<string> Focus);
 
 /// <summary>What the profiles mean for each language.</summary>
 public static class ProfileCatalog
 {
+    public static ProfileDefinition Contracts { get; } = new(AuditProfiles.Contracts, Language: null, 1,
+        ["values that the provider can leave out and the consumer needs", "names and types of fields", "status codes the consumer does not expect", "versions of packages"]);
+
     public static IReadOnlyList<ProfileDefinition> All { get; } =
     [
+        Contracts,
         new(AuditProfiles.Correctness, SourceLanguage.CSharp, 1,
             ["null values that the types do not show", "boundary conditions and empty collections", "arithmetic, rounding and overflow", "serialization and dates"]),
         new(AuditProfiles.Correctness, SourceLanguage.TypeScript, 1,

@@ -1,12 +1,17 @@
+using System.Linq.Expressions;
 using System.Text;
+using System.Text.Json;
+using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Domain.Workspaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -35,6 +40,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<AnalysisUnit> Units => Set<AnalysisUnit>();
 
     public DbSet<CoverageGap> Gaps => Set<CoverageGap>();
+
+    public DbSet<GraphEdge> Edges => Set<GraphEdge>();
 
     public DbSet<AgentExecution> Executions => Set<AgentExecution>();
 
@@ -126,6 +133,19 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("coverage_gaps").HasKey(static row => new { row.RunId, row.Repository, row.Kind, row.Reason });
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+        });
+
+        modelBuilder.Entity<GraphEdge>(static entity =>
+        {
+            entity.ToTable("graph_edges").HasKey(static row => new { row.RunId, row.Key });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            foreach (var places in (Expression<Func<GraphEdge, IReadOnlyList<GraphPlace>>>[])[static row => row.ConsumerPlaces, static row => row.ProviderPlaces])
+            {
+                entity.Property(places).HasColumnType("jsonb").HasConversion(
+                    static list => JsonSerializer.Serialize(list, AuditMeshJson.Options),
+                    static json => JsonSerializer.Deserialize<IReadOnlyList<GraphPlace>>(json, AuditMeshJson.Options)!,
+                    new ValueComparer<IReadOnlyList<GraphPlace>>(static (left, right) => left!.SequenceEqual(right!), static list => list.Count, static list => list));
+            }
         });
 
         modelBuilder.Entity<AgentExecution>(static entity =>

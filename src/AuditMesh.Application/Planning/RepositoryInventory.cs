@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -31,12 +32,15 @@ public sealed record RepositoryInventory
     public required IReadOnlyList<SourceFile> Files { get; init; }
 
     public required IReadOnlyList<(string Path, FileClass Class)> Skipped { get; init; }
+
+    /// <summary>What the repository offers to others and uses from them.</summary>
+    public ContractFacts Contracts { get; init; } = new();
 }
 
 /// <summary>Reads one commit and describes it. The same commit and settings always give the same answer.</summary>
 public sealed partial class InventoryReader(ISourceStore sources)
 {
-    private const int MaxManifestBytes = 1024 * 1024;
+    private const int MaxManifestBytes = 4 * 1024 * 1024;
 
     public async Task<RepositoryInventory> ReadAsync(
         WorkspaceId workspace, RepositorySettings repository, LimitSettings limits, CommitSha commit, CancellationToken ct)
@@ -62,7 +66,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
             }
 
             skipped.Add((entry.Path, file));
-            if (entry.Kind == SourceEntryKind.File && entry.Size <= MaxManifestBytes && IsManifest(entry.Path)
+            if (entry.Kind == SourceEntryKind.File && entry.Size <= MaxManifestBytes && (IsManifest(entry.Path) || ContractFacts.IsContractFile(entry.Path))
                 && file.Reason != FileClassifier.BySettings)
             {
                 read.Add((entry, null));
@@ -73,14 +77,20 @@ public sealed partial class InventoryReader(ISourceStore sources)
         List<string> manifests = [];
         List<string> entryPoints = [];
         List<SourceFile> files = [];
+        var contracts = new ContractFacts();
         var index = 0;
         await foreach (var (entry, bytes) in sources.ReadAsync(workspace, repository, [.. read.Select(static item => item.Entry)], ct))
         {
             var text = Encoding.UTF8.GetString(bytes);
             if (read[index++].Class is not { } file)
             {
-                manifests.Add(entry.Path);
-                Describe(entry.Path, text, technologies);
+                contracts.Read(entry, text);
+                if (IsManifest(entry.Path))
+                {
+                    manifests.Add(entry.Path);
+                    Describe(entry.Path, text, technologies);
+                }
+
                 continue;
             }
 
@@ -98,6 +108,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
                 entryPoints.Add(entry.Path);
             }
 
+            contracts.Read(entry, text);
             files.Add(new SourceFile(entry.Path, entry.ObjectId, entry.Size, language, RiskSignals.Score(text, language, isEntryPoint)));
         }
 
@@ -109,6 +120,7 @@ public sealed partial class InventoryReader(ISourceStore sources)
             EntryPoints = entryPoints,
             Tests = tests,
             Files = files,
+            Contracts = contracts,
             Skipped = [.. skipped.OrderBy(static item => item.Path, StringComparer.Ordinal)],
         };
     }
