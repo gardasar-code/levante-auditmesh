@@ -16,6 +16,7 @@ public static class AuditMeshJson
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.Converters.Add(new TextValueConverter<CommitSha>());
         options.Converters.Add(new TextValueConverter<RepositoryId>());
+        options.Converters.Add(new TextValueConverter<SecretRef>());
         options.Converters.Add(new TextValueConverter<WorkspaceId>());
     }
 

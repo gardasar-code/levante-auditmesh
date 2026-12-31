@@ -1,0 +1,45 @@
+# Example of a settings file. Check yours with: dotnet Levante.AuditMesh.Host.dll validate auditmesh.yaml
+schemaVersion: 1
+
+defaults:
+  provider: fake
+  branch: main
+  timeZone: Europe/Madrid
+  profiles: [correctness, reliability, contracts, security]
+  exclude:
+    - "**/generated/**"
+
+workspaces:
+  - id: shop
+    limits:
+      maxUnits: 40
+    repositories:
+      - id: orders-api
+        source: { kind: local, path: /sources/orders-api }
+        tags: [dotnet]
+      - id: orders-web
+        source:
+          kind: remote
+          url: https://git.example.com/shop/orders-web.git
+          credentialsRef: secret:git-read
+        profiles: [correctness, contracts]
+      - id: orders-worker
+        source: { kind: local, path: /sources/orders-worker }
+
+    groups:
+      - id: orders
+        members: [orders-api, orders-web, orders-worker]
+
+    relationships:
+      - { provider: orders-api, consumer: orders-web, type: http, contract: "GET /api/orders/{id}" }
+      - { provider: orders-api, consumer: orders-worker, type: nuget, contract: Synthetic.Orders.Contracts }
+
+    schedules:
+      - id: nightly
+        group: orders
+        mode: incremental
+        cron: "0 0 4 * * ?"
+      - id: weekly-contracts
+        group: orders
+        mode: crossRepository
+        cron: "0 0 6 ? * SAT"

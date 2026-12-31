@@ -40,7 +40,7 @@ public sealed class SchemaTests(PostgresFixture postgres)
         var connection = await postgres.CreateMigratedAsync(ct);
         await using var host = CreateHost(connection);
         using var client = host.CreateClient();
-        Assert.Equal("Healthy", await client.GetStringAsync("/health/ready", ct));
+        await WaitUntilReadyAsync(client, ct);
 
         await ExecuteAsync(connection, change, ct);
 
@@ -72,7 +72,7 @@ public sealed class SchemaTests(PostgresFixture postgres)
 
         await ExecuteAsync(connection, "DROP TABLE auditmesh.runs", ct);
         (await RunMigrationAsync(connection)).Succeeded();
-        Assert.Equal("Healthy", await client.GetStringAsync("/health/ready", ct));
+        await WaitUntilReadyAsync(client, ct);
 
         // The connection string goes through the environment of "env", so it is not a secret here: the server lives for one test run.
         Task<CommandResult> RunMigrationAsync(string value) => Command.RunAsync(
@@ -107,6 +107,17 @@ public sealed class SchemaTests(PostgresFixture postgres)
         Assert.Equal(run.Repositories, copy.Repositories);
 
         static string Name(string connection) => new NpgsqlConnectionStringBuilder(connection).Database!;
+    }
+
+    /// <summary>The settings are stored in the background after the start.</summary>
+    private static async Task WaitUntilReadyAsync(HttpClient client, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (!(await client.GetAsync("/health/ready", timeout.Token)).IsSuccessStatusCode)
+        {
+            await Task.Delay(50, timeout.Token);
+        }
     }
 
     private static async Task MigrateAsync(ServiceProvider services, CancellationToken ct)

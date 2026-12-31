@@ -6,7 +6,7 @@ namespace Levante.AuditMesh.Domain;
 /// A name of a credential, written as <c>secret:name</c>. Configuration, the database and reports hold only this name; the
 /// value is resolved at the moment of use by the process that needs it.
 /// </summary>
-public readonly record struct SecretRef
+public readonly record struct SecretRef : ITextValue<SecretRef>
 {
     private const string Prefix = "secret:";
 
@@ -15,6 +15,9 @@ public readonly record struct SecretRef
     private SecretRef(string name) => _name = name;
 
     public string Name => _name ?? throw new InvalidOperationException("The secret reference is not set.");
+
+    /// <summary>The reference itself, not the credential.</summary>
+    public string Value => Prefix + Name;
 
     /// <summary>The message does not repeat the text: it can be a credential pasted by mistake.</summary>
     public static SecretRef Parse(string value) =>
@@ -34,5 +37,5 @@ public readonly record struct SecretRef
         return false;
     }
 
-    public override string ToString() => Prefix + Name;
+    public override string ToString() => Value;
 }

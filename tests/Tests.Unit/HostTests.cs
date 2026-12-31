@@ -65,5 +65,18 @@ public sealed class HostTests : IDisposable
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Fact]
+    public async Task Should_Not_Start_When_The_Settings_File_Is_Not_Valid()
+    {
+        var file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(file, "schemaVersion: 1\nworkspaces: []\n", TestContext.Current.CancellationToken);
+        await using var host = _host.WithWebHostBuilder(web => web.UseSetting("Settings:File", file));
+
+        var exception = Assert.Throws<InvalidOperationException>(host.CreateClient);
+
+        Assert.Contains("line 2, workspaces: At least one workspace is required.", exception.Message, StringComparison.Ordinal);
+        File.Delete(file);
+    }
+
     public void Dispose() => _host.Dispose();
 }

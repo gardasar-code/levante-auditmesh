@@ -1,0 +1,111 @@
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Infrastructure.Settings;
+
+namespace Levante.AuditMesh.Tests.Unit.Settings;
+
+public sealed class SettingsTests
+{
+    private const string Minimal = """
+        schemaVersion: 1
+        workspaces:
+          - id: shop
+            repositories:
+              - id: api
+                source: { kind: local, path: /sources/api }
+              - id: web
+                source: { kind: local, path: /sources/web }
+        """;
+
+    public static TheoryData<string, string, string, int?> Invalid => new()
+    {
+        { "schemaVersion: 1", "schemaVersion: 2", "schemaVersion", 1 },
+        { "schemaVersion: 1\n", "", "file", 1 },
+        { "- id: shop", "- id: Shop Floor", "workspaces[0].id", 3 },
+        { "    repositories:", "    colour: red\n    repositories:", "workspaces[0].colour", 4 },
+        { "id: web", "id: api", "workspaces[0].repositories", 4 },
+        { "/sources/web", "/sources/api/", "workspaces[0].repositories", 4 },
+        { "/sources/web", "../web", "workspaces[0].repositories[1].source.path", 8 },
+        { "kind: local, path: /sources/web", "kind: floppy", "workspaces[0].repositories[1].source.kind", 8 },
+        { "kind: local, path: /sources/web", "kind: remote, url: 'http://git.example/web'", "workspaces[0].repositories[1].source.url", 8 },
+        { "kind: local, path: /sources/web", "kind: remote, url: 'https://u:canary-password@git.example/web'", "workspaces[0].repositories[1].source.url", 8 },
+        { "kind: local, path: /sources/web", "kind: remote, url: 'https://git.example/web', credentialsRef: canary-password", "workspaces[0].repositories[1].source.credentialsRef", 8 },
+        { "/sources/web }", "/sources/web }\n        profiles: [magic]", "workspaces[0].repositories[1].profiles", 9 },
+        { "/sources/web }", "/sources/web }\n        branch: --upload-pack=x", "workspaces[0].repositories[1].branch", 9 },
+        { "/sources/web }", "/sources/web }\n        exclude: ['../**']", "workspaces[0].repositories[1].exclude", 9 },
+        { "/sources/web }", "/sources/web }\n    provider: magic", "workspaces[0].provider", 9 },
+        { "/sources/web }", "/sources/web }\n    limits: { maxUnits: 0 }", "workspaces[0].limits.maxUnits", 9 },
+        { "/sources/web }", "/sources/web }\n    groups: [{ id: all, members: [api, shop] }]", "workspaces[0].groups[0].members", 9 },
+        { "/sources/web }", "/sources/web }\n    relationships: [{ provider: api, consumer: api, type: npm, contract: x }]", "workspaces[0].relationships[0]", 9 },
+        { "/sources/web }", "/sources/web }\n    schedules: [{ id: s, mode: full, cron: '0 4 * * *' }]", "workspaces[0].schedules[0].cron", 9 },
+        { "/sources/web }", "/sources/web }\n    schedules: [{ id: s, mode: full, cron: '0 0 4 * * ?', timeZone: Mars/Base }]", "workspaces[0].schedules[0].timeZone", 9 },
+        { "/sources/web }", "/sources/web }\n    schedules: [{ id: s, group: none, mode: full, cron: '0 0 4 * * ?' }]", "workspaces[0].schedules[0].group", 9 },
+        { "/sources/web", "'${HOME}'", "workspaces[0].repositories[1].source.path", 8 },
+        { "/sources/web", "'${AUDITMESH_VAR_MISSING}'", "workspaces[0].repositories[1].source.path", 8 },
+        { "  - id: shop", "  - &a\n    id: shop", "file", 3 },
+        { "  - id: shop", "  - id: shop\n    id: shop", "file", null },
+    };
+
+    [Theory]
+    [MemberData(nameof(Invalid))]
+    public void Should_Name_The_Place_And_Not_The_Credential_When_The_File_Is_Not_Valid(string from, string to, string path, int? line)
+    {
+        Assert.Contains(from, Minimal, StringComparison.Ordinal);
+
+        var result = Read(Minimal.Replace(from, to, StringComparison.Ordinal));
+
+        Assert.Empty(result.Workspaces);
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal(path, problem.Path);
+        Assert.Equal(line ?? problem.Line, problem.Line);
+        Assert.DoesNotContain("canary", problem.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Report_Every_Problem_At_Once()
+    {
+        var result = Read(Minimal.Replace("/sources/api", "api", StringComparison.Ordinal).Replace("/sources/web", "web", StringComparison.Ordinal));
+
+        Assert.Equal(2, result.Problems.Count);
+    }
+
+    [Fact]
+    public void Should_Fill_In_The_Defaults_When_They_Are_Not_Set()
+    {
+        var workspace = Assert.Single(Read(Minimal).Workspaces);
+
+        Assert.Equal("fake", workspace.Provider);
+        Assert.All(workspace.Repositories, static item => Assert.Equal("main", item.Branch));
+        Assert.Contains("**/node_modules/**", workspace.Repositories[0].Exclude);
+    }
+
+    [Fact]
+    public void Should_Replace_Only_Prefixed_Variables()
+    {
+        var result = Read(Minimal.Replace("/sources/web", "'${AUDITMESH_VAR_ROOT}/web'", StringComparison.Ordinal));
+
+        Assert.Equal("/data/web", result.Workspaces[0].Repositories[1].Source.Path);
+    }
+
+    [Fact]
+    public void Should_Stay_The_Same_When_The_Example_Is_Exported_And_Read_Again()
+    {
+        var workspace = Assert.Single(Valid(Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "auditmesh.yaml")))));
+
+        var again = Assert.Single(Valid(Read(workspace.Export())));
+
+        Assert.Equal(workspace.ToJson(), again.ToJson());
+        Assert.Equal(workspace.Hash(), again.Hash());
+        Assert.Equal(workspace.Hash(), WorkspaceSettings.FromJson(workspace.ToJson()).Hash());
+        Assert.Contains("\"secret:git-read\"", workspace.ToJson(), StringComparison.Ordinal);
+    }
+
+    private static IReadOnlyList<WorkspaceSettings> Valid(SettingsResult result)
+    {
+        Assert.Empty(result.Problems);
+        return result.Workspaces;
+    }
+
+    private static SettingsResult Read(string text) => new YamlSettingsReader(
+        new SettingsNormalizer(new QuartzScheduleRules()),
+        static name => name switch { "AUDITMESH_VAR_ROOT" => "/data", "HOME" => "/home/canary", _ => null }).Read(text);
+}
