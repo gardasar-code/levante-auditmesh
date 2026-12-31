@@ -7,6 +7,9 @@ namespace Levante.AuditMesh.Host.Access;
 
 internal static class AccessExtensions
 {
+    /// <summary>A request is a command with a few fields.</summary>
+    private const int MaxRequestBytes = 256 * 1024;
+
     public static void AddAccess(this WebApplicationBuilder builder)
     {
         builder.Services.AddOptions<AccessOptions>()
@@ -26,6 +29,7 @@ internal static class AccessExtensions
             services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Items[typeof(AccessContext)] as AccessContext
             ?? throw new InvalidOperationException("The request is not authenticated."));
 
+        builder.WebHost.ConfigureKestrel(static server => server.Limits.MaxRequestBodySize = MaxRequestBytes);
         builder.WebHost.ConfigureKestrel(static server => server.ConfigureEndpointDefaults(endpoint =>
         {
             var allowed = endpoint.ApplicationServices.GetRequiredService<IOptions<AccessOptions>>().Value.AllowNonLoopback;

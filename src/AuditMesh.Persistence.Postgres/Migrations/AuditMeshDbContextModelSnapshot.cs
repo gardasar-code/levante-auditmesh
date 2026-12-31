@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231122028_Graph";
+    public override string LastMigrationId => "20261231122758_Reports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -731,6 +731,26 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("coverage_gaps", "auditmesh");
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.RunReportFile", b =>
+            {
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Format")
+                    .HasColumnType("text")
+                    .HasColumnName("format");
+
+                b.Property<string>("Sha256")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("sha256");
+
+                b.HasKey("RunId", "Format");
+
+                b.ToTable("run_reports", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.RunSnapshot", b =>
             {
                 b.Property<Guid>("RunId")
@@ -1075,6 +1095,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.CoverageGap", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.RunReportFile", b =>
             {
                 b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
                     .WithMany()

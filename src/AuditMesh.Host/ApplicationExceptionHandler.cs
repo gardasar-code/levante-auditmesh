@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             InvalidCommandException => StatusCodes.Status400BadRequest,
             IdempotencyConflictException => StatusCodes.Status409Conflict,
             VersionConflictException => StatusCodes.Status412PreconditionFailed,
+            DamagedArtifactException => StatusCodes.Status500InternalServerError,
             _ => null,
         };
         if (status is null)

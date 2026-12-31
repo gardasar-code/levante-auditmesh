@@ -1,0 +1,44 @@
+[Русский](api.ru.md) | **English**
+
+# API and reports
+
+The REST API is described by [OpenAPI](../api/openapi.v1.json); a running Host serves the same document at `/openapi/v1.json`. Every
+request except `/api/v1/system` and the health checks needs [an access token](access.md).
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+  -d '{"mode":"incremental"}' http://127.0.0.1:8080/api/v1/workspaces/shop/runs
+```
+
+| Path under `/api/v1/workspaces/{workspace}` | What it gives |
+|---|---|
+| `/` | Repositories, groups, schedules |
+| `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/cancel` and `/resume` control it |
+| `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not |
+| `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
+| `/runs/{id}/usage` | Calls and tokens |
+| `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
+| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `/triage` records a decision |
+| `/artifacts/{sha256}` | An evidence file or a report by its hash |
+| `/schedules/{id}/pause` | Pauses and continues a schedule |
+
+`/api/v1/providers` says whether the agents can be called.
+
+## Rules
+
+- **Commands need `Idempotency-Key`.** The same key with the same request returns the first answer. With another request it is `409`.
+- **A decision names the version it is based on.** If somebody was faster, the answer is `412`: read again and decide again.
+- **Lists have pages** of 1 to 200 items, 50 by default. Follow `nextCursor` until it is `null`.
+- **An error is a problem document** (`application/problem+json`). An object outside your rights looks like a missing one: `404`.
+- A run or a finding is visible only with rights for **all** its repositories. The graph shows the links you may see.
+- A request can have at most 256 KB. An unknown field is an error.
+
+## Reports
+
+Every finished run has a report in JSON and Markdown. It is written once: a later decision about a finding does not change it.
+
+- It names the exact commits, what was not checked and why, and what the agents claimed without proof.
+- The list `artifacts` holds SHA-256 and size of every evidence file. Check a downloaded file with `shasum -a 256`.
+- **Usage is only what a provider reported.** What it did not report is `null` in JSON and "unknown" in Markdown. Prices are never estimated.
+- Reports retell source code. Protect them like the repositories. They are kept for 180 days.
+- Texts in Markdown are escaped: no links, pictures, HTML or mentions from the audited code. Files are always sent as downloads.

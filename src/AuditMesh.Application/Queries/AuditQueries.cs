@@ -1,0 +1,215 @@
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Graph;
+using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Queries;
+
+/// <summary>
+/// Everything a caller can read, for REST and MCP alike. A run or a finding is shown only to a caller who sees all its repositories:
+/// its texts can speak about each of them.
+/// </summary>
+public sealed class AuditQueries(
+    IAuditReader reader, IRunStore runs, IPlanStore plans, IFindingStore findings, ISettingsStore settings, IScheduleStore schedules, GraphReader graph,
+    ArtifactService artifacts, IEnumerable<IAgentProvider> providers)
+{
+    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
+
+    public async Task<IReadOnlyList<WorkspaceSummary>> ListWorkspacesAsync(AccessContext access, CancellationToken ct)
+    {
+        List<WorkspaceSummary> found = [];
+        foreach (var id in access.Grants.Select(static grant => grant.Workspace).Distinct().Where(access.CanSee))
+        {
+            if (await settings.FindAsync(id, ct) is { } workspace)
+            {
+                found.Add(new WorkspaceSummary(id, workspace.Repositories.Count(item => access.CanSee(id, item.Id))));
+            }
+        }
+
+        return found;
+    }
+
+    public async Task<WorkspaceView> GetWorkspaceAsync(AccessContext access, WorkspaceId workspace, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace);
+        var current = await settings.FindAsync(workspace, ct) ?? throw new ObjectNotFoundException();
+        var states = access.VisibleRepositories(workspace) is null
+            ? (await schedules.ListAsync(ct)).Where(item => item.Workspace == workspace).ToDictionary(static item => item.Id)
+            : [];
+        return new WorkspaceView
+        {
+            Id = workspace,
+            Provider = current.Provider,
+            Repositories = [.. current.Repositories.Where(item => access.CanSee(workspace, item.Id)).Select(static item => new RepositoryView(item.Id, item.Branch, item.Profiles, item.Tags))],
+            Groups = [.. current.Groups.Where(group => group.Members.All(id => access.CanSee(workspace, id))).Select(static group => new GroupView(group.Id, group.Members))],
+            Schedules =
+            [
+                .. current.Schedules.Where(item => states.ContainsKey(item.Id)).Select(item => new ScheduleView(
+                    item.Id, item.Cron, states[item.Id].TimeZone, item.Mode, item.Group, item.Repositories, states[item.Id].Active, states[item.Id].Paused, states[item.Id].Version)),
+            ],
+        };
+    }
+
+    public async Task<Page<RunView>> ListRunsAsync(AccessContext access, WorkspaceId workspace, RunFilter filter, PageRequest page, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
+        return page.Cut(
+            await reader.ListRunsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static run => run.Id.ToString()).Select(RunView.From);
+    }
+
+    public async Task<RunDetails> GetRunAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        var run = await FindRunAsync(access, workspace, id, ct);
+        return new RunDetails(
+            RunView.From(run),
+            [.. (await runs.ListSnapshotsAsync(id, ct)).Select(SnapshotView.From)],
+            [.. (await reader.ListReportsAsync(id, ct)).Select(static item => new ReportView(item.Format, item.Sha256))]);
+    }
+
+    public async Task<Page<TaskView>> ListTasksAsync(
+        AccessContext access, WorkspaceId workspace, Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return page.Cut(await reader.ListTasksAsync(runId, status, page, ct), static task => task.Id.ToString())
+            .Select(static task => new TaskView(task.Id, task.Stage, task.Key, task.Status, task.Attempts, task.AvailableAt, task.DeferReason, task.Error));
+    }
+
+    public async Task<Page<UnitView>> ListUnitsAsync(
+        AccessContext access, WorkspaceId workspace, Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return page.Cut(await reader.ListUnitsAsync(runId, status, page, ct), static unit => unit.Key).Select(static unit => new UnitView(
+            unit.Key, unit.Repository, unit.RelatedRepository, unit.Profile, unit.ProfileVersion, unit.Files.Count + unit.RelatedFiles.Count, unit.Bytes, unit.Risk, unit.Status,
+            unit.Reason));
+    }
+
+    public async Task<CoverageView> GetCoverageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return await ReadCoverageAsync(reader, plans, runId, ct);
+    }
+
+    public async Task<IReadOnlyList<UsageView>> GetUsageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return Summarize(await reader.ListExecutionsAsync(runId, ct));
+    }
+
+    public async Task<GraphView> GetGraphAsync(AccessContext access, WorkspaceId workspace, Guid runId, RepositoryId? changed, int? depth, CancellationToken ct)
+    {
+        if (depth is < 1 or > GraphReader.MaxDepth)
+        {
+            throw new Commands.InvalidCommandException($"The depth has to be from 1 to {GraphReader.MaxDepth}.");
+        }
+
+        var (edges, cycles, impact) = await graph.ReadAsync(access, workspace, runId, changed, depth ?? 2, ct);
+        return new GraphView(
+            [.. edges.Select(LinkView.From)],
+            cycles,
+            [.. impact.OrderBy(static item => item.Value).ThenBy(static item => item.Key.Value, StringComparer.Ordinal).Select(static item => new ImpactView(item.Key, item.Value))]);
+    }
+
+    public async Task<ArtifactContent> GetReportAsync(AccessContext access, WorkspaceId workspace, Guid runId, ReportFormat format, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        var report = (await reader.ListReportsAsync(runId, ct)).FirstOrDefault(item => item.Format == format) ?? throw new ObjectNotFoundException();
+        return await artifacts.ReadAsync(access, workspace, report.Sha256, ct);
+    }
+
+    public async Task<Page<FindingView>> ListFindingsAsync(
+        AccessContext access, WorkspaceId workspace, FindingFilter filter, PageRequest page, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
+        return page.Cut(
+            await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static item => item.Id.ToString()).Select(FindingView.From);
+    }
+
+    public async Task<FindingDetails> GetFindingAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace);
+        var finding = await findings.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
+        access.Demand(AccessRight.Read, workspace, finding.Repositories);
+        return new FindingDetails(
+            FindingView.From(finding),
+            StatementView.From(await findings.GetLastDetailsAsync(id, ct)),
+            [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt))]);
+    }
+
+    /// <summary>A provider that does not answer in time is not available. The reason stays in the log of the server.</summary>
+    public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(CancellationToken ct)
+    {
+        List<ProviderView> found = [];
+        foreach (var provider in providers)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(ProbeTimeout);
+            try
+            {
+                found.Add(new ProviderView(provider.Id, Available: true, await provider.ProbeAsync(timeout.Token)));
+            }
+            catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException && !ct.IsCancellationRequested)
+            {
+                found.Add(new ProviderView(provider.Id, Available: false, null));
+            }
+        }
+
+        return found;
+    }
+
+    internal static async Task<CoverageView> ReadCoverageAsync(IAuditReader reader, IPlanStore plans, Guid runId, CancellationToken ct)
+    {
+        var units = await reader.CountUnitsAsync(runId, ct);
+        var candidates = await reader.CountCandidatesAsync(runId, ct);
+        return new CoverageView
+        {
+            Units = new UnitCounts(Of(UnitStatus.Planned), Of(UnitStatus.Checked), Of(UnitStatus.Reused), Of(UnitStatus.Deferred), Of(UnitStatus.Failed)),
+            Candidates = new CandidateCounts(
+                By(CandidateStatus.Pending), By(CandidateStatus.Rejected), By(CandidateStatus.Confirmed), By(CandidateStatus.Refuted), By(CandidateStatus.Inconclusive),
+                By(CandidateStatus.Gone)),
+            Gaps = [.. (await plans.ListGapsAsync(runId, ct)).Select(static gap => new GapView(gap.Repository, gap.Kind, gap.Reason, gap.Files, gap.Examples))],
+        };
+
+        int Of(UnitStatus status) => units.GetValueOrDefault(status);
+        int By(CandidateStatus status) => candidates.GetValueOrDefault(status);
+    }
+
+    /// <summary>Only what the providers reported. There is no price anywhere: a subscription has none per call.</summary>
+    internal static IReadOnlyList<UsageView> Summarize(IReadOnlyList<AgentExecution> executions) =>
+    [
+        .. executions.GroupBy(static item => (item.Provider, item.Model, item.Stage))
+            .OrderBy(static group => group.Key.Provider, StringComparer.Ordinal).ThenBy(static group => group.Key.Model, StringComparer.Ordinal).ThenBy(static group => group.Key.Stage)
+            .Select(static group => new UsageView
+            {
+                Provider = group.Key.Provider,
+                Model = group.Key.Model,
+                Stage = group.Key.Stage,
+                Calls = group.Count(),
+                FailedCalls = group.Count(static item => item.Failure is not null),
+                CallsWithoutUsage = group.Count(static item => (item.InputTokens, item.CachedInputTokens, item.OutputTokens) is (null, null, null)),
+                InputTokens = Sum(group.Select(static item => item.InputTokens)),
+                CachedInputTokens = Sum(group.Select(static item => item.CachedInputTokens)),
+                OutputTokens = Sum(group.Select(static item => item.OutputTokens)),
+                Seconds = Math.Round(group.Sum(static item => (item.FinishedAt - item.StartedAt).TotalSeconds), 3),
+            }),
+    ];
+
+    /// <summary>The sum of nothing is unknown and not zero.</summary>
+    private static long? Sum(IEnumerable<long?> values) => values.OfType<long>().Aggregate((long?)null, static (sum, value) => (sum ?? 0) + value);
+
+    private async Task<AuditRun> FindRunAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace);
+        var run = await runs.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
+        access.Demand(AccessRight.Read, workspace, run.Repositories);
+        return run;
+    }
+}

@@ -1,0 +1,236 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Persistence.Postgres;
+using Levante.AuditMesh.Tests.Integration.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Levante.AuditMesh.Tests.Integration.Api;
+
+public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private const string Runs = AuditHost.Runs;
+    private const string Findings = AuditHost.Findings;
+    private AuditHost _host = null!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => _host = await AuditHost.CreateAsync(postgres, Ct);
+
+    public ValueTask DisposeAsync() => _host.DisposeAsync();
+
+    [Fact]
+    public async Task Should_Give_The_Same_Results_As_The_Database_When_A_Run_Is_Read()
+    {
+        var id = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+
+        var run = await GetAsync<RunDetails>(client, $"{Runs}/{id}");
+        Assert.Equal((RunStatus.Succeeded, "operator"), (run.Run.Status, run.Run.RequestedBy));
+        Assert.Equal(3, run.Snapshots.Count);
+        await using var scope = _host.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+        var stored = await database.Findings.OrderByDescending(static row => row.Id).ToListAsync(Ct);
+        var findings = await GetAsync<Page<FindingView>>(client, Findings);
+        Assert.Equal(stored.Select(static item => item.Id), findings.Items.Select(static item => item.Id));
+        Assert.NotEmpty(stored);
+
+        var report = await GetAsync<RunReport>(client, $"{Runs}/{id}/report");
+        Assert.Equal(stored.Select(static item => item.Id).Order(), report.Findings.Select(static item => item.Finding.Id).Order());
+        Assert.All(report.Findings, static item => Assert.Equal(FindingChange.New, item.Change));
+        Assert.Null(report.Incomplete);
+        Assert.Equal(JsonSerializer.Serialize(await GetAsync<CoverageView>(client, $"{Runs}/{id}/coverage"), AuditMeshJson.Options), JsonSerializer.Serialize(report.Coverage, AuditMeshJson.Options));
+        Assert.Equal(await database.Units.CountAsync(row => row.Status == UnitStatus.Checked, Ct), report.Coverage.Units.Checked);
+        Assert.Equal((1, 1), (report.Links.Current, report.Links.ConsumerOlder));
+
+        // Every file of the manifest exists and has the promised content.
+        Assert.Equal(report.Findings.Select(static item => item.Statement.Artifact).Distinct().Order(), report.Artifacts.Select(static item => item.Sha256));
+        foreach (var item in report.Artifacts.Select(static item => (item.Sha256, Size: (long?)item.Size)).Concat(run.Reports.Select(static item => (item.Sha256, Size: (long?)null))))
+        {
+            using var file = await client.GetAsync($"/api/v1/workspaces/shop/artifacts/{item.Sha256}", Ct);
+            var bytes = await file.Content.ReadAsByteArrayAsync(Ct);
+            Assert.Equal(item.Sha256, Convert.ToHexStringLower(SHA256.HashData(bytes)));
+            Assert.Equal(item.Size ?? bytes.Length, bytes.Length);
+            Assert.Equal(("attachment", "nosniff"), (file.Content.Headers.ContentDisposition!.DispositionType, file.Headers.GetValues("X-Content-Type-Options").Single()));
+        }
+
+        var markdown = await client.GetStringAsync($"{Runs}/{id}/report?format=markdown", Ct);
+        Assert.All(stored, item => Assert.Contains($"id `{item.Id}`", markdown));
+        Assert.Contains("| fake | unknown | analyze |", markdown);
+
+        // The provider reports no tokens. Nobody may turn that into a zero.
+        var usage = await GetAsync<List<UsageView>>(client, $"{Runs}/{id}/usage");
+        Assert.All(usage, static item => Assert.Equal((item.Calls, null, null, null), (item.CallsWithoutUsage, item.InputTokens, item.CachedInputTokens, item.OutputTokens)));
+        Assert.Equal(await database.Executions.CountAsync(Ct), usage.Sum(static item => item.Calls));
+    }
+
+    [Fact]
+    public async Task Should_Not_Show_Secrets_Or_Paths_Of_The_Server_When_Everything_Is_Read()
+    {
+        await File.WriteAllTextAsync(
+            Path.Combine(_host.Repository("orders-api"), "src/Orders.Api/StockCounter.cs"),
+            "// Password = \"synthetic-canary-2\"\n" + await File.ReadAllTextAsync(Path.Combine(_host.Repository("orders-api"), "src/Orders.Api/StockCounter.cs"), Ct), Ct);
+        await Tests.Fixtures.SyntheticRepository.GitAsync(_host.Repository("orders-api"), Ct, "commit", "--quiet", "--no-gpg-sign", "-am", "canary");
+        var id = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+        var finding = (await GetAsync<Page<FindingView>>(client, Findings)).Items[0].Id;
+
+        StringBuilder all = new();
+        foreach (var path in (string[])[
+            "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage",
+            $"{Runs}/{id}/usage", $"{Runs}/{id}/graph", $"{Runs}/{id}/report", $"{Runs}/{id}/report?format=markdown", Findings, $"{Findings}/{finding}"])
+        {
+            all.Append(await client.GetStringAsync(path, Ct));
+        }
+
+        foreach (var artifact in (await GetAsync<RunReport>(client, $"{Runs}/{id}/report")).Artifacts)
+        {
+            all.Append(await client.GetStringAsync($"/api/v1/workspaces/shop/artifacts/{artifact.Sha256}", Ct));
+        }
+
+        Assert.DoesNotContain("canary-", all.ToString().Replace("synthetic-canary-label", string.Empty, StringComparison.Ordinal));
+        Assert.DoesNotContain(Path.GetDirectoryName(_host.Repository("x"))!, all.ToString());
+    }
+
+    [Fact]
+    public async Task Should_Refuse_When_A_List_Is_Asked_Out_Of_Bounds()
+    {
+        using var client = _host.Client("viewer");
+        foreach (var query in (string[])["?limit=0", "?limit=201", "?limit=many", "?cursor=%25%25", "?cursor=bm90LWFuLWlk", "?status=unheard", "?status=1", "?repository=../etc"])
+        {
+            using var response = await client.GetAsync(Findings + query, Ct);
+
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest, query);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Visit_Every_Item_Once_When_Pages_Are_Followed()
+    {
+        var id = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+
+        await FollowAsync<FindingView>(Findings, static item => item.Id.ToString());
+        await FollowAsync<TaskView>($"{Runs}/{id}/tasks", static item => item.Id.ToString());
+        await FollowAsync<UnitView>($"{Runs}/{id}/units", static item => item.Key);
+        var high = await GetAsync<Page<FindingView>>(client, $"{Findings}?severity=critical&severity=info&status=open");
+        Assert.Empty(high.Items);
+        Assert.NotEmpty((await GetAsync<Page<FindingView>>(client, $"{Findings}?repository=orders-web&rule=contract.response-nullability&severity=medium")).Items);
+
+        async Task FollowAsync<T>(string path, Func<T, string> key)
+        {
+            var all = (await GetAsync<Page<T>>(client, path + "?limit=200")).Items.Select(key).ToList();
+            List<string> seen = [];
+            string? cursor = null;
+            do
+            {
+                var page = await GetAsync<Page<T>>(client, $"{path}?limit=2&cursor={cursor}");
+                Assert.InRange(page.Items.Count, 1, 2);
+                seen.AddRange(page.Items.Select(key));
+                cursor = page.NextCursor;
+            }
+            while (cursor is not null);
+
+            Assert.True(all.Count > 2);
+            Assert.Equal(all, seen);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Start_Once_When_The_Request_Is_Repeated()
+    {
+        using var client = _host.Client("operator");
+        var body = new { mode = "full", repositories = (string[])["orders-api"] };
+
+        using var first = await AuditHost.PostAsync(client, Runs, body, "one", Ct);
+        using var second = await AuditHost.PostAsync(client, Runs, body, "one", Ct);
+        using var other = await AuditHost.PostAsync(client, Runs, new { mode = "incremental" }, "one", Ct);
+        using var missing = await AuditHost.PostAsync(client, Runs, body, null, Ct);
+        using var unknown = await AuditHost.PostAsync(client, Runs, new { mode = "full", model = "x" }, "two", Ct);
+
+        Assert.Equal(
+            [HttpStatusCode.Accepted, HttpStatusCode.Accepted, HttpStatusCode.Conflict, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest],
+            new[] { first, second, other, missing, unknown }.Select(static item => item.StatusCode));
+        Assert.Equal(await first.Content.ReadAsStringAsync(Ct), await second.Content.ReadAsStringAsync(Ct));
+        var id = Assert.Single((await GetAsync<Page<RunView>>(client, Runs + "?status=queued")).Items).Id;
+        Assert.Equal($"{Runs}/{id}", first.Headers.Location!.ToString());
+
+        using var cancelled = await AuditHost.PostAsync(client, $"{Runs}/{id}/cancel", null, "three", Ct);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal(RunStatus.Cancelled, (await GetAsync<RunDetails>(client, $"{Runs}/{id}")).Run.Status);
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_First_Decision_When_Two_People_Decide_On_The_Same_Version()
+    {
+        await _host.RunAsync(Ct, "orders-api");
+        using var client = _host.Client("reviewer");
+        var finding = (await GetAsync<Page<FindingView>>(client, Findings)).Items[0];
+        var path = $"{Findings}/{finding.Id}/triage";
+
+        using var first = await AuditHost.PostAsync(client, path, new { status = "falsePositive", reason = "The lock is outside.", expectedVersion = finding.Version }, "a", Ct);
+        using var second = await AuditHost.PostAsync(client, path, new { status = "acceptedRisk", reason = "Rare.", expectedVersion = finding.Version }, "b", Ct);
+        using var invalid = await AuditHost.PostAsync(client, path, new { status = "resolved", reason = "Fixed.", expectedVersion = finding.Version + 1 }, "c", Ct);
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.PreconditionFailed, HttpStatusCode.BadRequest], new[] { first, second, invalid }.Select(static item => item.StatusCode));
+        var details = await GetAsync<FindingDetails>(client, $"{Findings}/{finding.Id}");
+        Assert.Equal((FindingStatus.FalsePositive, finding.Version + 1), (details.Finding.Status, details.Finding.Version));
+        Assert.Equal(("reviewer", "The lock is outside."), (details.History[^1].Actor, details.History[^1].Reason));
+    }
+
+    [Fact]
+    public async Task Should_Answer_Like_For_A_Missing_Object_When_The_Caller_May_Not_See_It()
+    {
+        var id = await _host.RunAsync(Ct);
+        using var viewer = _host.Client("viewer");
+        var contract = (await GetAsync<Page<FindingView>>(viewer, $"{Findings}?repository=orders-web&rule=contract.response-nullability")).Items.Single();
+        var report = (await GetAsync<RunDetails>(viewer, $"{Runs}/{id}")).Reports[0].Sha256;
+        string[] hidden = [$"{Runs}/{id}", $"{Runs}/{id}/report", $"{Runs}/{id}/tasks", $"{Findings}/{contract.Id}", $"/api/v1/workspaces/shop/artifacts/{report}", $"{Findings}?repository=orders-web"];
+
+        foreach (var name in (string[])["api-only", "stranger"])
+        {
+            using var client = _host.Client(name);
+            foreach (var path in hidden)
+            {
+                using var response = await client.GetAsync(path, Ct);
+                Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            }
+        }
+
+        using var limited = _host.Client("api-only");
+        Assert.Empty((await GetAsync<Page<RunView>>(limited, Runs)).Items);
+        var visible = (await GetAsync<Page<FindingView>>(limited, Findings)).Items;
+        Assert.NotEmpty(visible);
+        Assert.All(visible, static item => Assert.Equal(["orders-api"], item.Repositories.Select(static id => id.Value)));
+        var workspace = await limited.GetStringAsync("/api/v1/workspaces/shop", Ct);
+        Assert.DoesNotContain("orders-web", workspace);
+        Assert.DoesNotContain("orders-web", await limited.GetStringAsync($"{Runs}/{id}/graph", Ct));
+        using var whole = await AuditHost.PostAsync(limited, Runs, new { mode = "full" }, "x", Ct);
+        using var denied = await AuditHost.PostAsync(viewer, Runs, new { mode = "full" }, "x", Ct);
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden), (whole.StatusCode, denied.StatusCode));
+    }
+
+    [Fact]
+    public async Task Should_Pause_The_Schedule_When_The_Version_Is_Current()
+    {
+        using var client = _host.Client("operator");
+        const string path = "/api/v1/workspaces/shop/schedules/nightly/pause";
+
+        using var paused = await AuditHost.PostAsync(client, path, new { paused = true, expectedVersion = 1 }, "p", Ct);
+        using var stale = await AuditHost.PostAsync(client, path, new { paused = false, expectedVersion = 1 }, "q", Ct);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.PreconditionFailed), (paused.StatusCode, stale.StatusCode));
+        Assert.True(Assert.Single((await GetAsync<WorkspaceView>(client, "/api/v1/workspaces/shop")).Schedules).Paused);
+    }
+
+    private static async Task<T> GetAsync<T>(HttpClient client, string path) => (await client.GetFromJsonAsync<T>(path, AuditMeshJson.Options, Ct))!;
+}

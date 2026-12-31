@@ -1,0 +1,135 @@
+using System.ComponentModel;
+using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Host.Access;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
+
+namespace Levante.AuditMesh.Host.Api;
+
+/// <summary>REST version 1. Only a translation: rights, bounds and rules are in the use cases, which MCP uses too.</summary>
+internal static class AuditEndpoints
+{
+    private const string KeyHeader = "Idempotency-Key";
+    private const string KeyText = "Chosen by the caller. The same key with the same request returns the first answer.";
+    private const string CursorText = "nextCursor of the previous page.";
+    private const string LimitText = "1 to 200, 50 by default.";
+
+    public static void MapAuditApi(this WebApplication app)
+    {
+        var api = app.MapGroup("/api/v1")
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
+            .AddEndpointFilter(static async (context, next) =>
+            {
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                context.HttpContext.Response.Headers.XContentTypeOptions = "nosniff";
+                return await next(context);
+            });
+        api.MapGet("/system", static () => ProductInfo.Current).AllowAnonymous().WithName("getSystem").WithTags("System");
+        api.MapGet("/me", static (AccessContext access) => Caller.From(access)).WithName("getCaller").WithTags("System");
+        api.MapGet("/providers", static (AuditQueries queries, CancellationToken ct) => queries.ListProvidersAsync(ct)).WithName("listProviders").WithTags("System");
+        api.MapGet("/workspaces", static (AccessContext access, AuditQueries queries, CancellationToken ct) => queries.ListWorkspacesAsync(access, ct))
+            .WithName("listWorkspaces").WithTags("Workspaces");
+
+        var workspace = api.MapGroup("/workspaces/{workspace}");
+        workspace.MapGet("/", static (WorkspaceId workspace, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetWorkspaceAsync(access, workspace, ct))
+            .WithName("getWorkspace").WithTags("Workspaces");
+        workspace.MapPost("/schedules/{schedule}/pause", static (
+                WorkspaceId workspace, string schedule, PauseScheduleRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
+                AccessContext access, RunCommands commands, CancellationToken ct) =>
+                commands.PauseAsync(access, new PauseSchedule(key, workspace, schedule, request.Paused, request.ExpectedVersion), ct))
+            .WithName("pauseSchedule").WithTags("Workspaces").ProducesConflicts();
+        MapRuns(workspace.MapGroup("/runs").WithTags("Runs"));
+        MapFindings(workspace.MapGroup("/findings").WithTags("Findings"));
+        workspace.MapGet("/artifacts/{sha256}", static async (
+                WorkspaceId workspace, string sha256, AccessContext access, ArtifactService artifacts, CancellationToken ct) =>
+                ToFile(await artifacts.ReadAsync(access, workspace, sha256, ct), sha256))
+            .WithName("getArtifact").WithTags("Findings").WithSummary("An evidence file or a report by its hash.").Produces<byte[]>(StatusCodes.Status200OK, "application/octet-stream");
+    }
+
+    private static void MapRuns(RouteGroupBuilder runs)
+    {
+        runs.MapPost("/", static async Task<Accepted<RunReference>> (
+                WorkspaceId workspace, StartRunRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
+                AccessContext access, RunCommands commands, CancellationToken ct) =>
+            {
+                var run = await commands.StartAsync(
+                    access, new StartRun { IdempotencyKey = key, Workspace = workspace, Mode = request.Mode, Group = request.Group, Repositories = request.Repositories }, ct);
+                return TypedResults.Accepted($"/api/v1/workspaces/{workspace}/runs/{run.Id}", run);
+            })
+            .WithName("startRun").ProducesConflicts();
+        runs.MapGet("/", static (
+                WorkspaceId workspace, Choice<RunStatus>? status, RepositoryId? repository, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListRunsAsync(access, workspace, new RunFilter(status?.Value, repository), PageRequest.Create(cursor, limit), ct))
+            .WithName("listRuns").WithSummary("The newest first.");
+        runs.MapGet("/{id:guid}", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetRunAsync(access, workspace, id, ct))
+            .WithName("getRun");
+        runs.MapPost("/{id:guid}/cancel", static (
+                WorkspaceId workspace, Guid id, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, RunCommands commands, CancellationToken ct) =>
+                commands.CancelAsync(access, new CancelRun(key, workspace, id), ct))
+            .WithName("cancelRun").ProducesConflicts();
+        runs.MapPost("/{id:guid}/resume", static (
+                WorkspaceId workspace, Guid id, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, RunCommands commands, CancellationToken ct) =>
+                commands.ResumeAsync(access, new ResumeRun(key, workspace, id), ct))
+            .WithName("resumeRun").WithSummary("Continues a blocked or deferred run.").ProducesConflicts();
+        runs.MapGet("/{id:guid}/tasks", static (
+                WorkspaceId workspace, Guid id, Choice<AuditTaskStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListTasksAsync(access, workspace, id, status?.Value, PageRequest.Create(cursor, limit), ct))
+            .WithName("listTasks");
+        runs.MapGet("/{id:guid}/units", static (
+                WorkspaceId workspace, Guid id, Choice<UnitStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListUnitsAsync(access, workspace, id, status?.Value, PageRequest.Create(cursor, limit), ct))
+            .WithName("listUnits").WithSummary("Units of work and whether they were checked.");
+        runs.MapGet("/{id:guid}/coverage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetCoverageAsync(access, workspace, id, ct))
+            .WithName("getCoverage");
+        runs.MapGet("/{id:guid}/usage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetUsageAsync(access, workspace, id, ct))
+            .WithName("getUsage").WithSummary("Calls and tokens as the providers reported them.");
+        runs.MapGet("/{id:guid}/graph", static (
+                WorkspaceId workspace, Guid id, [Description("Asks which consumers a change of this repository can reach.")] RepositoryId? changed,
+                [Description("1 to 5, 2 by default.")] int? depth, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.GetGraphAsync(access, workspace, id, changed, depth, ct))
+            .WithName("getGraph").WithSummary("Links between the repositories of the run.");
+        runs.MapGet("/{id:guid}/report", static async (
+                WorkspaceId workspace, Guid id, Choice<ReportFormat>? format, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                ToFile(await queries.GetReportAsync(access, workspace, id, format?.Value ?? ReportFormat.Json, ct), $"report-{id}"))
+            .WithName("getReport").Produces<Application.Reports.RunReport>(StatusCodes.Status200OK, Application.Reports.RunReport.JsonMediaType);
+    }
+
+    private static void MapFindings(RouteGroupBuilder findings)
+    {
+        findings.MapGet("/", static (
+                WorkspaceId workspace, Choice<FindingStatus>[]? status, Choice<Severity>[]? severity, RepositoryId? repository, string? rule,
+                [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListFindingsAsync(access, workspace, new FindingFilter(status?.Select(static item => item.Value).ToList(), severity?.Select(static item => item.Value).ToList(), repository, rule), PageRequest.Create(cursor, limit), ct))
+            .WithName("listFindings").WithSummary("The newest first.");
+        findings.MapGet("/{id:guid}", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetFindingAsync(access, workspace, id, ct))
+            .WithName("getFinding");
+        findings.MapPost("/{id:guid}/triage", static (
+                WorkspaceId workspace, Guid id, TriageRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
+                AccessContext access, FindingCommands commands, CancellationToken ct) =>
+                commands.TriageAsync(access, new TriageFinding(key, workspace, id, request.Status, request.Reason, request.ExpectedVersion, request.ExpiresAt), ct))
+            .WithName("triageFinding").ProducesConflicts();
+    }
+
+    /// <summary>The content comes from repositories and agents. A browser has to save it and never show it.</summary>
+    private static FileContentHttpResult ToFile(ArtifactContent content, string name) => TypedResults.File(
+        content.Bytes,
+        content.Artifact.MediaType,
+        name + (content.Artifact.MediaType == Application.Reports.RunReport.MarkdownMediaType ? ".md" : ".json"),
+        entityTag: new EntityTagHeaderValue($"\"{content.Artifact.Sha256}\""));
+
+    private static void ProducesConflicts(this RouteHandlerBuilder endpoint) => endpoint
+        .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status412PreconditionFailed);
+}
