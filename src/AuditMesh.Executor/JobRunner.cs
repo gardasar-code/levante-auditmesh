@@ -267,6 +267,9 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
     internal sealed class RunningJob(JobRunner owner, Guid id, Recipe recipe, Func<string> chooseImage, CannedAnswer? canned = null) : IAsyncDisposable
     {
+        /// <summary>The exit code after SIGKILL.</summary>
+        private const int Killed = 137;
+
         private readonly string _container = Workspace.SandboxName(id);
         private string _image = string.Empty;
         private ContainerOutput? _output;
@@ -384,6 +387,17 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         private async Task<SandboxEvent.Finished> GetResultAsync(CancellationToken ct)
         {
             var exitCode = await owner._docker.WaitAsync(_container, ct);
+            // The engine learns the reason of a kill from another event, which can come after the end of the container.
+            for (var attempt = 0; exitCode == Killed && attempt < 10; attempt++)
+            {
+                if (await owner._workspace.IsOutOfMemoryAsync(_container, ct))
+                {
+                    return new SandboxEvent.Finished(SandboxOutcome.OutOfMemory);
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(200), ct);
+            }
+
             return await owner._workspace.IsOutOfMemoryAsync(_container, ct) ? new SandboxEvent.Finished(SandboxOutcome.OutOfMemory) : new SandboxEvent.Finished(SandboxOutcome.Exited, exitCode);
         }
     }
