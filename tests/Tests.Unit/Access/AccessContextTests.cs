@@ -20,7 +20,7 @@ public sealed class AccessContextTests
     })]
     [InlineData(Role.Admin, new[]
     {
-        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules, AccessRight.Administer,
+        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules, AccessRight.Publish, AccessRight.Administer,
     })]
     public void Should_Allow_Only_The_Listed_Rights_When_The_Role_Is_Known(Role role, AccessRight[] expected) =>
         Assert.Equal(expected, Enum.GetValues<AccessRight>().Where(right => role.Allows(right)));

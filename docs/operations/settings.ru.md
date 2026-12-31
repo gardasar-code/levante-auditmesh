@@ -29,6 +29,7 @@ Host проверяет файл при запуске и **с неверным 
 | `groups[]` | Репозитории, которые проверяются вместе; `maxGraphDepth` от 1 до 5 |
 | `relationships[]` | Известные зависимости: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
 | `contextServers[]` | [Внешние источники контекста](context.ru.md) |
+| `publishTargets[]` | [Трекеры](publishing.ru.md) для находок |
 | `schedules[]` | `cron` в формате Quartz с секундами, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` или `repositories`, `enabled` |
 
 Провайдеры: `fake`, который не вызывает модель, `codex` и `claude`. Настоящих нужно ещё [включить](agents.ru.md#как-включить-агента) в установке.

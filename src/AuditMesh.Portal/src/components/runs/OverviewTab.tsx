@@ -89,6 +89,11 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
             <Button component="a" href={getGetReportUrl(workspace, run.id, { format: 'json' })} download variant="outlined">
               {t('run.reportJson')}
             </Button>
+            {details.reports.some((report) => report.format === 'sarif') ? (
+              <Button component="a" href={getGetReportUrl(workspace, run.id, { format: 'sarif' })} download variant="outlined">
+                {t('run.reportSarif')}
+              </Button>
+            ) : null}
           </Stack>
         </Section>
       ) : null}

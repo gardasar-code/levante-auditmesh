@@ -3,6 +3,7 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Sources;
@@ -10,6 +11,7 @@ using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Execution;
+using Levante.AuditMesh.Infrastructure.Publishing;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Infrastructure.Symbols;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +62,8 @@ public static class PipelineExtensions
         services.AddScoped<IStageHandler, ReconcileHandler>();
         services.AddScoped<IStageHandler, ReportHandler>();
         services.AddScoped<QueueProcessor>();
+        services.AddSingleton<IIssuePublisher, FakePublisher>();
+        services.AddScoped<PublicationSender>();
         return services;
     }
 }

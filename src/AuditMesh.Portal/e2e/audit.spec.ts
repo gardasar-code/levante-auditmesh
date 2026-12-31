@@ -127,22 +127,21 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
 test('the numbers of the overview are the lengths of the lists', async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, tokens.viewer);
-  await page.goto('/w/demo');
   const main = page.getByRole('main');
-  // An audit of the schedule can still run. Its number would change between the two pages.
+  // An audit of the schedule can run or start at any moment and change a number between the two pages. Then everything is compared again.
   await expect(async () => {
-    await page.reload();
+    await page.goto('/w/demo');
     await expect(main.getByRole('link', { name: /^Medium: / })).toBeVisible();
     await expect(main.getByRole('link', { name: /^(Queued|Running): / })).toHaveCount(0, { timeout: 100 });
-  }).toPass({ timeout: 60_000 });
-  const links = await main.getByRole('link', { name: /: \d+$/ }).evaluateAll((items) => items.map((item) => ({ name: item.getAttribute('aria-label')!, href: item.getAttribute('href')! })));
-  expect(links.length).toBeGreaterThan(8);
-  for (const { name, href } of links) {
-    const expected = Number(name.split(': ')[1]);
-    await page.goto(href);
-    await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
-    await expect(page.getByRole('table').getByRole('link'), name).toHaveCount(expected);
-  }
+    const links = await main.getByRole('link', { name: /: \d+$/ }).evaluateAll((items) => items.map((item) => ({ name: item.getAttribute('aria-label')!, href: item.getAttribute('href')! })));
+    expect(links.length).toBeGreaterThan(8);
+    for (const { name, href } of links) {
+      const expected = Number(name.split(': ')[1]);
+      await page.goto(href);
+      await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+      await expect(page.getByRole('table').getByRole('link'), name).toHaveCount(expected);
+    }
+  }).toPass({ timeout: 100_000 });
 
   await page.goto('/w/demo/repositories');
   await page.getByRole('link', { name: 'Show the links of orders-api' }).click();

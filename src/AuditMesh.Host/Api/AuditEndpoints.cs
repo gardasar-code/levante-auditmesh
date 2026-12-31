@@ -53,6 +53,7 @@ internal static class AuditEndpoints
                 queries.ListRepositoriesAsync(access, workspace, ct))
             .WithName("listRepositories").WithTags("Workspaces").WithSummary("Repositories with their last audit and their open findings.");
         ManagementEndpoints.MapWorkspace(workspace);
+        PublicationEndpoints.Map(workspace);
         workspace.MapPost("/schedules/{schedule}/pause", static (
                 WorkspaceId workspace, string schedule, PauseScheduleRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, RunCommands commands, CancellationToken ct) =>
@@ -173,7 +174,7 @@ internal static class AuditEndpoints
     private static FileContentHttpResult ToFile(ArtifactContent content, string name) => TypedResults.File(
         content.Bytes,
         content.Artifact.MediaType,
-        name + (content.Artifact.MediaType == Application.Reports.RunReport.MarkdownMediaType ? ".md" : ".json"),
+        name + content.Artifact.MediaType switch { Application.Reports.RunReport.MarkdownMediaType => ".md", Application.Reports.SarifReport.MediaType => ".sarif", _ => ".json" },
         entityTag: new EntityTagHeaderValue($"\"{content.Artifact.Sha256}\""));
 
     internal static void ProducesConflicts(this RouteHandlerBuilder endpoint) => endpoint

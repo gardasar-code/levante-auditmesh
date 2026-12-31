@@ -55,6 +55,8 @@ The administrator of the machine and of the database is trusted. A compromised o
 | An MCP server leads into the internal network | Allowed hosts, check of the resolved address, no redirects | Done |
 | Telemetry carries source code or credentials out | Only identifiers, closed lists and numbers; no trace headers to external servers ([ADR-023](../adr/adr-023-observability-and-retention.md)) | Done (#34) |
 | An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |
+| Private code or a credential gets into a tracker | A person approves the exact texts; no lines of source, [redaction](#redaction); the target names its repositories ([ADR-026](../adr/adr-026-publishing-issues.md)) | Done (#38). The words still retell the code |
+| Text of a finding mentions people or commands the tracker | Words are written as plain text | Done, tested with hostile words (#38) |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
 
 ## Isolation
