@@ -1,0 +1,215 @@
+using System.Runtime.CompilerServices;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Infrastructure.Agents;
+using Levante.AuditMesh.Tests.Integration.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Levante.AuditMesh.Tests.Integration.Findings;
+
+public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private const string Counter = "src/Orders.Api/StockCounter.cs";
+
+    private readonly SwitchedAgent _agent = new();
+    private AuditPipeline _pipeline = null!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _pipeline = await AuditPipeline.CreateAsync(postgres, Ct, configure: services => services
+            .AddScoped<CommandExecutor>().AddScoped<FindingCommands>().Replace(ServiceDescriptor.Singleton<IAgentProvider>(_agent)));
+        await _pipeline.MoveAsync("orders-api", "guest-orders", Ct);
+    }
+
+    [Fact]
+    public async Task Should_Keep_One_Finding_When_The_Scan_Repeats_And_Lines_Move()
+    {
+        await RunAsync();
+        var first = await RaceAsync();
+        var line = (await DetailsAsync()).Anchors[0].StartLine;
+        await RunAsync();
+        await _pipeline.CommitAsync("orders-api", Counter, "// A new first line.\n\n" + await ReadAsync(Counter), Ct);
+        await RunAsync(RunMode.Incremental);
+
+        var last = await RaceAsync();
+        Assert.Equal((first.Id, FindingStatus.Open, 1L), (last.Id, last.Status, last.Version));
+        Assert.True(last.LastVerifiedAt > first.LastVerifiedAt);
+        Assert.Equal(3, (await _pipeline.QueryAsync(database => database.FindingOccurrences.Where(row => row.FindingId == first.Id), Ct)).Count);
+        Assert.Equal(2, (await FindingsAsync()).Count);
+        Assert.Equal(line + 2, (await DetailsAsync()).Anchors[0].StartLine);
+
+        Task<OccurrenceDetails> DetailsAsync() => _pipeline.DoAsync<IFindingStore, OccurrenceDetails>((store, ct) => store.GetLastDetailsAsync(first.Id, ct), Ct);
+    }
+
+    [Fact]
+    public async Task Should_Resolve_And_Regress_Only_With_Evidence_When_The_Code_Changes()
+    {
+        await RunAsync();
+        await _pipeline.MoveAsync("orders-api", "stock-lock", Ct);
+        await RunAsync(RunMode.Incremental);
+        Assert.Equal(FindingStatus.Resolved, (await RaceAsync()).Status);
+        Assert.Equal(FindingStatus.Open, (await FindingsAsync()).Single(static item => item.Rule == "reliability.cancellation").Status);
+
+        await _pipeline.MoveAsync("orders-api", "stock-regression", Ct);
+        await RunAsync(RunMode.Incremental);
+
+        var finding = await RaceAsync();
+        Assert.Equal((FindingStatus.Regressed, 3L), (finding.Status, finding.Version));
+        var events = await EventsAsync(finding);
+        Assert.Equal([FindingStatus.Open, FindingStatus.Resolved, FindingStatus.Regressed], events.Select(static item => item.Status));
+        Assert.All(events, static item => Assert.Equal(("auditmesh", true), (item.Actor, item.RunId is not null)));
+        Assert.Contains("contradicts", events[1].Reason);
+    }
+
+    [Theory]
+    [InlineData("silent")]
+    [InlineData("undecided")]
+    [InlineData("failed")]
+    public async Task Should_Stay_Open_When_The_Defect_Is_Only_Not_Mentioned(string mode)
+    {
+        await RunAsync();
+        await _pipeline.MoveAsync("orders-api", "stock-lock", Ct);
+        _agent.Mode = mode;
+
+        await RunAsync(RunMode.Incremental);
+
+        var finding = await RaceAsync();
+        Assert.Equal((FindingStatus.Open, 1L), (finding.Status, finding.Version));
+        Assert.Equal(finding.FirstObservedAt, finding.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task Should_Resolve_A_Removed_File_Only_When_The_Rest_Was_Checked()
+    {
+        await RunAsync();
+        var file = Path.Combine(_pipeline.Repository("orders-api"), Counter);
+        File.Delete(file);
+        await _pipeline.CommitAsync("orders-api", "note.md", "removed", Ct);
+
+        _agent.Mode = "failed";
+        await RunAsync();
+        Assert.Equal(FindingStatus.Open, (await RaceAsync()).Status);
+
+        _agent.Mode = null;
+        await RunAsync();
+        Assert.Equal(FindingStatus.Resolved, (await RaceAsync()).Status);
+        Assert.Contains("does not exist any more", (await EventsAsync(await RaceAsync()))[^1].Reason);
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Finding_When_The_Type_Is_Renamed()
+    {
+        await RunAsync();
+        var first = await RaceAsync();
+        var text = await ReadAsync(Counter);
+        File.Delete(Path.Combine(_pipeline.Repository("orders-api"), Counter));
+        await _pipeline.CommitAsync("orders-api", "src/Orders.Api/ItemCounter.cs", text.Replace("StockCounter", "ItemCounter", StringComparison.Ordinal), Ct);
+
+        await RunAsync(RunMode.Incremental);
+        await RunAsync();
+
+        Assert.Equal((first.Id, FindingStatus.Open), ((await RaceAsync()).Id, (await RaceAsync()).Status));
+        Assert.Single(await _pipeline.QueryAsync(static database => database.FindingAliases, Ct));
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Decision_And_Its_History_When_A_Person_Triages()
+    {
+        await RunAsync();
+        var finding = await RaceAsync();
+        var until = _pipeline.Time.GetUtcNow().AddHours(3);
+
+        await TriageAsync(finding, FindingStatus.AcceptedRisk, 1, "One shop only.", until);
+        await RunAsync();
+        Assert.Equal((FindingStatus.AcceptedRisk, 2L), ((await RaceAsync()).Status, (await RaceAsync()).Version));
+
+        await Assert.ThrowsAsync<VersionConflictException>(() => TriageAsync(finding, FindingStatus.FalsePositive, 1, "Late."));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => TriageAsync(finding, FindingStatus.Resolved, 2, "I fixed it."));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => TriageAsync(finding, FindingStatus.Suppressed, 2, " "));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => TriageAsync(finding, FindingStatus.FalsePositive, 2, "Has no end.", until));
+        await Assert.ThrowsAsync<ObjectNotFoundException>(() => TriageAsync(finding, FindingStatus.Open, 2, "Not mine.", repository: "orders-web"));
+        await Assert.ThrowsAsync<AccessForbiddenException>(() => TriageAsync(finding, FindingStatus.Open, 2, "Not allowed.", role: Role.Viewer));
+
+        _pipeline.Time.Advance(TimeSpan.FromHours(3));
+        await RunAsync();
+        var events = await EventsAsync(finding);
+        Assert.Equal(
+            [("auditmesh", FindingStatus.Open), ("reviewer", FindingStatus.AcceptedRisk), ("auditmesh", FindingStatus.Open)],
+            events.Select(static item => (item.Actor, item.Status)));
+        Assert.Equal(("One shop only.", until), (events[1].Reason, events[1].ExpiresAt));
+    }
+
+    public ValueTask DisposeAsync() => _pipeline.DisposeAsync();
+
+    private async Task RunAsync(RunMode mode = RunMode.Full)
+    {
+        var run = await _pipeline.RunAsync(Ct, mode, "orders-api");
+        Assert.True(run.Status is RunStatus.Succeeded || (_agent.Mode == "failed" && run.Status == RunStatus.Partial), $"{run.Status}: {run.StatusReason}");
+    }
+
+    private Task<List<Finding>> FindingsAsync() => _pipeline.QueryAsync(static database => database.Findings, Ct);
+
+    private async Task<Finding> RaceAsync() => (await FindingsAsync()).Single(static item => item.Rule == "reliability.lost-update");
+
+    private Task<IReadOnlyList<FindingEvent>> EventsAsync(Finding finding) =>
+        _pipeline.DoAsync<IFindingStore, IReadOnlyList<FindingEvent>>((store, ct) => store.ListEventsAsync(finding.Id, ct), Ct);
+
+    private Task<string> ReadAsync(string file) => File.ReadAllTextAsync(Path.Combine(_pipeline.Repository("orders-api"), file), Ct);
+
+    private Task<FindingState> TriageAsync(
+        Finding finding, FindingStatus status, long version, string reason, DateTimeOffset? until = null, Role role = Role.Reviewer, string repository = "orders-api") =>
+        _pipeline.DoAsync<FindingCommands, FindingState>(
+            (commands, ct) => commands.TriageAsync(
+                new AccessContext
+                {
+                    Actor = "reviewer",
+                    Role = role,
+                    Channel = AccessChannel.Rest,
+                    Grants = [new WorkspaceGrant { Workspace = TestData.Shop, Repositories = new HashSet<RepositoryId> { RepositoryId.Parse(repository) } }],
+                },
+                new TriageFinding(Guid.NewGuid().ToString(), TestData.Shop, finding.Id, status, reason, version, until),
+                ct),
+            Ct);
+
+    /// <summary>The fake agent, which can stop finding or deciding anything.</summary>
+    private sealed class SwitchedAgent : IAgentProvider
+    {
+        private readonly FakeAgentProvider _fake = new();
+
+        public string? Mode { get; set; }
+
+        public string Id => _fake.Id;
+
+        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => _fake.ProbeAsync(ct);
+
+        public async IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, [EnumeratorCancellation] CancellationToken ct)
+        {
+            var check = request.Instructions.Prompt == PromptCatalog.Verifier;
+            AgentEvent[]? events = Mode switch
+            {
+                "failed" => [new AgentEvent.Failed(AgentFailureKind.Refusal)],
+                "silent" when !check => [new AgentEvent.Output("""{"schemaVersion":1,"candidates":[]}"""), new AgentEvent.Completed()],
+                "silent" or "undecided" when check =>
+                [
+                    new AgentEvent.Output("""{"schemaVersion":1,"verdict":"refuted","reasoning":"I see nothing.","severity":"low","confidence":"low"}"""),
+                    new AgentEvent.Completed(),
+                ],
+                _ => null,
+            };
+            await foreach (var item in events?.ToAsyncEnumerable() ?? _fake.ExecuteAsync(request, ct))
+            {
+                yield return item;
+            }
+        }
+    }
+}

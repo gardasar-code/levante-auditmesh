@@ -1,0 +1,23 @@
+[Русский](findings.ru.md) | **English**
+
+# Findings
+
+A finding is a defect that an independent check confirmed. The same defect stays one finding: its identity is the rule and the symbol in the
+code. Lines, words and severity can change.
+
+| State | Meaning |
+|---|---|
+| Open | Confirmed |
+| Resolved | The current source was checked for exactly this defect and contradicts it |
+| Regressed | Was resolved and was confirmed again |
+| Accepted risk, suppressed | Decided by a person, until a date if there is one |
+| False positive | Decided by a person |
+
+- **Silence closes nothing.** If a run does not mention a finding, could not check it or did not reach it, the finding stays open. The date of
+  the last check shows how old the knowledge is.
+- If the code was removed, the finding is resolved only when everything of the same profile in the repository was checked.
+- Nobody can mark a finding as resolved by hand. Fix the code and start a run.
+- A full run checks all open findings again, an incremental one those whose files changed, also resolved ones.
+- Every decision needs a reason. The history keeps who decided and when, and is never rewritten.
+- After a type or a file is renamed, the finding stays the same if its lines did not change. After a method is renamed, a new finding is
+  created.

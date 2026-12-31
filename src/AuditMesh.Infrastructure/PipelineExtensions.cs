@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Sources;
@@ -30,6 +31,8 @@ public static class PipelineExtensions
         services.AddScoped<IStageHandler, PlanHandler>();
         services.AddScoped<IStageHandler, AnalyzeHandler>();
         services.AddScoped<IStageHandler, VerifyHandler>();
+        services.AddScoped<IStageHandler, ReconcileHandler>();
+        services.AddScoped<IStageHandler, ReportHandler>();
         services.AddScoped<QueueProcessor>();
         return services;
     }

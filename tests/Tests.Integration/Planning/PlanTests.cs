@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
@@ -118,7 +119,7 @@ public sealed class PlanTests(PostgresFixture postgres) : IAsyncLifetime
         };
         await Runs.AddAsync(run, Ct);
         await DoAsync(new AcquireHandler(_sources, Runs), RunStage.Acquire, run);
-        var outcome = await DoAsync(new PlanHandler(_sources, Runs, Plans), RunStage.Plan, run);
+        var outcome = await DoAsync(new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>()), RunStage.Plan, run);
         Assert.Equal((await PlannedAsync(run.Id)).Order(), outcome.Next!.Select(static task => task.Key).Order());
         return (run.Id, outcome.Result);
     }

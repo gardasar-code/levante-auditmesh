@@ -35,7 +35,7 @@ public sealed class VerifyTests(PostgresFixture postgres)
         Assert.Equal(CandidateStatus.Confirmed, race.Status);
         Assert.Contains("Orders.Api.StockCounter.TryTake", race.Details);
         var locked = candidates.Single(static item => item.Details.Contains("ReservationCounter.TryReserve", StringComparison.Ordinal));
-        Assert.Equal((CandidateStatus.Refuted, "Both steps are under one lock."), (locked.Status, locked.Reason));
+        Assert.Equal((CandidateStatus.Refuted, "The place is protected against it."), (locked.Status, locked.Reason));
         Assert.NotEmpty(JsonSerializer.Deserialize<VerificationDetails>(locked.Verification!, AuditMeshJson.Options)!.Contradictions);
         // A separate session with its own prompt.
         Assert.Equal(candidates.Count, (await pipeline.QueryAsync(
@@ -51,7 +51,8 @@ public sealed class VerifyTests(PostgresFixture postgres)
         var second = await CandidatesAsync(pipeline, await pipeline.RunAsync(Ct, repositories: "orders-api"));
 
         Assert.NotEmpty(first);
-        Assert.Equal(first.Select(static item => item.Artifact).Order(), second.Select(static item => item.Artifact).Order());
+        Assert.Equal(
+            first.Select(static item => item.Artifact).Order(), second.Where(static item => item.FindingId is null).Select(static item => item.Artifact).Order());
     }
 
     [Fact]
@@ -102,7 +103,8 @@ public sealed class VerifyTests(PostgresFixture postgres)
 
         var candidate = Assert.Single(await CandidatesAsync(pipeline, await pipeline.RunAsync(Ct, repositories: "orders-api")), IsRace);
 
-        Assert.Equal((CandidateStatus.Pending, null, null), (candidate.Status, candidate.Verification, candidate.Artifact));
+        Assert.Equal((CandidateStatus.Inconclusive, null, null), (candidate.Status, candidate.Verification, candidate.Artifact));
+        Assert.DoesNotContain(await pipeline.QueryAsync(static database => database.Findings, Ct), static item => item.Rule == "reliability.lost-update");
     }
 
     private static bool IsRace(Candidate candidate) => candidate.Details.Contains(Counter, StringComparison.Ordinal);

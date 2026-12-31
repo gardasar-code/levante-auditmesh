@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
@@ -66,6 +67,19 @@ public interface ISymbolReader
 {
     /// <returns>The full name when the symbol is declared at these lines, otherwise null.</returns>
     string? Find(string path, string text, string symbol, int startLine, int endLine);
+
+    /// <returns>Lines of the declaration, or null when there is none.</returns>
+    (int StartLine, int EndLine)? Locate(string path, string text, string symbol);
+}
+
+/// <summary>The task that looks at a known finding again.</summary>
+public static class Recheck
+{
+    private const string Prefix = "finding/";
+
+    public static string Key(Guid findingId) => Prefix + findingId;
+
+    public static Guid? ParseKey(string key) => key.StartsWith(Prefix, StringComparison.Ordinal) ? Guid.Parse(key.AsSpan(Prefix.Length)) : null;
 }
 
 /// <summary>What is stored about a check.</summary>
@@ -90,13 +104,18 @@ public sealed record EvidenceFile(int SchemaVersion, string Rule, IReadOnlyList<
 /// </summary>
 public sealed class VerifyHandler(
     ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactStore artifacts, ArtifactService storage, ISymbolReader symbols,
-    AgentRunner agents) : IStageHandler
+    IFindingStore findings, AgentRunner agents) : IStageHandler
 {
     public RunStage Stage => RunStage.Verify;
 
     public async Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct)
     {
         var run = task.Run;
+        if (Recheck.ParseKey(task.Task.Key) is { } known)
+        {
+            return await RecheckAsync(task, known, ct);
+        }
+
         var candidate = await candidates.FindAsync(run.Id, Guid.Parse(task.Task.Key), ct) ?? throw new InvalidOperationException("The candidate does not exist.");
         var details = JsonSerializer.Deserialize<CandidateDetails>(candidate.Details, AuditMeshJson.Options)!;
         EvidenceSet evidence;
@@ -122,6 +141,13 @@ public sealed class VerifyHandler(
             anchors.Add(repeated);
         }
 
+        return await AskAsync(task, candidate, details, anchors, evidence, ct);
+    }
+
+    private async Task<TaskOutcome> AskAsync(
+        ClaimedTask task, Candidate candidate, CandidateDetails details, List<EvidenceAnchor> anchors, EvidenceSet evidence, CancellationToken ct)
+    {
+        var run = task.Run;
         candidate = candidate with { Details = JsonSerializer.Serialize(details with { Anchors = anchors }, AuditMeshJson.Options) };
         var statement = details.Statement;
         var (answer, failure) = await agents.AskAsync(
@@ -160,6 +186,70 @@ public sealed class VerifyHandler(
                 Artifact = artifact.Sha256,
             },
             artifact);
+    }
+
+    /// <summary>Looks at a known finding in the current source. It answers nothing when the source cannot be read.</summary>
+    private async Task<TaskOutcome> RecheckAsync(ClaimedTask task, Guid findingId, CancellationToken ct)
+    {
+        var run = task.Run;
+        var finding = await findings.FindAsync(run.Workspace, findingId, ct) ?? throw new InvalidOperationException("The finding does not exist.");
+        var last = await findings.GetLastDetailsAsync(findingId, ct);
+        var details = new CandidateDetails(last.Statement, last.Anchors);
+        var candidate = new Candidate
+        {
+            Id = Guid.CreateVersion7(),
+            RunId = run.Id,
+            UnitKey = task.Task.Key,
+            FindingId = findingId,
+            Rule = finding.Rule,
+            Details = JsonSerializer.Serialize(details, AuditMeshJson.Options),
+        };
+        EvidenceSet evidence;
+        try
+        {
+            evidence = await ReadAsync(run, candidate, details, ct);
+        }
+        catch (SourceException exception)
+        {
+            return exception.Retryable
+                ? new TaskOutcome.Retry(exception.Message, QueueProcessor.Backoff(task.Task))
+                : new TaskOutcome.Blocked(exception.Message);
+        }
+
+        // The places have moved with the code. Those without a symbol stay only if the lines are the same.
+        List<EvidenceAnchor> anchors = [];
+        foreach (var anchor in last.Anchors)
+        {
+            if (Move(anchor, evidence) is { } moved)
+            {
+                anchors.Add(moved);
+            }
+        }
+
+        return FindingIdentity.Main(anchors).Count == FindingIdentity.Main(last.Anchors).Count
+            ? await AskAsync(task, candidate, details, anchors, evidence, ct)
+            : Finish(candidate with { Status = CandidateStatus.Gone, Reason = "The quoted symbol does not exist in the file any more." });
+    }
+
+    private EvidenceAnchor? Move(EvidenceAnchor anchor, EvidenceSet evidence)
+    {
+        if (evidence.Documents.FirstOrDefault(item => item.Repository == anchor.Repository && item.Path == anchor.Path) is not { } document)
+        {
+            return null;
+        }
+
+        var length = anchor.EndLine - anchor.StartLine;
+        for (var start = 1; start + length <= document.Lines.Count; start++)
+        {
+            if (document.Hash(start, start + length) == anchor.Sha256)
+            {
+                return anchor with { Commit = document.Commit, StartLine = start, EndLine = start + length };
+            }
+        }
+
+        return anchor.Symbol is { } symbol && symbols.Locate(anchor.Path, document.Text, symbol) is { } lines
+            ? anchor with { Commit = document.Commit, StartLine = lines.StartLine, EndLine = lines.EndLine, Sha256 = document.Hash(lines.StartLine, lines.EndLine) }
+            : null;
     }
 
     /// <summary>Only a real place can confirm, and only a real place can refute. Doubt is never turned into an answer.</summary>
@@ -216,7 +306,7 @@ public sealed class VerifyHandler(
                 await artifacts.AddAsync(artifact, token);
             }
 
-            await candidates.UpdateAsync(candidate, token);
+            await (candidate.FindingId is null ? candidates.UpdateAsync(candidate, token) : candidates.AddAsync([candidate], token));
         });
 
     /// <summary>The quoted files and the rest of the unit: a guard is often in a neighboring file.</summary>

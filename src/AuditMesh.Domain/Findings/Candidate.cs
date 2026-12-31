@@ -14,6 +14,9 @@ public enum CandidateStatus
 
     /// <summary>Neither proved nor contradicted.</summary>
     Inconclusive,
+
+    /// <summary>The code of a known finding is not in the snapshot any more.</summary>
+    Gone,
 }
 
 /// <summary>A place in a snapshot. The hash makes it possible to check it later.</summary>
@@ -42,7 +45,11 @@ public sealed record Candidate
 
     public required Guid RunId { get; init; }
 
+    /// <summary>The unit it was found in. For a repeated check of a known finding: <c>finding/id</c>.</summary>
     public required string UnitKey { get; init; }
+
+    /// <summary>The known finding that is checked again.</summary>
+    public Guid? FindingId { get; init; }
 
     public required string Rule { get; init; }
 

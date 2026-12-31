@@ -1,8 +1,11 @@
 using System.Text.Json;
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Planning;
@@ -24,7 +27,7 @@ public interface IPlanStore
 }
 
 /// <summary>Describes the snapshots and decides what is analyzed. No model takes part.</summary>
-public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore plans) : IStageHandler
+public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings) : IStageHandler
 {
     public RunStage Stage => RunStage.Plan;
 
@@ -74,7 +77,44 @@ public sealed class PlanHandler(ISourceStore sources, IRunStore runs, IPlanStore
                     }),
                 },
                 AuditMeshJson.Options),
-            [.. created.Units.Where(static unit => unit.Status == UnitStatus.Planned).Select(static unit => new NewTask(RunStage.Analyze, unit.Key))],
+            [
+                .. created.Units.Where(static unit => unit.Status == UnitStatus.Planned).Select(static unit => new NewTask(RunStage.Analyze, unit.Key)),
+                .. await RechecksAsync(run, settings.Limits, plan, incremental, ct),
+            ],
             Commit: token => plans.AddAsync(created, token));
+    }
+
+    /// <summary>
+    /// Known findings are looked at again, the longest unchecked first. An incremental run takes only those whose files changed. What does
+    /// not fit stays as it is. Resolved ones belong to it too: after a fix is taken back the old content counts as already checked, and
+    /// the analysis would not see it.
+    /// </summary>
+    private async Task<IReadOnlyList<NewTask>> RechecksAsync(
+        AuditRun run, LimitSettings limits, IReadOnlyList<PlanSource> plan, Dictionary<RepositoryId, bool> incremental, CancellationToken ct)
+    {
+        List<NewTask> tasks = [];
+        var open = await findings.ListAsync(run.Workspace, [FindingStatus.Open, FindingStatus.Regressed], ct);
+        foreach (var finding in open.Concat(await findings.ListAsync(run.Workspace, [FindingStatus.Resolved], ct)))
+        {
+            if (tasks.Count == limits.MaxUnits)
+            {
+                break;
+            }
+
+            if (!finding.Repositories.All(incremental.ContainsKey)
+                || (run.Mode == RunMode.CrossRepository && RuleCatalog.ProfileOf(finding.Rule) != AuditProfiles.Contracts))
+            {
+                continue;
+            }
+
+            var anchors = (await findings.GetLastDetailsAsync(finding.Id, ct)).Anchors;
+            if (anchors.Any(anchor => (!incremental[anchor.Repository] && finding.Status != FindingStatus.Resolved)
+                || plan.First(item => item.Settings.Id == anchor.Repository).Changed.Contains(anchor.Path)))
+            {
+                tasks.Add(new NewTask(RunStage.Verify, Recheck.Key(finding.Id)));
+            }
+        }
+
+        return tasks;
     }
 }
