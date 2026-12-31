@@ -11,6 +11,8 @@ export type AgentFailureKind = typeof AgentFailureKind[keyof typeof AgentFailure
 export const AgentFailureKind = {
   unavailable: 'unavailable',
   notIsolated: 'notIsolated',
+  busy: 'busy',
+  noExecutor: 'noExecutor',
   authentication: 'authentication',
   quota: 'quota',
   rateLimit: 'rateLimit',

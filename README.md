@@ -17,7 +17,7 @@ border between two repositories.
 | The whole path of an audit: schedule or manual start, fixed commits, plan, analysis, independent check, findings with history, report | Works and is tested on synthetic repositories, **with a fake agent** |
 | Links and contracts between .NET and TypeScript repositories, context from external MCP servers | Work |
 | REST API, portal and MCP server (reading only) with the same rights | Work |
-| Real models | **Not connected yet.** The fake agent knows a few patterns and does not audit anything |
+| Real models | **Off by default, never tried with a real model.** Codex and Claude Code run in a sandbox and are tested against an invented provider. The fake agent knows a few patterns and does not audit anything |
 | Isolated execution in disposable containers | Works and is tested with hostile programs, the audit does not use it yet |
 | Installation, notifications, measured quality | Not implemented yet, see the [roadmap](docs/roadmap/README.md) |
 

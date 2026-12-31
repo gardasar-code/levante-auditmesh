@@ -5,8 +5,8 @@
 The executor runs agents and analyzed code in disposable containers. It is a separate process, because access to a container engine is
 close to full access to the machine. **There is no other way to run them**: when the executor cannot isolate a job, it refuses it.
 
-Recipes for agents are in [Agents](agents.md), recipes for tests in [Regression tests](tests.md). An audit uses the executor for tests only,
-agents come with #28.
+Recipes for agents are in [Agents](agents.md), recipes for tests in [Regression tests](tests.md). An audit uses the
+executor for both.
 
 ## Requirements
 

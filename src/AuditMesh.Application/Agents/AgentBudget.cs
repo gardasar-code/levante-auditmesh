@@ -19,6 +19,12 @@ public sealed record ProviderLimits
 
 public sealed record AgentOptions
 {
+    /// <summary>
+    /// Real agents of this installation. Empty by default: they send source code to their vendor, and the settings of a workspace alone
+    /// must not be enough for that.
+    /// </summary>
+    public IReadOnlyList<string> Enabled { get; init; } = [];
+
     public Dictionary<string, ProviderLimits> Limits { get; init; } = [];
 
     public ProviderLimits For(string provider) => Limits.GetValueOrDefault(provider) ?? new ProviderLimits();
@@ -50,7 +56,7 @@ public static class AgentBudget
     /// <summary>The rest of the budget of a run is kept for the checks: a candidate without a check is worth nothing.</summary>
     private const double AnalysisShare = 0.7;
 
-    private static readonly TimeSpan PlaceDelay = TimeSpan.FromSeconds(15);
+    internal static readonly TimeSpan PlaceDelay = TimeSpan.FromSeconds(15);
 
     /// <summary>One call tries whether the provider works again. The others wait for its answer.</summary>
     private static readonly TimeSpan TrialTime = TimeSpan.FromMinutes(2);
@@ -72,7 +78,7 @@ public static class AgentBudget
     {
         ({ InputTokens: { } input, OutputTokens: { } output }, _) => input + output,
         // The provider refused before the model saw anything.
-        (null, AgentFailureKind.NotIsolated or AgentFailureKind.Authentication or AgentFailureKind.Quota or AgentFailureKind.RateLimit) => 0,
+        (null, AgentFailureKind.NotIsolated or AgentFailureKind.Busy or AgentFailureKind.NoExecutor or AgentFailureKind.Authentication or AgentFailureKind.Quota or AgentFailureKind.RateLimit) => 0,
         _ => Math.Max(estimate, (usage?.InputTokens ?? 0) + (usage?.OutputTokens ?? 0)),
     };
 
@@ -121,6 +127,8 @@ public static class AgentBudget
         AgentFailureKind.Quota => "The quota of the provider is used up.",
         AgentFailureKind.RateLimit => "The provider asks to slow down.",
         AgentFailureKind.Authentication => "The account of the provider was not accepted.",
+        AgentFailureKind.Busy => "All places of the executor are taken.",
+        AgentFailureKind.NoExecutor => "The executor is not available.",
         _ => "The provider does not answer.",
     };
 }
@@ -147,8 +155,10 @@ public static class ProviderCircuit
         switch (call.Failure)
         {
             // It says something about the executor or the caller and nothing about the provider.
-            case AgentFailureKind.NotIsolated or AgentFailureKind.Cancelled:
+            case AgentFailureKind.NotIsolated or AgentFailureKind.Busy or AgentFailureKind.Cancelled:
                 return state;
+            case AgentFailureKind.NoExecutor:
+                return Open(now + Pause(TimeSpan.FromSeconds(15), Failures(), TimeSpan.FromMinutes(10)), Failures() + 1);
             case AgentFailureKind.Authentication:
                 return Open(null, 1);
             case AgentFailureKind.Quota:

@@ -72,7 +72,8 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
                 refused = exception.Failure switch
                 {
                     SandboxFailure.Unavailable => AgentFailureKind.NotIsolated,
-                    SandboxFailure.Busy => AgentFailureKind.RateLimit,
+                    SandboxFailure.Busy => AgentFailureKind.Busy,
+                    SandboxFailure.Stopped => AgentFailureKind.NoExecutor,
                     _ => AgentFailureKind.Unavailable,
                 };
             }

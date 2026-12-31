@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Domain;
 
@@ -11,8 +12,8 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
     private static readonly string[] DefaultExclude =
         ["**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/.next/**"];
 
-    /// <summary>Providers that can really run today (ADR-006).</summary>
-    public static IReadOnlyList<string> Providers { get; } = ["fake"];
+    /// <summary>Everything a workspace can name. Whether a real one runs is decided by the installation (<see cref="AgentOptions.Enabled"/>).</summary>
+    public static IReadOnlyList<string> Providers { get; } = ["fake", "codex", "claude"];
 
     public SettingsResult Normalize(SettingsFile file)
     {

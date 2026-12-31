@@ -11,6 +11,8 @@ import type { ProviderPause } from './providerPause';
 export interface ProviderView {
   /** Name used in the settings. */
   id: string;
+  /** The installation allows it. */
+  enabled: boolean;
   /** It can be called now. */
   available: boolean;
   capabilities: null | AgentCapabilities;

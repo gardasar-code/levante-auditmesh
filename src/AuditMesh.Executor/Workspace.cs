@@ -322,6 +322,9 @@ internal enum Refusal
     Duplicate,
     Busy,
 
+    /// <summary>The executor is starting, or the engine does not answer.</summary>
+    Later,
+
     /// <summary>The isolation, the image or the credential is missing. There is no other way to run the job.</summary>
     Unavailable,
 }

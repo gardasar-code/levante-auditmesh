@@ -101,7 +101,7 @@ public sealed class SandboxClient(SandboxOptions options) : IDisposable
         }
         catch (HttpRequestException exception)
         {
-            throw new SandboxException(SandboxFailure.Unavailable, "The executor is not available.", exception);
+            throw new SandboxException(SandboxFailure.Stopped, "The executor is not available.", exception);
         }
     }
 
@@ -119,6 +119,7 @@ public sealed class SandboxClient(SandboxOptions options) : IDisposable
             response.StatusCode switch
             {
                 HttpStatusCode.TooManyRequests or HttpStatusCode.Conflict => SandboxFailure.Busy,
+                HttpStatusCode.ServiceUnavailable when response.Headers.RetryAfter is not null => SandboxFailure.Stopped,
                 HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge => SandboxFailure.InvalidInput,
                 _ => SandboxFailure.Unavailable,
             },
@@ -130,6 +131,9 @@ public enum SandboxFailure
 {
     /// <summary>No executor, no isolation, no recipe or no right to use it. The job must not run in another way.</summary>
     Unavailable,
+
+    /// <summary>The executor or its engine does not answer or is still starting. Later it can work.</summary>
+    Stopped,
 
     /// <summary>All places are taken. Later it can work.</summary>
     Busy,
