@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231115532_Planning";
+    public override string LastMigrationId => "20261231120058_Agents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,140 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.AgentExecution", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long?>("CachedInputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("cached_input_tokens");
+
+                b.Property<string>("EvidenceHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("evidence_hash");
+
+                b.Property<string>("Failure")
+                    .HasColumnType("text")
+                    .HasColumnName("failure");
+
+                b.Property<DateTimeOffset>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<long?>("InputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("input_tokens");
+
+                b.Property<string>("InstructionsHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("instructions_hash");
+
+                b.Property<string>("Model")
+                    .HasColumnType("text")
+                    .HasColumnName("model");
+
+                b.Property<long?>("OutputTokens")
+                    .HasColumnType("bigint")
+                    .HasColumnName("output_tokens");
+
+                b.Property<int?>("ProfileVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("profile_version");
+
+                b.Property<string>("Prompt")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("prompt");
+
+                b.Property<int>("PromptVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("prompt_version");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("provider");
+
+                b.Property<string>("ProviderVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("provider_version");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<int>("SchemaVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("schema_version");
+
+                b.Property<string>("Stage")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("stage");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("TaskKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("task_key");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId");
+
+                b.ToTable("agent_executions", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.Candidate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Details")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("details");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Rule")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("rule");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("UnitKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("unit_key");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId");
+
+                b.ToTable("candidates", "auditmesh");
+            });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.EvidenceArtifact", b =>
             {
@@ -721,6 +855,24 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Actor", "Command", "IdempotencyKey");
 
                 b.ToTable("commands", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.AgentExecution", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.Candidate", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Findings.EvidenceArtifact", b =>

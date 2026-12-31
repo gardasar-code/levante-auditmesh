@@ -13,6 +13,8 @@ public interface IPlanStore
 
     Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, CancellationToken ct);
 
+    Task<AnalysisUnit?> FindUnitAsync(Guid runId, string key, CancellationToken ct);
+
     Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct);
 
     Task SetUnitStatusAsync(Guid runId, string key, UnitStatus status, string? reason, CancellationToken ct);
