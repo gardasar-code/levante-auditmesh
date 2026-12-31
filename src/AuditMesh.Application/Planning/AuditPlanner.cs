@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Planning;
@@ -14,7 +16,7 @@ namespace Levante.AuditMesh.Application.Planning;
 public sealed record PlanSource(
     RepositoryInventory Inventory, RepositorySettings Settings, IReadOnlySet<string> Changed, IReadOnlySet<string> Checked);
 
-public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps);
+public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps, IReadOnlyList<GraphEdge> Edges);
 
 /// <summary>
 /// Cuts repositories into units of work. A pure function. There is no expected number of defects anywhere: an empty answer is as good
@@ -22,9 +24,10 @@ public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<
 /// </summary>
 public static class AuditPlanner
 {
-    private const int ChangedRisk = 1000;
+    internal const int ChangedRisk = 1000;
 
-    public static AuditPlan Create(AuditRun run, LimitSettings limits, IReadOnlyList<PlanSource> sources, IReadOnlyDictionary<RepositoryId, bool> incremental)
+    public static AuditPlan Create(
+        AuditRun run, LimitSettings limits, IReadOnlyList<PlanSource> sources, IReadOnlyDictionary<RepositoryId, bool> incremental, IReadOnlyList<GraphEdge> edges)
     {
         List<(AnalysisUnit Unit, bool Fresh)> units = [];
         List<CoverageGap> gaps = [];
@@ -48,6 +51,12 @@ public static class AuditPlanner
             }
         }
 
+        foreach (var (unit, fresh, left) in ContractPlanner.Units(run.Id, limits, sources, edges))
+        {
+            units.Add((unit, fresh));
+            gaps.AddRange(left);
+        }
+
         var place = 0;
         return new AuditPlan(
             [
@@ -56,13 +65,21 @@ public static class AuditPlanner
                     .OrderBy(static item => item.Fresh ? 0 : 1)
                     .ThenByDescending(static item => item.Unit.Risk)
                     .ThenBy(static item => item.Unit.Key, StringComparer.Ordinal)
-                    .Select(item => !item.Fresh && incremental.GetValueOrDefault(item.Unit.Repository)
+                    .Select(item => !item.Fresh && incremental.Where(repository => item.Unit.Covers(repository.Key)).All(static repository => repository.Value)
                         ? item.Unit with { Status = UnitStatus.Reused, Reason = "The same content was checked by an earlier run." }
                         : ++place > limits.MaxUnits
                             ? item.Unit with { Status = UnitStatus.Deferred, Reason = $"The limit of {limits.MaxUnits} units is reached." }
                             : item.Unit),
             ],
-            gaps);
+            // Several links can leave files of the same repository out.
+            [
+                .. gaps.GroupBy(static gap => (gap.Repository, gap.Kind, gap.Reason)).Select(static group => group.First() with
+                {
+                    Files = group.Sum(static gap => gap.Files),
+                    Examples = [.. group.SelectMany(static gap => gap.Examples).Distinct().Take(CoverageGap.MaxExamples)],
+                }),
+            ],
+            edges);
     }
 
     private static IEnumerable<(AnalysisUnit Unit, bool Fresh)> Units(AuditRun run, LimitSettings limits, PlanSource source)
@@ -125,7 +142,7 @@ public static class AuditPlanner
         }
     }
 
-    private static string Hash(ProfileDefinition profile, List<SourceFile> files)
+    internal static string Hash(ProfileDefinition profile, IEnumerable<SourceFile> files)
     {
         var text = new StringBuilder($"unit/1\0{profile.Id}\0{profile.Language}\0{profile.Version}\0{PromptCatalog.CurrentVersion(profile.Id)}\0");
         foreach (var file in files)

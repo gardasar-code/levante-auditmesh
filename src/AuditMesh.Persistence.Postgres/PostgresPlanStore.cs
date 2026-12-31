@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +12,7 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
     {
         database.AddRange(plan.Units);
         database.AddRange(plan.Gaps);
+        database.AddRange(plan.Edges);
         return database.SaveAsync(ct);
     }
 
@@ -19,6 +21,9 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
 
     public Task<AnalysisUnit?> FindUnitAsync(Guid runId, string key, CancellationToken ct) =>
         database.Units.FirstOrDefaultAsync(row => row.RunId == runId && row.Key == key, ct);
+
+    public async Task<IReadOnlyList<GraphEdge>> ListEdgesAsync(Guid runId, CancellationToken ct) =>
+        await database.Edges.Where(row => row.RunId == runId).OrderBy(static row => row.Key).ToListAsync(ct);
 
     public async Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct) =>
         await database.Gaps.Where(row => row.RunId == runId)
