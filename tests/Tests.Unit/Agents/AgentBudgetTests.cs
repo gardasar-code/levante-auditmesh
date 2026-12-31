@@ -71,6 +71,8 @@ public sealed class AgentBudgetTests
         Assert.Equal(900, AgentBudget.Count(new AgentUsage(900, null, null), null, 500));
         Assert.Equal(500, AgentBudget.Count(null, AgentFailureKind.Cancelled, 500));
         Assert.Equal(0, AgentBudget.Count(null, AgentFailureKind.Quota, 500));
+        Assert.Equal(0, AgentBudget.Count(null, AgentFailureKind.Busy, 500));
+        Assert.Equal(0, AgentBudget.Count(null, AgentFailureKind.NoExecutor, 500));
         Assert.Equal(16_003, AgentBudget.Estimate("12345", "ёё"));
     }
 
@@ -115,11 +117,27 @@ public sealed class AgentBudgetTests
     }
 
     [Fact]
+    public void Should_Look_Again_Soon_When_The_Executor_Is_Not_There()
+    {
+        ProviderState? state = null;
+        List<double> pauses = [];
+        for (var call = 0; call < 7; call++)
+        {
+            state = After(state, AgentFailureKind.NoExecutor);
+            pauses.Add((state!.RetryAt!.Value - Now).TotalSeconds);
+        }
+
+        Assert.Equal([15, 30, 60, 120, 240, 480, 600], pauses);
+        Assert.Null(After(state, null)!.Reason);
+    }
+
+    [Fact]
     public void Should_Not_Change_The_State_When_The_Call_Says_Nothing_About_The_Provider()
     {
         var state = After(null, AgentFailureKind.Quota);
 
         Assert.Same(state, After(state, AgentFailureKind.NotIsolated));
+        Assert.Same(state, After(state, AgentFailureKind.Busy));
         Assert.Same(state, After(state, AgentFailureKind.Cancelled));
         Assert.Null(After(null, null));
         // Began before the quota ended.

@@ -28,7 +28,7 @@ internal sealed class AuditPipeline : IAsyncDisposable
 
     public static async Task<AuditPipeline> CreateAsync(
         PostgresFixture postgres, CancellationToken ct, Func<WorkspaceSettings, WorkspaceSettings>? change = null, Action<IServiceCollection>? configure = null,
-        ContextOptions? context = null, AgentOptions? limits = null)
+        ContextOptions? context = null, AgentOptions? limits = null, SandboxOptions? sandbox = null)
     {
         var pipeline = new AuditPipeline();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
@@ -46,7 +46,7 @@ internal sealed class AuditPipeline : IAsyncDisposable
                     new ArtifactOptions { Directory = pipeline._temporary.Combine("artifacts") },
                     new QueueOptions(),
                     context ?? new ContextOptions(),
-                    new SandboxOptions(),
+                    sandbox ?? new SandboxOptions(),
                     limits ?? new AgentOptions());
                 configure?.Invoke(services);
             });

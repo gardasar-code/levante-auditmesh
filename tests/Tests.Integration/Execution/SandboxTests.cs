@@ -228,7 +228,7 @@ public sealed class SandboxTests(ExecutorImage image)
 
         var failure = await Assert.ThrowsAsync<SandboxException>(() => executor.RunAsync("test", ct, Source));
 
-        Assert.Equal(SandboxFailure.Unavailable, failure.Failure);
+        Assert.Equal(SandboxFailure.Stopped, failure.Failure);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await http.GetAsync("/health/ready", ct)).StatusCode);
         Assert.NotNull((await executor.Client.FindRecipeAsync("test", ct))?.Problem);
     }

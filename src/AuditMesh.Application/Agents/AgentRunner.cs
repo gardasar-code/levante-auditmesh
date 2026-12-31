@@ -12,6 +12,7 @@ public interface IAgentCallStore
     /// <summary>Records the call before it is made, unless <paramref name="decide"/> refuses it. After a crash it still counts.</summary>
     Task<TaskOutcome?> AdmitAsync(AgentExecution execution, DateTimeOffset lostBefore, Func<AgentLedger, AgentAdmission> decide, CancellationToken ct);
 
+    /// <summary>A call that never reached the agent is forgotten.</summary>
     Task FinishAsync(AgentExecution execution, Func<ProviderState?, ProviderState?> change, CancellationToken ct);
 
     Task<IReadOnlyList<ProviderState>> ListStatesAsync(CancellationToken ct);
@@ -44,7 +45,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
     {
         if (providers.FirstOrDefault(item => item.Id == agent.Provider) is not { } provider)
         {
-            return (null, new TaskOutcome.Blocked($"The provider '{agent.Provider}' is not available in this installation."));
+            return (null, new TaskOutcome.Blocked($"The provider '{agent.Provider}' is not enabled in this installation."));
         }
 
         var request = new AgentRequest
@@ -170,13 +171,14 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
         return changed;
     }
 
-    private static TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem, ProviderState? state) => failure.Kind switch
+    private TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem, ProviderState? state) => failure.Kind switch
     {
-        AgentFailureKind.NotIsolated => new TaskOutcome.Blocked("The executor cannot run the agent in isolation."),
+        AgentFailureKind.NotIsolated => new TaskOutcome.Blocked("The executor cannot run the agent: a recipe, a credential or the isolation is missing."),
         AgentFailureKind.Authentication => new TaskOutcome.Blocked(AgentBudget.Text(failure.Kind)),
         AgentFailureKind.Refusal => new TaskOutcome.Failed("The model declined the task."),
         AgentFailureKind.Malformed => new TaskOutcome.Retry(problem ?? "The agent gave no complete answer.", QueueProcessor.Backoff(task.Task)),
-        AgentFailureKind.Quota or AgentFailureKind.RateLimit when state?.RetryAt is { } retryAt => new TaskOutcome.Deferred(AgentBudget.Text(failure.Kind), retryAt),
+        AgentFailureKind.Busy => new TaskOutcome.Deferred(AgentBudget.Text(failure.Kind), time.GetUtcNow() + AgentBudget.PlaceDelay),
+        AgentFailureKind.Quota or AgentFailureKind.RateLimit or AgentFailureKind.NoExecutor when state?.RetryAt is { } retryAt => new TaskOutcome.Deferred(AgentBudget.Text(failure.Kind), retryAt),
         // The attempt counts: the question itself can be the reason, and it must not come back forever.
         AgentFailureKind.Timeout => new TaskOutcome.Retry("The agent did not answer in time.", QueueProcessor.Backoff(task.Task)),
         _ => new TaskOutcome.Retry("The agent is not available.", QueueProcessor.Backoff(task.Task)),

@@ -61,8 +61,8 @@ Three workloads never share a process, a credential or a network:
 | Tests | None | None |
 
 The Host has the database password and nothing from this table. The [executor](../operations/executor.md) runs the workloads
-([ADR-015](../adr/adr-015-executor.md)). Only the fake provider is connected to the audit until #28: there is no setting that
-runs a real agent on the host.
+([ADR-015](../adr/adr-015-executor.md)). A real agent has to be enabled in the installation
+([ADR-019](../adr/adr-019-consent-to-real-agents.md)), and there is no setting that runs one on the host.
 
 ## Egress
 

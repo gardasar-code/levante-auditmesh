@@ -100,6 +100,11 @@ internal static class ExecutorProgram
         }
         catch (JobRefusedException exception)
         {
+            if (exception.Refusal == Refusal.Later)
+            {
+                context.Response.Headers.RetryAfter = "15";
+            }
+
             await Results.Problem(exception.Message, statusCode: exception.Refusal switch
             {
                 Refusal.UnknownRecipe => StatusCodes.Status404NotFound,

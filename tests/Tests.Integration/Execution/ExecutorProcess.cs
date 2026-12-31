@@ -60,17 +60,13 @@ internal sealed class ExecutorProcess : IAsyncDisposable
     private readonly TemporaryDirectory _directory = new();
     private readonly Process _process;
     private readonly StringBuilder _log = new();
-    private readonly string _token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+    private readonly string _token;
 
-    private ExecutorProcess(string image, string installation, IReadOnlyDictionary<string, string> settings)
+    private ExecutorProcess(string image, string installation, IReadOnlyDictionary<string, string> settings, ExecutorProcess? previous)
     {
         Installation = installation;
-        // The port is free again when the listener stops. The executor takes it at once.
-        using (var listener = new TcpListener(IPAddress.Loopback, 0))
-        {
-            listener.Start();
-            Url = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
-        }
+        _token = previous?._token ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        Url = previous?.Url ?? FindUrl();
 
         File.WriteAllText(_directory.Combine("token"), _token);
         var start = new ProcessStartInfo("dotnet", [Path.Combine(ExecutorImage.Root, "src/AuditMesh.Executor/bin/Release/net11.0/Levante.AuditMesh.Executor.dll")])
@@ -94,7 +90,8 @@ internal sealed class ExecutorProcess : IAsyncDisposable
         _process.ErrorDataReceived += Write;
         _process.BeginOutputReadLine();
         _process.BeginErrorReadLine();
-        Client = new SandboxClient(new SandboxOptions { Url = Url, TokenFile = _directory.Combine("token") });
+        Options = new SandboxOptions { Url = Url, TokenFile = _directory.Combine("token") };
+        Client = new SandboxClient(Options);
 
         void Write(object sender, DataReceivedEventArgs line)
         {
@@ -111,6 +108,8 @@ internal sealed class ExecutorProcess : IAsyncDisposable
 
     public string Token => _token;
 
+    public SandboxOptions Options { get; }
+
     public SandboxClient Client { get; }
 
     public string Log
@@ -126,9 +125,16 @@ internal sealed class ExecutorProcess : IAsyncDisposable
 
     public static string NewInstallation() => $"test-{Guid.NewGuid():N}"[..20];
 
-    public static async Task<ExecutorProcess> StartAsync(string image, IReadOnlyDictionary<string, string> settings, CancellationToken ct, string? installation = null, bool ready = true)
+    /// <param name="image">Image of the executor.</param>
+    /// <param name="settings">Settings without their prefix.</param>
+    /// <param name="ct">Stops the start.</param>
+    /// <param name="installation">Null: a new one.</param>
+    /// <param name="ready">False: it is enough that the process answers.</param>
+    /// <param name="previous">A stopped executor whose address and token are used again.</param>
+    public static async Task<ExecutorProcess> StartAsync(
+        string image, IReadOnlyDictionary<string, string> settings, CancellationToken ct, string? installation = null, bool ready = true, ExecutorProcess? previous = null)
     {
-        var process = new ExecutorProcess(image, installation ?? NewInstallation(), settings);
+        var process = new ExecutorProcess(image, installation ?? NewInstallation(), settings, previous);
         try
         {
             await process.WaitAsync(ready ? "/health/ready" : "/health/live", ct);
@@ -196,12 +202,25 @@ internal sealed class ExecutorProcess : IAsyncDisposable
         }
 
         _process.Dispose();
-        foreach (var network in (await ExecutorImage.DockerAsync(CancellationToken.None, "network", "ls", "--quiet", "--filter", $"label=auditmesh.installation={Installation}")).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        // The networks of the installation, and everything a killed executor could not remove.
+        foreach (var (kind, all) in ((string, string)[])[("container", "--all"), ("network", "--no-trunc")])
         {
-            await ExecutorImage.DockerAsync(CancellationToken.None, "network", "rm", network);
+            var found = await ExecutorImage.DockerAsync(CancellationToken.None, kind, "ls", "--quiet", all, "--filter", $"label=auditmesh.installation={Installation}");
+            if (found.Length > 0)
+            {
+                await ExecutorImage.DockerAsync(CancellationToken.None, [kind, "rm", "--force", .. found.Split('\n')]);
+            }
         }
 
         _directory.Dispose();
+    }
+
+    private static Uri FindUrl()
+    {
+        // The port is free again when the listener stops. The executor takes it at once.
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
     }
 
     private async Task WaitAsync(string path, CancellationToken ct)

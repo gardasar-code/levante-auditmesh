@@ -5,7 +5,9 @@
 A real agent is a command-line program of a model vendor in a sandbox of the [executor](executor.md). It gets its instructions, the
 question and a schema of the answer. It has no tools, no repository and no way out except its provider.
 
-**An audit cannot choose a real agent yet**: that comes with #28. The adapters can be prepared and tested today.
+**No real agent is enabled by default.** An audit uses one only after three steps: a recipe with a credential in the executor, the consent of
+the installation, and a workspace that names the agent. Without any of them the run is blocked and nothing is sent. The provider `fake`
+needs none of this: it calls no model.
 
 | Agent | Version | Account |
 |---|---|---|
@@ -56,6 +58,22 @@ Executor__Recipes__claude__Provider__Header=X-Api-Key
 Executor__Recipes__claude__Provider__Prefix=
 Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
 ```
+
+## Enable an agent
+
+The settings of the Host. Both agents can be enabled:
+
+```bash
+Sandbox__Url=http://127.0.0.1:5390
+Sandbox__TokenFile=/run/secrets/executor
+Agents__Enabled__0=codex
+```
+
+This is the consent to send source code to that vendor. A workspace can only choose among the enabled agents, see
+[Who does what](#who-does-what). `/api/v1/providers` shows for each agent whether it is enabled and whether the executor can run it now. That
+question starts no program and calls no model.
+
+Begin with one small repository that may be sent, and with low limits: every run costs money.
 
 ## Versions
 
@@ -126,13 +144,19 @@ used up.
 
 | Failure | What the queue does |
 |---|---|
-| The executor refuses to run the agent | The run is blocked. Nothing runs outside a sandbox |
+| The agent is not enabled | The run is blocked |
+| The executor has no recipe, credential or isolation for the agent | The run is blocked. Nothing runs outside a sandbox |
+| The executor is starting or has stopped | All calls wait from 15 seconds up to 10 minutes and go on by themselves |
+| All places of the executor are taken | The task waits 15 seconds |
 | The account is not accepted | The run is blocked, and no run calls the provider. Repair the account and resume a run |
 | The quota is used up | All calls of the provider wait for the moment it named, otherwise for an hour |
 | Too many calls | All calls wait as the provider asked, otherwise from one minute up to half an hour |
 | Five outages in a row | All calls wait from five minutes up to an hour, then one call tries |
 | The model declined | The unit is recorded as not checked |
 | No answer, a broken answer, an outage | A limited number of repeated attempts |
+
+A task that waits loses no attempt. After a crash of the Host, the executor or the provider a run goes on where it stopped: finished answers are
+kept, an interrupted question is asked again and can be paid for twice.
 
 The programs do not repeat a call after a failure of the provider. Claude Code asks the model once more when an answer does not follow the
 schema or was stopped by a filter. `/api/v1/providers` and the MCP server show why a provider is held back and until when. Messages of the programs are not stored: they only choose a row of this table.

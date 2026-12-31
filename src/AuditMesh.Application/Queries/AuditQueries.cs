@@ -173,14 +173,15 @@ public sealed class AuditQueries(
             timeout.CancelAfter(ProbeTimeout);
             try
             {
-                found.Add(new ProviderView(provider.Id, Available: true, await provider.ProbeAsync(timeout.Token), agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
+                found.Add(new ProviderView(provider.Id, Enabled: true, Available: true, await provider.ProbeAsync(timeout.Token), agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException && !ct.IsCancellationRequested)
             {
-                found.Add(new ProviderView(provider.Id, Available: false, null, agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
+                found.Add(new ProviderView(provider.Id, Enabled: true, Available: false, null, agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
             }
         }
 
+        found.AddRange(SettingsNormalizer.Providers.Except(found.Select(static item => item.Id)).Select(id => new ProviderView(id, Enabled: false, Available: false, null, agents.For(id), null)));
         return found;
     }
 
