@@ -29,16 +29,7 @@ internal sealed partial class CodexOutput(TimeProvider time) : AgentOutput
             return;
         }
 
-        try
-        {
-            using var document = JsonDocument.Parse(line);
-            Read(document.RootElement);
-        }
-        // A property of another type than expected is as wrong as broken JSON.
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
-        {
-            Failure = new AgentEvent.Failed(AgentFailureKind.Malformed);
-        }
+        base.Read(line);
     }
 
     internal static AgentEvent.Failed Classify(string message, DateTimeOffset now)
@@ -56,7 +47,7 @@ internal sealed partial class CodexOutput(TimeProvider time) : AgentOutput
         bool Contains(string text) => message.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void Read(JsonElement item)
+    protected override void Read(JsonElement item)
     {
         switch (item.GetProperty("type").GetString())
         {
@@ -75,8 +66,6 @@ internal sealed partial class CodexOutput(TimeProvider time) : AgentOutput
                 break;
         }
     }
-
-    private static long? Number(JsonElement usage, string name) => usage.TryGetProperty(name, out var value) ? value.GetInt64() : null;
 
     /// <summary>"in 1m30.5s", "at 2026-12-31 14:14:10 UTC", "at 3:13 PM", "at Jan 3rd, 2027 3:13 PM". The clock of a sandbox is UTC.</summary>
     private static DateTimeOffset? ReadMoment(string message, DateTimeOffset now)
