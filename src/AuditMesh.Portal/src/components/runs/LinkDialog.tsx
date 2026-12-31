@@ -23,7 +23,8 @@ export function LinkDialog({ link, onClose }: Readonly<{ link: LinkView; onClose
       <DialogTitle id="link-title" sx={{ overflowWrap: 'anywhere' }}>
         {link.contract}
       </DialogTitle>
-      <DialogContent>
+      {/* The text can be longer than the screen: the keyboard has to reach it to scroll. */}
+      <DialogContent tabIndex={0}>
         <Stack spacing={6}>
           <Facts
             items={[

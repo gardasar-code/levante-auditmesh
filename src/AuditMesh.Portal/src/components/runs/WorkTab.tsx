@@ -89,7 +89,8 @@ function Attempts({ workspace, run, live, task, onClose }: Readonly<TabProps & {
       <DialogTitle id="attempts-title" sx={{ overflowWrap: 'anywhere' }}>
         {t('work.attempts')}: {t(`stage.${task.stage}`)}, {task.key}
       </DialogTitle>
-      <DialogContent>
+      {/* The text can be longer than the screen: the keyboard has to reach it to scroll. */}
+      <DialogContent tabIndex={0}>
         <QueryState query={attempts}>
           {(page) =>
             page.items.length === 0 ? (

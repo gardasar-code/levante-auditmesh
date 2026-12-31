@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Domain;
 using Quartz;
@@ -9,7 +10,7 @@ namespace Levante.AuditMesh.Host.Background;
 /// for later. After a downtime every schedule gets one run at most.
 /// </summary>
 internal sealed partial class SchedulerService(
-    ISchedulerFactory factory, IServiceScopeFactory scopes, StartupGate gate, ILogger<SchedulerService> logger) : BackgroundService
+    ISchedulerFactory factory, IServiceScopeFactory scopes, StartupGate gate, WorkerService process, ILogger<SchedulerService> logger) : BackgroundService
 {
     private static readonly TimeSpan SyncDelay = TimeSpan.FromSeconds(5);
 
@@ -24,13 +25,26 @@ internal sealed partial class SchedulerService(
             {
                 try
                 {
-                    scheduler ??= await factory.GetScheduler(stoppingToken);
-                    await SyncAsync(scheduler, stoppingToken);
-                    if (!started)
+                    if (process.MayWork)
                     {
-                        await scheduler.Start(stoppingToken);
-                        started = true;
+                        scheduler ??= await factory.GetScheduler(stoppingToken);
+                        await SyncAsync(scheduler, stoppingToken);
+                        if (!started)
+                        {
+                            await scheduler.Start(stoppingToken);
+                            started = true;
+                        }
                     }
+                    else if (started)
+                    {
+                        // With a wrong clock it would take the others for dead.
+                        await scheduler!.Standby(stoppingToken);
+                        started = false;
+                    }
+                }
+                catch (ObjectAlreadyExistsException)
+                {
+                    // Another process added the same schedule at this moment. The next look finds it.
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
@@ -95,11 +109,21 @@ internal sealed partial class SchedulerService(
 }
 
 /// <summary>Only asks for a run and returns (ADR-004).</summary>
-internal sealed class ScheduledRunJob(RunCommands commands) : IJob
+internal sealed partial class ScheduledRunJob(RunCommands commands, ILogger<ScheduledRunJob> logger) : IJob
 {
-    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken) => await commands.StartScheduledAsync(
-        WorkspaceId.Parse(context.JobDetail.Key.Group),
-        context.JobDetail.Key.Name,
-        context.ScheduledFireTimeUtc ?? context.FireTimeUtc,
-        cancellationToken);
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await commands.StartScheduledAsync(
+                WorkspaceId.Parse(context.JobDetail.Key.Group), context.JobDetail.Key.Name, context.ScheduledFireTimeUtc ?? context.FireTimeUtc, cancellationToken);
+        }
+        catch (QueueFullException exception)
+        {
+            LogSkipped(context.JobDetail.Key.Group, context.JobDetail.Key.Name, exception.Message);
+        }
+    }
+
+    [LoggerMessage(LogLevel.Warning, "Workspace {Workspace}: the schedule {Schedule} was skipped. {Reason}")]
+    private partial void LogSkipped(string workspace, string schedule, string reason);
 }

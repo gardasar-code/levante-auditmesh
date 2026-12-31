@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
@@ -24,7 +25,7 @@ export function StateTab() {
 
   return (
     <QueryState query={state}>
-      {({ at, schema, queue, scheduler, storage, alerts }) => (
+      {({ at, schema, queue, workers, scheduler, storage, alerts }) => (
         <Stack spacing={6}>
           <Typography color="textSecondary">{t('state.at', { time: formatTime(at, i18n.language) })}</Typography>
           {alerts.length > 0 ? (
@@ -45,6 +46,24 @@ export function StateTab() {
                 [t('state.deferred'), number.format(queue.deferredRuns)],
               ]}
             />
+          </Section>
+          <Section title={t('state.workers')}>
+            {workers.length > 0 ? (
+              <DataTable
+                label={t('state.workers')}
+                rows={workers}
+                rowKey={(item) => item.name}
+                columns={[
+                  { title: t('state.process'), cell: (item) => <code>{item.name}</code> },
+                  { title: t('state.version'), cell: (item) => item.version },
+                  { title: t('state.slots'), cell: (item) => number.format(item.slots) },
+                  { title: t('state.seen'), cell: (item) => <Time value={item.seenAt} /> },
+                  { title: t('state.takes'), cell: (item) => (item.problem ? t(`state.problem.${item.problem}`) : t(item.agrees ? 'state.takesWork' : 'state.differs')) },
+                ]}
+              />
+            ) : (
+              <Typography color="textSecondary">{t('state.noWorkers')}</Typography>
+            )}
           </Section>
           <Section title={t('state.scheduler')}>
             <Facts

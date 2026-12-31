@@ -11,6 +11,7 @@ using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Application.Workers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,7 @@ public static class PersistenceExtensions
         services.AddScoped<IScheduleStore, PostgresScheduleStore>();
         services.AddScoped<IConnectionStore, PostgresConnectionStore>();
         services.AddScoped<ISystemReader, PostgresSystemReader>();
+        services.AddScoped<IWorkerStore, PostgresWorkerStore>();
         services.AddScoped<ITaskQueue, PostgresTaskQueue>();
         services.AddSingleton<ITaskLease, PostgresTaskLease>();
         return services;

@@ -13,6 +13,9 @@ public interface IRunStore
     /// <summary>Runs of a caller that have not ended and look at the same git reference.</summary>
     Task<IReadOnlyList<Guid>> ListActiveAsync(WorkspaceId workspace, string requestedBy, string pinnedRef, CancellationToken ct);
 
+    /// <summary>Runs that nobody has begun yet.</summary>
+    Task<int> CountWaitingAsync(WorkspaceId workspace, CancellationToken ct);
+
     Task<int> CountRequestedAsync(WorkspaceId workspace, string requestedBy, DateTimeOffset since, CancellationToken ct);
 
     Task<AuditRun?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct);

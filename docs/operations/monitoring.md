@@ -23,7 +23,9 @@ set up the notification in your monitoring.
 |---|---|---|
 | `schema_wrong` | The database does not fit the version | Look at the service `migrations`, see [Upgrade](deployment.md#upgrade) |
 | `queue_stopped` | Work waits for more than 5 minutes and nobody does it | `docker compose logs host`; restart the Host. Leases end after a minute, nothing is lost |
-| `queue_slow` | The first task waits for more than 2 hours | Fewer audits at once, or more `Queue__Workers` and `Queue__AgentLimit` |
+| `queue_slow` | The first task waits for more than 2 hours | Fewer audits at once, or [more workers and higher limits](scaling.md) |
+| `worker_refused` | A process runs and takes no work | System → State names the reason ([Several processes](scaling.md#when-a-process-takes-no-work)) |
+| `workers_differ` | Processes have different versions or common limits | Give all of them the same version and the same `Queue` |
 | `scheduler_late` | A planned moment passed without a start | Restart the Host and check the clock of the machine |
 | `runs_blocked` | An audit waits for an operator | Its page names the reason. Remove it, then "Continue" |
 | `agent_paused` | Calls of a provider are held back | System → Agents: credential, quota or a pause that ends by itself ([Agents](agents.md)) |
@@ -86,7 +88,7 @@ delete old ones yourself.
 
 ## Limits
 
-- One Host per installation. Several workers come with #47.
+- The metrics of the installation come from the Host alone, also when there are workers.
 - An audit that was running during a crash goes on after at most a minute. The interrupted question to a model can be paid twice.
 - Tested with an evidence directory that cannot be written, lost database connections, stopped executor, provider and Host. Not tested: long operation under load
   and a database that runs out of space.

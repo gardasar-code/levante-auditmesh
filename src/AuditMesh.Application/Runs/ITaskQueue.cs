@@ -58,10 +58,10 @@ public interface ITaskQueue
     Task AddAsync(Guid runId, IReadOnlyList<NewTask> tasks, CancellationToken ct);
 
     /// <summary>
-    /// Takes the next task. Runs of one workspace that share a repository do not run together, and not more than
-    /// <paramref name="agentLimit"/> tasks use an agent.
+    /// Takes the next task. Runs of one workspace that share a repository do not run together, and the limits hold for all processes
+    /// together. Nothing is taken while the schema is not the one of this version.
     /// </summary>
-    Task<ClaimedTask?> ClaimAsync(string worker, TimeSpan lease, int agentLimit, CancellationToken ct);
+    Task<ClaimedTask?> ClaimAsync(string worker, TimeSpan lease, ClaimLimits limits, CancellationToken ct);
 
     /// <summary>Returns false when the task was lost in the meantime. Nothing is written then.</summary>
     Task<bool> FinishAsync(AuditTask task, TaskOutcome outcome, CancellationToken ct);

@@ -9,6 +9,7 @@
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.LoadTest" />
     <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Integration" />
     <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Unit" />
     <EmbeddedResource Include="Mcp\Prompts\*.md" LogicalName="McpPrompts.%(Filename)%(Extension)" />

@@ -43,6 +43,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<string?> FindBaselineProblemAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha baseline, CommitSha commit, CancellationToken ct)
     {
+        await EnsureAsync(workspace, repository, commit, ct);
         var mirror = GitDirectory(Mirror(workspace, repository));
         if ((await _git.TryRunAsync(null, ct, mirror, "cat-file", "-e", $"{baseline}^{{commit}}")).Code != 0)
         {
@@ -57,6 +58,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<IReadOnlyList<SourceEntry>> ListAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha commit, CancellationToken ct)
     {
+        await EnsureAsync(workspace, repository, commit, ct);
         var output = await _git.RunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "ls-tree", "-r", "-z", "--long", "--full-tree", commit.Value);
         return [.. output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(ParseEntry).OrderBy(static item => item.Path, StringComparer.Ordinal)];
     }
@@ -64,6 +66,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<IReadOnlyList<string>> ListChangesAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha baseline, CommitSha commit, CancellationToken ct)
     {
+        await EnsureAsync(workspace, repository, commit, ct);
         var output = await _git.RunAsync(
             null, ct, GitDirectory(Mirror(workspace, repository)), "diff-tree", "-r", "-z", "--name-only", "--no-renames", baseline.Value, commit.Value);
         return [.. output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)];
@@ -102,6 +105,45 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
 
     private static SourceException NoBranch(RepositorySettings repository) => new($"The branch '{repository.Branch}' does not exist.", retryable: false);
 
+    /// <summary>
+    /// The mirror is only a cache. Another process can have acquired the commit into a mirror of its own, or the cache was removed. Then
+    /// exactly this commit is fetched again, with its history.
+    /// </summary>
+    private async Task EnsureAsync(WorkspaceId workspace, RepositorySettings repository, CommitSha commit, CancellationToken ct)
+    {
+        var mirror = Mirror(workspace, repository);
+        if ((await _git.TryRunAsync(null, ct, GitDirectory(mirror), "cat-file", "-e", $"{commit}^{{commit}}")).Code == 0)
+        {
+            return;
+        }
+
+        var (address, access) = Open(repository.Source);
+        await InitializeAsync(mirror, commit.Value, ct);
+        await _git.RunAsync(
+            access, ct, GitDirectory(mirror), "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "--", address,
+            $"{commit}:refs/snapshots/{commit}");
+    }
+
+    /// <summary>Several tasks and processes can need the same mirror at once. It appears complete or not at all.</summary>
+    private async Task InitializeAsync(string mirror, string commit, CancellationToken ct)
+    {
+        if (Directory.Exists(mirror))
+        {
+            return;
+        }
+
+        var temporary = $"{mirror}.{Guid.NewGuid():N}";
+        await _git.RunAsync(null, ct, "init", "--quiet", "--bare", "--template=", $"--object-format={(commit.Length == 64 ? "sha256" : "sha1")}", temporary);
+        try
+        {
+            Directory.Move(temporary, mirror);
+        }
+        catch (IOException) when (Directory.Exists(mirror))
+        {
+            Directory.Delete(temporary, recursive: true);
+        }
+    }
+
     /// <summary>Brings the objects of a reference into the mirror.</summary>
     private async Task<CommitSha> FetchAsync(WorkspaceId workspace, RepositorySettings repository, string reference, SourceException missing, CancellationToken ct)
     {
@@ -111,7 +153,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
             ?? throw missing;
 
         var mirror = Mirror(workspace, repository);
-        await _git.RunAsync(null, ct, "init", "--quiet", "--bare", "--template=", $"--object-format={(head.Length == 64 ? "sha256" : "sha1")}", mirror);
+        await InitializeAsync(mirror, head, ct);
 
         // The name is unique for parallel runs.
         var fetched = $"refs/fetched/{Guid.NewGuid():N}";

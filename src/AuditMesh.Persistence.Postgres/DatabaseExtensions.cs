@@ -25,6 +25,13 @@ internal static class DatabaseExtensions
     public static Task LockAsync(this AuditMeshDbContext database, string name, CancellationToken ct) =>
         database.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({name}, 0))", ct);
 
+    /// <summary>
+    /// The last migration is the one this version knows. Asked again before every piece of work: an upgrade can change the schema while an
+    /// old process still runs.
+    /// </summary>
+    public static async Task<bool> IsCurrentAsync(this AuditMeshDbContext database, CancellationToken ct) =>
+        await database.Database.SqlQuery<string>($"SELECT max(\"MigrationId\") AS \"Value\" FROM auditmesh.migrations").SingleAsync(ct) == database.Database.GetMigrations().Last();
+
     /// <summary>Writes and forgets: the next read comes from the database.</summary>
     public static async Task SaveAsync(this AuditMeshDbContext database, CancellationToken ct)
     {

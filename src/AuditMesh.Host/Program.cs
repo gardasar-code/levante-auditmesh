@@ -4,6 +4,7 @@ using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
 using Levante.AuditMesh.Host.Api;
@@ -19,6 +20,7 @@ if (args is ["mcp-bridge", ..])
     return;
 }
 
+var role = HostRole.Read(args);
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults("Npgsql", AuditTelemetry.Name);
@@ -38,10 +40,15 @@ builder.Services.AddPostgresPersistence(connectionString);
 builder.Services.AddScoped<ApprovalGate>();
 builder.Services.AddScoped<CommandExecutor>();
 builder.Services.AddScoped<Approvals>();
-builder.AddBackgroundWork(connectionString);
+builder.AddBackgroundWork(connectionString, role);
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5))
     .AddCheck<SettingsLoader>("settings", tags: [ServiceDefaultsExtensions.ReadyTag]);
+if (role.IsWorker)
+{
+    // The API can answer when the process takes no work. A worker has nothing else to do.
+    builder.Services.AddHealthChecks().AddCheck<WorkerService>("worker", tags: [ServiceDefaultsExtensions.ReadyTag]);
+}
 
 builder.AddAuditMcp();
 builder.Services.AddWebhooks();
@@ -98,6 +105,22 @@ if (args is ["migrate"])
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<SchemaMigrator>().ApplyAsync(app.Lifetime.ApplicationStopping);
     await BackgroundExtensions.ProvisionSchedulerAsync(connectionString, app.Lifetime.ApplicationStopping);
+    return;
+}
+
+// After the evidence files were moved or lost: from now on the directory of this process belongs to the installation.
+if (args is ["adopt-storage"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var mark = await app.Services.GetRequiredService<IStorageMark>().ReadOrCreateAsync(app.Lifetime.ApplicationStopping);
+    await scope.ServiceProvider.GetRequiredService<IWorkerStore>().ReplaceStorageAsync(mark, app.Lifetime.ApplicationStopping);
+    return;
+}
+
+if (role.IsWorker)
+{
+    app.MapHealthEndpoints();
+    await app.RunAsync();
     return;
 }
 

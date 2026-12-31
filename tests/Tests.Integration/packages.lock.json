@@ -790,6 +790,14 @@
           "YamlDotNet": "[18.1.2, )"
         }
       },
+      "Levante.AuditMesh.LoadTest": {
+        "type": "Project",
+        "dependencies": {
+          "Levante.AuditMesh.Host": "[1.0.0, )",
+          "Levante.AuditMesh.Tests.Fixtures": "[1.0.0, )",
+          "Testcontainers.PostgreSql": "[4.17.0, )"
+        }
+      },
       "Levante.AuditMesh.Persistence.Postgres": {
         "type": "Project",
         "dependencies": {

@@ -3236,6 +3236,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -5331,6 +5341,16 @@
           },
           "412": {
             "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -9845,6 +9865,8 @@
           "schemaWrong",
           "queueStopped",
           "queueSlow",
+          "workerRefused",
+          "workersDiffer",
           "schedulerLate",
           "runsBlocked",
           "agentPaused",
@@ -9861,6 +9883,7 @@
           "schema",
           "queue",
           "scheduler",
+          "workers",
           "storage",
           "dependencies",
           "alerts"
@@ -9880,6 +9903,13 @@
           "scheduler": {
             "$ref": "#/components/schemas/SchedulerState"
           },
+          "workers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerView"
+            },
+            "description": "Processes that were seen in the last minutes."
+          },
           "storage": {
             "$ref": "#/components/schemas/StorageState"
           },
@@ -9895,7 +9925,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "State of the installation in numbers, without names, texts of errors and addresses."
+        "description": "State of the installation in numbers, without texts of errors and addresses. Of the names only those of its processes."
       },
       "TaskView": {
         "required": [
@@ -10368,6 +10398,61 @@
           "consumerNewer"
         ],
         "description": "The version the consumer uses, compared with the source of the provider in the same run."
+      },
+      "WorkerProblem": {
+        "enum": [
+          "schemaDifferent",
+          "storageDifferent",
+          "clockWrong",
+          null
+        ]
+      },
+      "WorkerView": {
+        "required": [
+          "name",
+          "version",
+          "slots",
+          "seenAt",
+          "problem",
+          "agrees"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Machine and number of the process."
+          },
+          "version": {
+            "type": "string",
+            "description": "Version of the program."
+          },
+          "slots": {
+            "type": "integer",
+            "description": "Tasks at the same time.",
+            "format": "int32"
+          },
+          "seenAt": {
+            "type": "string",
+            "description": "When it said last that it works.",
+            "format": "date-time"
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why it takes no work.",
+                "$ref": "#/components/schemas/WorkerProblem"
+              }
+            ]
+          },
+          "agrees": {
+            "type": "boolean",
+            "description": "It has the same version and the same common limits as the process that was started last."
+          }
+        },
+        "additionalProperties": false
       },
       "WorkspaceSummary": {
         "required": [

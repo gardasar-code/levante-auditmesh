@@ -12,6 +12,7 @@ using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Sources;
+using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
@@ -37,6 +38,7 @@ public static class PipelineExtensions
         services.AddSingleton(queue);
         services.AddSingleton<ISourceStore, GitSourceStore>();
         services.AddSingleton<IArtifactFiles, FileArtifacts>();
+        services.AddSingleton<IStorageMark, StorageMark>();
         services.AddSingleton<ISymbolReader, SymbolReader>();
         services.AddSingleton<IYamlDocuments, YamlDocuments>();
         // An installation registers its own before.

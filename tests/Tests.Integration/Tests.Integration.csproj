@@ -4,6 +4,7 @@
     <!-- Runs as a separate process. Only the build order is needed. -->
     <ProjectReference Include="..\..\src\AuditMesh.Executor\AuditMesh.Executor.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Evaluation\Evaluation.csproj" />
+    <ProjectReference Include="..\LoadTest\LoadTest.csproj" />
     <ProjectReference Include="..\Tests.Fixtures\Tests.Fixtures.csproj" />
     <ProjectReference Include="..\Tests.SchemaServer\Tests.SchemaServer.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

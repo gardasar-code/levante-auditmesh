@@ -3,28 +3,13 @@ using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Runs;
 
-public sealed record QueueOptions
-{
-    /// <summary>Tasks executed at the same time by one process.</summary>
-    public int Workers { get; init; } = 2;
-
-    /// <summary>Tasks that use an agent, in all processes together.</summary>
-    public int AgentLimit { get; init; } = 2;
-
-    public TimeSpan Lease { get; init; } = TimeSpan.FromMinutes(1);
-
-    public TimeSpan TaskTimeout { get; init; } = TimeSpan.FromMinutes(20);
-
-    public TimeSpan PollDelay { get; init; } = TimeSpan.FromSeconds(1);
-}
-
 /// <summary>Executes one task: keeps the lease, limits the time and turns an unexpected error into a retry.</summary>
 public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerable<IStageHandler> handlers, QueueOptions options)
 {
     /// <returns>The outcome, or null when there was nothing to do or the task was lost.</returns>
     public async Task<(ClaimedTask Task, TaskOutcome? Outcome)?> ProcessNextAsync(string worker, CancellationToken ct)
     {
-        if (await queue.ClaimAsync(worker, options.Lease, options.AgentLimit, ct) is not { } claimed)
+        if (await queue.ClaimAsync(worker, options.Lease, new ClaimLimits(options.AgentLimit, options.WorkspaceLimit), ct) is not { } claimed)
         {
             return null;
         }

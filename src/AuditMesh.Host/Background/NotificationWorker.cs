@@ -4,7 +4,7 @@ using Levante.AuditMesh.Application.Runs;
 namespace Levante.AuditMesh.Host.Background;
 
 /// <summary>Writes the messages that are missing and sends them, one after another.</summary>
-internal sealed partial class NotificationWorker(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, ILogger<NotificationWorker> logger) : BackgroundService
+internal sealed partial class NotificationWorker(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, WorkerService process, ILogger<NotificationWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan PollDelay = TimeSpan.FromSeconds(10);
 
@@ -21,13 +21,16 @@ internal sealed partial class NotificationWorker(IServiceScopeFactory scopes, Qu
         {
             try
             {
-                await using (var scope = scopes.CreateAsyncScope())
+                if (process.MayWork)
                 {
-                    await scope.ServiceProvider.GetRequiredService<NotificationSender>().CollectAsync(stoppingToken);
-                }
+                    await using (var scope = scopes.CreateAsyncScope())
+                    {
+                        await scope.ServiceProvider.GetRequiredService<NotificationSender>().CollectAsync(stoppingToken);
+                    }
 
-                while (await SendNextAsync(stoppingToken))
-                {
+                    while (await SendNextAsync(stoppingToken))
+                    {
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -34,6 +34,9 @@ internal sealed class PostgresRunStore(AuditMeshDbContext database) : IRunStore
         await database.Runs.Where(row => row.Workspace == workspace && row.RequestedBy == requestedBy && row.PinnedRef == pinnedRef && !Final.Contains(row.Status))
             .Select(static row => row.Id).ToListAsync(ct);
 
+    public Task<int> CountWaitingAsync(WorkspaceId workspace, CancellationToken ct) =>
+        database.Runs.CountAsync(row => row.Workspace == workspace && row.Status == RunStatus.Queued, ct);
+
     public Task<int> CountRequestedAsync(WorkspaceId workspace, string requestedBy, DateTimeOffset since, CancellationToken ct) =>
         database.Runs.CountAsync(row => row.Workspace == workspace && row.RequestedBy == requestedBy && row.CreatedAt >= since, ct);
 

@@ -45,7 +45,10 @@ public sealed class LifecycleTests
         using var timeout = StartTimeout();
         var ct = timeout.Token;
         await using var installation = await Installation.CreateAsync(Images.Old, ct);
+        // The files of evidence are common to all processes, and none of them may survive an upgrade or a restore.
+        await installation.SetAsync(ct, ("COMPOSE_PROFILES", "database,workers"), ("AUDITMESH_WORKERS", "2"));
         await installation.StartAsync(ct);
+        await RequireWorkersAsync(installation, Images.Old, ct);
         var before = await installation.AuditAsync(ct);
         Assert.Equal(Images.Old, await installation.VersionAsync(ct));
 
@@ -54,21 +57,26 @@ public sealed class LifecycleTests
         await installation.StartAsync(ct);
 
         Assert.Equal(Images.New, await installation.VersionAsync(ct));
+        await RequireWorkersAsync(installation, Images.New, ct);
         var after = await installation.AuditAsync(ct);
         Assert.Equal([after, before], await installation.RunIdsAsync(ct));
 
         var running = await installation.RunAsync("./restore.sh", ct, backup, "--replace");
         (await installation.ComposeAsync(ct, "stop", "host", "portal")).Succeeded();
+        var forgotten = await installation.RunAsync("./restore.sh", ct, backup, "--replace");
+        (await installation.ComposeAsync(ct, "stop", "worker")).Succeeded();
         var careless = await installation.RunAsync("./restore.sh", ct, backup);
         await installation.SetAsync(ct, ("AUDITMESH_VERSION", Images.Old));
         (await installation.RunAsync("./restore.sh", ct, backup, "--replace")).Succeeded();
         await installation.StartAsync(ct);
 
         Assert.Contains("is running", running.Output, StringComparison.Ordinal);
+        Assert.Contains("is running", forgotten.Output, StringComparison.Ordinal);
         Assert.Contains("not empty", careless.Output, StringComparison.Ordinal);
-        Assert.All((CommandResult[])[running, careless], static result => Assert.NotEqual(0, result.ExitCode));
+        Assert.All((CommandResult[])[running, forgotten, careless], static result => Assert.NotEqual(0, result.ExitCode));
         Assert.Equal(Images.Old, await installation.VersionAsync(ct));
         Assert.Equal([before], await installation.RunIdsAsync(ct));
+        await RequireWorkersAsync(installation, Images.Old, ct);
     }
 
     [Fact]
@@ -176,6 +184,21 @@ public sealed class LifecycleTests
         }
 
         Assert.DoesNotContain(installation.Token, visible, StringComparison.Ordinal);
+    }
+
+    /// <summary>The Host and two workers, all with the same version and all taking work.</summary>
+    private static async Task RequireWorkersAsync(Installation installation, string version, CancellationToken ct)
+    {
+        using var client = installation.CreateApiClient();
+        JsonNode state;
+        // The processes of before are forgotten after a minute without a sign of life.
+        do
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
+            state = await Installation.ReadAsync(client, "/api/v1/system/state", ct);
+        }
+        while (state["workers"]!.AsArray().Count(item => Installation.Text(item!, "version") == version && item!["problem"] is null) != 3);
+        Assert.DoesNotContain("workerRefused", state["alerts"]!.AsArray().Select(static item => (string?)item));
     }
 
     private static CancellationTokenSource StartTimeout()

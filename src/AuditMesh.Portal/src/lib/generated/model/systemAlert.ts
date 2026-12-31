@@ -15,6 +15,8 @@ export const SystemAlert = {
   schemaWrong: 'schemaWrong',
   queueStopped: 'queueStopped',
   queueSlow: 'queueSlow',
+  workerRefused: 'workerRefused',
+  workersDiffer: 'workersDiffer',
   schedulerLate: 'schedulerLate',
   runsBlocked: 'runsBlocked',
   agentPaused: 'agentPaused',

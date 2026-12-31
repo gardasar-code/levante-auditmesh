@@ -10,7 +10,7 @@ namespace Levante.AuditMesh.Host.Background;
 /// the settings are not stored it is not ready.
 /// </summary>
 internal sealed partial class SettingsLoader(
-    IConfiguration configuration, ISettingsReader reader, IServiceScopeFactory scopes, StartupGate gate, ILogger<SettingsLoader> logger)
+    IConfiguration configuration, ISettingsReader reader, IServiceScopeFactory scopes, StartupGate gate, HostRole role, ILogger<SettingsLoader> logger)
     : BackgroundService, IHealthCheck
 {
     public const string FileKey = "Settings:File";
@@ -31,7 +31,8 @@ internal sealed partial class SettingsLoader(
 
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (configuration[FileKey] is { Length: > 0 } file)
+        // Only one process writes the settings. Otherwise two files would replace each other with every start.
+        if (!role.IsWorker && configuration[FileKey] is { Length: > 0 } file)
         {
             var result = reader.Read(await File.ReadAllTextAsync(file, cancellationToken));
             _workspaces = result.IsValid

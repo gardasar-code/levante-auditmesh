@@ -197,5 +197,7 @@ export * from './updateProviderRequest';
 export * from './usageTotals';
 export * from './usageView';
 export * from './versionState';
+export * from './workerProblem';
+export * from './workerView';
 export * from './workspaceSummary';
 export * from './workspaceView';

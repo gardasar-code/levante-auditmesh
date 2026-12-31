@@ -166,7 +166,7 @@ internal static class McpExtensions
 
     private static bool IsExpected(Exception exception) =>
         exception is ObjectNotFoundException or AccessForbiddenException or InvalidCommandException or DamagedArtifactException or ExpiredArtifactException
-            or IdempotencyConflictException or VersionConflictException;
+            or IdempotencyConflictException or VersionConflictException or QueueFullException;
 
     private static CallToolResult Limit(CallToolResult result, int maxBytes)
     {

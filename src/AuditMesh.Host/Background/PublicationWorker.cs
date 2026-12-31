@@ -4,7 +4,7 @@ using Levante.AuditMesh.Application.Runs;
 namespace Levante.AuditMesh.Host.Background;
 
 /// <summary>Sends approved issues, one after another. Between them it looks at the published ones.</summary>
-internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, ILogger<PublicationWorker> logger) : BackgroundService
+internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, WorkerService process, ILogger<PublicationWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan PollDelay = TimeSpan.FromSeconds(5);
 
@@ -23,7 +23,11 @@ internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, Que
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                if (await scope.ServiceProvider.GetRequiredService<PublicationSender>().SendNextAsync(stoppingToken) is { } delivery)
+                if (!process.MayWork)
+                {
+                    // Not now.
+                }
+                else if (await scope.ServiceProvider.GetRequiredService<PublicationSender>().SendNextAsync(stoppingToken) is { } delivery)
                 {
                     busy = true;
                     LogDone(delivery.PublicationId, delivery.FindingId, delivery.Attempts, delivery.Status.ToString());

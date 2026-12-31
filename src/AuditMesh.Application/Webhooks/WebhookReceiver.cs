@@ -144,6 +144,10 @@ public sealed class WebhookReceiver(ISettingsStore settings, ISecretStore secret
                 ct);
             return new WebhookResult(WebhookOutcome.Started, "The audit is in the queue.", run.Id);
         }
+        catch (QueueFullException exception)
+        {
+            return new WebhookResult(WebhookOutcome.Limited, exception.Message);
+        }
         catch (IdempotencyConflictException)
         {
             // The settings changed between two parallel deliveries of the same event.

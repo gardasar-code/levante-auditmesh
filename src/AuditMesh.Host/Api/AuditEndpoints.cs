@@ -96,7 +96,7 @@ internal static class AuditEndpoints
                     ct);
                 return TypedResults.Accepted($"/api/v1/workspaces/{workspace}/runs/{run.Id}", run);
             })
-            .WithName("startRun").ProducesConflicts();
+            .WithName("startRun").ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesConflicts();
         runs.MapGet("/", static (
                 WorkspaceId workspace, Choice<RunStatus>? status, RepositoryId? repository, [Description("Created then or later.")] DateTimeOffset? since,
                 [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
@@ -192,7 +192,7 @@ internal static class AuditEndpoints
                 var run = await commands.RecheckAsync(access, new RecheckFinding(key, workspace, id), ct);
                 return TypedResults.Accepted($"/api/v1/workspaces/{workspace}/runs/{run.Id}", run);
             })
-            .WithName("recheckFinding").WithSummary("Starts a full audit of the repositories of the finding.").ProducesConflicts();
+            .WithName("recheckFinding").WithSummary("Starts a full audit of the repositories of the finding.").ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesConflicts();
     }
 
     /// <summary>The content comes from repositories and agents. A browser has to save it and never show it.</summary>

@@ -111,7 +111,7 @@ public sealed record ScheduleState(string Id, bool Paused, long Version);
 /// <summary>Use cases that change runs and schedules.</summary>
 public sealed class RunCommands(
     CommandExecutor executor, IRunStore runs, ITaskQueue queue, ISettingsStore settings, IScheduleStore schedules, IAgentCallStore calls, IFindingStore findings,
-    TimeProvider time)
+    QueueOptions options, TimeProvider time)
 {
     public Task<RunReference> StartAsync(AccessContext access, StartRun command, CancellationToken ct) => executor.ExecuteAsync(
         access,
@@ -242,6 +242,12 @@ public sealed class RunCommands(
 
         if (created)
         {
+            // The exception takes the new run back.
+            if (await runs.CountWaitingAsync(workspace.Id, ct) > options.MaxWaitingRuns)
+            {
+                throw new QueueFullException(options.MaxWaitingRuns);
+            }
+
             // Nobody waits for the previous commit of the same change any more.
             foreach (var older in commit is null ? [] : (await runs.ListActiveAsync(workspace.Id, access.Actor, commit.Ref, ct)).Where(id => id != run.Id))
             {

@@ -24,16 +24,25 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
         }
     }
 
-    public Task<ClaimedTask?> ClaimAsync(string worker, TimeSpan lease, int agentLimit, CancellationToken ct) => database.InTransactionAsync(
+    public Task<ClaimedTask?> ClaimAsync(string worker, TimeSpan lease, ClaimLimits limits, CancellationToken ct) => database.InTransactionAsync(
         async token =>
         {
             // Claims go one after another: otherwise two workers could start two runs of the same repository or exceed the limit.
             await database.LockAsync("queue/claim", token);
+            // A process that still runs after an upgrade takes nothing more.
+            if (!await database.IsCurrentAsync(token))
+            {
+                return null;
+            }
+
             while (true)
             {
                 var now = time.GetUtcNow();
                 var candidates = await database.Database.SqlQuery<Guid>(
                     $"""
+                    WITH busy AS (
+                        SELECT x.workspace, a.stage FROM auditmesh.tasks a JOIN auditmesh.runs x ON x.id = a.run_id
+                        WHERE a.status = 'Leased' AND a.lease_expires_at > {now})
                     SELECT t.id AS "Value"
                     FROM auditmesh.tasks t JOIN auditmesh.runs r ON r.id = t.run_id
                     WHERE ((t.status = 'Pending' AND t.available_at <= {now}) OR (t.status = 'Leased' AND t.lease_expires_at <= {now}))
@@ -42,11 +51,11 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
                       AND (r.status = 'Running' OR NOT EXISTS (
                           SELECT 1 FROM auditmesh.runs o
                           WHERE o.workspace = r.workspace AND o.id <> r.id AND o.status = 'Running' AND o.repositories && r.repositories))
-                      AND (t.stage NOT IN (3, 4) OR {agentLimit} > (
-                          SELECT count(*) FROM auditmesh.tasks a
-                          WHERE a.status = 'Leased' AND a.stage IN (3, 4) AND a.lease_expires_at > {now}))
+                      AND (t.stage NOT IN (3, 4) OR {limits.Agents} > (SELECT count(*) FROM busy WHERE stage IN (3, 4)))
+                      AND {limits.Workspace ?? int.MaxValue} > (SELECT count(*) FROM busy WHERE workspace = r.workspace)
+                    -- The workspace with the least work in progress comes first: a long audit of one cannot keep the others waiting.
                     -- A manual run goes ten minutes ahead of the scheduled ones and cannot push them back forever.
-                    ORDER BY r.created_at - CASE r.trigger WHEN 'Manual' THEN interval '10 minutes' ELSE interval '0' END, t.stage, t.position, t.key
+                    ORDER BY (SELECT count(*) FROM busy WHERE workspace = r.workspace), r.created_at - CASE r.trigger WHEN 'Manual' THEN interval '10 minutes' ELSE interval '0' END, t.stage, t.position, t.key
                     LIMIT 1
                     FOR UPDATE OF r SKIP LOCKED
                     """).ToListAsync(token);
