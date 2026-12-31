@@ -50,6 +50,10 @@ public sealed class TopologyTests(TopologyFixture topology)
             {
                 Endpoint = new Uri(topology.App.GetEndpoint(ResourceNames.Host, "http"), "/mcp"),
                 TransportMode = HttpTransportMode.StreamableHttp,
+                AdditionalHeaders = new Dictionary<string, string>
+                {
+                    ["Authorization"] = $"Bearer {await topology.GetAccessTokenAsync(ct)}",
+                },
             }),
             cancellationToken: ct);
 

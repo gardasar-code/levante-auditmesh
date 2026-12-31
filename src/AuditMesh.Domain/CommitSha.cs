@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Levante.AuditMesh.Domain;
 
 /// <summary>A full git object id of a commit, SHA-1 or SHA-256. Short ids are refused: they can become ambiguous.</summary>
-public readonly record struct CommitSha
+public readonly record struct CommitSha : ITextValue<CommitSha>
 {
     private static readonly SearchValues<char> LowercaseHex = SearchValues.Create("0123456789abcdef");
 

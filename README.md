@@ -15,6 +15,7 @@ border between two repositories.
 |---|---|
 | Engineering conventions, contribution and security policy | In the repository |
 | Host with version over REST and MCP, portal shell, PostgreSQL, started together by Aspire | Runs and is tested, does nothing useful yet |
+| Access tokens, roles and workspace scopes for the API and MCP | Work; there is no data to protect yet |
 | Everything else in the [roadmap](docs/roadmap/README.md) | Not implemented yet |
 
 ## What it is going to be
@@ -32,6 +33,7 @@ border between two repositories.
 
 - [Roadmap](docs/roadmap/README.md)
 - [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
+- [Access](docs/operations/access.md) and [threat model](docs/security/threat-model.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

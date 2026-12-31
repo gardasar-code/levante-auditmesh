@@ -22,6 +22,11 @@ public sealed class TopologyFixture : IAsyncLifetime
 
     internal TraceReceiver Traces => _traces!;
 
+    internal async Task<string> GetAccessTokenAsync(CancellationToken ct) =>
+        await App.Services.GetRequiredService<DistributedApplicationModel>().Resources.OfType<ParameterResource>()
+            .Single(static resource => resource.Name == ResourceNames.AccessToken).GetValueAsync(ct)
+        ?? throw new InvalidOperationException("The access token is not generated.");
+
     public async ValueTask InitializeAsync()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
