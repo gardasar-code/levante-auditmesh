@@ -1,10 +1,10 @@
-// The API of a model provider without a model. The name of the model in the request chooses the answer. GET /last returns the last request.
+// The APIs of two model providers without a model. The name of the model in the request chooses the answer. GET /last returns the last request.
 import http from 'node:http';
 
-const answer = '{"schemaVersion":1,"candidates":[]}';
+const answer = '{"schemaVersion":1,"candidates":[],"openQuestions":[],"notInspected":[]}';
 let last = {};
 
-const responses = new Map(Object.entries({
+const openai = new Map(Object.entries({
   answer: response => {
     stream(response, [
       { type: 'response.created', response: { id: 'r1' } },
@@ -33,6 +33,40 @@ const responses = new Map(Object.entries({
   silence: () => {},
 }));
 
+const anthropic = new Map(Object.entries({
+  answer: response => message(response, { type: 'tool_use', id: 't1', name: 'StructuredOutput', input: {} }, { type: 'input_json_delta', partial_json: answer }, 'tool_use'),
+  refusal: response => message(response, { type: 'text', text: '' }, { type: 'text_delta', text: 'No.' }, 'end_turn'),
+  filtered: response => message(response, { type: 'text', text: '' }, { type: 'text_delta', text: 'No.' }, 'refusal'),
+  account: response => json(response, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }),
+  quota: response => json(response, 400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }),
+  rate: response => json(response, 429, { type: 'error', error: { type: 'rate_limit_error', message: 'Too many requests.' } }, { 'retry-after': '120' }),
+  outage: response => json(response, 500, { type: 'error', error: { type: 'api_error', message: 'Something broke.' } }),
+  cut: response => {
+    stream(response, [started], false);
+    setTimeout(() => response.destroy(), 100);
+  },
+  silence: () => {},
+}));
+
+const started = {
+  type: 'message_start',
+  message: {
+    id: 'm1', type: 'message', role: 'assistant', model: 'real-model-1', content: [], stop_reason: null, stop_sequence: null,
+    usage: { input_tokens: 50, cache_read_input_tokens: 40, cache_creation_input_tokens: 10, output_tokens: 1 },
+  },
+};
+
+function message(response, block, delta, reason) {
+  stream(response, [
+    started,
+    { type: 'content_block_start', index: 0, content_block: block },
+    { type: 'content_block_delta', index: 0, delta },
+    { type: 'content_block_stop', index: 0 },
+    { type: 'message_delta', delta: { stop_reason: reason, stop_sequence: null }, usage: { output_tokens: 7 } },
+    { type: 'message_stop' },
+  ]);
+}
+
 const completed = {
   type: 'response.completed',
   response: { id: 'r1', usage: { input_tokens: 100, input_tokens_details: { cached_tokens: 40 }, output_tokens: 7, output_tokens_details: { reasoning_tokens: 2 }, total_tokens: 107 } },
@@ -56,7 +90,7 @@ http.createServer((request, response) => {
     if (request.url === '/last') return json(response, 200, last);
     const body = JSON.parse(Buffer.concat(parts).toString());
     last = { calls: (last.calls ?? 0) + 1, path: request.url, headers: request.headers, body };
-    const scenario = responses.get(body.model);
+    const scenario = (request.url.startsWith('/v1/messages') ? anthropic : openai).get(body.model);
     if (typeof scenario !== 'function') return json(response, 404, { error: { message: 'No such model.' } });
     scenario(response);
   });

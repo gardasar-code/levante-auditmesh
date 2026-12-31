@@ -44,6 +44,7 @@ public sealed record AgentRequest
 
 public abstract record AgentEvent
 {
+    /// <summary>Comes again when more is known: some programs name the model only with the answer.</summary>
     public sealed record Started(string? ProviderVersion, string? Model) : AgentEvent;
 
     public sealed record Progress : AgentEvent;
