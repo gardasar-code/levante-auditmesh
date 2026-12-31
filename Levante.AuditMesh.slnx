@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AuditMesh.Application/AuditMesh.Application.csproj" />
+    <Project Path="src/AuditMesh.Domain/AuditMesh.Domain.csproj" />
+    <Project Path="src/AuditMesh.Host/AuditMesh.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Unit/Tests.Unit.csproj" />
+  </Folder>
+  <Folder Name="/- solution items -/">
+    <File Path=".editorconfig" />
+    <File Path="AGENTS.md" />
+    <File Path="CHANGELOG.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

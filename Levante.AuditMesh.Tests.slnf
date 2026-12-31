@@ -1,0 +1,8 @@
+{
+  "solution": {
+    "path": "Levante.AuditMesh.slnx",
+    "projects": [
+      "tests/Tests.Unit/Tests.Unit.csproj"
+    ]
+  }
+}

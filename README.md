@@ -14,6 +14,7 @@ border between two repositories.
 | Area | State |
 |---|---|
 | Engineering conventions, contribution and security policy | In the repository |
+| .NET solution: a Host process with liveness and version endpoints | Builds and is tested, does nothing useful yet |
 | Everything else in the [roadmap](docs/roadmap/README.md) | Not implemented yet |
 
 ## What it is going to be

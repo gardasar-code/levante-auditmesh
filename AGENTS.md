@@ -10,6 +10,26 @@ gets wrong most often.
 2. Read the [architecture decisions](docs/adr/README.md) the task touches. Changing a decision needs a new ADR.
 3. Work in a separate worktree or branch. Do not touch changes that are not yours.
 
+## Build and test
+
+```bash
+dotnet restore Levante.AuditMesh.slnx
+dotnet build Levante.AuditMesh.slnx -c Release
+dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Docker
+dotnet format Levante.AuditMesh.slnx --verify-no-changes
+```
+
+Run all four before reporting a change as done.
+
+| Project | Put here |
+|---|---|
+| `src/AuditMesh.Domain` | Rules without any infrastructure |
+| `src/AuditMesh.Application` | Use cases and ports |
+| `src/AuditMesh.Host` | Composition and thin adapters |
+| `tests/Tests.Unit` | Fast tests without Docker |
+
+A new project needs code and a boundary to protect ([ADR-002](docs/adr/adr-002-modular-monolith.md)).
+
 ## Invariants
 
 These hold in every change. A task that seems to need an exception stops and asks the owner.
