@@ -24,4 +24,6 @@ export interface PrincipalView {
   grants: GrantView[];
   /** Tools that change something. They work only when the server allows them and the role is enough. */
   mcpTools: string[];
+  /** Those of them that need a person for each call. */
+  approvalTools: string[];
 }

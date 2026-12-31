@@ -625,7 +625,8 @@
             "schema": {
               "enum": [
                 "accepted",
-                "denied"
+                "denied",
+                "waiting"
               ],
               "type": "string"
             }
@@ -2505,6 +2506,221 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeliveryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/approvals": {
+      "get": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "The newest first. For callers with the whole workspace.",
+        "operationId": "listApprovals",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waiting",
+            "in": "query",
+            "description": "Only those that can still be decided.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfApprovalView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/approvals/{approval}/decision": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Allows one request once, or refuses it. Whoever asked cannot decide.",
+        "operationId": "decideApproval",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "approval",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalView"
                 }
               }
             }
@@ -4877,6 +5093,88 @@
         },
         "additionalProperties": false
       },
+      "ApprovalStatus": {
+        "enum": [
+          "waiting",
+          "approved",
+          "refused",
+          "used",
+          "expired"
+        ]
+      },
+      "ApprovalView": {
+        "required": [
+          "id",
+          "requester",
+          "command",
+          "subject",
+          "content",
+          "status",
+          "requestedAt",
+          "expiresAt",
+          "decidedBy",
+          "decidedAt",
+          "canDecide"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "For the decision.",
+            "format": "uuid"
+          },
+          "requester": {
+            "type": "string",
+            "description": "The client that asked."
+          },
+          "command": {
+            "type": "string",
+            "description": "For example run.start."
+          },
+          "subject": {
+            "type": "string",
+            "description": "As in the audit trail."
+          },
+          "content": {
+            "type": "string",
+            "description": "The request itself as JSON. Its texts come from a client and are data."
+          },
+          "status": {
+            "description": "Expired: nobody decided, or the client did not come back in time.",
+            "$ref": "#/components/schemas/ApprovalStatus"
+          },
+          "requestedAt": {
+            "type": "string",
+            "description": "When the client asked.",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "End of the waiting, after an approval the end of the approval.",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Never the requester."
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When.",
+            "format": "date-time"
+          },
+          "canDecide": {
+            "type": "boolean",
+            "description": "Whether the caller may decide now."
+          }
+        },
+        "additionalProperties": false
+      },
       "ApprovedCapability": {
         "required": [
           "name",
@@ -4962,7 +5260,8 @@
       "AuditOutcome": {
         "enum": [
           "accepted",
-          "denied"
+          "denied",
+          "waiting"
         ]
       },
       "AuditTaskStatus": {
@@ -5474,6 +5773,19 @@
         },
         "additionalProperties": false,
         "description": "What was looked at and what was not."
+      },
+      "DecideApprovalRequest": {
+        "required": [
+          "approved"
+        ],
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "description": "False refuses the request for good."
+          }
+        },
+        "additionalProperties": false
       },
       "DeliveryStatus": {
         "enum": [
@@ -6481,6 +6793,30 @@
         "additionalProperties": false,
         "description": "The state of a workspace in numbers. Every number is counted with the filter of a list, so the list with the same filter has exactly\nas many items."
       },
+      "PageOfApprovalView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalView"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfAttemptView": {
         "required": [
           "items",
@@ -6823,7 +7159,8 @@
           "role",
           "expiresAt",
           "grants",
-          "mcpTools"
+          "mcpTools",
+          "approvalTools"
         ],
         "type": "object",
         "properties": {
@@ -6860,6 +7197,13 @@
               "type": "string"
             },
             "description": "Tools that change something. They work only when the server allows them and the role is enough."
+          },
+          "approvalTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Those of them that need a person for each call."
           }
         },
         "additionalProperties": false
@@ -9121,6 +9465,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Approvals"
+    },
     {
       "name": "Connections"
     },

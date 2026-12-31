@@ -39,6 +39,12 @@ internal sealed class AccessOptions
         /// <summary>Tools of MCP that change something, given one by one. The role has to allow them too.</summary>
         public IReadOnlyList<string> McpTools { get; init; } = [];
 
+        /// <summary>
+        /// Those of McpTools that need the yes of a person for each call (ADR-028). It makes the token one of a program: also in REST it can
+        /// change only what its tools change.
+        /// </summary>
+        public IReadOnlyList<string> ApprovalTools { get; init; } = [];
+
         public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
 
         public AccessContext ToContext(AccessChannel channel, IReadOnlySet<string>? commands) => new()
@@ -47,6 +53,7 @@ internal sealed class AccessOptions
             Role = Role,
             Channel = channel,
             AllowedCommands = commands,
+            ApprovedCommands = ApprovalTools.Select(static tool => WriteTools.Commands[tool].Command).ToHashSet(),
             Grants = [.. Workspaces.Select(static grant => new WorkspaceGrant
             {
                 Workspace = WorkspaceId.Parse(grant.Id),
@@ -180,10 +187,15 @@ internal sealed class AccessOptions
         {
             yield return $"{place}:McpTools can have {string.Join(", ", WriteTools.Commands.Keys)}.";
         }
+
+        if (principal.ApprovalTools.Except(principal.McpTools).Any())
+        {
+            yield return $"{place}:ApprovalTools can have only what is in McpTools.";
+        }
     }
 
     /// <summary>Without TLS only on this machine.</summary>
-    private static bool IsAddress(string text) =>
+    public static bool IsAddress(string text) =>
         Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri is { UserInfo: "", Query: "", Fragment: "" }
         && (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
 }

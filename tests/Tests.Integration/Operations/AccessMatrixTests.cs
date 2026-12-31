@@ -56,6 +56,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["repository"] = "orders-web",
             ["publication"] = publication.ToString(),
             ["baseRun"] = run,
+            ["approval"] = Guid.NewGuid().ToString(),
             ["delivery"] = Guid.NewGuid().ToString(),
         };
     }
@@ -171,6 +172,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             "update" => new { },
             "publications" => new { target = "tracker" },
             "approve" => new { contentHash = "none" },
+            "decision" => new { approved = true },
             "pause" => new { paused = true, expectedVersion = 1 },
             _ => null,
         };

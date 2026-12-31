@@ -32,6 +32,11 @@ has exactly as many items. A person with rights for some repositories gets numbe
 - An audit of the links alone does not make a repository look checked.
 - Repositories are added and removed in the [settings](settings.md), not here.
 
+## Approvals
+
+Programs with [such a token](mcp.md#with-the-approval-of-a-person) ask here before they change something. Read the request, then approve or refuse
+it. The page looks for new requests every 15 seconds. An approval covers one request, once, within 15 minutes.
+
 ## Trends
 
 Two periods of equal length are compared, the last one and the one before it.

@@ -106,11 +106,12 @@ internal sealed class AuditHost : IAsyncDisposable
         return client;
     }
 
-    public async Task<McpClient> ConnectAsync(string name, CancellationToken ct) => await ConnectAsync(Client(name), ct);
+    public async Task<McpClient> ConnectAsync(string name, CancellationToken ct, McpClientOptions? options = null) => await ConnectAsync(Client(name), ct, options);
 
-    public static async Task<McpClient> ConnectAsync(HttpClient client, CancellationToken ct) => await McpClient.CreateAsync(
+    public static async Task<McpClient> ConnectAsync(HttpClient client, CancellationToken ct, McpClientOptions? options = null) => await McpClient.CreateAsync(
         new HttpClientTransport(
             new HttpClientTransportOptions { Endpoint = new Uri("http://localhost/mcp"), TransportMode = HttpTransportMode.StreamableHttp }, client, ownsHttpClient: true),
+        options,
         cancellationToken: ct);
 
     /// <summary>What happens when an operator edits a configuration file of a running Host. The watcher of files ignores what the listeners throw.</summary>

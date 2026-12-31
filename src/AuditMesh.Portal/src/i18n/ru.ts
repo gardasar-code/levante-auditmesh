@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 export const ru: Dictionary & { workspaces: { repositories_few: string; repositories_many: string } } = {
-  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
+  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', approvals: 'Подтверждения', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
   signIn: {
     title: 'Вход', token: 'Токен доступа', help: 'Его выдаёт оператор этой установки.', submit: 'Войти', busy: 'Входим…',
     refused: 'Токен не принят. Проверьте, что он введён полностью и не истёк.', unavailable: 'API недоступен. Повторите попытку позже.',
@@ -98,6 +98,11 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     title: 'Решение', help: 'Оно записывается с вашим именем и не меняет код.', status: 'Решение', reason: 'Причина', reasonHelp: 'Напишите, что нужно знать следующему читателю.', reasonRequired: 'Укажите причину.', until: 'Действует до', untilHelp: 'После этого дня находка снова станет открытой.', submit: 'Сохранить решение', busy: 'Сохраняем…', saved: 'Решение сохранено.', choose: 'Выберите решение.',
     options: { acceptedRisk: 'Принять риск', falsePositive: 'Не дефект', suppressed: 'Скрыть', open: 'Открыть снова' },
   },
+  approvals: {
+    title: 'Подтверждения', help: 'Здесь программы спрашивают разрешения, прежде чем что-то изменить. Подтверждение относится ровно к этому запросу, действует один раз и в течение 15 минут. Тексты запроса пишет программа: проверяйте их.', show: 'Показать', waiting: 'Ждут решения', empty: 'Ничто не ждёт решения.', none: 'Программы ещё ни о чём не спрашивали.',
+    requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Действует до', state: 'Состояние', decision: 'Решение', approve: 'Разрешить', refuse: 'Отказать', approveOf: 'Разрешить: {{what}}, {{requester}}', refuseOf: 'Отказать: {{what}}, {{requester}}',
+    commands: { start: 'Начать аудит', cancel: 'Отменить аудит', recheck: 'Проверить находку ещё раз', triage: 'Принять решение о находке' },
+  },
   recheck: {
     title: 'Проверить снова', help: 'Запустит полный аудит: {{repositories}}. Он заново проверит эту находку и потратит бюджет обычного аудита.', submit: 'Запустить аудит', busy: 'Запускаем…',
   },
@@ -148,7 +153,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     help: 'Все команды и все отклонённые попытки с именем доступа. Команд, которые не выполнились по другой причине, здесь нет.', outcome: 'Результат', channel: 'Канал', channels: { rest: 'Портал или REST', mcp: 'MCP', internal: 'Система' }, actor: 'Кто', command: 'Команда', subject: 'Объект', at: 'Когда', empty: 'Нет команд с такими фильтрами.',
   },
   access: {
-    principals: 'У кого есть доступ', help: 'Доступ выдают и отзывают в настройках установки. Токены и их хеши никогда не показываются.', name: 'Имя', kind: 'Способ входа', kinds: { token: 'Токен', oAuth: 'OAuth' }, role: 'Роль', where: 'Где', expires: 'Истекает', never: 'Никогда', tools: 'Изменяющие инструменты MCP',
+    principals: 'У кого есть доступ', help: 'Доступ выдают и отзывают в настройках установки. Токены и их хеши никогда не показываются.', name: 'Имя', kind: 'Способ входа', kinds: { token: 'Токен', oAuth: 'OAuth' }, role: 'Роль', where: 'Где', expires: 'Истекает', never: 'Никогда', tools: 'Изменяющие инструменты MCP', withApproval: '{{tool}} (с подтверждением)',
     mcp: 'Сервер MCP этой установки', path: 'Путь', writes: 'Изменяющие инструменты', writesOn: 'разрешены тем, у кого они указаны в списке', writesOff: 'выключены для всех', rate: 'Запросов в минуту', size: 'Наибольший ответ', authority: 'Сервер авторизации',
   },
   status: {
@@ -156,7 +161,8 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     agent: { ready: 'Работает', paused: 'Приостановлен', unavailable: 'Не работает', off: 'Не включён' },
     connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен' },
     approval: { none: 'Не разрешено', approved: 'Разрешено', changed: 'Изменилось после разрешения', missing: 'Больше не предлагается', writes: 'Может вносить изменения: нельзя' },
-    outcome: { accepted: 'Принята', denied: 'Отклонена' },
+    outcome: { accepted: 'Принята', denied: 'Отклонена', waiting: 'Ждёт человека' },
+    request: { waiting: 'Ждёт', approved: 'Разрешён', refused: 'Отказано', used: 'Выполнен', expired: 'Истёк' },
     run: { queued: 'В очереди', running: 'Выполняется', deferred: 'Отложен', blocked: 'Заблокирован', partial: 'Частично', succeeded: 'Выполнен', failed: 'Ошибка', cancelled: 'Остановлен' },
     finding: { open: 'Открыта', resolved: 'Исправлена', regressed: 'Вернулась', acceptedRisk: 'Риск принят', falsePositive: 'Не дефект', suppressed: 'Скрыта' },
     coverage: { unknown: 'Аудитов не видно', incomplete: 'Проверен не полностью', complete: 'Проверено всё запланированное' },

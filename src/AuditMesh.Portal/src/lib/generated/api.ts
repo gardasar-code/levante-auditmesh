@@ -25,6 +25,7 @@ import type {
 
 import type {
   AccessView,
+  ApprovalView,
   ApprovePublicationRequest,
   Caller,
   ConnectionProbe,
@@ -32,6 +33,7 @@ import type {
   ConnectionView,
   ContextView,
   CoverageView,
+  DecideApprovalRequest,
   DeleteScheduleParams,
   DeliveryView,
   EvidenceFile,
@@ -43,6 +45,7 @@ import type {
   GetTrendsParams,
   GraphView,
   IssueLinkView,
+  ListApprovalsParams,
   ListAttemptsParams,
   ListAuditTrailParams,
   ListExecutionsParams,
@@ -52,6 +55,7 @@ import type {
   ListTasksParams,
   ListUnitsParams,
   OverviewView,
+  PageOfApprovalView,
   PageOfAttemptView,
   PageOfExecutionView,
   PageOfFindingView,
@@ -2860,6 +2864,198 @@ export const useRetryDelivery = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getRetryDeliveryMutationOptions(options), queryClient);
+    }
+
+export const getListApprovalsUrl = (workspace: string,
+    params?: ListApprovalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/approvals?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/approvals`
+}
+
+/**
+ * @summary The newest first. For callers with the whole workspace.
+ */
+export const listApprovals = async (workspace: string,
+    params?: ListApprovalsParams, options?: Parameters<typeof request>[1]): Promise<PageOfApprovalView> => {
+
+  return request<PageOfApprovalView>(getListApprovalsUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListApprovalsQueryKey = (workspace: string,
+    params?: ListApprovalsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/approvals`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listApprovals>>, ProblemDetails>;
+    }
+
+
+export const getListApprovalsQueryOptions = <TData = Awaited<ReturnType<typeof listApprovals>>, TError = ProblemDetails>(workspace: string,
+    params?: ListApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListApprovalsQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listApprovals>>> = ({ signal }) => listApprovals(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> }
+}
+
+export type ListApprovalsQueryResult = NonNullable<Awaited<ReturnType<typeof listApprovals>>>
+export type ListApprovalsQueryError = ProblemDetails
+
+
+/** @summary The newest first. For callers with the whole workspace. */
+export function useListApprovals<TData = Awaited<ReturnType<typeof listApprovals>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  ListApprovalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> }
+/** @summary The newest first. For callers with the whole workspace. */
+export function useListApprovals<TData = Awaited<ReturnType<typeof listApprovals>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> }
+/** @summary The newest first. For callers with the whole workspace. */
+export function useListApprovals<TData = Awaited<ReturnType<typeof listApprovals>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> }
+/** @summary The newest first. For callers with the whole workspace. */
+export function useListApprovals<TData = Awaited<ReturnType<typeof listApprovals>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: ListApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovals>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> } {
+
+  const queryOptions = getListApprovalsQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listApprovals>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDecideApprovalUrl = (workspace: string,
+    approval: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/approvals/${approval}/decision`
+}
+
+/**
+ * @summary Allows one request once, or refuses it. Whoever asked cannot decide.
+ */
+export const decideApproval = async (workspace: string,
+    approval: string,
+    decideApprovalRequest: DecideApprovalRequest, options?: Parameters<typeof request>[1]): Promise<ApprovalView> => {
+
+  return request<ApprovalView>(getDecideApprovalUrl(workspace,approval),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(decideApprovalRequest)
+  }
+);}
+
+
+
+
+
+export const getDecideApprovalMutationKey = () => ['decideApproval'] as const;
+
+export const getDecideApprovalMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideApproval>>, TError,DecideApprovalMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideApproval>>, TError,DecideApprovalMutationVariables, TContext> => {
+
+const mutationKey = getDecideApprovalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideApproval>>, DecideApprovalMutationVariables> = (props) => {
+          const {workspace,approval,data} = props ?? {};
+
+          return  decideApproval(workspace,approval,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof decideApproval>>>
+    export type DecideApprovalMutationBody = DecideApprovalRequest
+    export type DecideApprovalMutationError = ProblemDetails
+    export type DecideApprovalMutationVariables = {workspace: string;approval: string;data: DecideApprovalRequest}
+
+    /** @summary Allows one request once, or refuses it. Whoever asked cannot decide. */
+export const useDecideApproval = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideApproval>>, TError,DecideApprovalMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideApproval>>,
+        TError,
+        DecideApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideApprovalMutationOptions(options), queryClient);
     }
 
 export const getStartRunUrl = (workspace: string,) => {

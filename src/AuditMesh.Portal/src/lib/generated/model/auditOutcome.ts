@@ -11,4 +11,5 @@ export type AuditOutcome = typeof AuditOutcome[keyof typeof AuditOutcome];
 export const AuditOutcome = {
   accepted: 'accepted',
   denied: 'denied',
+  waiting: 'waiting',
 } as const;

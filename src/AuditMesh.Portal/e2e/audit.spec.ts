@@ -296,7 +296,7 @@ test('every screen fits, in both themes and languages', async ({ page }) => {
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', trends: '/w/demo/trends', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, usage: `${run}?tab=usage`, compare: `${run}?tab=compare`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { approvals: '/w/demo/approvals', schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', trends: '/w/demo/trends', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, usage: `${run}?tab=usage`, compare: `${run}?tab=compare`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

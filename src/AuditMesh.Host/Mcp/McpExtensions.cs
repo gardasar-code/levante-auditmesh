@@ -8,6 +8,7 @@ using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Host.Access;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
@@ -58,6 +59,11 @@ internal static class McpExtensions
             throw new InvalidOperationException($"{McpOptions.Section}: the limits have to be positive.");
         }
 
+        if (options.PortalUrl is { } portal && !AccessOptions.IsAddress(portal))
+        {
+            throw new InvalidOperationException($"{McpOptions.Section}: PortalUrl has to be an https address.");
+        }
+
         builder.Services.AddSingleton(options);
         builder.Services.AddRateLimiter(limiter =>
         {
@@ -75,6 +81,7 @@ internal static class McpExtensions
             .WithHttpTransport(static http => http.SessionMode = HttpServerSessionMode.Stateless)
             .WithResources<AuditResources>()
             .WithPrompts<AuditPrompts>(AuditMeshJson.Options)
+            .WithCompleteHandler(McpCompletion.CompleteAsync)
             .WithRequestFilters(filters =>
             {
                 filters.AddListToolsFilter(static next => async (request, ct) =>
@@ -89,6 +96,10 @@ internal static class McpExtensions
                     try
                     {
                         return Limit(await next(request, ct), options.MaxResultBytes);
+                    }
+                    catch (ApprovalRequiredException exception)
+                    {
+                        return AskPerson(request, exception, options.PortalUrl);
                     }
                     catch (Exception exception) when (IsExpected(exception))
                     {
@@ -128,6 +139,29 @@ internal static class McpExtensions
             builder.Services.AddSingleton(services => McpServerTool.Create(
                 method, target: null, new McpServerToolCreateOptions { Services = services, SerializerOptions = AuditMeshJson.Options, SchemaCreateOptions = Schema }));
         }
+    }
+
+    /// <summary>
+    /// The person decides in the portal and never in the client: the client is the program that asks. The newest revision can send the person
+    /// there; every other client gets the same as a text. Nothing is asked through a form, so nothing secret can be typed into one.
+    /// </summary>
+    private static CallToolResult AskPerson(RequestContext<CallToolRequestParams> request, ApprovalRequiredException exception, string? portal)
+    {
+        if (portal is null || request.Params?.InputResponses is { Count: > 0 } || !request.Server.IsMrtrSupported || request.Server.ClientCapabilities?.Elicitation?.Url is null)
+        {
+            return Error(exception.Message);
+        }
+
+        throw new InputRequiredException(new Dictionary<string, InputRequest>
+        {
+            ["approval"] = InputRequest.ForElicitation(new ElicitRequestParams
+            {
+                Mode = "url",
+                ElicitationId = exception.Id.ToString(),
+                Url = $"{portal.TrimEnd('/')}/w/{exception.Workspace}/approvals",
+                Message = "A person has to approve this request in the portal of AuditMesh.",
+            }),
+        });
     }
 
     private static bool IsExpected(Exception exception) =>

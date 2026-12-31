@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231185337_Publications";
+    public override string LastMigrationId => "20261231193331_Approvals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,84 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Access.ApprovalRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Command")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("command");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("content");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content_hash");
+
+                b.Property<DateTimeOffset?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<string>("DecidedBy")
+                    .HasColumnType("text")
+                    .HasColumnName("decided_by");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("idempotency_key");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<string>("Requester")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("requester");
+
+                b.Property<string>("Right")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("right");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("subject");
+
+                b.Property<string>("Workspace")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Workspace");
+
+                b.HasIndex("Requester", "Command", "IdempotencyKey")
+                    .IsUnique();
+
+                b.ToTable("approvals", "auditmesh");
+            });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.AgentExecution", b =>
             {
@@ -1349,6 +1427,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Actor", "Command", "IdempotencyKey");
 
                 b.ToTable("commands", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Access.ApprovalRequest", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Agents.AgentExecution", b =>

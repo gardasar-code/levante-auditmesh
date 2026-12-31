@@ -12,6 +12,13 @@ using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.ServiceDefaults;
 
+// Runs next to a client that starts its servers as processes. It needs no database and no settings.
+if (args is ["mcp-bridge", ..])
+{
+    Environment.ExitCode = await StdioBridge.RunAsync(args[1..]);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults("Npgsql", AuditTelemetry.Name);
@@ -28,7 +35,9 @@ builder.Services.AddAuditOpenApi();
 
 var connectionString = DatabaseConnection.Read(builder.Configuration);
 builder.Services.AddPostgresPersistence(connectionString);
+builder.Services.AddScoped<ApprovalGate>();
 builder.Services.AddScoped<CommandExecutor>();
+builder.Services.AddScoped<Approvals>();
 builder.AddBackgroundWork(connectionString);
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5))

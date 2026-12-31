@@ -60,6 +60,7 @@ internal static class AuditEndpoints
             .WithName("listRepositories").WithTags("Workspaces").WithSummary("Repositories with their last audit and their open findings.");
         ManagementEndpoints.MapWorkspace(workspace);
         PublicationEndpoints.Map(workspace);
+        ApprovalEndpoints.Map(workspace);
         workspace.MapPost("/schedules/{schedule}/pause", static (
                 WorkspaceId workspace, string schedule, PauseScheduleRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, RunCommands commands, CancellationToken ct) =>

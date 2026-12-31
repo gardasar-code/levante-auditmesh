@@ -82,7 +82,7 @@ public sealed class StoreTests(PostgresFixture postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _services.DisposeAsync();
 
     private Task<Guid> ExecuteAsync(Start command) => InScopeAsync((services, ct) =>
-        new CommandExecutor(services.GetRequiredService<ICommandJournal>(), TimeProvider.System).ExecuteAsync(
+        ActivatorUtilities.CreateInstance<CommandExecutor>(services).ExecuteAsync(
             new AccessContext
             {
                 Actor = "tester",

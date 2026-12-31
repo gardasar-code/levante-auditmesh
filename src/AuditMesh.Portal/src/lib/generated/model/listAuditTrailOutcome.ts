@@ -11,4 +11,5 @@ export type ListAuditTrailOutcome = typeof ListAuditTrailOutcome[keyof typeof Li
 export const ListAuditTrailOutcome = {
   accepted: 'accepted',
   denied: 'denied',
+  waiting: 'waiting',
 } as const;

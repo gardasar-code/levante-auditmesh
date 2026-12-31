@@ -18,9 +18,11 @@ namespace Levante.AuditMesh.Application.Findings;
 /// <param name="ExpectedVersion">Version the person saw.</param>
 /// <param name="ExpiresAt">End of an accepted risk or of a suppression.</param>
 public sealed record TriageFinding(
-    string IdempotencyKey, WorkspaceId Workspace, Guid FindingId, FindingStatus Status, string Reason, long ExpectedVersion, DateTimeOffset? ExpiresAt = null) : ICommand
+    string IdempotencyKey, WorkspaceId Workspace, Guid FindingId, FindingStatus Status, string Reason, long ExpectedVersion, DateTimeOffset? ExpiresAt = null) : IApprovable
 {
     public static string Name => "finding.triage";
+
+    AccessRight IApprovable.Right => AccessRight.TriageFindings;
 
     public string Subject => $"{Workspace}/{FindingId}";
 

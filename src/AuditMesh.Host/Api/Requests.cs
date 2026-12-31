@@ -71,6 +71,12 @@ internal sealed record PreparePublicationRequest
     public IReadOnlyList<Guid> Findings { get; init; } = [];
 }
 
+internal sealed record DecideApprovalRequest
+{
+    /// <summary>False refuses the request for good.</summary>
+    public required bool Approved { get; init; }
+}
+
 internal sealed record ApprovePublicationRequest
 {
     /// <summary>contentHash of the plan that was read.</summary>

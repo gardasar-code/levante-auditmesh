@@ -13,9 +13,11 @@ using Levante.AuditMesh.Domain.Runs;
 namespace Levante.AuditMesh.Application.Runs;
 
 /// <summary>Asks for an audit. The answer comes at once, the work is done by the queue.</summary>
-public sealed record StartRun : ICommand
+public sealed record StartRun : IApprovable
 {
     public static string Name => "run.start";
+
+    AccessRight IApprovable.Right => AccessRight.ManageRuns;
 
     public required string IdempotencyKey { get; init; }
 
@@ -52,9 +54,11 @@ public sealed record StartRun : ICommand
     }
 }
 
-public sealed record CancelRun(string IdempotencyKey, WorkspaceId Workspace, Guid RunId) : ICommand
+public sealed record CancelRun(string IdempotencyKey, WorkspaceId Workspace, Guid RunId) : IApprovable
 {
     public static string Name => "run.cancel";
+
+    AccessRight IApprovable.Right => AccessRight.ManageRuns;
 
     public string Subject => $"{Workspace}/{RunId}";
 
@@ -72,9 +76,11 @@ public sealed record ResumeRun(string IdempotencyKey, WorkspaceId Workspace, Gui
 }
 
 /// <summary>Asks to look at a finding again. The answer is an ordinary full audit of its repositories, with the same budget and the same checks.</summary>
-public sealed record RecheckFinding(string IdempotencyKey, WorkspaceId Workspace, Guid FindingId) : ICommand
+public sealed record RecheckFinding(string IdempotencyKey, WorkspaceId Workspace, Guid FindingId) : IApprovable
 {
     public static string Name => "finding.recheck";
+
+    AccessRight IApprovable.Right => AccessRight.ManageRuns;
 
     public string Subject => $"{Workspace}/{FindingId}";
 

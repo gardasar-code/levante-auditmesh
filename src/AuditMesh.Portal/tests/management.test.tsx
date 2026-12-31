@@ -4,13 +4,14 @@ import './navigation';
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import { ApprovalsScreen } from '@/components/approvals/ApprovalsScreen';
 import { SchedulesScreen } from '@/components/schedules/SchedulesScreen';
 import { Shell } from '@/components/shell/Shell';
 import { formatBytes } from '@/components/system/StateTab';
 import { SystemScreen } from '@/components/system/SystemScreen';
 import { approvalSnippet } from '@/lib/approval';
 import { dayName, formatIn, readCron, toCron } from '@/lib/cron';
-import type { AccessView, ConnectionView, OfferedCapability, ProviderView, ScheduleDetails, SystemView } from '@/lib/generated/model';
+import type { AccessView, ApprovalView, ConnectionView, OfferedCapability, ProviderView, ScheduleDetails, SystemView } from '@/lib/generated/model';
 
 import * as data from './data';
 import { address, router, show, stubApi, type Answer, type Call } from './render';
@@ -300,16 +301,54 @@ test('access is shown with its limits', async () => {
   address.query = 'tab=access';
   const access: AccessView = {
     principals: [
-      { name: 'ci', kind: 'token', role: 'operator', expiresAt: data.at, grants: [{ workspace: 'shop', repositories: ['orders-api'] }], mcpTools: ['start_audit'] },
-      { name: 'person', kind: 'oAuth', role: 'viewer', expiresAt: null, grants: [{ workspace: 'shop', repositories: [] }], mcpTools: [] },
+      { name: 'ci', kind: 'token', role: 'operator', expiresAt: data.at, grants: [{ workspace: 'shop', repositories: ['orders-api'] }], mcpTools: ['start_audit', 'cancel_audit'], approvalTools: ['start_audit'] },
+      { name: 'person', kind: 'oAuth', role: 'viewer', expiresAt: null, grants: [{ workspace: 'shop', repositories: [] }], mcpTools: [], approvalTools: [] },
     ],
     mcp: { path: '/mcp', allowWriteTools: true, requestsPerMinute: 300, maxResultBytes: 1_000_000, authority: null },
   };
   stubApi({ 'GET /api/v1/system/access': { body: access } });
   show(<SystemScreen workspace="shop" />);
-  expect(await screen.findByRole('row', { name: /ci Token Operator shop: orders-api .* start_audit/ })).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: /ci Token Operator shop: orders-api .* start_audit \(with approval\), cancel_audit/ })).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /person OAuth Viewer shop Never None/ })).toBeInTheDocument();
   expect(screen.getByText('allowed for those who have them in the list')).toBeInTheDocument();
+});
+
+const request = (changes: Partial<ApprovalView> = {}): ApprovalView => ({
+  id: 'r1', requester: 'editor', command: 'run.start', subject: 'shop', content: '{ "mode": "full", "repositories": ["orders-api"] }', status: 'waiting', requestedAt: data.at, expiresAt: data.at, decidedBy: null, decidedAt: null, canDecide: true, ...changes,
+});
+
+test('a person reads a request of a program and decides', async () => {
+  const calls = stubApi({ [`GET ${w}/approvals`]: { body: { items: [request(), request({ id: 'r2', command: 'schedule.save', canDecide: false })], nextCursor: null } }, [`POST ${w}/approvals/r1/decision`]: { body: request({ status: 'approved' }) } });
+  const user = show(<ApprovalsScreen workspace="shop" />);
+
+  const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1);
+  expect(rows[0]).toHaveTextContent(/editor.*Start an audit.*"mode": "full".*orders-api.*Waiting/);
+  expect(rows[1]).toHaveTextContent(/schedule.save/);
+  expect(within(rows[1]!).queryByRole('button')).not.toBeInTheDocument();
+  expect(calls[0]?.path).toContain('waiting=true');
+
+  await user.click(screen.getByRole('button', { name: 'Approve: Start an audit, editor' }));
+  await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: true }));
+  expect(sent(calls, 'POST')[0]?.headers.get('idempotency-key')).toBeTruthy();
+});
+
+test('a refusal that comes too late says it, and the history has the deciders', async () => {
+  const calls = stubApi({ [`GET ${w}/approvals`]: { body: { items: [request(), request({ id: 'r2', status: 'refused', decidedBy: 'anna', canDecide: false })], nextCursor: null } }, [`POST ${w}/approvals/r1/decision`]: { status: 403 } });
+  address.query = 'show=all';
+  const user = show(<ApprovalsScreen workspace="shop" />);
+
+  expect(await screen.findByRole('row', { name: /Refused anna/ })).toBeInTheDocument();
+  expect(calls[0]?.path).toContain('waiting=false');
+  await user.click(screen.getByRole('button', { name: /^Refuse/ }));
+  expect(await screen.findByText('Your role does not allow this.')).toBeInTheDocument();
+  expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: false });
+});
+
+test.each([['', 'Ничто не ждёт решения.'], ['show=all', 'Программы ещё ни о чём не спрашивали.']])('an empty list with "%s" says it', async (query, text) => {
+  address.query = query;
+  stubApi({ [`GET ${w}/approvals`]: { body: { items: [], nextCursor: null } } });
+  show(<ApprovalsScreen workspace="shop" />, { locale: 'ru' });
+  expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
 test('the menu leads to the new sections', () => {

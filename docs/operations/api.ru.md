@@ -19,6 +19,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
+| `/approvals`, `/approvals/{id}/decision` | [Запросы программ](mcp.ru.md#с-подтверждением-человека), которые ждут человека |
 | `/trends` | Последние `days` дней и период перед ними по репозиториям, проверенным полностью в обоих |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Вызовы и токены; каждый вызов отдельно |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | Аудит и более ранний по общим репозиториям; то же в Markdown |
