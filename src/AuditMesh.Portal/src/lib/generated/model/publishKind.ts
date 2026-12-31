@@ -10,4 +10,6 @@ export type PublishKind = typeof PublishKind[keyof typeof PublishKind];
 
 export const PublishKind = {
   fake: 'fake',
+  gitHub: 'gitHub',
+  gitLab: 'gitLab',
 } as const;

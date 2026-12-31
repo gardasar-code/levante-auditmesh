@@ -6,9 +6,21 @@
  */
 
 export interface IssueLinkView {
+  /** The place in the tracker. */
   destination: string;
+  /** Number there. */
   externalId: string;
+  /** For people. */
   url: string;
+  /** State in the tracker when it was seen last. */
   closed: boolean;
+  /** Somebody removed it from the tracker. */
+  missing: boolean;
+  /** When it was written last. */
   updatedAt: string;
+  /**
+     * When its state was read last.
+     * @nullable
+     */
+  checkedAt: string | null;
 }

@@ -22,6 +22,9 @@ public sealed class FakePublisher : IIssuePublisher
             .Select(item => Show(target, item.Key.Id, item.Value)).FirstOrDefault());
     }
 
+    public Task<PublishedIssue?> GetAsync(PublishTargetSettings target, string id, CancellationToken ct) =>
+        Task.FromResult(_issues.TryGetValue((Describe(target), id), out var content) ? Show(target, id, content) : null);
+
     public Task<PublishedIssue> CreateAsync(PublishTargetSettings target, IssueContent content, CancellationToken ct) =>
         UpdateAsync(target, Guid.NewGuid().ToString("N")[..8], content, ct);
 

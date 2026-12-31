@@ -56,6 +56,8 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Telemetry carries source code or credentials out | Only identifiers, closed lists and numbers; no trace headers to external servers ([ADR-023](../adr/adr-023-observability-and-retention.md)) | Done (#34) |
 | An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |
 | Private code or a credential gets into a tracker | A person approves the exact texts; no lines of source, [redaction](#redaction); the target names its repositories ([ADR-026](../adr/adr-026-publishing-issues.md)) | Done (#38). The words still retell the code |
+| A public or a wrong project gets the texts | A public project is refused unless the settings allow it; the project is a part of the approval ([ADR-031](../adr/adr-031-issue-trackers.md)) | Done (#43) |
+| A tracker or its users mislead AuditMesh | Only issues of the own account count; states never change findings; answers are limited in size and their texts are not used | Done, tested with planted marks and foreign answers (#43) |
 | Text of a finding mentions people or commands the tracker | Words are written as plain text | Done, tested with hostile words (#38) |
 | Somebody sends false events of a git server | The signature is checked before anything is read; an event names only a commit; one repository and a daily number of audits ([ADR-030](../adr/adr-030-webhooks-and-notifications.md)) | Done, tested with forged, changed, old and repeated events (#42) |
 | A stranger spends the budget or runs code with a pull request | Copies of the project are ignored; tests never run for a proposed change; it cannot change findings | Done (#42) |

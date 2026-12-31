@@ -303,6 +303,8 @@ public sealed class PublicationTests(PostgresFixture postgres) : IAsyncLifetime
             return await _inner.FindAsync(target, findingId, ct);
         });
 
+        public Task<PublishedIssue?> GetAsync(PublishTargetSettings target, string id, CancellationToken ct) => _inner.GetAsync(target, id, ct);
+
         public Task<PublishedIssue> CreateAsync(PublishTargetSettings target, IssueContent content, CancellationToken ct) => CallAsync("create", async () =>
         {
             var issue = await _inner.CreateAsync(target, content, ct);

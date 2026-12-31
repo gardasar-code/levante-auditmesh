@@ -74,6 +74,7 @@ public static class PipelineExtensions
         services.AddScoped<QueueProcessor>();
         services.AddSingleton<IIssuePublisher, FakePublisher>();
         services.AddScoped<PublicationSender>();
+        services.AddScoped<IssueWatcher>();
         return services;
     }
 
@@ -84,6 +85,8 @@ public static class PipelineExtensions
         services.AddSingleton(portal);
         services.AddSingleton<ISecretStore, FileSecrets>();
         services.AddSingleton<OutgoingHttp>();
+        services.AddSingleton<IIssuePublisher, GitHubPublisher>();
+        services.AddSingleton<IIssuePublisher, GitLabPublisher>();
         services.AddSingleton<INotificationChannel, NotificationClient>();
         services.AddScoped<NotificationSender>();
         return services;

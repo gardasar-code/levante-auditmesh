@@ -124,6 +124,22 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(places.filter({ hasText: 'orders-web' })).toContainText(/[0-9a-f]{40}/);
   await look(page, 'finding');
 
+  // The texts are read before anything is sent, and the issue is found from the finding.
+  const findingPage = page.url();
+  await page.getByRole('button', { name: 'Make a plan for demo-tracker' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan of issues' })).toBeVisible();
+  await expect(page.getByRole('article')).toContainText('auditmesh-finding');
+  await look(page, 'publication');
+  await page.getByRole('button', { name: 'Approve…' }).click();
+  await look(page, 'publication-approve');
+  await page.getByRole('dialog').getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('table').getByText('Sent', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('navigation').getByRole('link', { name: 'Publications' }).click();
+  await expect(page.getByRole('region', { name: 'Plans' }).getByText('Approved', { exact: true }).first()).toBeVisible();
+  await look(page, 'publications');
+  await page.goto(findingPage);
+  await expect(page.getByRole('link', { name: /^fake:demo-tracker, number / })).toBeVisible();
+
   await page.getByRole('button', { name: 'Save the decision' }).click();
   await expect(page.getByText('Enter a reason.')).toBeVisible();
   await page.getByRole('radio', { name: 'Accept the risk' }).check();

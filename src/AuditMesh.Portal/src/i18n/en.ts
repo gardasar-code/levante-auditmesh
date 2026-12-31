@@ -1,5 +1,5 @@
 export const en = {
-  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', approvals: 'Approvals', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', publications: 'Publications', approvals: 'Approvals', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
   signIn: {
     title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
     refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
@@ -99,6 +99,15 @@ export const en = {
     requester: 'Who asks', what: 'What', at: 'Asked', until: 'Valid until', state: 'State', decision: 'Decision', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}', refuseOf: 'Refuse: {{what}}, {{requester}}',
     commands: { start: 'Start an audit', cancel: 'Cancel an audit', recheck: 'Check a finding again', triage: 'Decide about a finding' },
   },
+  publications: {
+    title: 'Publications', help: 'Findings become issues in a tracker. First a plan shows every text and calls nobody. After an administrator has approved it, exactly these texts are sent.', targets: 'Trackers', noTargets: 'The settings name no tracker, or you do not see all its repositories.',
+    target: 'Name', destination: 'Place', minSeverity: 'From severity', state: 'State', plan: 'Plan', prepare: 'Make a plan', prepareOf: 'Make a plan for {{target}}', nothing: 'There is nothing to publish.', plans: 'Plans', empty: 'There are no plans yet.', created: 'Created', open: 'Plan of {{time}}',
+    issues: 'Issues', by: 'Made by', approvedBy: 'Approved by', planTitle: 'Plan of issues', until: 'Can be approved until', read: 'Read every text below. It tells about private code, and what is sent cannot be taken back.', needsAdmin: 'An administrator has to approve this plan.',
+    remaining_one: '{{count}} more finding waits for the next plan.', remaining_other: '{{count}} more findings wait for the next plan.', approve: 'Approve…', approveTitle: 'Send these texts?', approveText_one: '{{count}} issue goes to {{destination}}.', approveText_other: '{{count}} issues go to {{destination}}.', send: 'Send',
+    texts: 'Texts', action: 'What happens', actions: { create: 'A new issue', update: 'The issue is updated', close: 'The issue is closed', reopen: 'The issue was closed and is opened again' }, labels: 'Labels', finding: 'Finding', openFinding: 'Open the finding', findingOf: 'Open the finding: {{title}}',
+    deliveries: 'Delivery', issue: 'Issue', reason: 'Reason', attempts: 'Attempts', ended: 'Ended', again: 'Repeat', retry: 'Send again', retryOf: 'Send again: {{title}}',
+  },
+  issues: { title: 'Issues in trackers', none: 'There is no issue yet.', link: '{{destination}}, number {{id}}', opened: 'open', closed: 'closed', closedEarly: 'closed in the tracker, although the finding still needs work', missing: 'removed from the tracker', checked: 'looked at' },
   recheck: {
     title: 'Check again', help: 'Starts a full audit of {{repositories}}. It looks at this finding again and uses the budget of an ordinary audit.', submit: 'Start the audit', busy: 'Starting…',
   },
@@ -159,6 +168,8 @@ export const en = {
     connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped' },
     approval: { none: 'Not approved', approved: 'Approved', changed: 'Changed since the approval', missing: 'Not offered any more', writes: 'Can change something: not possible' },
     outcome: { accepted: 'Accepted', denied: 'Denied', waiting: 'Waits for a person' },
+    publication: { planned: 'Waits for approval', expired: 'Expired', approved: 'Approved' },
+    delivery: { pending: 'Waits', sending: 'Being sent', sent: 'Sent', superseded: 'Out of date', blocked: 'Needs a person', failed: 'Failed' },
     request: { waiting: 'Waiting', approved: 'Approved', refused: 'Refused', used: 'Done', expired: 'Expired' },
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
     finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },

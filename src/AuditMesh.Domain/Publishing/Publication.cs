@@ -117,7 +117,13 @@ public sealed record ExternalIssue
     /// <summary>What was written last.</summary>
     public required string ContentHash { get; init; }
 
+    /// <summary>State in the tracker when it was seen last.</summary>
     public required bool Closed { get; init; }
 
+    /// <summary>Somebody removed it from the tracker.</summary>
+    public bool Missing { get; init; }
+
     public required DateTimeOffset UpdatedAt { get; init; }
+
+    public DateTimeOffset? CheckedAt { get; init; }
 }

@@ -242,6 +242,8 @@ public enum PublishKind
 {
     /// <summary>Keeps the issues in memory and calls nobody. For trying it out.</summary>
     Fake,
+    GitHub,
+    GitLab,
 }
 
 /// <summary>An issue tracker for findings. Nothing is written there without an approval of the exact texts.</summary>
@@ -253,6 +255,18 @@ public sealed record PublishTargetSettings
 
     /// <summary>Without it plans are possible, and none can be approved.</summary>
     public bool Enabled { get; init; }
+
+    /// <summary>Address of the API, for a server of your own. Null: the public one.</summary>
+    public string? ApiUrl { get; init; }
+
+    /// <summary>Full name of the project that gets the issues, for example <c>group/orders</c>.</summary>
+    public string? Project { get; init; }
+
+    /// <summary>Token of an account that may write issues.</summary>
+    public SecretRef? CredentialsRef { get; init; }
+
+    /// <summary>The project may be one that everybody can read.</summary>
+    public bool AllowPublic { get; init; }
 
     /// <summary>A finding is published only when all its repositories are here.</summary>
     public required IReadOnlyList<RepositoryId> Repositories { get; init; }

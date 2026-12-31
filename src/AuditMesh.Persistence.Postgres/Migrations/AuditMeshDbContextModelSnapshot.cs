@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231202142_WebhooksAndNotifications";
+    public override string LastMigrationId => "20261231204217_IssueStates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -681,6 +681,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("finding_id");
 
+                b.Property<DateTimeOffset?>("CheckedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("checked_at");
+
                 b.Property<bool>("Closed")
                     .HasColumnType("boolean")
                     .HasColumnName("closed");
@@ -694,6 +698,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("external_id");
+
+                b.Property<bool>("Missing")
+                    .HasColumnType("boolean")
+                    .HasColumnName("missing");
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")

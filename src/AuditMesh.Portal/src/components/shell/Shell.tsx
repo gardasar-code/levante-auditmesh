@@ -45,7 +45,7 @@ export function Shell({ caller, children }: Readonly<{ caller: Caller; children:
           {workspace ? (
             <Stack component="nav" direction="row" aria-label={t('app.menu')} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
               <Typography color="textSecondary">{workspace}</Typography>
-              {(['overview', 'trends', 'repositories', 'runs', 'findings', 'approvals', 'schedules', 'system'] as const).map((section) => {
+              {(['overview', 'trends', 'repositories', 'runs', 'findings', 'publications', 'approvals', 'schedules', 'system'] as const).map((section) => {
                 const home = `/w/${workspace}`;
                 const href = section === 'overview' ? home : `${home}/${section}`;
                 const current = section === 'overview' ? path === home : path.startsWith(href);

@@ -1,7 +1,12 @@
 import type { Dictionary } from './en';
 
-export const ru: Dictionary & { workspaces: { repositories_few: string; repositories_many: string } } = {
-  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', approvals: 'Подтверждения', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
+type MorePlurals = {
+  workspaces: { repositories_few: string; repositories_many: string };
+  publications: { remaining_few: string; remaining_many: string; approveText_few: string; approveText_many: string };
+};
+
+export const ru: Dictionary & MorePlurals = {
+  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', publications: 'Публикации', approvals: 'Подтверждения', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
   signIn: {
     title: 'Вход', token: 'Токен доступа', help: 'Его выдаёт оператор этой установки.', submit: 'Войти', busy: 'Входим…',
     refused: 'Токен не принят. Проверьте, что он введён полностью и не истёк.', unavailable: 'API недоступен. Повторите попытку позже.',
@@ -104,6 +109,16 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Действует до', state: 'Состояние', decision: 'Решение', approve: 'Разрешить', refuse: 'Отказать', approveOf: 'Разрешить: {{what}}, {{requester}}', refuseOf: 'Отказать: {{what}}, {{requester}}',
     commands: { start: 'Начать аудит', cancel: 'Отменить аудит', recheck: 'Проверить находку ещё раз', triage: 'Принять решение о находке' },
   },
+  publications: {
+    title: 'Публикации', help: 'Находки становятся issues в трекере. Сначала план показывает каждый текст и ни к кому не обращается. После одобрения администратором отправляются именно эти тексты.', targets: 'Трекеры', noTargets: 'В настройках нет трекеров, или вам видны не все их репозитории.',
+    target: 'Имя', destination: 'Куда', minSeverity: 'Начиная с важности', state: 'Состояние', plan: 'План', prepare: 'Составить план', prepareOf: 'Составить план для {{target}}', nothing: 'Публиковать нечего.', plans: 'Планы', empty: 'Планов ещё нет.', created: 'Создан', open: 'План от {{time}}',
+    issues: 'Issues', by: 'Кто составил', approvedBy: 'Кто одобрил', planTitle: 'План issues', until: 'Можно одобрить до', read: 'Прочитайте все тексты ниже. Они рассказывают о закрытом коде, и отправленное нельзя вернуть.', needsAdmin: 'Этот план должен одобрить администратор.',
+    remaining_one: 'Следующего плана ждёт ещё {{count}} находка.', remaining_few: 'Следующего плана ждут ещё {{count}} находки.', remaining_many: 'Следующего плана ждут ещё {{count}} находок.', remaining_other: 'Следующего плана ждут ещё {{count}} находки.', approve: 'Одобрить…', approveTitle: 'Отправить эти тексты?',
+    approveText_one: '{{count}} issue уйдёт в {{destination}}.', approveText_few: '{{count}} issues уйдут в {{destination}}.', approveText_many: '{{count}} issues уйдут в {{destination}}.', approveText_other: '{{count}} issues уйдут в {{destination}}.', send: 'Отправить',
+    texts: 'Тексты', action: 'Что произойдёт', actions: { create: 'Появится новая issue', update: 'Issue обновится', close: 'Issue закроется', reopen: 'Закрытая issue откроется снова' }, labels: 'Метки', finding: 'Находка', openFinding: 'Открыть находку', findingOf: 'Открыть находку: {{title}}',
+    deliveries: 'Отправка', issue: 'Issue', reason: 'Причина', attempts: 'Попытки', ended: 'Завершена', again: 'Повтор', retry: 'Отправить снова', retryOf: 'Отправить снова: {{title}}',
+  },
+  issues: { title: 'Issues в трекерах', none: 'Issue ещё нет.', link: '{{destination}}, номер {{id}}', opened: 'открыта', closed: 'закрыта', closedEarly: 'закрыта в трекере, хотя находка ещё требует работы', missing: 'удалена из трекера', checked: 'проверено' },
   recheck: {
     title: 'Проверить снова', help: 'Запустит полный аудит: {{repositories}}. Он заново проверит эту находку и потратит бюджет обычного аудита.', submit: 'Запустить аудит', busy: 'Запускаем…',
   },
@@ -164,6 +179,8 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен' },
     approval: { none: 'Не разрешено', approved: 'Разрешено', changed: 'Изменилось после разрешения', missing: 'Больше не предлагается', writes: 'Может вносить изменения: нельзя' },
     outcome: { accepted: 'Принята', denied: 'Отклонена', waiting: 'Ждёт человека' },
+    publication: { planned: 'Ждёт одобрения', expired: 'Истёк', approved: 'Одобрен' },
+    delivery: { pending: 'Ждёт', sending: 'Отправляется', sent: 'Отправлена', superseded: 'Устарела', blocked: 'Нужен человек', failed: 'Ошибка' },
     request: { waiting: 'Ждёт', approved: 'Разрешён', refused: 'Отказано', used: 'Выполнен', expired: 'Истёк' },
     run: { queued: 'В очереди', running: 'Выполняется', deferred: 'Отложен', blocked: 'Заблокирован', partial: 'Частично', succeeded: 'Выполнен', failed: 'Ошибка', cancelled: 'Остановлен' },
     finding: { open: 'Открыта', resolved: 'Исправлена', regressed: 'Вернулась', acceptedRisk: 'Риск принят', falsePositive: 'Не дефект', suppressed: 'Скрыта' },

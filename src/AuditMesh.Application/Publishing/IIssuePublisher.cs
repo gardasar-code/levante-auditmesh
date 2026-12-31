@@ -13,6 +13,9 @@ public enum PublishFailure
     /// <summary>Credential, permission or address. Only a person can help.</summary>
     Refused,
 
+    /// <summary>What was asked for is not there, or the credential cannot see it.</summary>
+    Missing,
+
     /// <summary>The server does not accept the text.</summary>
     Invalid,
 }
@@ -28,7 +31,8 @@ public sealed class PublishException(PublishFailure failure, string message, Tim
 /// <param name="Id">Number in the tracker.</param>
 /// <param name="Url">For people.</param>
 /// <param name="Closed">State in the tracker.</param>
-public sealed record PublishedIssue(string Id, string Url, bool Closed);
+/// <param name="LabelsMissing">The tracker did not take all labels.</param>
+public sealed record PublishedIssue(string Id, string Url, bool Closed, bool LabelsMissing = false);
 
 /// <summary>One kind of tracker. An operation runs once; repeating is decided outside.</summary>
 public interface IIssuePublisher
@@ -40,6 +44,9 @@ public interface IIssuePublisher
 
     /// <summary>The issue of this installation that carries the marker of the finding.</summary>
     Task<PublishedIssue?> FindAsync(PublishTargetSettings target, Guid findingId, CancellationToken ct);
+
+    /// <returns>Null: the tracker has no such issue any more. A missing permission is an error instead.</returns>
+    Task<PublishedIssue?> GetAsync(PublishTargetSettings target, string id, CancellationToken ct);
 
     Task<PublishedIssue> CreateAsync(PublishTargetSettings target, IssueContent content, CancellationToken ct);
 

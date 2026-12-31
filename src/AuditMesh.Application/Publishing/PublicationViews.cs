@@ -105,4 +105,11 @@ public sealed record DeliveryView(Guid Id, Guid FindingId, DeliveryStatus Status
 
 public sealed record PublicationDetails(PublicationView Publication, IReadOnlyList<DeliveryView> Deliveries);
 
-public sealed record IssueLinkView(string Destination, string ExternalId, string Url, bool Closed, DateTimeOffset UpdatedAt);
+/// <param name="Destination">The place in the tracker.</param>
+/// <param name="ExternalId">Number there.</param>
+/// <param name="Url">For people.</param>
+/// <param name="Closed">State in the tracker when it was seen last.</param>
+/// <param name="Missing">Somebody removed it from the tracker.</param>
+/// <param name="UpdatedAt">When it was written last.</param>
+/// <param name="CheckedAt">When its state was read last.</param>
+public sealed record IssueLinkView(string Destination, string ExternalId, string Url, bool Closed, bool Missing, DateTimeOffset UpdatedAt, DateTimeOffset? CheckedAt);

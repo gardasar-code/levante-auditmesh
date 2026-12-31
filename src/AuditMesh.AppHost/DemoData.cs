@@ -73,6 +73,9 @@ internal sealed class DemoData : IDisposable
               alternatives: [{ provider: codex }]
             schedules:
               - { id: nightly, cron: '{{cron}}', mode: incremental, repositories: [orders-api, orders-web, orders-worker] }
+            publishTargets:
+              # Keeps the issues in memory and calls nobody.
+              - { id: demo-tracker, kind: fake, enabled: true, repositories: [orders-api, orders-web, orders-worker], labels: [audit] }
             contextServers:
               - id: schema-catalog
                 enabled: true

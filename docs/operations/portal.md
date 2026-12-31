@@ -14,9 +14,9 @@ next request.
 | Role | Sees | Can do |
 |---|---|---|
 | Viewer | Everything in the granted workspaces | Nothing else |
-| Reviewer | The same | Decide on findings |
+| Reviewer | The same | Decide on findings, plan issues |
 | Operator | The same | Also start, stop and continue audits, keep schedules |
-| Admin | Also state, commands, external sources and access under "System" | Also change versions of agents, check and stop external sources |
+| Admin | Also state, commands, external sources and access under "System" | Also approve issues, change versions of agents, check and stop external sources |
 
 A hidden button is only a convenience: the API checks the rights.
 
@@ -36,6 +36,11 @@ has exactly as many items. A person with rights for some repositories gets numbe
 
 Programs with [such a token](mcp.md#with-the-approval-of-a-person) ask here before they change something. Read the request, then approve or refuse
 it. The page looks for new requests every 15 seconds. An approval covers one request, once, within 15 minutes.
+
+## Publications
+
+Findings become [issues in a tracker](publishing.md). A reviewer makes a plan, an administrator reads every text and sends exactly these. The page
+then shows what arrived and why something did not.
 
 ## Trends
 

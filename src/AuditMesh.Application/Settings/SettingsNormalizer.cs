@@ -235,6 +235,32 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         {
             problems.Add(new($"{path}.labels", "Up to 10 labels of 1 to 50 letters, digits, spaces and - _ . : /"));
         }
+
+        if (target.Kind == PublishKind.Fake)
+        {
+            if (target is not { Project: null, ApiUrl: null, CredentialsRef: null, AllowPublic: false })
+            {
+                problems.Add(new($"{path}.kind", "The kind fake calls nobody, so it has no project, apiUrl, credentialsRef or allowPublic."));
+            }
+
+            return;
+        }
+
+        if (target.Project is not { Length: <= 300 } project || project.Split('/') is not { Length: > 1 } parts || (target.Kind == PublishKind.GitHub && parts.Length != 2)
+            || Array.Exists(parts, static part => part is "" or "." or ".." || !part.All(static symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '-' or '_' or '.')))
+        {
+            problems.Add(new($"{path}.project", "The full name of the project on the server is needed, for example group/orders."));
+        }
+
+        if (target.CredentialsRef is null)
+        {
+            problems.Add(new($"{path}.credentialsRef", "A credential is needed."));
+        }
+
+        if (target.ApiUrl is { } url && !NotificationAddress.IsValid(url))
+        {
+            problems.Add(new($"{path}.apiUrl", "An https:// URL without parameters is needed, or http:// inside the own network."));
+        }
     }
 
     private static void Webhook(WebhookSettings webhook, LimitSettings limits, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)

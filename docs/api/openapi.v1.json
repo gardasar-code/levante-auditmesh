@@ -6518,7 +6518,8 @@
         "enum": [
           "create",
           "update",
-          "close"
+          "close",
+          "reopen"
         ]
       },
       "IssueContent": {
@@ -6564,24 +6565,43 @@
           "externalId",
           "url",
           "closed",
-          "updatedAt"
+          "missing",
+          "updatedAt",
+          "checkedAt"
         ],
         "type": "object",
         "properties": {
           "destination": {
-            "type": "string"
+            "type": "string",
+            "description": "The place in the tracker."
           },
           "externalId": {
-            "type": "string"
+            "type": "string",
+            "description": "Number there."
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "For people."
           },
           "closed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "State in the tracker when it was seen last."
+          },
+          "missing": {
+            "type": "boolean",
+            "description": "Somebody removed it from the tracker."
           },
           "updatedAt": {
             "type": "string",
+            "description": "When it was written last.",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When its state was read last.",
             "format": "date-time"
           }
         },
@@ -7773,7 +7793,9 @@
       },
       "PublishKind": {
         "enum": [
-          "fake"
+          "fake",
+          "gitHub",
+          "gitLab"
         ]
       },
       "PublishTargetView": {

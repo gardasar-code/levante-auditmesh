@@ -2,7 +2,7 @@
 
 # SARIF and issues
 
-> There is no adapter for a real tracker yet, only `fake`, which keeps the issues in memory. The way is complete, the last step is not.
+> GitHub and GitLab were tested against stand-ins only. Nobody has written into a real project yet: begin with an empty private one.
 
 ## SARIF
 
@@ -19,14 +19,34 @@ Every new report also exists as SARIF 2.1.0: `GET /runs/{id}/report?format=sarif
 ```yaml
 publishTargets:
   - id: tracker
-    kind: fake
-    enabled: true          # false by default: plans work, approvals do not
+    kind: gitHub                    # gitLab, or fake: keeps the issues in memory
+    project: example/orders         # full name on the server
+    credentialsRef: secret:tracker
+    enabled: true                   # false by default: plans work, approvals do not
     repositories: [orders-api, orders-web]
     minSeverity: medium
     labels: [audit]
 ```
 
+| Setting | |
+|---|---|
+| `apiUrl` | For a server of your own, for example `https://git.example.com/api/v3` (GitHub) or `https://git.example.com/api/v4` (GitLab) |
+| `allowPublic` | `false` by default: nothing is written into a project that everybody can read |
+
+The installation has to allow the server, and the token is a file:
+
+1. `Integrations__AllowedHosts__0=api.github.com` (or `gitlab.com`, or your own). A server with a private address belongs into
+   `Integrations__PrivateHosts__0`.
+2. `secrets/integrations/tracker` with the token of an account made for this purpose. It needs access to this one project only:
+
+| Server | Token |
+|---|---|
+| GitHub | Fine-grained token of a **user account**, *Issues: read and write*. Labels need write access to the repository. A token of an app does not work |
+| GitLab | Project access token with the scope `api` and a role that may edit issues |
+
 A finding goes to a target only if **all** its repositories are listed there.
+
+Everything below is also in the portal under "Publications" and on the page of a finding.
 
 1. **Plan.** `POST /publications` with `{"target": "tracker"}` shows every issue as it would be sent. Nothing leaves the installation. Name
    `findings` to choose them yourself. Reviewers can do it.
@@ -42,7 +62,18 @@ A finding goes to a target only if **all** its repositories are listed there.
 | `blocked` | A person has to correct a credential, a permission or the settings, then `/deliveries/{id}/retry` |
 | `failed` | Six attempts without success, or the text was refused. `/retry` starts again |
 
+| Reason | What to do |
+|---|---|
+| `does not accept the credential (401)` | The token is wrong or has expired |
+| `has no right to do this (403)` | Give the account the right to write issues |
+| `The project does not exist, or the credential cannot see it` | Check `project` and the access of the account |
+| `Everybody can read this project` | Choose a private one, or set `allowPublic` |
+| `did not take the labels` | The issue is written. The account may not set labels |
+| `asks to wait` | Nothing. It goes on by itself |
+
 - **One finding has one issue** in a target. The next plan updates it, or closes it when the finding needs no work. A new audit alone changes
   nothing.
 - The last line of the body is a mark such as `<!-- auditmesh-finding: … -->`. It protects from duplicates: leave it there.
-- Title and body belong to AuditMesh and are overwritten. Comments stay.
+- Title and body belong to AuditMesh and are overwritten. Comments and labels of people stay.
+- **The state of issues is read every six hours.** A closed issue does not close the finding: the page of the finding shows the difference. An issue
+  that was removed can be planned again.
