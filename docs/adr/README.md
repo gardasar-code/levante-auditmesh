@@ -32,3 +32,4 @@ a new one supersedes it.
 | [024](adr-024-evaluation.md) | Quality is measured on labelled synthetic code only | Accepted |
 | [025](adr-025-releases.md) | A release is tried out completely before anything is published | Accepted |
 | [026](adr-026-publishing-issues.md) | A person approves the exact texts, an outbox writes them once | Accepted |
+| [027](adr-027-comparisons.md) | Comparisons use the same repositories on both sides | Accepted |

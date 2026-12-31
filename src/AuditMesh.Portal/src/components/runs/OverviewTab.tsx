@@ -13,6 +13,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
+import { Time } from '@/components/design/Time';
 import { getGetReportUrl, useGetCoverage } from '@/lib/generated/api';
 import type { RunDetails } from '@/lib/generated/model';
 import { progress } from '@/lib/runs';
@@ -24,6 +25,8 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
   const { t } = useTranslation();
   const tasks = useQuery({ queryKey: ['tasks', workspace, run.id, run.status], queryFn: ({ signal }) => listAllTasks(workspace, run.id, signal), refetchInterval: live });
   const coverage = useGetCoverage(workspace, run.id, { query: { refetchInterval: live, queryKey: ['coverage', workspace, run.id, run.status] } });
+
+  const available = details.reports.filter((report) => !report.removed);
 
   return (
     <Stack spacing={8}>
@@ -82,19 +85,21 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
       ) : null}
       {details.reports.length > 0 ? (
         <Section title={t('run.reports')}>
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
-            <Button component="a" href={getGetReportUrl(workspace, run.id, { format: 'markdown' })} download variant="outlined">
-              {t('run.reportMarkdown')}
-            </Button>
-            <Button component="a" href={getGetReportUrl(workspace, run.id, { format: 'json' })} download variant="outlined">
-              {t('run.reportJson')}
-            </Button>
-            {details.reports.some((report) => report.format === 'sarif') ? (
-              <Button component="a" href={getGetReportUrl(workspace, run.id, { format: 'sarif' })} download variant="outlined">
-                {t('run.reportSarif')}
-              </Button>
-            ) : null}
-          </Stack>
+          {available.length < details.reports.length ? <Typography>{t('run.reportsRemoved')}</Typography> : null}
+          {available.length > 0 ? (
+            <>
+              <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+                {available.map(({ format }) => (
+                  <Button key={format} component="a" href={getGetReportUrl(workspace, run.id, { format })} download variant="outlined">
+                    {t(`run.reportFiles.${format}`)}
+                  </Button>
+                ))}
+              </Stack>
+              <Typography color="textSecondary">
+                {t('run.reportsKept')} <Time value={available[0]!.expiresAt} />
+              </Typography>
+            </>
+          ) : null}
         </Section>
       ) : null}
     </Stack>

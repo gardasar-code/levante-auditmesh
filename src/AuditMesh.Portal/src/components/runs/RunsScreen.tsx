@@ -13,6 +13,7 @@ import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { readSince, Since } from '@/components/design/Since';
+import { SavedFilters } from '@/components/design/SavedFilters';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -62,6 +63,7 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
           onChange={(value) => change({ repository: value, cursor: null })}
           options={[['', t('common.all')], ...(settings.data?.repositories ?? []).map((item) => [item.id, item.id] as const)]}
         />
+        <SavedFilters workspace={workspace} screen="runs" />
         <Since name="since" />
       </Stack>
       <QueryState query={runs}>

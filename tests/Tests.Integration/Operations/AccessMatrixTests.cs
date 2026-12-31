@@ -55,6 +55,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["provider"] = "codex",
             ["repository"] = "orders-web",
             ["publication"] = publication.ToString(),
+            ["baseRun"] = run,
             ["delivery"] = Guid.NewGuid().ToString(),
         };
     }

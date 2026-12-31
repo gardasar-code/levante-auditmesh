@@ -27,12 +27,15 @@ export interface LinkFilter {
   side?: 'consumer' | 'provider';
   type?: LinkView['type'];
   state?: LinkState;
+  /** Only links between these. */
+  cluster?: readonly string[];
 }
 
-export const filterLinks = (links: readonly LinkView[], { repository, side, type, state }: LinkFilter): LinkView[] =>
+export const filterLinks = (links: readonly LinkView[], { repository, side, type, state, cluster }: LinkFilter): LinkView[] =>
   links.filter(
     (link) =>
       (!repository || (side !== 'provider' && link.consumer === repository) || (side !== 'consumer' && link.provider === repository)) &&
+      (!cluster || [link.consumer, link.provider].some((id) => id !== null && cluster.includes(id))) &&
       (!type || link.type === type) &&
       (!state || linkState(link) === state),
   );
@@ -78,4 +81,27 @@ export function layout(links: readonly LinkView[]): Picture {
     return { id, column, row };
   });
   return { nodes, arrows: [...arrows.values()] };
+}
+
+/** Repositories that are connected with each other in any direction, the largest group first. A repository without a known partner is in none. */
+export function clusters(links: readonly LinkView[]): string[][] {
+  const group = new Map<string, Set<string>>();
+  for (const { consumer, provider } of links) {
+    if (consumer === null || provider === null) {
+      continue;
+    }
+
+    const left = group.get(consumer) ?? new Set([consumer]);
+    const right = group.get(provider) ?? new Set([provider]);
+    const [large, small] = left.size >= right.size ? [left, right] : [right, left];
+    for (const id of small) {
+      large.add(id);
+    }
+
+    for (const id of large === left ? [...right, consumer] : [...left, provider]) {
+      group.set(id, large);
+    }
+  }
+
+  return [...new Set(group.values())].map((ids) => [...ids].sort()).sort((left, right) => right.length - left.length || left[0]!.localeCompare(right[0]!));
 }

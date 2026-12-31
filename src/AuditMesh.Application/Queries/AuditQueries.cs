@@ -92,7 +92,7 @@ public sealed class AuditQueries(
         return new RunDetails(
             RunView.From(run),
             [.. (await runs.ListSnapshotsAsync(id, ct)).Select(SnapshotView.From)],
-            [.. (await reader.ListReportsAsync(id, ct)).Select(static item => new ReportView(item.Format, item.Sha256))],
+            await reader.ListReportStatesAsync(run, ct),
             new BudgetView(new AgentChoice { Provider = frozen.Provider, Model = frozen.Model }, calls, frozen.Limits.MaxCalls, tokens, frozen.Limits.MaxTokens));
     }
 
@@ -136,6 +136,12 @@ public sealed class AuditQueries(
     {
         await FindRunAsync(access, workspace, runId, ct);
         return Summarize(await reader.ListExecutionsAsync(runId, ct));
+    }
+
+    public async Task<Page<ExecutionView>> ListExecutionsAsync(AccessContext access, WorkspaceId workspace, Guid runId, bool failed, PageRequest page, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return page.Cut(await reader.ListExecutionsAsync(runId, failed, page, ct), static item => item.Id.ToString()).Select(ExecutionView.From);
     }
 
     public async Task<GraphView> GetGraphAsync(AccessContext access, WorkspaceId workspace, Guid runId, RepositoryId? changed, int? depth, CancellationToken ct)

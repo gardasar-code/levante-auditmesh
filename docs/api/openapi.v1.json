@@ -852,6 +852,93 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/trends": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "The last period and the one before it, over the repositories that were checked completely in both.",
+        "operationId": "getTrends",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Length of one period, 1 to 365, 30 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/repositories": {
       "get": {
         "tags": [
@@ -3582,6 +3669,289 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/executions": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "Calls of agents, the oldest first.",
+        "operationId": "listExecutions",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Only calls without a usable answer.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfExecutionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs/{id}/comparison/{baseRun}": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The audit and an earlier one, only over the repositories of both.",
+        "operationId": "compareRuns",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "baseRun",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/runs/{id}/comparison/{baseRun}/report": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The same as Markdown.",
+        "operationId": "getComparisonReport",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "baseRun",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/graph": {
       "get": {
         "tags": [
@@ -4714,6 +5084,79 @@
           "missing"
         ]
       },
+      "ChangedFinding": {
+        "required": [
+          "finding",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "finding": {
+            "description": "As it is now.",
+            "$ref": "#/components/schemas/FindingView"
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "When the first audit ended. Null: it was not known.",
+                "$ref": "#/components/schemas/FindingStatus"
+              }
+            ]
+          },
+          "after": {
+            "description": "When the second one ended.",
+            "$ref": "#/components/schemas/FindingStatus"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangedLink": {
+        "required": [
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/LinkView"
+          },
+          "after": {
+            "$ref": "#/components/schemas/LinkView"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ComparedRepository": {
+        "required": [
+          "repository",
+          "baseCommit",
+          "commit"
+        ],
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "baseCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Confidence": {
         "enum": [
           "low",
@@ -5200,6 +5643,92 @@
         "additionalProperties": false,
         "description": "The evidence of a defect as a file. It has no ids and dates, so the same evidence always has the same hash. Credentials are removed\nfrom the excerpts, the hashes belong to the original lines."
       },
+      "ExecutionView": {
+        "required": [
+          "id",
+          "stage",
+          "task",
+          "provider",
+          "model",
+          "prompt",
+          "promptVersion",
+          "startedAt",
+          "finishedAt",
+          "failure",
+          "inputTokens",
+          "outputTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RunStage"
+          },
+          "task": {
+            "type": "string",
+            "description": "Key of the task the call belongs to."
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The model that answered, otherwise the one that was asked for. Null: nobody named one."
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "promptVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null while it runs and when the worker disappeared.",
+            "format": "date-time"
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentFailureKind"
+              }
+            ]
+          },
+          "inputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Null: the provider did not report it.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One call of an agent."
+      },
       "FindingChange": {
         "enum": [
           "new",
@@ -5651,6 +6180,50 @@
         },
         "additionalProperties": false
       },
+      "LinkChanges": {
+        "required": [
+          "added",
+          "removed",
+          "changed",
+          "same",
+          "notCompared"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkView"
+            },
+            "description": "Only in the second audit."
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkView"
+            },
+            "description": "Only in the first one."
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedLink"
+            },
+            "description": "In both, but known in another way or with other versions. A moved line is no change."
+          },
+          "same": {
+            "type": "integer",
+            "description": "Number of the others.",
+            "format": "int32"
+          },
+          "notCompared": {
+            "type": "integer",
+            "description": "Links with a side that is in only one of the audits, or that no repository of one of them offers.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "LinkCounts": {
         "required": [
           "current",
@@ -5932,6 +6505,30 @@
         },
         "additionalProperties": false
       },
+      "PageOfExecutionView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionView"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfFindingView": {
         "required": [
           "items",
@@ -6089,6 +6686,59 @@
           "expectedVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PeriodCoverage": {
+        "enum": [
+          "none",
+          "stale",
+          "partial",
+          "complete"
+        ],
+        "description": "What the audits of a period say about one repository."
+      },
+      "PeriodView": {
+        "required": [
+          "from",
+          "to",
+          "open",
+          "new",
+          "resolved",
+          "regressed"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Beginning.",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "End, which belongs to the next period.",
+            "format": "date-time"
+          },
+          "open": {
+            "type": "integer",
+            "description": "Findings that were open at the end.",
+            "format": "int32"
+          },
+          "new": {
+            "type": "integer",
+            "description": "Seen for the first time in the period.",
+            "format": "int32"
+          },
+          "resolved": {
+            "type": "integer",
+            "description": "Findings that a check of the source found repaired in the period.",
+            "format": "int32"
+          },
+          "regressed": {
+            "type": "integer",
+            "description": "Findings that returned in the period.",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -6759,15 +7409,28 @@
       "ReportView": {
         "required": [
           "format",
-          "sha256"
+          "sha256",
+          "expiresAt",
+          "removed"
         ],
         "type": "object",
         "properties": {
           "format": {
+            "description": "Format of the file.",
             "$ref": "#/components/schemas/ReportFormat"
           },
           "sha256": {
-            "type": "string"
+            "type": "string",
+            "description": "Its address."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Until when it is kept at least.",
+            "format": "date-time"
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "Its time is over and the file is gone. The numbers of the audit stay."
           }
         },
         "additionalProperties": false
@@ -6858,6 +7521,27 @@
           "incomplete",
           "complete"
         ]
+      },
+      "RepositoryPeriods": {
+        "required": [
+          "repository",
+          "previous",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodCoverage"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodCoverage"
+          }
+        },
+        "additionalProperties": false
       },
       "RepositoryState": {
         "required": [
@@ -6964,6 +7648,84 @@
           "admin"
         ],
         "description": "What a caller may do. Every role includes the previous one."
+      },
+      "RunComparison": {
+        "required": [
+          "base",
+          "run",
+          "repositories",
+          "onlyInBase",
+          "onlyInRun",
+          "baseUnits",
+          "units",
+          "baseOpen",
+          "open",
+          "findings",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparedRepository"
+            },
+            "description": "Repositories of both audits. Everything below is about them."
+          },
+          "onlyInBase": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "onlyInRun": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "baseUnits": {
+            "$ref": "#/components/schemas/UnitCounts"
+          },
+          "units": {
+            "$ref": "#/components/schemas/UnitCounts"
+          },
+          "baseOpen": {
+            "type": "integer",
+            "description": "Findings that were open when the audit ended.",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedFinding"
+            },
+            "description": "Findings whose state differs. People and other audits between the two can be the reason too."
+          },
+          "links": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: one of the audits ended before it had read the links.",
+                "$ref": "#/components/schemas/LinkChanges"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Two audits, and only what both of them looked at."
       },
       "RunCount": {
         "required": [
@@ -7927,6 +8689,92 @@
           }
         },
         "additionalProperties": false
+      },
+      "TrendPoint": {
+        "required": [
+          "at",
+          "open",
+          "severe",
+          "fresh",
+          "stale",
+          "unknown"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "The moment.",
+            "format": "date-time"
+          },
+          "open": {
+            "type": "integer",
+            "description": "Open findings.",
+            "format": "int32"
+          },
+          "severe": {
+            "type": "integer",
+            "description": "Those of them that are critical or high today.",
+            "format": "int32"
+          },
+          "fresh": {
+            "type": "integer",
+            "description": "Repositories with a complete audit within the length of a period before the moment.",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "integer",
+            "description": "Repositories whose last complete audit was earlier.",
+            "format": "int32"
+          },
+          "unknown": {
+            "type": "integer",
+            "description": "Repositories without a complete audit by then. Their defects are missing in the numbers.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The state at a moment. The three numbers of repositories always have the same sum."
+      },
+      "TrendsView": {
+        "required": [
+          "compared",
+          "previous",
+          "current",
+          "repositories",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "compared": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repositories with a complete audit in both periods. The numbers of both periods are about exactly these, otherwise a repository\nthat was added or not checked would look like a change of quality."
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodView"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodView"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryPeriods"
+            },
+            "description": "Every repository the caller sees, in the order of the settings."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "description": "Both periods in equal steps. Every point is about all repositories of the list."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Two periods of the same length, one right after the other."
       },
       "TriageRequest": {
         "required": [

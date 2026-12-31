@@ -26,13 +26,14 @@ import type { RunStatus, RunView } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
 import { canCancel, canResume, isFinal } from '@/lib/runs';
 
+import { CompareTab } from './CompareTab';
 import { CoverageTab } from './CoverageTab';
 import { GraphTab } from './GraphTab';
 import { OverviewTab } from './OverviewTab';
 import { UsageTab } from './UsageTab';
 import { WorkTab } from './WorkTab';
 
-const tabs = ['overview', 'work', 'coverage', 'graph', 'usage'] as const;
+const tabs = ['overview', 'work', 'coverage', 'graph', 'usage', 'compare'] as const;
 const pollMs = 2_000;
 
 const messages: Record<RunStatus, 'info' | 'warning' | 'error' | 'success'> = {
@@ -53,7 +54,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         return (
           <Stack spacing={4}>
             <Header workspace={workspace} run={details.run} seenAt={query.dataUpdatedAt} />
-            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null })} variant="scrollable" aria-label={t('run.sections')}>
+            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null, cluster: null, page: null, failed: null, base: null, findings: null, links: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
               ))}
@@ -64,6 +65,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
               {tab === 'coverage' ? <CoverageTab {...shared} /> : null}
               {tab === 'graph' ? <GraphTab {...shared} /> : null}
               {tab === 'usage' ? <UsageTab {...shared} budget={details.budget} /> : null}
+              {tab === 'compare' ? <CompareTab {...shared} /> : null}
             </div>
           </Stack>
         );
