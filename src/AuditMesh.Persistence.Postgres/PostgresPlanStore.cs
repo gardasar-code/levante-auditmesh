@@ -17,6 +17,9 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
     public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, CancellationToken ct) =>
         await database.Units.Where(row => row.RunId == runId).OrderByDescending(static row => row.Risk).ThenBy(static row => row.Key).ToListAsync(ct);
 
+    public Task<AnalysisUnit?> FindUnitAsync(Guid runId, string key, CancellationToken ct) =>
+        database.Units.FirstOrDefaultAsync(row => row.RunId == runId && row.Key == key, ct);
+
     public async Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct) =>
         await database.Gaps.Where(row => row.RunId == runId)
             .OrderBy(static row => row.Repository).ThenBy(static row => row.Kind).ThenBy(static row => row.Reason).ToListAsync(ct);

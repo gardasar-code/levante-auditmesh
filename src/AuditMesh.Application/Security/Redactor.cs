@@ -15,7 +15,8 @@ public static partial class Redactor
 
     public static string Redact(string text)
     {
-        text = PrivateKey().Replace(text, Mark);
+        // The number of lines stays the same: evidence is quoted by line numbers.
+        text = PrivateKey().Replace(text, static match => Mark + new string('\n', match.ValueSpan.Count('\n')));
         text = UrlCredentials().Replace(text, $"$1{Mark}@");
         text = KnownToken().Replace(text, Mark);
         text = AuthorizationHeader().Replace(text, $"$1{Mark}");
