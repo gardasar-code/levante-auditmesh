@@ -51,6 +51,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Issues in GitHub and GitLab:** [approved texts](docs/operations/publishing.md) become issues of a private project, once and with labels; a page in the portal for plans, approvals and deliveries; the state in the tracker is shown and never changes a finding (#43).
 - **Results of static analysis tools:** a pipeline uploads [SARIF](docs/operations/alerts.md) of an approved tool, and agents get the alerts about unchanged files as hints; a finding still needs evidence and an independent check, and refused uploads stay visible (#44).
 - **Changes of contracts:** AuditMesh finds gRPC services and Kafka topics in the code and [compares descriptions](docs/operations/graph.md) in OpenAPI, AsyncAPI, Avro, JSON Schema and Protobuf with the earlier commit and with the copy of the consumer; what cannot be decided is named and never counts as compatible (#45).
+- **Limits of the integrations:** one page says [what each integration does and where it ends](docs/operations/integrations.md), another [what is proven for them](docs/roadmap/p1-readiness.md). None was tried against a real service yet (#46).
 
 ### Security
 

@@ -14,7 +14,7 @@
 | [P1 — Integrations and quality](https://github.com/gardasar-code/levante-auditmesh/milestone/5) | #38–46 | SARIF, публикация issues, вебхуки, более глубокий семантический анализ | #46 |
 | [P2 — Scale and controlled fixes](https://github.com/gardasar-code/levante-auditmesh/milestone/6) | #47–51 | Воркеры, новые среды исполнения, согласованные предложения исправлений | #51 |
 
-Что для MVP доказано, а что нет: [Готов ли MVP?](mvp-readiness.ru.md)
+Что доказано, а что нет: [Готов ли MVP?](mvp-readiness.ru.md), [Готовы ли интеграции?](p1-readiness.ru.md)
 
 ## Риски
 
