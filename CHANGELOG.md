@@ -17,3 +17,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 ### Build
 
 - **Solution:** .NET 10, locked dependencies, warnings as errors, version from the git tag (#3).
+
+### CI and infrastructure
+
+- **Checks of every pull request:** build, format, tests, secret scan, dependency review and CodeQL, without secrets (#4).
