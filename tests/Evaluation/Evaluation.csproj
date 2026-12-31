@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AuditMesh.Infrastructure\AuditMesh.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\AuditMesh.Persistence.Postgres\AuditMesh.Persistence.Postgres.csproj" />
+    <ProjectReference Include="..\Tests.Fixtures\Tests.Fixtures.csproj" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Unit" />
+  </ItemGroup>
+</Project>

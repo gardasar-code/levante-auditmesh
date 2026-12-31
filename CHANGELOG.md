@@ -40,6 +40,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Portal, management:** schedules with a preview of the next moments, versions and use of agents, external servers that can be stopped at once, the state of the system, the audit trail and who has access (#32).
 - **Installation:** Docker Compose with images of your own build, secrets in files, a built-in or an external PostgreSQL, scripts for the first start, backup and restore; an [upgrade and the way back](docs/operations/deployment.md) are tested (#33).
 - **[Monitoring](docs/operations/monitoring.md):** one trace for every audit, metrics, nine alerts in the portal, the API, the log and as a metric; expired evidence is removed (#34).
+- **Evaluation:** a tool that measures precision, recall, repeated claims and coverage of audits on synthetic repositories with known answers; real agents only by name and within a token limit (#35).
 
 ### Security
 

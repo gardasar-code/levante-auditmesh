@@ -758,6 +758,15 @@
       "Levante.AuditMesh.Domain": {
         "type": "Project"
       },
+      "Levante.AuditMesh.Evaluation": {
+        "type": "Project",
+        "dependencies": {
+          "Levante.AuditMesh.Infrastructure": "[1.0.0, )",
+          "Levante.AuditMesh.Persistence.Postgres": "[1.0.0, )",
+          "Levante.AuditMesh.Tests.Fixtures": "[1.0.0, )",
+          "Testcontainers.PostgreSql": "[4.17.0, )"
+        }
+      },
       "Levante.AuditMesh.Host": {
         "type": "Project",
         "dependencies": {

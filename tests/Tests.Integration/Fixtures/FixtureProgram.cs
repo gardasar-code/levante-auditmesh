@@ -75,11 +75,13 @@ internal static class FixtureProgram
         return (await Command.RunAsync("dotnet", source, ct, directory.Combine("probe", "Probe.dll"))).Succeeded();
     }
 
-    public static async Task<string> RunWebAsync(string commit, string script)
+    public static Task<string> RunWebAsync(string commit, string script) => RunWebAsync("orders-web", commit, script);
+
+    public static async Task<string> RunWebAsync(string repository, string commit, string script)
     {
         using var directory = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
-        var source = await CheckoutAsync(directory, "orders-web", commit, ct);
+        var source = await CheckoutAsync(directory, repository, commit, ct);
         await File.WriteAllTextAsync(Path.Combine(source, "probe.mjs"), script, ct);
         return (await Command.RunAsync("node", source, ct, "--no-warnings", "probe.mjs")).Succeeded();
     }

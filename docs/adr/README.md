@@ -29,3 +29,4 @@ a new one supersedes it.
 | [021](adr-021-management-in-the-portal.md) | Every setting has one owner; the portal keeps schedules of operators and can only stop external servers | Accepted |
 | [022](adr-022-delivery-with-compose.md) | Delivery: three images, secrets in files, one service with the engine | Accepted |
 | [023](adr-023-observability-and-retention.md) | One trace per audit, alerts from the state, evidence that expires | Accepted |
+| [024](adr-024-evaluation.md) | Quality is measured on labelled synthetic code only | Accepted |
