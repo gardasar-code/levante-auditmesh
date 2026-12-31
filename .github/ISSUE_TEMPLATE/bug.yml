@@ -1,0 +1,29 @@
+name: Bug
+description: AuditMesh does not behave as the documentation says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach private source code, findings of private repositories, credentials or personal data.
+        Report a vulnerability [privately](https://github.com/gardasar-code/levante-auditmesh/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `/api/v1/system`, or the commit.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Minimal configuration, with synthetic names.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

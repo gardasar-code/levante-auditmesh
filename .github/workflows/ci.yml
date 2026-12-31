@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  # No branch filter: stacked pull requests target other feature branches.
+  pull_request:
+  workflow_dispatch:
+
+# Permissions are granted only per job and kept to the minimum.
+permissions: {}
+
+# A new commit of a pull request cancels the checks of the previous one. On main every push is checked to the end.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          # A pull request is checked as a merge commit: its first parent is the target branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          scope=code=true
+          # The script of the target branch: a pull request must not turn off its own checks. Without it everything runs.
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && git cat-file -e "$BASE:build/check-scope.sh" 2>/dev/null; then
+            git show "$BASE:build/check-scope.sh" > "$RUNNER_TEMP/check-scope.sh"
+            scope=$(bash "$RUNNER_TEMP/check-scope.sh" "$BASE" HEAD)
+          fi
+          echo "$scope" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: Build, format and fast tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer computes the version from tags: the full history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Levante.AuditMesh.slnx --locked-mode
+      - run: dotnet build Levante.AuditMesh.slnx -c Release --no-restore
+      - run: dotnet format Levante.AuditMesh.slnx --no-restore --verify-no-changes
+      - run: dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release --no-build
+
+  scripts:
+    name: Workflows and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: build/test-scripts.sh
+      # Checks the workflows and, with shellcheck, the scripts inside them.
+      - name: actionlint
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - run: shellcheck build/*.sh
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The image is pinned by digest and updated by hand. The whole history is scanned.
+      - name: gitleaks
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --verbose --exit-code 1
+
+  dependencies:
+    name: Dependency review
+    # Compares two commits, so it exists only for pull requests. The gate below does not wait for it on main.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-3.0-only, GPL-3.0-or-later, SSPL-1.0
+
+  gate:
+    name: CI gate
+    # The only check a ruleset has to require from this workflow: new jobs are added here, not in the settings.
+    needs: [changes, build, scripts, secrets]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: build/ci-gate.sh
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
