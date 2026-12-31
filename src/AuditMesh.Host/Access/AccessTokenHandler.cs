@@ -3,8 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using Levante.AuditMesh.Application.Access;
-using Levante.AuditMesh.Domain;
-using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Host.Mcp;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
@@ -15,7 +14,8 @@ internal sealed class AccessTokenHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IOptions<AccessOptions> access)
+    IOptionsMonitor<AccessOptions> access,
+    McpOptions mcp)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "AccessToken";
@@ -31,35 +31,25 @@ internal sealed class AccessTokenHandler(
         }
 
         var presented = header[Bearer.Length..].Trim();
-        if (presented.Length is 0 or > MaxTokenLength || Find(presented) is not { } token)
+        if (presented.Length is 0 or > MaxTokenLength || access.GetValid(Logger) is not { } current || Find(current, presented) is not { } token)
         {
             return Task.FromResult(AuthenticateResult.Fail("The access token is not valid."));
         }
 
-        Context.Items[typeof(AccessContext)] = new AccessContext
-        {
-            Actor = token.Name,
-            Role = token.Role,
-            Channel = Request.Path.StartsWithSegments("/mcp") ? AccessChannel.Mcp : AccessChannel.Rest,
-            Grants = [.. token.Workspaces.Select(static grant => new WorkspaceGrant
-            {
-                Workspace = WorkspaceId.Parse(grant.Id),
-                Repositories = grant.Repositories.Count == 0
-                    ? null
-                    : grant.Repositories.Select(RepositoryId.Parse).ToHashSet(),
-            })],
-        };
+        var isMcp = Request.Path.StartsWithSegments(McpExtensions.Path);
+        Context.Items[typeof(AccessContext)] = token.ToContext(
+            isMcp ? AccessChannel.Mcp : AccessChannel.Rest, isMcp ? WriteTools.Grant(mcp, token.Role, token.McpTools) : null);
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, token.Name)], SchemeName);
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
     }
 
-    private AccessOptions.TokenOptions? Find(string presented)
+    private AccessOptions.TokenOptions? Find(AccessOptions current, string presented)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(presented));
         AccessOptions.TokenOptions? found = null;
 
         // Every hash is compared in constant time and without an early exit.
-        foreach (var token in access.Value.Tokens)
+        foreach (var token in current.Tokens)
         {
             if (CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(token.Sha256)))
             {
@@ -67,6 +57,6 @@ internal sealed class AccessTokenHandler(
             }
         }
 
-        return found is { ExpiresAt: { } expiry } && expiry <= TimeProvider.GetUtcNow() ? null : found;
+        return found?.IsExpired(TimeProvider.GetUtcNow()) == true ? null : found;
     }
 }

@@ -45,6 +45,8 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Parallel calls or a broken provider use up the account | A reservation before every call, limits, a pause for everybody ([ADR-017](../adr/adr-017-budgets-and-circuit-breaker.md)) | Done (#26) |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
+| A client of MCP is talked into spending the budget or hiding a finding | Writing is off; a grant for each tool and token, taken back at once ([ADR-020](../adr/adr-020-writing-through-mcp.md)) | Done (#30). Whether a client asks its user is outside our control |
+| A token for another service opens MCP | Exact audience, issuer, signature and time; the subject has to be in the settings; only `/mcp` | Done (#30) |
 | An MCP server changes a tool after the approval | Approval by digest, a changed tool is not called ([ADR-014](../adr/adr-014-approval-of-external-context.md)) | Done |
 | An MCP server leads into the internal network | Allowed hosts, check of the resolved address, no redirects | Done |
 | An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |

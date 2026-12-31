@@ -78,6 +78,9 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     title: 'Решение', help: 'Оно записывается с вашим именем и не меняет код.', status: 'Решение', reason: 'Причина', reasonHelp: 'Напишите, что нужно знать следующему читателю.', reasonRequired: 'Укажите причину.', until: 'Действует до', untilHelp: 'После этого дня находка снова станет открытой.', submit: 'Сохранить решение', busy: 'Сохраняем…', saved: 'Решение сохранено.', choose: 'Выберите решение.',
     options: { acceptedRisk: 'Принять риск', falsePositive: 'Не дефект', suppressed: 'Скрыть', open: 'Открыть снова' },
   },
+  recheck: {
+    title: 'Проверить снова', help: 'Запустит полный аудит: {{repositories}}. Он заново проверит эту находку и потратит бюджет обычного аудита.', submit: 'Запустить аудит', busy: 'Запускаем…',
+  },
   status: {
     run: { queued: 'В очереди', running: 'Выполняется', deferred: 'Отложен', blocked: 'Заблокирован', partial: 'Частично', succeeded: 'Выполнен', failed: 'Ошибка', cancelled: 'Остановлен' },
     finding: { open: 'Открыта', resolved: 'Исправлена', regressed: 'Вернулась', acceptedRisk: 'Риск принят', falsePositive: 'Не дефект', suppressed: 'Скрыта' },

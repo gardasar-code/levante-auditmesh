@@ -36,6 +36,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Audits with real agents:** Codex and Claude Code can analyze and check once the installation enables them; a run survives a stop of the provider, the executor or the Host without duplicates (#28).
 - **Portal, operations:** steps with their attempts, the budget, a choice of the agent, filters of audits, search and order of findings, the age of the state when the connection is lost (#29).
 - **Portal, overview:** numbers of a workspace that lead to the same lists, the state of every repository, filters and evidence of links, and what a change can reach (#31).
+- **MCP for clients that act:** four tools that change something, off by default and granted one by one to a token; sign-in through an authorization server; a limit of requests; access is taken back without a restart; a finding can be checked again from MCP, the API and the portal (#30).
 
 ### Security
 

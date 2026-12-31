@@ -17,9 +17,10 @@ import { Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
 import { getGetArtifactUrl, useGetFinding } from '@/lib/generated/api';
 import type { FindingDetails } from '@/lib/generated/model';
-import { canTriage } from '@/lib/rights';
+import { canManageRuns, canTriage } from '@/lib/rights';
 
 import { Evidence } from './Evidence';
+import { canBeRechecked, RecheckSection } from './RecheckSection';
 import { TriageForm } from './TriageForm';
 
 export function FindingScreen({ workspace, finding: id }: Readonly<{ workspace: string; finding: string }>) {
@@ -95,6 +96,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
         </Section>
       ) : null}
       {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
+      {canManageRuns(caller.role) && canBeRechecked(finding) ? <RecheckSection workspace={workspace} finding={finding} /> : null}
       <Section title={t('finding.history')}>
         <List dense disablePadding>
           {history.toReversed().map((item) => (

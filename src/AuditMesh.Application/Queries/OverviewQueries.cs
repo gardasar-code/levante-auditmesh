@@ -44,6 +44,9 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
         int Count(RepositoryCoverage coverage) => repositories.Count(item => item.Coverage == coverage);
     }
 
+    public async Task<RepositoryState> GetRepositoryAsync(AccessContext access, WorkspaceId workspace, RepositoryId repository, CancellationToken ct) =>
+        (await ListRepositoriesAsync(access, workspace, ct)).FirstOrDefault(item => item.Id == repository) ?? throw new ObjectNotFoundException();
+
     /// <summary>In the order of the settings.</summary>
     public async Task<IReadOnlyList<RepositoryState>> ListRepositoriesAsync(AccessContext access, WorkspaceId workspace, CancellationToken ct)
     {

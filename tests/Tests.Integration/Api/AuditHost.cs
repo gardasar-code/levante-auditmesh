@@ -14,7 +14,9 @@ using Levante.AuditMesh.Tests.Fixtures;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
 
 namespace Levante.AuditMesh.Tests.Integration.Api;
 
@@ -80,11 +82,34 @@ internal sealed class AuditHost : IAsyncDisposable
 
     public string Repository(string name) => _temporary.Combine("sources", name);
 
-    public HttpClient Client(string name)
+    public HttpClient Client(string name) => ClientWithToken("synthetic-" + name);
+
+    public HttpClient ClientWithToken(string token)
     {
         var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "synthetic-" + name);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+
+    public async Task<McpClient> ConnectAsync(string name, CancellationToken ct) => await ConnectAsync(Client(name), ct);
+
+    public static async Task<McpClient> ConnectAsync(HttpClient client, CancellationToken ct) => await McpClient.CreateAsync(
+        new HttpClientTransport(
+            new HttpClientTransportOptions { Endpoint = new Uri("http://localhost/mcp"), TransportMode = HttpTransportMode.StreamableHttp }, client, ownsHttpClient: true),
+        cancellationToken: ct);
+
+    /// <summary>What happens when an operator edits a configuration file of a running Host. The watcher of files ignores what the listeners throw.</summary>
+    public void Configure(string key, string? value)
+    {
+        var configuration = Services.GetRequiredService<IConfiguration>();
+        configuration[key] = value;
+        try
+        {
+            ((IConfigurationRoot)configuration).Reload();
+        }
+        catch (AggregateException)
+        {
+        }
     }
 
     /// <summary>Starts a run with the API and does all its work.</summary>

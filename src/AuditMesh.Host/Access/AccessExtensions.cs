@@ -24,6 +24,7 @@ internal static class AccessExtensions
         // A new endpoint is closed until it says otherwise.
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        builder.AddMcpAccess();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped(static services =>
             services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Items[typeof(AccessContext)] as AccessContext
