@@ -30,7 +30,7 @@ border between two repositories.
 ## Documentation
 
 - [Roadmap](docs/roadmap/README.md)
-- [Architecture decisions](docs/adr/README.md)
+- [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License
