@@ -12,3 +12,9 @@ regexes = ['^zxcv1234asdf$']
 description = "Invented values in the tests of regression tests"
 regexTarget = "secret"
 regexes = ['^synthetic-canary-[19]$']
+
+# The public key npm signs packages with, as published at https://registry.npmjs.org/-/npm/v1/keys. It only verifies signatures.
+[[allowlists]]
+description = "Public signing key of npm in PackageRegistry"
+regexTarget = "secret"
+regexes = ['^MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W\+\+7aUPzvMTrezH6Ycx3c\+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==$']
