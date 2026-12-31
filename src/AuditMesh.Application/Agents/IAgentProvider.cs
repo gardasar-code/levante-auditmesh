@@ -21,11 +21,27 @@ public interface IAgentProvider
 /// <param name="Version">Version of the program.</param>
 /// <param name="StructuredOutput">The provider itself keeps the answer within a schema.</param>
 /// <param name="Usage">The provider reports tokens.</param>
-public sealed record AgentCapabilities(string? Version, bool StructuredOutput, bool Usage);
+/// <param name="Runtime">How the program is kept up to date. Null: it is not updated.</param>
+public sealed record AgentCapabilities(string? Version, bool StructuredOutput, bool Usage, AgentRuntime? Runtime = null);
+
+/// <param name="Policy">When another version is installed.</param>
+/// <param name="Previous">The version a rollback leads to.</param>
+/// <param name="Updating">The version that is being installed.</param>
+/// <param name="Events">The newest first.</param>
+public sealed record AgentRuntime(string Policy, string? Previous, string? Updating, IReadOnlyList<AgentRuntimeEvent> Events);
+
+/// <param name="At">When it happened.</param>
+/// <param name="Kind">measured, activated, failed, rolledBack or interrupted.</param>
+/// <param name="Version">The version it is about.</param>
+/// <param name="Detail">A reason, or the hash of the package.</param>
+public sealed record AgentRuntimeEvent(DateTimeOffset At, string Kind, string? Version, string? Detail);
 
 public sealed record AgentRequest
 {
     public required Guid Id { get; init; }
+
+    /// <summary>All calls of a run use the same version of the program, also when it is updated in the meantime.</summary>
+    public required Guid RunId { get; init; }
 
     /// <summary>Written by AuditMesh. The only part that gives orders.</summary>
     public required AgentInstructions Instructions { get; init; }

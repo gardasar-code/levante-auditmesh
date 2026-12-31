@@ -2126,6 +2126,17 @@
           "usage": {
             "type": "boolean",
             "description": "The provider reports tokens."
+          },
+          "runtime": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the program is kept up to date. Null: it is not updated.",
+                "$ref": "#/components/schemas/AgentRuntime"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -2162,6 +2173,78 @@
           "malformed",
           "cancelled"
         ]
+      },
+      "AgentRuntime": {
+        "required": [
+          "policy",
+          "previous",
+          "updating",
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string",
+            "description": "When another version is installed."
+          },
+          "previous": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The version a rollback leads to."
+          },
+          "updating": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The version that is being installed."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRuntimeEvent"
+            },
+            "description": "The newest first."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentRuntimeEvent": {
+        "required": [
+          "at",
+          "kind",
+          "version",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When it happened.",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "description": "measured, activated, failed, rolledBack or interrupted."
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The version it is about."
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A reason, or the hash of the package."
+          }
+        },
+        "additionalProperties": false
       },
       "AuditTaskStatus": {
         "enum": [

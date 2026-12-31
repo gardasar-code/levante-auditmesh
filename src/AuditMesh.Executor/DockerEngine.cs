@@ -13,6 +13,9 @@ internal sealed class DockerEngine : IDisposable
     /// <summary>Docker 28: the first engine with isolated gateways of networks.</summary>
     public const string ApiVersion = "1.48";
 
+    /// <summary>For hundreds of megabytes.</summary>
+    public static readonly TimeSpan LongCall = TimeSpan.FromMinutes(5);
+
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(30);
 
     private readonly HttpClient _http;
@@ -39,8 +42,8 @@ internal sealed class DockerEngine : IDisposable
 
     public Task<JsonElement> GetAsync(string path, CancellationToken ct) => CallAsync(HttpMethod.Get, path, null, ct);
 
-    public Task<JsonElement> PostAsync(string path, object? body, CancellationToken ct) =>
-        CallAsync(HttpMethod.Post, path, body is null ? null : new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body)) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }, ct);
+    public Task<JsonElement> PostAsync(string path, object? body, CancellationToken ct, TimeSpan? timeout = null) =>
+        CallAsync(HttpMethod.Post, path, body is null ? null : new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body)) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }, ct, timeout);
 
     /// <summary>What is already gone counts as removed.</summary>
     public async Task DeleteAsync(string path, CancellationToken ct)
@@ -56,7 +59,7 @@ internal sealed class DockerEngine : IDisposable
 
     public Task UploadAsync(string container, string directory, Stream archive, CancellationToken ct) =>
         CallAsync(HttpMethod.Put, $"containers/{container}/archive?path={Uri.EscapeDataString(directory)}",
-            new StreamContent(archive) { Headers = { ContentType = new MediaTypeHeaderValue("application/x-tar") } }, ct);
+            new StreamContent(archive) { Headers = { ContentType = new MediaTypeHeaderValue("application/x-tar") } }, ct, LongCall);
 
     /// <summary>Waits until the container stops and returns its exit code.</summary>
     public async Task<int> WaitAsync(string container, CancellationToken ct)
@@ -75,10 +78,10 @@ internal sealed class DockerEngine : IDisposable
 
     public void Dispose() => _http.Dispose();
 
-    private async Task<JsonElement> CallAsync(HttpMethod method, string path, HttpContent? content, CancellationToken ct)
+    private async Task<JsonElement> CallAsync(HttpMethod method, string path, HttpContent? content, CancellationToken ct, TimeSpan? timeout = null)
     {
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limited.CancelAfter(CallTimeout);
+        limited.CancelAfter(timeout ?? CallTimeout);
         try
         {
             using var response = await SendAsync(method, path, content, limited.Token);

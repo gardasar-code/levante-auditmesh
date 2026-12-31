@@ -40,7 +40,9 @@ The administrator of the machine and of the database is trusted. A compromised o
 | The agent sends source code out | A network with nothing but the gateway; the gateway calls fixed paths of one provider with one account | Done (#22). The provider itself gets what the agent sends |
 | A job runs without isolation | The isolation is measured from inside before jobs are accepted; there is no other way to run one | Done (#22) |
 | A job never ends or takes the machine | Limits on time, memory, processors, processes, disk and output; leftovers of a crash are removed at the next start | Done (#22) |
-| Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
+| Building the analyzed code attacks the host | A container without credentials and network | Done for regression tests (#25) |
+| An update brings a manipulated agent | Known packages only, signature of the registry, no scripts, a rehearsal without a way out, no way to an older version ([ADR-018](../adr/adr-018-versions-of-agents.md)) | Done (#27). A vendor who signs something bad is not detected |
+| Parallel calls or a broken provider use up the account | A reservation before every call, limits, a pause for everybody ([ADR-017](../adr/adr-017-budgets-and-circuit-breaker.md)) | Done (#26) |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
 | An MCP server changes a tool after the approval | Approval by digest, a changed tool is not called ([ADR-014](../adr/adr-014-approval-of-external-context.md)) | Done |
@@ -59,13 +61,13 @@ Three workloads never share a process, a credential or a network:
 | Tests | None | None |
 
 The Host has the database password and nothing from this table. The [executor](../operations/executor.md) runs the workloads
-([ADR-015](../adr/adr-015-executor.md)). Only the fake provider is connected to the audit until #23 and #24: there is no setting that
+([ADR-015](../adr/adr-015-executor.md)). Only the fake provider is connected to the audit until #28: there is no setting that
 runs a real agent on the host.
 
 ## Egress
 
 The Host itself connects to PostgreSQL and, if configured, to the telemetry collector. Everything else is off by default and
-becomes possible for one named destination at a time: a git server, a provider, an approved MCP server. The resolved address and
+becomes possible for one named destination at a time: a git server, a provider, an approved MCP server, the registry of packages. The resolved address and
 every redirect are checked. Link-local, metadata and private ranges are blocked unless the host is approved explicitly.
 
 There is no telemetry to the authors of AuditMesh.

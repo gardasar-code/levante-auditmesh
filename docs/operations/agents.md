@@ -57,6 +57,41 @@ Executor__Recipes__claude__Provider__Prefix=
 Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
 ```
 
+## Versions
+
+Without further settings an agent stays at the version in its image. The executor can also install newer ones:
+
+```bash
+Executor__StateDirectory=/var/lib/auditmesh-executor
+Executor__Recipes__codex__Updates__Program=codex       # or claude
+Executor__Recipes__codex__Updates__Policy=OnStart
+```
+
+| Policy | What it does |
+|---|---|
+| `Pinned` | Installs exactly `Updates__Version` |
+| `OnStart` | Installs the newest compatible version once after each start |
+| `Scheduled` | The same every `Updates__Hours` (24) |
+| `Manual` | Only when you ask |
+
+- A package has to be signed by npm. Before it is used, the program has to pass a rehearsal with an invented provider: no call to a model, no
+  credential. When something fails, the version that works stays.
+- Compatible means: from the version in the table above, below the next main version (Codex: below 1.0).
+- A run keeps the version it began with. A running job is never touched.
+- `/api/v1/providers` shows the version and the last events. `/health/ready` of the executor says "Degraded" after a failed update.
+
+```bash
+A="Authorization: Bearer $(cat token)"
+curl -H "$A" http://127.0.0.1:5390/v1/recipes/codex
+curl -H "$A" --json '{"version":"0.181.0"}' http://127.0.0.1:5390/v1/recipes/codex/update
+curl -H "$A" -X POST http://127.0.0.1:5390/v1/recipes/codex/rollback
+```
+
+A rollback also moves runs that began with the bad version. That version returns only when you ask for it.
+
+A mirror: `Executor__Registry__Url`, with `Executor__Registry__Private=true` in your own network. It has to pass on the signatures of npm,
+or name its own key with `Executor__Registry__Keys__0__Id` and `__Key`.
+
 ## Who does what
 
 ```yaml

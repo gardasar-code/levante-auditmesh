@@ -9,7 +9,9 @@ internal sealed class Workspace(DockerEngine docker, ExecutorOptions options)
 {
     private const string InstallationLabel = "auditmesh.installation";
     private const string JobLabel = "auditmesh.job";
+    private const string RuntimeLabel = "auditmesh.runtime";
     private const string InputDirectory = "/input";
+    private const string ProgramDirectory = "/usr/local/bin";
     private const string User = "65532:65532";
     private const string IsolatedGateway = "com.docker.network.bridge.gateway_mode_ipv4";
     private const string IsolatedGateway6 = "com.docker.network.bridge.gateway_mode_ipv6";
@@ -80,6 +82,43 @@ internal sealed class Workspace(DockerEngine docker, ExecutorOptions options)
         return volume;
     }
 
+    /// <summary>The name of the processor in packages of npm.</summary>
+    public async Task<string> FindArchitectureAsync(CancellationToken ct) => (await docker.GetAsync("version", ct)).GetProperty("Arch").GetString() switch
+    {
+        "amd64" => "x64",
+        "arm64" => "arm64",
+        _ => throw new UpdateException("There is no package for this processor."),
+    };
+
+    /// <summary>Puts a program into a copy of an image. Nothing of either is started.</summary>
+    public async Task<string> BuildImageAsync(Guid job, string image, string recipe, string version, Stream archive, CancellationToken ct)
+    {
+        var builder = $"auditmesh-{job:N}-builder";
+        await CreateContainerAsync(builder, new { Image = image, Labels = Labels(job), HostConfig = new { NetworkMode = "none" } }, ct);
+        await docker.UploadAsync(builder, ProgramDirectory, archive, ct);
+        var labels = new Dictionary<string, string> { [InstallationLabel] = options.Installation, [RuntimeLabel] = recipe };
+        var created = await docker.PostAsync($"commit?container={builder}&repo=auditmesh-runtime-{options.Installation}-{recipe}&tag={version}", new { Labels = labels }, ct, DockerEngine.LongCall);
+        await docker.DeleteAsync($"containers/{builder}?force=1", ct);
+        return created.GetProperty("Id").GetString()!;
+    }
+
+    /// <summary>Only images made by <see cref="BuildImageAsync"/>. One that is running stays until the next time.</summary>
+    public async Task RemoveImagesAsync(Predicate<string> selected, CancellationToken ct)
+    {
+        var filters = Uri.EscapeDataString(JsonSerializer.Serialize(new { label = new[] { $"{InstallationLabel}={options.Installation}", RuntimeLabel } }));
+        foreach (var id in (await docker.GetAsync($"images/json?all=1&filters={filters}", ct)).EnumerateArray().Select(static item => item.GetProperty("Id").GetString()!).Where(id => selected(id)))
+        {
+            try
+            {
+                // Without the option the engine also removes the image of the settings when it has no tag.
+                await docker.DeleteAsync($"images/{id}?noprune=1", ct);
+            }
+            catch (DockerException exception) when (exception.Status == HttpStatusCode.Conflict)
+            {
+            }
+        }
+    }
+
     /// <summary>A network with nothing on it but the sandbox and its gateway: no way out, no address of the machine.</summary>
     public async Task<string> CreateNetworkAsync(Guid job, CancellationToken ct)
     {
@@ -104,7 +143,14 @@ internal sealed class Workspace(DockerEngine docker, ExecutorOptions options)
 
     public async Task StartGatewayAsync(Guid job, string network, GatewaySettings settings, CancellationToken ct)
     {
-        await EnsureOutsideAsync(ct);
+        var networks = new Dictionary<string, object> { [network] = new { Aliases = new[] { Gateway.Alias } } };
+        // A rehearsal has no way out at all.
+        if (settings.Canned is null)
+        {
+            await EnsureOutsideAsync(ct);
+            networks = new Dictionary<string, object> { [_outside] = new { }, [network] = networks[network] };
+        }
+
         var name = GatewayName(job);
         var limits = new Recipe { MemoryMb = 256, ScratchMb = 16, Processes = 128 };
         var environment = new Dictionary<string, string>
@@ -112,11 +158,7 @@ internal sealed class Workspace(DockerEngine docker, ExecutorOptions options)
             [Gateway.Variable] = JsonSerializer.Serialize(settings, SandboxJson.Options),
             ["DOTNET_EnableDiagnostics"] = "0",
         };
-        await CreateContainerAsync(name, Isolated(job, options.Image, null, ["gateway"], environment, limits, null, new Dictionary<string, object>
-        {
-            [_outside] = new { },
-            [network] = new { Aliases = new[] { Gateway.Alias } },
-        }), ct);
+        await CreateContainerAsync(name, Isolated(job, options.Image, null, ["gateway"], environment, limits, null, networks), ct);
         using var output = await docker.AttachAsync(name, ct);
         await docker.PostAsync($"containers/{name}/start", null, ct);
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct);

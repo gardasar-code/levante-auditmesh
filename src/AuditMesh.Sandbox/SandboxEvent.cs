@@ -43,7 +43,38 @@ public enum SandboxOutcome
 /// <param name="Image">Digest of the image.</param>
 /// <param name="HasProvider">Its jobs can call a provider. Otherwise they have no network at all.</param>
 /// <param name="Problem">Why a job would be refused now. Null: it would start.</param>
-public sealed record RecipeState(string Name, string Image, bool HasProvider, string? Problem);
+/// <param name="Runtime">Versions of its program. Null: it is never updated.</param>
+public sealed record RecipeState(string Name, string Image, bool HasProvider, string? Problem, RuntimeState? Runtime = null);
+
+/// <param name="Policy">When another version is installed.</param>
+/// <param name="Version">The version new jobs use. Null: not measured yet.</param>
+/// <param name="Previous">The version a rollback leads to.</param>
+/// <param name="Updating">The version that is being installed.</param>
+/// <param name="Events">The newest first.</param>
+public sealed record RuntimeState(string Policy, string? Version, string? Previous, string? Updating, IReadOnlyList<RuntimeEvent> Events);
+
+/// <param name="At">When it happened.</param>
+/// <param name="Kind">What happened.</param>
+/// <param name="Version">The version it is about.</param>
+/// <param name="Detail">A reason, or the hash of the package. Written by the executor and not by a program.</param>
+public sealed record RuntimeEvent(DateTimeOffset At, RuntimeEventKind Kind, string? Version, string? Detail);
+
+public enum RuntimeEventKind
+{
+    /// <summary>The version of the image of the settings became known.</summary>
+    Measured,
+    Activated,
+
+    /// <summary>The version from before is still in use.</summary>
+    Failed,
+    RolledBack,
+
+    /// <summary>The executor stopped during an update. Nothing was changed.</summary>
+    Interrupted,
+}
+
+/// <param name="Version">Null: the newest one, or the one of the settings.</param>
+public sealed record UpdateRequest(string? Version = null);
 
 public static class SandboxJson
 {
