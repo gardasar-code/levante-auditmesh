@@ -1,0 +1,76 @@
+'use client';
+
+import { useState } from 'react';
+import NextLink from 'next/link';
+import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
+
+import { DataTable } from '@/components/design/DataTable';
+import { Pager } from '@/components/design/Pager';
+import { QueryState } from '@/components/design/QueryState';
+import { StatusChip } from '@/components/design/StatusChip';
+import { formatTime } from '@/components/design/Time';
+import { useQueryParams } from '@/components/design/useQueryParams';
+import { useCaller } from '@/components/shell/CallerContext';
+import { useListRuns } from '@/lib/generated/api';
+import { canManageRuns } from '@/lib/rights';
+import { isFinal } from '@/lib/runs';
+
+import { StartRunDialog } from './StartRunDialog';
+
+export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
+  const { t, i18n } = useTranslation();
+  const caller = useCaller();
+  const { params } = useQueryParams();
+  const [starting, setStarting] = useState(false);
+  const runs = useListRuns(workspace, { cursor: params.get('cursor') ?? undefined, limit: 25 }, {
+    query: { refetchInterval: (query) => (query.state.data?.items.some((run) => !isFinal(run.status)) ? 3_000 : 30_000) },
+  });
+
+  return (
+    <Stack spacing={4}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+        <Typography variant="h1">{t('runs.title')}</Typography>
+        {canManageRuns(caller.role) ? (
+          <Button variant="contained" onClick={() => setStarting(true)}>
+            {t('runs.start')}
+          </Button>
+        ) : null}
+      </Stack>
+      <QueryState query={runs}>
+        {(page) => (
+          <>
+            {page.items.length === 0 ? (
+              <Typography>{t('runs.empty')}</Typography>
+            ) : (
+              <DataTable
+                label={t('runs.title')}
+                rows={page.items}
+                rowKey={(run) => run.id}
+                columns={[
+                  {
+                    title: t('runs.created'),
+                    cell: (run) => (
+                      <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}`} aria-label={t('runs.open', { time: formatTime(run.createdAt, i18n.language) })}>
+                        {formatTime(run.createdAt, i18n.language)}
+                      </Link>
+                    ),
+                  },
+                  { title: t('runs.status'), cell: (run) => <StatusChip kind="run" value={run.status} /> },
+                  { title: t('runs.mode'), cell: (run) => t(`mode.${run.mode}`) },
+                  { title: t('runs.repositories'), cell: (run) => run.repositories.join(', ') },
+                  { title: t('runs.by'), cell: (run) => (run.scheduleId ? t('runs.schedule', { id: run.scheduleId }) : run.requestedBy) },
+                ]}
+              />
+            )}
+            <Pager next={page.nextCursor} />
+          </>
+        )}
+      </QueryState>
+      {starting ? <StartRunDialog workspace={workspace} onClose={() => setStarting(false)} /> : null}
+    </Stack>
+  );
+}

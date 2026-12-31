@@ -536,8 +536,12 @@
           "Aspire.Hosting.AppHost": "[17.0.2, )",
           "Aspire.Hosting.Dotnet": "[17.0.2, )",
           "Aspire.Hosting.JavaScript": "[17.0.2, )",
-          "Aspire.Hosting.PostgreSQL": "[17.0.2, )"
+          "Aspire.Hosting.PostgreSQL": "[17.0.2, )",
+          "Levante.AuditMesh.Tests.Fixtures": "[1.0.0, )"
         }
+      },
+      "Levante.AuditMesh.Tests.Fixtures": {
+        "type": "Project"
       },
       "Aspire.Hosting.AppHost": {
         "type": "CentralTransitive",

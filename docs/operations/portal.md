@@ -1,0 +1,49 @@
+[Русский](portal.ru.md) | **English**
+
+# Portal
+
+A web page for starting audits, following them, reading the evidence and recording decisions. It shows what the
+[API](api.md) returns and has no rules of its own.
+
+## Signing in
+
+A person enters an [access token](access.md). The portal checks it with the API and keeps it encrypted in a cookie that no script can
+read, for eight hours. The page itself never gets the token or the address of the API. A token that was taken back stops working at the
+next request.
+
+| Role | Sees | Can do |
+|---|---|---|
+| Viewer | Everything in the granted workspaces | Nothing else |
+| Reviewer | The same | Decide on findings |
+| Operator, Admin | The same | Also start, stop and continue audits |
+
+A hidden button is only a convenience: the API checks the rights.
+
+## Reading the screens
+
+- **Partial** means that something planned has no result. The tab "Coverage" lists it, together with files that were not analyzed and
+  external sources that did not answer.
+- **Succeeded** means that everything planned was checked, not that the code has no defects.
+- **Unknown** tokens in "Usage" are not zero: the provider did not report them.
+- **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
+- Texts of a finding are written by an agent. They are shown as plain text and are not translated.
+- A decision made for an old state is refused. The page then shows the new state.
+
+Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
+
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `AUDITMESH_API_URL` | Address of the Host. Required |
+| `PORTAL_SESSION_KEY` | 32 random bytes in base64: `openssl rand -base64 32`. Without it every restart signs everybody out, and several copies of the portal do not understand each other |
+| `PORT`, `HOSTNAME` | Where the portal listens |
+
+The cookie is marked `Secure` when the request came over https; a proxy in front has to set `X-Forwarded-Proto`. Without https use the
+portal only on the same computer.
+
+## Development
+
+`dotnet run --project src/AuditMesh.AppHost` starts everything with three synthetic repositories in the workspace `demo`. The tokens
+`access-token` (administrator) and `viewer-token` are parameters in the dashboard. The agent is a [fake](settings.md): it calls no model
+and knows only a few patterns.

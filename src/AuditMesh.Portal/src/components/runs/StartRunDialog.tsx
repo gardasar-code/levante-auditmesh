@@ -1,0 +1,97 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormGroup from '@mui/material/FormGroup';
+import FormHelperText from '@mui/material/FormHelperText';
+import FormLabel from '@mui/material/FormLabel';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
+import { ErrorMessage } from '@/components/design/ErrorMessage';
+import { QueryState } from '@/components/design/QueryState';
+import { startRun, useGetWorkspace } from '@/lib/generated/api';
+import { RunMode } from '@/lib/generated/model';
+
+export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: string; onClose: () => void }>) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const settings = useGetWorkspace(workspace);
+  const [mode, setMode] = useState<RunMode>(RunMode.full);
+  const [left, setLeft] = useState<readonly string[]>([]);
+  // One key for one choice: a repeated request does not start a second audit, a changed one is a new request.
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const start = useMutation({
+    mutationFn: (repositories: string[]) => startRun(workspace, { mode, repositories }, { headers: { 'Idempotency-Key': key } }),
+    onSuccess: (run) => router.push(`/w/${workspace}/runs/${run.id}`),
+  });
+  const busy = start.isPending || start.isSuccess;
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="start-title">
+      <DialogTitle id="start-title">{t('runs.startTitle')}</DialogTitle>
+      <QueryState query={settings}>
+        {({ repositories }) => {
+          const chosen = repositories.map((item) => item.id).filter((id) => !left.includes(id));
+          return (
+            <>
+              <DialogContent>
+                <Stack spacing={4}>
+                  <Typography>{t('runs.startHelp')}</Typography>
+                  {start.error ? <ErrorMessage error={start.error} /> : null}
+                  <FormControl disabled={busy}>
+                    <FormLabel id="mode">{t('runs.mode')}</FormLabel>
+                    <RadioGroup aria-labelledby="mode" value={mode} onChange={(event) => {
+                        setMode(event.target.value as RunMode);
+                        setKey(crypto.randomUUID());
+                      }}>
+                      {Object.values(RunMode).map((item) => (
+                        <FormControlLabel key={item} value={item} control={<Radio />} label={t(`mode.${item}`)} />
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormControl component="fieldset" disabled={busy} error={chosen.length === 0}>
+                    <FormLabel component="legend">{t('runs.repositories')}</FormLabel>
+                    <FormGroup>
+                      {repositories.map(({ id }) => (
+                        <FormControlLabel
+                          key={id}
+                          label={id}
+                          control={<Checkbox checked={!left.includes(id)} onChange={(event) => {
+                                setLeft(event.target.checked ? left.filter((item) => item !== id) : [...left, id]);
+                                setKey(crypto.randomUUID());
+                              }} />}
+                        />
+                      ))}
+                    </FormGroup>
+                    {chosen.length === 0 ? <FormHelperText>{t('runs.repositoriesRequired')}</FormHelperText> : null}
+                  </FormControl>
+                </Stack>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={onClose} disabled={busy}>
+                  {t('common.cancel')}
+                </Button>
+                <Button variant="contained" loading={busy} loadingPosition="start" disabled={chosen.length === 0} onClick={() => start.mutate(chosen)}>
+                  {busy ? t('runs.busy') : t('runs.submit')}
+                </Button>
+              </DialogActions>
+            </>
+          );
+        }}
+      </QueryState>
+    </Dialog>
+  );
+}

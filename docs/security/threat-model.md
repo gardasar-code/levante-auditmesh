@@ -34,7 +34,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Nobody knows who did it | Audit trail of accepted and denied commands | Done |
 | The local installation is reachable from the network | The Host refuses to listen outside loopback | Done |
 | DNS rebinding from a web page | List of allowed host names | Done |
-| Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie | Planned in #19 |
+| Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie; scripts only with a nonce; changes only from the own origin | Done; browser tests look for the token in the page |
 | Text in a repository steers the agent | Text is data: scope, tools, network and prompts come from the policy only | Planned in #14 and #22, fixtures in #7 |
 | The agent reads secrets or the host | A disposable container without them | Planned in #22 |
 | The agent sends source code out | Egress allowlist | Planned in #22 |

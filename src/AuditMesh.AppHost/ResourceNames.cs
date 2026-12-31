@@ -11,4 +11,7 @@ public static class ResourceNames
 
     /// <summary>The generated token of the local administrator.</summary>
     public const string AccessToken = "access-token";
+
+    /// <summary>The generated token of somebody who can only read.</summary>
+    public const string ViewerToken = "viewer-token";
 }

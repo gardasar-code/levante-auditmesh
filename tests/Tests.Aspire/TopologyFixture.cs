@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(TopologyFixture))]
+// The tests share one topology, and one of them stops its database.
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 
 namespace Levante.AuditMesh.Tests.Aspire;
 
@@ -22,9 +24,11 @@ public sealed class TopologyFixture : IAsyncLifetime
 
     internal TraceReceiver Traces => _traces!;
 
-    internal async Task<string> GetAccessTokenAsync(CancellationToken ct) =>
+    internal static string PortalDirectory { get; } = FindPortal();
+
+    internal async Task<string> GetTokenAsync(string name, CancellationToken ct) =>
         await App.Services.GetRequiredService<DistributedApplicationModel>().Resources.OfType<ParameterResource>()
-            .Single(static resource => resource.Name == ResourceNames.AccessToken).GetValueAsync(ct)
+            .Single(resource => resource.Name == name).GetValueAsync(ct)
         ?? throw new InvalidOperationException("The access token is not generated.");
 
     public async ValueTask InitializeAsync()
@@ -33,7 +37,7 @@ public sealed class TopologyFixture : IAsyncLifetime
         timeout.CancelAfter(StartTimeout);
         _traces = await TraceReceiver.StartAsync(timeout.Token);
 
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync(typeof(ResourceNames), timeout.Token);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync(typeof(ResourceNames), ["--Portal:Script=serve"], timeout.Token);
         builder.Services.AddLogging(static logging => logging
             .SetMinimumLevel(LogLevel.Warning)
             // While PostgreSQL starts, its health check logs an exception every second.
@@ -68,5 +72,16 @@ public sealed class TopologyFixture : IAsyncLifetime
         {
             await _traces.DisposeAsync();
         }
+    }
+
+    private static string FindPortal()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Levante.AuditMesh.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("The repository is not found."), "src", "AuditMesh.Portal");
     }
 }

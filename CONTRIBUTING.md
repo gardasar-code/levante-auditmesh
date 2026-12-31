@@ -8,11 +8,14 @@ You need the .NET SDK from [`global.json`](global.json), Node.js 26 and, for the
 dotnet restore Levante.AuditMesh.slnx
 dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Docker
-dotnet test --project tests/Tests.Aspire -c Release               # the whole topology, needs Docker
+dotnet test --project tests/Tests.Aspire -c Release               # the whole topology and the portal in a browser, needs Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
 ```
 
-Run everything locally with PostgreSQL, Host and portal. The console prints the address of the Aspire dashboard with the logs,
+The portal has its own checks in `src/AuditMesh.Portal`: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`. After a change of the API
+run `npm run api` and commit the generated client. The browser tests need `npx playwright install chromium` once.
+
+Run everything locally with PostgreSQL, Host, portal and synthetic repositories. The console prints the address of the Aspire dashboard with the logs,
 traces and addresses of the services:
 
 ```bash
