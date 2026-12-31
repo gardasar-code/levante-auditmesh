@@ -9,6 +9,10 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Local topology:** Aspire starts PostgreSQL, Host and portal with health checks and shared traces; an MCP endpoint at `/mcp` (#5).
+
 ### Documentation
 
 - **Project:** goals and current state, contribution and security policy, roadmap (#1).

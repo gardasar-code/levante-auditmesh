@@ -2,13 +2,21 @@
 
 # Участие в разработке
 
-Нужен .NET SDK из [`global.json`](global.json).
+Нужны .NET SDK из [`global.json`](global.json), Node.js 26 и, для всей топологии, Docker.
 
 ```bash
 dotnet restore Levante.AuditMesh.slnx
 dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # быстрые, без Docker
+dotnet test --project tests/Tests.Aspire -c Release               # вся топология, нужен Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
+```
+
+Запуск всего локально: PostgreSQL, Host и портал. В консоли появится адрес панели Aspire с логами, трейсами и адресами
+сервисов:
+
+```bash
+dotnet run --project src/AuditMesh.AppHost
 ```
 
 Причины правил — в [ADR-001](docs/adr/adr-001-engineering-conventions.md).

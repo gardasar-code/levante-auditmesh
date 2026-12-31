@@ -68,6 +68,57 @@ jobs:
       - run: dotnet format Levante.AuditMesh.slnx --no-restore --verify-no-changes
       - run: dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release --no-build
 
+  portal:
+    name: Portal
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: src/AuditMesh.Portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/AuditMesh.Portal/package.json
+      - run: npm ci
+      - run: npm audit --audit-level=low
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  integration:
+    name: Integration
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/AuditMesh.Portal/package.json
+      - run: npm ci
+        working-directory: src/AuditMesh.Portal
+      - run: dotnet restore Levante.AuditMesh.slnx --locked-mode
+      - run: dotnet build tests/Tests.Aspire -c Release --no-restore
+      # The AppHost starts the Host with "dotnet run", which builds the Debug configuration.
+      - run: dotnet build src/AuditMesh.Host --no-restore
+      - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
+
   scripts:
     name: Workflows and scripts
     runs-on: ubuntu-latest
@@ -124,7 +175,7 @@ jobs:
   gate:
     name: CI gate
     # The only check a ruleset has to require from this workflow: new jobs are added here, not in the settings.
-    needs: [changes, build, scripts, secrets]
+    needs: [changes, build, portal, integration, scripts, secrets]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

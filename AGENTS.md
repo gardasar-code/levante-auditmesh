@@ -16,17 +16,22 @@ gets wrong most often.
 dotnet restore Levante.AuditMesh.slnx
 dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Docker
+dotnet test --project tests/Tests.Aspire -c Release               # the whole topology, needs Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
 ```
 
-CI runs the same and a few more checks: [Continuous integration](docs/development/ci.md). Run all four before reporting a change as done.
+CI runs the same and a few more checks: [Continuous integration](docs/development/ci.md). Run all of them before reporting a change as done.
 
 | Project | Put here |
 |---|---|
 | `src/AuditMesh.Domain` | Rules without any infrastructure |
 | `src/AuditMesh.Application` | Use cases and ports |
 | `src/AuditMesh.Host` | Composition and thin adapters |
+| `src/AuditMesh.Portal` | Next.js portal: talks only to the REST API, from its server part |
+| `src/AuditMesh.ServiceDefaults` | Telemetry, health and outgoing HTTP of every .NET process |
+| `src/AuditMesh.AppHost` | Development topology, not shipped |
 | `tests/Tests.Unit` | Fast tests without Docker |
+| `tests/Tests.Aspire` | The whole topology from outside |
 
 A new project needs code and a boundary to protect ([ADR-002](docs/adr/adr-002-modular-monolith.md)).
 
