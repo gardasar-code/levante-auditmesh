@@ -16,6 +16,11 @@ dotnet Levante.AuditMesh.Host.dll migrate
 The command can be repeated and exits with a code other than zero after a failure. While the schema is older or newer than the
 version needs, `/health/ready` answers 503 and `/health/live` stays 200.
 
+## Evidence files
+
+`Artifacts__Directory` holds the evidence, one file per SHA-256. Put it on a permanent volume. The files contain excerpts of source code.
+A damaged file is reported and not shown. Files are kept for 180 days; their removal is not automatic yet.
+
 ## Backup
 
 ```bash

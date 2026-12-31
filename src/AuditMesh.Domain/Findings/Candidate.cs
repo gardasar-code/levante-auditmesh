@@ -52,4 +52,10 @@ public sealed record Candidate
     public CandidateStatus Status { get; init; } = CandidateStatus.Pending;
 
     public string? Reason { get; init; }
+
+    /// <summary>JSON: the answer of the check.</summary>
+    public string? Verification { get; init; }
+
+    /// <summary>SHA-256 of the evidence file.</summary>
+    public string? Artifact { get; init; }
 }

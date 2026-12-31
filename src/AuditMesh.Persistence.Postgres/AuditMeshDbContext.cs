@@ -138,6 +138,7 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.ToTable("candidates");
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
             entity.Property(static row => row.Details).HasColumnType("jsonb");
+            entity.Property(static row => row.Verification).HasColumnType("jsonb");
         });
 
         modelBuilder.Entity<Finding>(static entity =>
@@ -172,6 +173,7 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.ToTable("artifacts").HasKey(static row => new { row.Workspace, row.Sha256 });
             entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(static row => row.ExpiresAt);
+            RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
         });
 
         modelBuilder.Entity<ExecutedCommand>(static entity =>

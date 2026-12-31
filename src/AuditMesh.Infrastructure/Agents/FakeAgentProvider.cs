@@ -27,6 +27,13 @@ public sealed partial class FakeAgentProvider : IAgentProvider
         await Task.Yield();
         ct.ThrowIfCancellationRequested();
         var documents = Read(request.Evidence);
+        if (request.Instructions.Prompt == PromptCatalog.Verifier)
+        {
+            yield return new AgentEvent.Output(JsonSerializer.Serialize(Verify(request.Evidence, documents), AuditMeshJson.Options));
+            yield return new AgentEvent.Completed();
+            yield break;
+        }
+
         yield return new AgentEvent.Output(JsonSerializer.Serialize(
             new CandidateBatch
             {
@@ -35,6 +42,40 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             },
             AuditMeshJson.Options));
         yield return new AgentEvent.Completed();
+    }
+
+    /// <summary>Reads the place again and looks for a lock. It knows nothing about the analysis before.</summary>
+    private static VerificationAnswer Verify(string evidence, List<Document> documents)
+    {
+        using var json = JsonDocument.Parse(evidence);
+        var statement = json.RootElement.GetProperty("statement");
+        var place = statement.GetProperty("places")[0].Deserialize<EvidenceAnchor>(AuditMeshJson.Options)!;
+        var document = documents.First(item => item.Repository == place.Repository && item.Path == place.Path);
+        var claim = new EvidenceClaim { Repository = place.Repository, Path = place.Path, Symbol = place.Symbol, StartLine = place.StartLine, EndLine = place.EndLine };
+        var guard = document.Text.Split('\n').Index().Skip(place.StartLine - 1).Take(place.EndLine - place.StartLine + 1)
+            .Where(static line => line.Item.Contains("lock (", StringComparison.Ordinal)).Select(static line => line.Index + 1).FirstOrDefault();
+        var verdict = statement.GetProperty("rule").GetString() switch
+        {
+            "reliability.lost-update" => guard > 0 ? Verdict.Refuted : Verdict.Confirmed,
+            "reliability.cancellation" or "reliability.stale-response" => Verdict.Confirmed,
+            _ => Verdict.Inconclusive,
+        };
+        return new VerificationAnswer
+        {
+            SchemaVersion = VerificationAnswer.CurrentVersion,
+            Verdict = verdict,
+            Reasoning = verdict switch
+            {
+                Verdict.Confirmed => "The place shows the described steps, and nothing around it prevents them.",
+                Verdict.Refuted => "Both steps are under one lock.",
+                _ => "This kind of defect is not known here.",
+            },
+            Severity = Severity.Medium,
+            Confidence = Confidence.High,
+            Evidence = verdict == Verdict.Confirmed ? [claim] : [],
+            Contradictions = verdict == Verdict.Refuted ? [claim with { StartLine = guard, EndLine = guard }] : [],
+            Missing = verdict == Verdict.Inconclusive ? ["A person or another agent has to look at it."] : [],
+        };
     }
 
     private static IEnumerable<CandidateStatement> Analyze(Document document)

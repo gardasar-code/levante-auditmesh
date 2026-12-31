@@ -122,6 +122,9 @@ public sealed record EvidenceArtifact
 
     public required string Sha256 { get; init; }
 
+    /// <summary>Repositories it speaks about. A reader has to be allowed to see all of them.</summary>
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
     public required string MediaType { get; init; }
 
     public required long Size { get; init; }
