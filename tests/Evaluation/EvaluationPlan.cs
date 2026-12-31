@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Settings;
 
 namespace Levante.AuditMesh.Evaluation;
@@ -27,6 +28,9 @@ public sealed record EvaluationPlan
     /// <summary>How long one audit may take, also when it waits for a quota.</summary>
     public int MaxMinutes { get; init; } = 60;
 
+    /// <summary>What a model server reads and writes in one call, as <see cref="ProviderLimits.ContextTokens"/>. Needed for a provider that can cut a question.</summary>
+    public int? ContextTokens { get; init; }
+
     /// <summary>Real agents work only in the sandbox of an executor.</summary>
     public ExecutorAddress? Executor { get; init; }
 
@@ -41,6 +45,12 @@ public sealed record EvaluationPlan
 
     public IReadOnlyList<string> RealProviders =>
         [.. Configurations.SelectMany(static item => item.Providers).Where(static provider => provider != Fake).Distinct().Order(StringComparer.Ordinal)];
+
+    public AgentOptions Agents(IReadOnlyCollection<string> allowed) => new()
+    {
+        Enabled = [.. RealProviders.Where(allowed.Contains)],
+        Limits = RealProviders.ToDictionary(static name => name, _ => new ProviderLimits { ContextTokens = ContextTokens }),
+    };
 
     public static EvaluationPlan Read(string json) => JsonSerializer.Deserialize<EvaluationPlan>(json, AuditMeshJson.Options)
         ?? throw new JsonException("The plan is empty.");
@@ -85,6 +95,17 @@ public sealed record EvaluationPlan
         if (RealProviders.Count == 0)
         {
             yield break;
+        }
+
+        foreach (var problem in Agents(allowed).Validate())
+        {
+            yield return problem;
+        }
+
+        if (Configurations.SelectMany(static item => (AgentChoice[])[item.Discovery, item.Verification ?? item.Discovery])
+            .Any(static choice => choice.Model is null && ProviderCatalog.Find(choice.Provider)?.Has(ProviderGap.ModelRequired) == true))
+        {
+            yield return "A model server has no default model. Name one.";
         }
 
         if (Executor is null)

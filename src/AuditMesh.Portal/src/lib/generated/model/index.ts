@@ -132,6 +132,8 @@ export * from './principalView';
 export * from './problemDetails';
 export * from './productInfo';
 export * from './providerDay';
+export * from './providerGap';
+export * from './providerKind';
 export * from './providerLimits';
 export * from './providerPause';
 export * from './providerRequest';

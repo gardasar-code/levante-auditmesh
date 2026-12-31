@@ -40,3 +40,4 @@ a new one supersedes it.
 | [032](adr-032-static-analysis-alerts.md) | Alerts of other tools are hints for the current code | Accepted |
 | [033](adr-033-changes-of-contracts.md) | A program compares the descriptions of a contract | Accepted |
 | [034](adr-034-scale-out.md) | Further processes only take work, and only when they see the same schema, files and time | Accepted |
+| [035](adr-035-further-providers.md) | A model server can answer, and every provider says what it cannot do | Accepted |

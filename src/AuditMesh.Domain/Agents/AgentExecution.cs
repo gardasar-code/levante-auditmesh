@@ -32,6 +32,12 @@ public enum AgentFailureKind
     /// <summary>The answer does not follow the schema or is too large.</summary>
     Malformed,
     Cancelled,
+
+    /// <summary>The provider does not know the model or a part of the request. Another try gives the same.</summary>
+    Unsupported,
+
+    /// <summary>The question is longer than the model reads.</summary>
+    TooLong,
 }
 
 /// <summary>Tokens as the provider reported them. Null means that it did not. The input includes its cached part.</summary>

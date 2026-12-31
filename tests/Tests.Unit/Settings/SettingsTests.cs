@@ -36,6 +36,7 @@ public sealed class SettingsTests
         { "/sources/web }", "/sources/web }\n    limits: { maxUnits: 0 }", "workspaces[0].limits.maxUnits", 9 },
         { "/sources/web }", "/sources/web }\n    limits: { maxTokens: 0 }", "workspaces[0].limits.maxTokens", 9 },
         { "/sources/web }", "/sources/web }\n    model: --help", "workspaces[0].model", 9 },
+        { "/sources/web }", "/sources/web }\n    provider: modelserver", "workspaces[0].model", 3 },
         { "/sources/web }", "/sources/web }\n    agents: { verification: { provider: magic } }", "workspaces[0].agents.verification.provider", 9 },
         { "/sources/web }", "/sources/web }\n    agents: { profiles: { style: { provider: fake } } }", "workspaces[0].agents.profiles", 9 },
         { "/sources/web }", "/sources/web }\n    agents: { alternatives: [{ provider: fake, model: \"a b\" }] }", "workspaces[0].agents.alternatives[0].model", 9 },

@@ -22,7 +22,7 @@ public sealed partial class FakeAgentProvider : IAgentProvider
 
     public bool UsesModel => false;
 
-    public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(Version, StructuredOutput: true, Usage: false));
+    public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(Version));
 
     public async IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, [EnumeratorCancellation] CancellationToken ct)
     {

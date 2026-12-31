@@ -231,7 +231,7 @@ public sealed class BudgetTests(PostgresFixture postgres)
 
         public string Id => "scripted";
 
-        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(null, false, false));
+        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(null));
 
         public async IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, [EnumeratorCancellation] CancellationToken ct)
         {

@@ -63,6 +63,26 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         Assert.DoesNotContain(Credential, executor.Log, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Should_Answer_Without_Any_Tool_When_A_Model_Server_Is_Asked()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var executor = await StartAsync("modelserver", ct);
+
+        var events = await AskAsync(executor, "modelserver", "answer", ct);
+
+        Assert.Equal((typeof(AgentEvent.Started), new AgentEvent.UsageChanged(new AgentUsage(100, 40, 7)), new AgentEvent.Output(Answer), new AgentEvent.Completed()), (events[0].GetType(), events[^3], events[^2], events[^1]));
+        Assert.Equal("real-model-1", events.OfType<AgentEvent.Started>().Last().Model);
+        var request = await setup.ReadLastAsync(ct);
+        var body = request.GetProperty("body");
+        Assert.Equal("/v1/chat/completions", request.GetProperty("path").GetString());
+        Assert.Equal($"Bearer {Credential}", request.GetProperty("headers").GetProperty("authorization").GetString());
+        Assert.Equal([("system", Rules), ("user", Question)], body.GetProperty("messages").EnumerateArray().Select(static item => (item.GetProperty("role").GetString()!, item.GetProperty("content").GetString()!)));
+        Assert.False(body.TryGetProperty("tools", out _));
+        Assert.True(body.GetProperty("response_format").GetProperty("json_schema").GetProperty("strict").GetBoolean());
+        Assert.DoesNotContain(Credential, executor.Log, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("codex", "account", AgentFailureKind.Authentication, false)]
     [InlineData("codex", "quota", AgentFailureKind.Quota, false)]
@@ -76,6 +96,16 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [InlineData("claude", "filtered", AgentFailureKind.Refusal, false)]
     [InlineData("claude", "outage", AgentFailureKind.Unavailable, false)]
     [InlineData("claude", "cut", AgentFailureKind.Unavailable, false)]
+    [InlineData("modelserver", "account", AgentFailureKind.Authentication, false)]
+    [InlineData("modelserver", "quota", AgentFailureKind.Quota, false)]
+    [InlineData("modelserver", "rate", AgentFailureKind.RateLimit, true)]
+    [InlineData("modelserver", "filtered", AgentFailureKind.Refusal, false)]
+    [InlineData("modelserver", "refusal", AgentFailureKind.Refusal, false)]
+    [InlineData("modelserver", "length", AgentFailureKind.Malformed, false)]
+    [InlineData("modelserver", "long", AgentFailureKind.TooLong, false)]
+    [InlineData("modelserver", "unknown", AgentFailureKind.Unsupported, false)]
+    [InlineData("modelserver", "outage", AgentFailureKind.Unavailable, false)]
+    [InlineData("modelserver", "cut", AgentFailureKind.Unavailable, false)]
     public async Task Should_Name_The_Failure_And_Not_Repeat_When_The_Provider_Fails(string agent, string model, AgentFailureKind kind, bool knowsWhen)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -106,6 +136,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [Theory]
     [InlineData("codex")]
     [InlineData("claude")]
+    [InlineData("modelserver")]
     public async Task Should_Stop_The_Agent_When_The_Provider_Is_Silent(string agent)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -118,6 +149,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [Theory]
     [InlineData("codex")]
     [InlineData("claude")]
+    [InlineData("modelserver")]
     public async Task Should_Stop_The_Agent_When_The_Call_Is_Cancelled(string agent)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -171,15 +203,23 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     {
         var settings = new Dictionary<string, string>
         {
-            ["Image"] = setup.Images[agent],
-            ["Command:0"] = "run-agent",
-            ["Environment:PROVIDER_KEY"] = "{token}",
             ["Provider:Url"] = $"http://{image.MachineAddress}:{setup.Port}",
             ["Provider:Private"] = "true",
-            ["Provider:Paths:0"] = agent == "codex" ? "/v1/responses" : "/v1/messages",
+            ["Provider:Paths:0"] = agent switch { "codex" => "/v1/responses", "claude" => "/v1/messages", _ => "/v1/chat/completions" },
             ["Provider:CredentialFile"] = setup.CredentialFile,
             ["TimeoutSeconds"] = $"{timeout}",
         };
+        if (agent == "modelserver")
+        {
+            settings["Api"] = "ChatCompletions";
+        }
+        else
+        {
+            settings["Image"] = setup.Images[agent];
+            settings["Command:0"] = "run-agent";
+            settings["Environment:PROVIDER_KEY"] = "{token}";
+        }
+
         if (agent == "claude")
         {
             settings["Provider:Header"] = "X-Api-Key";
@@ -200,7 +240,12 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     private static async Task<List<AgentEvent>> AskAsync(ExecutorProcess executor, string agent, string model, CancellationToken ct)
     {
         var events = new List<AgentEvent>();
-        SandboxedAgent provider = agent == "codex" ? new CodexProvider(executor.Client, TimeProvider.System) : new ClaudeProvider(executor.Client);
+        SandboxedAgent provider = agent switch
+        {
+            "codex" => new CodexProvider(executor.Client, TimeProvider.System),
+            "claude" => new ClaudeProvider(executor.Client),
+            _ => new ModelServerProvider(executor.Client, TimeProvider.System),
+        };
         await foreach (var item in provider.ExecuteAsync(
             new AgentRequest
             {

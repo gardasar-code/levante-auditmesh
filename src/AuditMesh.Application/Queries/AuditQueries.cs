@@ -219,16 +219,23 @@ public sealed class AuditQueries(
             timeout.CancelAfter(ProbeTimeout);
             try
             {
-                found.Add(new ProviderView(provider.Id, Enabled: true, Available: true, await provider.ProbeAsync(timeout.Token), agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
+                found.Add(View(provider.Id, enabled: true, available: true, await provider.ProbeAsync(timeout.Token)));
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException && !ct.IsCancellationRequested)
             {
-                found.Add(new ProviderView(provider.Id, Enabled: true, Available: false, null, agents.For(provider.Id), states.GetValueOrDefault(provider.Id)));
+                found.Add(View(provider.Id, enabled: true, available: false, null));
             }
         }
 
-        found.AddRange(SettingsNormalizer.Providers.Except(found.Select(static item => item.Id)).Select(id => new ProviderView(id, Enabled: false, Available: false, null, agents.For(id), null)));
+        found.AddRange(ProviderCatalog.Ids.Except(found.Select(static item => item.Id)).Select(id => View(id, enabled: false, available: false, null)));
         return today is null ? found : [.. found.Select(item => item with { Today = today.GetValueOrDefault(item.Id) ?? new ProviderDay(0, 0, null, 0) })];
+
+        ProviderView View(string id, bool enabled, bool available, AgentCapabilities? capabilities)
+        {
+            // Tests can have a provider of their own.
+            var traits = ProviderCatalog.Find(id) ?? new ProviderTraits(id, ProviderKind.BuiltIn, []);
+            return new ProviderView(id, enabled, available, traits.Kind, traits.Gaps, capabilities, agents.For(id), enabled ? states.GetValueOrDefault(id) : null);
+        }
     }
 
     internal static async Task<CoverageView> ReadCoverageAsync(IAuditReader reader, IPlanStore plans, Guid runId, CancellationToken ct)

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -59,11 +60,27 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
     used === undefined ? number.format(most ?? 0) : t('usage.share', { used: number.format(used), limit: number.format(most ?? 0) });
 
   const state = [t('agents.state'), <StatusChip key="state" kind="agent" value={health(agent)} />] as const;
+  // Shown before somebody switches the agent on, not only when it fails.
+  const traits = [
+    [t('agents.kind'), t(`agents.kindOf.${agent.kind}`)],
+    ...(agent.gaps.length > 0
+      ? [
+          [
+            t('agents.gaps'),
+            <Box key="gaps" component="ul" sx={{ m: 0, pl: 4, maxWidth: '65ch' }}>
+              {agent.gaps.map((gap) => (
+                <li key={gap}>{t(`agents.gapOf.${gap}`)}</li>
+              ))}
+            </Box>,
+          ] as const,
+        ]
+      : []),
+  ] as const;
   // It may have been switched off today: then its calls still matter.
   if (!agent.enabled && !today?.calls) {
     return (
       <Section title={agent.id}>
-        <Facts items={[state]} />
+        <Facts items={[state, ...traits]} />
       </Section>
     );
   }
@@ -76,12 +93,14 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
           ...(pause
             ? [[t('agents.pause'), `${t(`agents.failures.${pause.reason}`)} ${pause.retryAt ? t('agents.retryAt', { time: formatTime(pause.retryAt, i18n.language) }) : t('agents.retryNext')}`] as const]
             : []),
+          ...traits,
           [t('agents.version'), capabilities?.version ?? t('common.unknown')],
           ...(runtime?.updating ? [[t('agents.updating'), runtime.updating] as const] : []),
           ...(runtime ? ([[t('agents.previous'), runtime.previous ?? t('common.none')], [t('agents.policy'), <code key="policy">{runtime.policy}</code>]] as const) : []),
           [t('agents.concurrent'), number.format(limits.maxConcurrent ?? 0)],
           [t(today ? 'agents.callsToday' : 'agents.callsPerDay'), limit(today?.calls, limits.maxCallsPerDay)],
           [t(today ? 'agents.tokensToday' : 'agents.tokensPerDay'), limit(today?.countedTokens, limits.maxTokensPerDay)],
+          ...(limits.contextTokens ? [[t('agents.contextTokens'), number.format(limits.contextTokens)] as const] : []),
           ...(today
             ? ([
                 [t('agents.reported'), today.reportedTokens === null ? t('common.unknown') : number.format(today.reportedTokens)],

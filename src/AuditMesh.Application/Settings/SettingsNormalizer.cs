@@ -13,9 +13,6 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
     private static readonly string[] DefaultExclude =
         ["**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/.next/**"];
 
-    /// <summary>Everything a workspace can name. Whether a real one runs is decided by the installation (<see cref="AgentOptions.Enabled"/>).</summary>
-    public static IReadOnlyList<string> Providers { get; } = ["fake", "codex", "claude"];
-
     public SettingsResult Normalize(SettingsFile file)
     {
         var problems = new List<SettingsProblem>();
@@ -37,7 +34,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
     private WorkspaceSettings Workspace(WorkspaceSection section, DefaultsSection file, string path, List<SettingsProblem> problems)
     {
         var defaults = section.Defaults;
-        var provider = section.Provider ?? defaults.Provider ?? file.Provider ?? Providers[0];
+        var provider = section.Provider ?? defaults.Provider ?? file.Provider ?? ProviderCatalog.Fake;
         Agent(new AgentChoice { Provider = provider, Model = section.Model }, path, problems);
         foreach (var (choice, place) in ((AgentChoice?, string)[])
         [
@@ -173,9 +170,13 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
 
     private static void Agent(AgentChoice choice, string path, List<SettingsProblem> problems)
     {
-        if (!Providers.Contains(choice.Provider))
+        if (ProviderCatalog.Find(choice.Provider) is not { } traits)
         {
-            problems.Add(new($"{path}.provider", $"Available providers: {string.Join(", ", Providers)}."));
+            problems.Add(new($"{path}.provider", $"Available providers: {string.Join(", ", ProviderCatalog.Ids)}."));
+        }
+        else if (choice.Model is null && traits.Has(ProviderGap.ModelRequired))
+        {
+            problems.Add(new($"{path}.model", $"The provider '{choice.Provider}' has no default model. Name one."));
         }
 
         if (choice.Model is { } model && (model.Length is 0 or > 100 || model[0] == '-' || !model.All(static symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '-' or '.' or '_' or ':' or '/')))

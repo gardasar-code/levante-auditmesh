@@ -19,10 +19,8 @@ public interface IAgentProvider
 }
 
 /// <param name="Version">Version of the program.</param>
-/// <param name="StructuredOutput">The provider itself keeps the answer within a schema.</param>
-/// <param name="Usage">The provider reports tokens.</param>
 /// <param name="Runtime">How the program is kept up to date. Null: it is not updated.</param>
-public sealed record AgentCapabilities(string? Version, bool StructuredOutput, bool Usage, AgentRuntime? Runtime = null);
+public sealed record AgentCapabilities(string? Version, AgentRuntime? Runtime = null);
 
 /// <param name="Policy">When another version is installed.</param>
 /// <param name="Previous">The version a rollback leads to.</param>

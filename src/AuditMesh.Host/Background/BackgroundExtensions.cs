@@ -81,7 +81,7 @@ internal static class BackgroundExtensions
     private static AgentOptions ReadLimits(ConfigurationManager configuration)
     {
         var options = configuration.GetSection("Agents").Get<AgentOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new AgentOptions();
-        var problems = options.Validate().Concat(options.Limits.Keys.Concat(options.Enabled).Except(SettingsNormalizer.Providers).Select(static name => $"Agents: there is no provider '{name}'.")).ToList();
+        var problems = options.Validate().ToList();
         return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }
 

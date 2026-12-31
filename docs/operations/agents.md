@@ -2,8 +2,8 @@
 
 # Agents
 
-A real agent is a command-line program of a model vendor in a sandbox of the [executor](executor.md). It gets its instructions, the
-question and a schema of the answer. It has no tools, no repository and no way out except its provider.
+A real agent is a command-line program of a model vendor, or the question to your own [model server](#model-server), in a sandbox of the
+[executor](executor.md). It gets its instructions, the question and a schema of the answer. It has no tools, no repository and no way out except its provider.
 
 **No real agent is enabled by default.** An audit uses one only after three steps: a recipe with a credential in the executor, the consent of
 the installation, and a workspace that names the agent. Without any of them the run is blocked and nothing is sent. The provider `fake`
@@ -13,6 +13,7 @@ needs none of this: it calls no model.
 |---|---|---|
 | Codex CLI | 0.180.0 | API key of the OpenAI platform |
 | Claude Code | 2.1.358 | API key of the Claude platform |
+| Model server | yours | Its key, if it has one |
 
 Subscriptions, ChatGPT and Claude, are not supported: their login would have to live inside the sandbox.
 
@@ -58,6 +59,33 @@ Executor__Recipes__claude__Provider__Header=X-Api-Key
 Executor__Recipes__claude__Provider__Prefix=
 Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
 ```
+
+## Model server
+
+A server with the Chat Completions API: vLLM, Ollama, LM Studio, llama.cpp, or a vendor that offers it. With a server in your own network the
+source code does not leave it. No image is needed, the executor asks the question itself:
+
+```bash
+Executor__Recipes__modelserver__Api=ChatCompletions
+Executor__Recipes__modelserver__Provider__Url=http://models.internal.example:8000
+Executor__Recipes__modelserver__Provider__Paths__0=/v1/chat/completions
+Executor__Recipes__modelserver__Provider__Private=true           # only for a server in your network
+Executor__Recipes__modelserver__Provider__CredentialFile=/run/secrets/modelserver
+```
+
+A server without a key needs the file too, with any text in it. The Host gets, next to the settings of the next section:
+
+```bash
+Agents__Enabled__0=modelserver
+Agents__Limits__modelserver__ContextTokens=65536
+```
+
+- **`ContextTokens` is required and has to match the server**: its limit for the question and the answer together, at least 24000. Some servers
+  silently cut a longer question. Ollama does, and its default is often much smaller: set `OLLAMA_CONTEXT_LENGTH`. A
+  question over the limit is not sent, and its files are reported as not checked.
+- A workspace has to name the model: `provider: modelserver` and `model: <name on the server>`.
+- The server should keep answers to a JSON schema (`response_format` with `json_schema`). An answer in another form is refused.
+- Small models find little and are often wrong. Compare them with the [evaluation](../development/evaluation.md) before you rely on them.
 
 ## Enable an agent
 
@@ -110,6 +138,21 @@ An administrator can do the same in the [portal](portal.md#system). A rollback a
 A mirror: `Executor__Registry__Url`, with `Executor__Registry__Private=true` in your own network. It has to pass on the signatures of npm,
 or name its own key with `Executor__Registry__Keys__0__Id` and `__Key`.
 
+## What a provider cannot do
+
+`/api/v1/providers`, the MCP server and the [portal](portal.md#system) show this list, also for agents that are not enabled.
+
+| | Codex | Claude Code | Model server |
+|---|---|---|---|
+| Has a default model | yes | yes | **no**, the workspace names one |
+| Says which model answered | **no** | yes | yes |
+| Keeps to the schema of the answer | yes | yes | **depends on the server** |
+| Reports tokens | yes | yes | **depends on the server**, otherwise the estimate counts |
+| Says when a limit ends | yes | **no** | if the server sends `Retry-After` |
+| Tells a refusal from a missing answer | **no** | yes | yes |
+| Refuses a question that is too long | yes | yes | **not always**, therefore `ContextTokens` |
+| Can be updated by AuditMesh | yes | yes | **no** |
+
 ## Who does what
 
 ```yaml
@@ -133,6 +176,7 @@ used up.
 | Calls and tokens of a run | `limits.maxCalls`, `limits.maxTokens`; `maxTokens` in a request can only lower it | The run ends as partial, the next one begins with what is left |
 | Parallel calls of a provider | `Agents__Limits__codex__MaxConcurrent` (2) | Tasks wait for a place |
 | Calls and tokens of a provider per day | `Agents__Limits__codex__MaxCallsPerDay` (1000), `…__MaxTokensPerDay` (10000000) | Tasks wait until midnight UTC |
+| Length of one question with its answer | `Agents__Limits__modelserver__ContextTokens`, optional for the others | It is not sent, its files are reported as not checked |
 
 - Every call is reserved with an upper estimate before it is made. The reported usage replaces the estimate. A call without a report keeps
   it, because it may have been paid for.
@@ -152,7 +196,8 @@ used up.
 | The quota is used up | All calls of the provider wait for the moment it named, otherwise for an hour |
 | Too many calls | All calls wait as the provider asked, otherwise from one minute up to half an hour |
 | Five outages in a row | All calls wait from five minutes up to an hour, then one call tries |
-| The model declined | The unit is recorded as not checked |
+| The provider does not know the model or a part of the request | The run is blocked. Correct the settings and start a new one |
+| The model declined, or the question is too long for it | The unit is recorded as not checked |
 | No answer, a broken answer, an outage | A limited number of repeated attempts |
 
 A task that waits loses no attempt. After a crash of the Host, the executor or the provider a run goes on where it stopped: finished answers are

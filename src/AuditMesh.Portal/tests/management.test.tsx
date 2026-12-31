@@ -143,9 +143,9 @@ test.each([
 });
 
 const agent = (changes: Partial<ProviderView> = {}): ProviderView => ({
-  id: 'codex', enabled: true, available: true, limits: { maxConcurrent: 2, maxCallsPerDay: 500, maxTokensPerDay: 1_000_000 }, pause: null,
+  id: 'codex', enabled: true, available: true, kind: 'program', gaps: ['modelNotReported'], limits: { maxConcurrent: 2, maxCallsPerDay: 500, maxTokensPerDay: 1_000_000 }, pause: null,
   capabilities: {
-    version: '0.181.0', structuredOutput: true, usage: true,
+    version: '0.181.0',
     runtime: { policy: 'Manual', previous: '0.180.0', updating: null, events: [{ at: data.at, kind: 'activated', version: '0.181.0', detail: 'sha512-x' }, { at: data.at, kind: 'invented', version: null, detail: null }] },
   },
   today: { calls: 7, callsWithoutUsage: 2, reportedTokens: null, countedTokens: 90_000 }, ...changes,
@@ -153,7 +153,7 @@ const agent = (changes: Partial<ProviderView> = {}): ProviderView => ({
 const providers = '/api/v1/providers';
 
 test('an agent shows its state, its use and what is not known about it', async () => {
-  stubApi({ [`GET ${providers}`]: { body: [agent({ pause: { reason: 'quota', retryAt: data.at } }), agent({ id: 'claude', enabled: false, available: false, capabilities: null, today: null }), agent({ id: 'fake', available: false, pause: null }), agent({ id: 'other', pause: { reason: 'authentication', retryAt: null } })] } });
+  stubApi({ [`GET ${providers}`]: { body: [agent({ pause: { reason: 'quota', retryAt: data.at } }), agent({ id: 'claude', enabled: false, gaps: ['retryTimeUnknown'], available: false, capabilities: null, today: null }), agent({ id: 'fake', available: false, pause: null }), agent({ id: 'other', kind: 'api', gaps: [], limits: { contextTokens: 32_768 }, pause: { reason: 'unsupported', retryAt: null } })] } });
   show(<SystemScreen workspace="shop" />);
 
   const codex = within(await screen.findByRole('region', { name: 'codex' }));
@@ -161,9 +161,16 @@ test('an agent shows its state, its use and what is not known about it', async (
   expect(codex.getByText('7 of 500')).toBeInTheDocument();
   expect(codex.getByText(/Some calls have no report/)).toBeInTheDocument();
   expect(codex.getByText('invented')).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'claude' })).getByText('Not enabled')).toBeInTheDocument();
+  expect(codex.getByText('It does not say which model answered.')).toBeInTheDocument();
+  const claude = within(screen.getByRole('region', { name: 'claude' }));
+  expect(claude.getByText('Not enabled')).toBeInTheDocument();
+  expect(claude.getByText('It does not say when the limit of the account ends.')).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'fake' })).getByText('Does not work')).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'other' })).getByText(/The next call tries again/)).toBeInTheDocument();
+  const other = within(screen.getByRole('region', { name: 'other' }));
+  expect(other.getByText(/does not know the model.*The next call tries again/)).toBeInTheDocument();
+  expect(other.getByText('API of a model server')).toBeInTheDocument();
+  expect(other.getByText('32,768')).toBeInTheDocument();
+  expect(other.queryByText('Limits of the provider')).not.toBeInTheDocument();
 });
 
 test('an administrator updates an agent and reads why the executor refused to return', async () => {

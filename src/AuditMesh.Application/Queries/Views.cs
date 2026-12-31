@@ -495,12 +495,14 @@ public sealed record ImpactView(RepositoryId Repository, int Distance);
 /// <param name="Id">Name in the settings.</param>
 /// <param name="Enabled">The installation allows it.</param>
 /// <param name="Available">It could be called now.</param>
+/// <param name="Kind">What is behind it.</param>
+/// <param name="Gaps">What it cannot do.</param>
 /// <param name="Capabilities">Version and events of the program.</param>
 /// <param name="Limits">Limits of the installation.</param>
 /// <param name="Pause">Why nobody calls it.</param>
 /// <param name="Today">Use since midnight UTC in all workspaces. Null for a caller who is not an administrator.</param>
 public sealed record ProviderView(
-    string Id, bool Enabled, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause, ProviderDay? Today = null);
+    string Id, bool Enabled, bool Available, ProviderKind Kind, IReadOnlyList<ProviderGap> Gaps, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause, ProviderDay? Today = null);
 
 /// <param name="Calls">Counted against the limit.</param>
 /// <param name="CallsWithoutUsage">The provider reported no tokens for them. They may still have been paid for.</param>

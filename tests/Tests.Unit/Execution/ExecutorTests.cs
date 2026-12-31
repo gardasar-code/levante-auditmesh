@@ -30,12 +30,24 @@ public sealed class ExecutorTests
         ["an account in the address"] = Valid with { Provider = Provider with { Url = new Uri("https://user@provider.example") } },
         ["every path"] = Valid with { Provider = Provider with { Paths = [] } },
         ["no credential"] = Valid with { Provider = Provider with { CredentialFile = "" } },
+        ["an api and a program"] = Valid with { Api = ModelApi.ChatCompletions, Provider = Provider },
+        ["an api without a provider"] = Valid with { Api = ModelApi.ChatCompletions, Command = [] },
+        ["an api with two paths"] = Valid with { Api = ModelApi.ChatCompletions, Command = [], Provider = Provider with { Paths = ["/a", "/b"] } },
     };
 
     [Theory]
     [MemberData(nameof(Mistakes))]
     public void Should_Name_The_Recipe_When_It_Is_Open(string mistake) =>
         Assert.StartsWith("Recipes:test: ", Assert.Single(Options(Wrong[mistake]).Validate()), StringComparison.Ordinal);
+
+    [Fact]
+    public void Should_Ask_With_Its_Own_Image_When_The_Recipe_Names_An_Api()
+    {
+        var options = Options(new Recipe { Api = ModelApi.ChatCompletions, Provider = Provider }).Complete();
+
+        Assert.Empty(options.Validate());
+        Assert.Equal(Image, options.Recipes["test"].Image);
+    }
 
     [Fact]
     public async Task Should_Separate_The_Streams_When_Lines_Come_In_Parts()
