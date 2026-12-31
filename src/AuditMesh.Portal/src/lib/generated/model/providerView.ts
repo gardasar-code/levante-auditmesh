@@ -5,18 +5,20 @@
  * OpenAPI spec version: v1
  */
 import type { AgentCapabilities } from './agentCapabilities';
+import type { ProviderDay } from './providerDay';
 import type { ProviderLimits } from './providerLimits';
 import type { ProviderPause } from './providerPause';
 
 export interface ProviderView {
-  /** Name used in the settings. */
+  /** Name in the settings. */
   id: string;
   /** The installation allows it. */
   enabled: boolean;
-  /** It can be called now. */
+  /** It could be called now. */
   available: boolean;
   capabilities: null | AgentCapabilities;
-  /** Limits of its account in this installation. */
+  /** Limits of the installation. */
   limits: ProviderLimits;
   pause: null | ProviderPause;
+  today?: null | ProviderDay;
 }

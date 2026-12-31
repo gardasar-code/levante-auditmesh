@@ -14,6 +14,7 @@ using Levante.AuditMesh.Tests.Fixtures;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -31,7 +32,11 @@ internal sealed class AuditHost : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
-    public static async Task<AuditHost> CreateAsync(PostgresFixture postgres, CancellationToken ct, params (string Key, string Value)[] settings)
+    public static Task<AuditHost> CreateAsync(PostgresFixture postgres, CancellationToken ct, params (string Key, string Value)[] settings) =>
+        CreateAsync(postgres, static _ => { }, ct, settings);
+
+    public static async Task<AuditHost> CreateAsync(
+        PostgresFixture postgres, Action<IServiceCollection> services, CancellationToken ct, params (string Key, string Value)[] settings)
     {
         var host = new AuditHost();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
@@ -45,6 +50,7 @@ internal sealed class AuditHost : IAsyncDisposable
         host._factory = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
             web.UseEnvironment("Production")
+                .ConfigureTestServices(services)
                 .UseSetting("ConnectionStrings:auditmesh", connection)
                 .UseSetting("Queue:Workers", "0")
                 .UseSetting("Sources:LocalRoots:0", host._temporary.Path)
@@ -61,6 +67,7 @@ internal sealed class AuditHost : IAsyncDisposable
             AddToken("operator", Role.Operator);
             AddToken("api-only", Role.Operator, "orders-api");
             AddToken("stranger", Role.Admin, workspace: "other");
+            AddToken("admin", Role.Admin);
 
             void AddToken(string name, Role role, string? repository = null, string workspace = "shop")
             {
@@ -75,9 +82,15 @@ internal sealed class AuditHost : IAsyncDisposable
                 }
             }
         });
-        await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ISettingsStore>().ApplyAsync(host.Settings(), ct);
+        await host.ApplyAsync(static settings => settings, ct);
         return host;
+    }
+
+    /// <summary>What the Host does with a settings file at its start.</summary>
+    public async Task ApplyAsync(Func<WorkspaceSettings, WorkspaceSettings> change, CancellationToken ct)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ISettingsStore>().ApplyAsync(change(Settings()), ct);
     }
 
     public string Repository(string name) => _temporary.Combine("sources", name);
@@ -135,9 +148,12 @@ internal sealed class AuditHost : IAsyncDisposable
         }
     }
 
-    public static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object? body, string? key, CancellationToken ct)
+    public static Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object? body, string? key, CancellationToken ct) =>
+        SendAsync(client, HttpMethod.Post, path, body, key, ct);
+
+    public static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, object? body, string? key, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = body is null ? null : JsonContent.Create(body, options: AuditMeshJson.Options) };
+        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body, options: AuditMeshJson.Options) };
         if (key is not null)
         {
             request.Headers.Add("Idempotency-Key", key);

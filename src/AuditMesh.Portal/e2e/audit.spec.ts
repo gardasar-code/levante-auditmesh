@@ -181,6 +181,64 @@ test('a viewer reads everything and changes nothing', async ({ page }) => {
   expect(status).toBe(403);
 });
 
+test('an administrator keeps a schedule and looks after the system', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, tokens.admin);
+  await page.goto('/w/demo/schedules');
+  await page.getByRole('button', { name: 'Create a schedule' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('weekly-api');
+  await dialog.getByLabel('When').selectOption('weekly');
+  await dialog.getByLabel('Day').selectOption('FRI');
+  await dialog.getByLabel('Time', { exact: true }).fill('02:30');
+  await dialog.getByRole('combobox', { name: 'Time zone' }).fill('Europe/Madrid');
+  await page.getByRole('option', { name: 'Europe/Madrid' }).click();
+  await dialog.getByLabel('What').selectOption('chosen');
+  await dialog.getByRole('checkbox', { name: 'orders-api' }).check();
+  await expect(dialog.getByRole('listitem')).toHaveCount(5);
+  await expect(dialog.getByRole('listitem').first()).toContainText(/02:30.*GMT\+[12]/);
+  await expect(dialog.getByRole('listitem').first()).toContainText('Your time');
+  await look(page, 'schedule-new');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const row = page.getByRole('row', { name: /weekly-api/ });
+  await expect(row).toContainText('Friday at 02:30');
+  await row.getByRole('button', { name: 'Pause weekly-api' }).click();
+  await expect(row).toContainText('Paused');
+  await page.reload();
+  await expect(row).toContainText('Paused');
+  await look(page, 'schedules-admin');
+  await row.getByRole('button', { name: 'Change weekly-api' }).click();
+  await dialog.getByLabel('When').selectOption('custom');
+  await dialog.getByLabel('Quartz expression').fill('0 * * * * ?');
+  await expect(dialog.getByRole('alert')).toContainText('at least 15 minutes');
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await look(page, 'schedule-refused');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await row.getByRole('button', { name: 'Delete weekly-api' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole('navigation').getByRole('link', { name: 'System' }).click();
+  await expect(page.getByRole('region', { name: 'fake' })).toContainText('Works');
+  for (const [tab, text] of [['Agents', 'Calls today'], ['External sources', 'schema-catalog'], ['State', 'Active schedules'], ['Commands', 'schedule.delete'], ['Access', 'local-viewer']] as const) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.getByRole('tabpanel', { name: tab }).getByText(text).first()).toBeVisible();
+    await look(page, `system-${tab.toLowerCase().replaceAll(' ', '-')}`);
+  }
+
+  await page.getByRole('tab', { name: 'External sources' }).click();
+  const server = page.getByRole('region', { name: 'schema-catalog', exact: true });
+  await server.getByRole('button', { name: 'Check schema-catalog' }).click();
+  await expect(server.getByRole('row', { name: /get_schema/ })).toContainText('Approved');
+  await look(page, 'system-offered');
+  await server.getByRole('button', { name: 'Stop schema-catalog' }).click();
+  await expect(server.getByText('Stopped')).toBeVisible();
+  await server.getByRole('button', { name: 'Allow again schema-catalog' }).click();
+  await expect(server.getByText('Allowed')).toBeVisible();
+});
+
 test('files need a session with the right workspace', async ({ page, request }) => {
   await signIn(page, tokens.viewer);
   const { finding, run } = await page.evaluate(async () => {
@@ -215,13 +273,13 @@ test('errors are said as they are', async ({ page, request }) => {
 });
 
 test('every screen fits, in both themes and languages', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await signIn(page, tokens.viewer);
   await page.goto('/w/demo/findings?status=all');
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { overview: '/w/demo', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

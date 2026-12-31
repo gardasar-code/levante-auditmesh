@@ -1,0 +1,71 @@
+'use client';
+
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
+
+import { Facts } from '@/components/design/Facts';
+import { QueryState } from '@/components/design/QueryState';
+import { Section } from '@/components/design/Section';
+import { formatTime, Time } from '@/components/design/Time';
+import { useGetSystemState } from '@/lib/generated/api';
+
+export function formatBytes(value: number, locale: string): string {
+  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+  const step = Math.min(units.length - 1, value < 1 ? 0 : Math.floor(Math.log10(value) / 3));
+  return new Intl.NumberFormat(locale, { style: 'unit', unit: units[step], maximumFractionDigits: step === 0 ? 0 : 1 }).format(value / 1000 ** step);
+}
+
+export function StateTab() {
+  const { t, i18n } = useTranslation();
+  const state = useGetSystemState({ query: { refetchInterval: 10_000 } });
+  const number = new Intl.NumberFormat(i18n.language);
+
+  return (
+    <QueryState query={state}>
+      {({ at, schema, queue, scheduler, storage }) => (
+        <Stack spacing={6}>
+          <Typography color="textSecondary">{t('state.at', { time: formatTime(at, i18n.language) })}</Typography>
+          <Section title={t('state.queue')}>
+            {queue.lost > 0 ? <Alert severity="warning">{t('state.lostHelp')}</Alert> : null}
+            <Facts
+              items={[
+                [t('state.waiting'), number.format(queue.waiting)],
+                ...(queue.oldestWaitingAt ? [[t('state.oldest'), <Time key="oldest" value={queue.oldestWaitingAt} />] as const] : []),
+                [t('state.later'), number.format(queue.later)],
+                [t('state.running'), number.format(queue.running)],
+                [t('state.lost'), number.format(queue.lost)],
+                [t('state.blocked'), number.format(queue.blockedRuns)],
+                [t('state.deferred'), number.format(queue.deferredRuns)],
+              ]}
+            />
+          </Section>
+          <Section title={t('state.scheduler')}>
+            {scheduler.late ? <Alert severity="error">{t('state.late')}</Alert> : null}
+            <Facts
+              items={[
+                [t('state.triggers'), number.format(scheduler.triggers)],
+                [t('state.next'), scheduler.nextAt ? <Time key="next" value={scheduler.nextAt} /> : t('common.none')],
+              ]}
+            />
+          </Section>
+          <Section title={t('state.storage')}>
+            <Facts
+              items={[
+                [t('state.artifacts'), number.format(storage.artifacts)],
+                [t('state.size'), formatBytes(storage.bytes, i18n.language)],
+                [t('state.free'), storage.freeBytes === null ? t('common.unknown') : formatBytes(storage.freeBytes, i18n.language)],
+              ]}
+            />
+          </Section>
+          <Section title={t('state.database')}>
+            {schema.current ? null : <Alert severity="error">{t('state.schemaWrong')}</Alert>}
+            <Facts items={[[t('state.migration'), schema.last ?? t('common.unknown')], [t('state.migrations'), number.format(schema.applied)]]} />
+          </Section>
+          <Alert severity="info">{t('state.backup')}</Alert>
+        </Stack>
+      )}
+    </QueryState>
+  );
+}

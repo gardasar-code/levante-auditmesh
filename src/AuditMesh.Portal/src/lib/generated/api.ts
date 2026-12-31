@@ -24,9 +24,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccessView,
   Caller,
+  ConnectionProbe,
+  ConnectionStatus,
+  ConnectionView,
   ContextView,
   CoverageView,
+  DeleteScheduleParams,
   EvidenceFile,
   FindingDetails,
   FindingState,
@@ -35,6 +40,7 @@ import type {
   GetReportParams,
   GraphView,
   ListAttemptsParams,
+  ListAuditTrailParams,
   ListFindingsParams,
   ListRunsParams,
   ListTasksParams,
@@ -44,18 +50,27 @@ import type {
   PageOfFindingView,
   PageOfRunView,
   PageOfTaskView,
+  PageOfTrailEntry,
   PageOfUnitView,
   PauseScheduleRequest,
+  PreviewScheduleParams,
   ProblemDetails,
   ProductInfo,
+  ProviderRequest,
   ProviderView,
   RepositoryState,
   RunDetails,
   RunReference,
   RunReport,
+  SaveScheduleRequest,
+  ScheduleDetails,
+  SchedulePreview,
   ScheduleState,
   StartRunRequest,
+  SuspendConnectionRequest,
+  SystemView,
   TriageRequest,
+  UpdateProviderRequest,
   UsageView,
   WorkspaceSummary,
   WorkspaceView
@@ -388,6 +403,151 @@ export function useListProviders<TData = Awaited<ReturnType<typeof listProviders
 
 
 
+export const getUpdateProviderUrl = (provider: string,) => {
+
+
+
+
+  return `/api/v1/providers/${provider}/update`
+}
+
+/**
+ * @summary Asks the executor for another version of an agent. The list of providers shows the result.
+ */
+export const updateProvider = async (provider: string,
+    updateProviderRequest: UpdateProviderRequest, options?: Parameters<typeof request>[1]): Promise<ProviderRequest> => {
+
+  return request<ProviderRequest>(getUpdateProviderUrl(provider),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateProviderRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateProviderMutationKey = () => ['updateProvider'] as const;
+
+export const getUpdateProviderMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProvider>>, TError,UpdateProviderMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProvider>>, TError,UpdateProviderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProviderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProvider>>, UpdateProviderMutationVariables> = (props) => {
+          const {provider,data} = props ?? {};
+
+          return  updateProvider(provider,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProviderMutationResult = NonNullable<Awaited<ReturnType<typeof updateProvider>>>
+    export type UpdateProviderMutationBody = UpdateProviderRequest
+    export type UpdateProviderMutationError = ProblemDetails
+    export type UpdateProviderMutationVariables = {provider: string;data: UpdateProviderRequest}
+
+    /** @summary Asks the executor for another version of an agent. The list of providers shows the result. */
+export const useUpdateProvider = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProvider>>, TError,UpdateProviderMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProvider>>,
+        TError,
+        UpdateProviderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProviderMutationOptions(options), queryClient);
+    }
+
+export const getRollBackProviderUrl = (provider: string,) => {
+
+
+
+
+  return `/api/v1/providers/${provider}/rollback`
+}
+
+/**
+ * @summary Returns to the version before.
+ */
+export const rollBackProvider = async (provider: string, options?: Parameters<typeof request>[1]): Promise<ProviderRequest> => {
+
+  return request<ProviderRequest>(getRollBackProviderUrl(provider),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRollBackProviderMutationKey = () => ['rollBackProvider'] as const;
+
+export const getRollBackProviderMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rollBackProvider>>, TError,RollBackProviderMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof rollBackProvider>>, TError,RollBackProviderMutationVariables, TContext> => {
+
+const mutationKey = getRollBackProviderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rollBackProvider>>, RollBackProviderMutationVariables> = (props) => {
+          const {provider} = props ?? {};
+
+          return  rollBackProvider(provider,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RollBackProviderMutationResult = NonNullable<Awaited<ReturnType<typeof rollBackProvider>>>
+
+    export type RollBackProviderMutationError = ProblemDetails
+    export type RollBackProviderMutationVariables = {provider: string}
+
+    /** @summary Returns to the version before. */
+export const useRollBackProvider = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rollBackProvider>>, TError,RollBackProviderMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rollBackProvider>>,
+        TError,
+        RollBackProviderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRollBackProviderMutationOptions(options), queryClient);
+    }
+
 export const getListWorkspacesUrl = () => {
 
 
@@ -473,6 +633,319 @@ export function useListWorkspaces<TData = Awaited<ReturnType<typeof listWorkspac
   const queryOptions = getListWorkspacesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWorkspaces>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSystemStateUrl = () => {
+
+
+
+
+  return `/api/v1/system/state`
+}
+
+/**
+ * @summary Database, queue, scheduler and storage in numbers. For administrators.
+ */
+export const getSystemState = async ( options?: Parameters<typeof request>[1]): Promise<SystemView> => {
+
+  return request<SystemView>(getGetSystemStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSystemStateQueryKey = () => {
+    const queryKey = [
+    `/api/v1/system/state`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSystemState>>, ProblemDetails>;
+    }
+
+
+export const getGetSystemStateQueryOptions = <TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSystemStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSystemState>>> = ({ signal }) => getSystemState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
+}
+
+export type GetSystemStateQueryResult = NonNullable<Awaited<ReturnType<typeof getSystemState>>>
+export type GetSystemStateQueryError = ProblemDetails
+
+
+/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSystemState>>,
+          TError,
+          Awaited<ReturnType<typeof getSystemState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
+/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSystemState>>,
+          TError,
+          Awaited<ReturnType<typeof getSystemState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
+/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
+/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> } {
+
+  const queryOptions = getGetSystemStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAccessUrl = () => {
+
+
+
+
+  return `/api/v1/system/access`
+}
+
+/**
+ * @summary Who has access to the workspaces of the caller. For administrators.
+ */
+export const getAccess = async ( options?: Parameters<typeof request>[1]): Promise<AccessView> => {
+
+  return request<AccessView>(getGetAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAccessQueryKey = () => {
+    const queryKey = [
+    `/api/v1/system/access`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAccess>>, ProblemDetails>;
+    }
+
+
+export const getGetAccessQueryOptions = <TData = Awaited<ReturnType<typeof getAccess>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccess>>> = ({ signal }) => getAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> }
+}
+
+export type GetAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getAccess>>>
+export type GetAccessQueryError = ProblemDetails
+
+
+/** @summary Who has access to the workspaces of the caller. For administrators. */
+export function useGetAccess<TData = Awaited<ReturnType<typeof getAccess>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> }
+/** @summary Who has access to the workspaces of the caller. For administrators. */
+export function useGetAccess<TData = Awaited<ReturnType<typeof getAccess>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> }
+/** @summary Who has access to the workspaces of the caller. For administrators. */
+export function useGetAccess<TData = Awaited<ReturnType<typeof getAccess>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> }
+/** @summary Who has access to the workspaces of the caller. For administrators. */
+export function useGetAccess<TData = Awaited<ReturnType<typeof getAccess>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccess>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> } {
+
+  const queryOptions = getGetAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAccess>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAuditTrailUrl = (params?: ListAuditTrailParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/system/audit-trail?${stringifiedParams}` : `/api/v1/system/audit-trail`
+}
+
+/**
+ * @summary Accepted and refused commands, the newest first. For administrators.
+ */
+export const listAuditTrail = async (params?: ListAuditTrailParams, options?: Parameters<typeof request>[1]): Promise<PageOfTrailEntry> => {
+
+  return request<PageOfTrailEntry>(getListAuditTrailUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAuditTrailQueryKey = (params?: ListAuditTrailParams,) => {
+    const queryKey = [
+    `/api/v1/system/audit-trail`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAuditTrail>>, ProblemDetails>;
+    }
+
+
+export const getListAuditTrailQueryOptions = <TData = Awaited<ReturnType<typeof listAuditTrail>>, TError = ProblemDetails>(params?: ListAuditTrailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAuditTrailQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuditTrail>>> = ({ signal }) => listAuditTrail(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> }
+}
+
+export type ListAuditTrailQueryResult = NonNullable<Awaited<ReturnType<typeof listAuditTrail>>>
+export type ListAuditTrailQueryError = ProblemDetails
+
+
+/** @summary Accepted and refused commands, the newest first. For administrators. */
+export function useListAuditTrail<TData = Awaited<ReturnType<typeof listAuditTrail>>, TError = ProblemDetails>(
+ params: undefined |  ListAuditTrailParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuditTrail>>,
+          TError,
+          Awaited<ReturnType<typeof listAuditTrail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> }
+/** @summary Accepted and refused commands, the newest first. For administrators. */
+export function useListAuditTrail<TData = Awaited<ReturnType<typeof listAuditTrail>>, TError = ProblemDetails>(
+ params?: ListAuditTrailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuditTrail>>,
+          TError,
+          Awaited<ReturnType<typeof listAuditTrail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> }
+/** @summary Accepted and refused commands, the newest first. For administrators. */
+export function useListAuditTrail<TData = Awaited<ReturnType<typeof listAuditTrail>>, TError = ProblemDetails>(
+ params?: ListAuditTrailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> }
+/** @summary Accepted and refused commands, the newest first. For administrators. */
+export function useListAuditTrail<TData = Awaited<ReturnType<typeof listAuditTrail>>, TError = ProblemDetails>(
+ params?: ListAuditTrailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> } {
+
+  const queryOptions = getListAuditTrailQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditTrail>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -977,6 +1450,630 @@ export function useGetArtifact<TData = Awaited<ReturnType<typeof getArtifact>>, 
 
 
 
+
+export const getListSchedulesUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/schedules`
+}
+
+/**
+ * @summary With the next moments and the last audit.
+ */
+export const listSchedules = async (workspace: string, options?: Parameters<typeof request>[1]): Promise<ScheduleDetails[]> => {
+
+  return request<ScheduleDetails[]>(getListSchedulesUrl(workspace),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSchedulesQueryKey = (workspace: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/schedules`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSchedules>>, ProblemDetails>;
+    }
+
+
+export const getListSchedulesQueryOptions = <TData = Awaited<ReturnType<typeof listSchedules>>, TError = ProblemDetails>(workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSchedulesQueryKey(workspace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSchedules>>> = ({ signal }) => listSchedules(workspace, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> }
+}
+
+export type ListSchedulesQueryResult = NonNullable<Awaited<ReturnType<typeof listSchedules>>>
+export type ListSchedulesQueryError = ProblemDetails
+
+
+/** @summary With the next moments and the last audit. */
+export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules>>, TError = ProblemDetails>(
+ workspace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof listSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> }
+/** @summary With the next moments and the last audit. */
+export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof listSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> }
+/** @summary With the next moments and the last audit. */
+export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> }
+/** @summary With the next moments and the last audit. */
+export function useListSchedules<TData = Awaited<ReturnType<typeof listSchedules>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedules>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> } {
+
+  const queryOptions = getListSchedulesQueryOptions(workspace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSchedules>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewScheduleUrl = (workspace: string,
+    params: PreviewScheduleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/schedules/preview?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/schedules/preview`
+}
+
+/**
+ * @summary The next moments of an expression. Nothing is saved.
+ */
+export const previewSchedule = async (workspace: string,
+    params: PreviewScheduleParams, options?: Parameters<typeof request>[1]): Promise<SchedulePreview> => {
+
+  return request<SchedulePreview>(getPreviewScheduleUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewScheduleQueryKey = (workspace: string,
+    params?: PreviewScheduleParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/schedules/preview`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof previewSchedule>>, ProblemDetails>;
+    }
+
+
+export const getPreviewScheduleQueryOptions = <TData = Awaited<ReturnType<typeof previewSchedule>>, TError = ProblemDetails>(workspace: string,
+    params: PreviewScheduleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewScheduleQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewSchedule>>> = ({ signal }) => previewSchedule(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> }
+}
+
+export type PreviewScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof previewSchedule>>>
+export type PreviewScheduleQueryError = ProblemDetails
+
+
+/** @summary The next moments of an expression. Nothing is saved. */
+export function usePreviewSchedule<TData = Awaited<ReturnType<typeof previewSchedule>>, TError = ProblemDetails>(
+ workspace: string,
+    params: PreviewScheduleParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof previewSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> }
+/** @summary The next moments of an expression. Nothing is saved. */
+export function usePreviewSchedule<TData = Awaited<ReturnType<typeof previewSchedule>>, TError = ProblemDetails>(
+ workspace: string,
+    params: PreviewScheduleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof previewSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> }
+/** @summary The next moments of an expression. Nothing is saved. */
+export function usePreviewSchedule<TData = Awaited<ReturnType<typeof previewSchedule>>, TError = ProblemDetails>(
+ workspace: string,
+    params: PreviewScheduleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> }
+/** @summary The next moments of an expression. Nothing is saved. */
+export function usePreviewSchedule<TData = Awaited<ReturnType<typeof previewSchedule>>, TError = ProblemDetails>(
+ workspace: string,
+    params: PreviewScheduleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewSchedule>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> } {
+
+  const queryOptions = getPreviewScheduleQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof previewSchedule>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveScheduleUrl = (workspace: string,
+    schedule: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/schedules/${schedule}`
+}
+
+/**
+ * @summary Schedules of the settings file cannot be changed here.
+ */
+export const saveSchedule = async (workspace: string,
+    schedule: string,
+    saveScheduleRequest: SaveScheduleRequest, options?: Parameters<typeof request>[1]): Promise<ScheduleState> => {
+
+  return request<ScheduleState>(getSaveScheduleUrl(workspace,schedule),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveScheduleRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveScheduleMutationKey = () => ['saveSchedule'] as const;
+
+export const getSaveScheduleMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSchedule>>, TError,SaveScheduleMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveSchedule>>, TError,SaveScheduleMutationVariables, TContext> => {
+
+const mutationKey = getSaveScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveSchedule>>, SaveScheduleMutationVariables> = (props) => {
+          const {workspace,schedule,data} = props ?? {};
+
+          return  saveSchedule(workspace,schedule,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof saveSchedule>>>
+    export type SaveScheduleMutationBody = SaveScheduleRequest
+    export type SaveScheduleMutationError = ProblemDetails
+    export type SaveScheduleMutationVariables = {workspace: string;schedule: string;data: SaveScheduleRequest}
+
+    /** @summary Schedules of the settings file cannot be changed here. */
+export const useSaveSchedule = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSchedule>>, TError,SaveScheduleMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveSchedule>>,
+        TError,
+        SaveScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveScheduleMutationOptions(options), queryClient);
+    }
+
+export const getDeleteScheduleUrl = (workspace: string,
+    schedule: string,
+    params: DeleteScheduleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/schedules/${schedule}?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/schedules/${schedule}`
+}
+
+export const deleteSchedule = async (workspace: string,
+    schedule: string,
+    params: DeleteScheduleParams, options?: Parameters<typeof request>[1]): Promise<ScheduleState> => {
+
+  return request<ScheduleState>(getDeleteScheduleUrl(workspace,schedule,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteScheduleMutationKey = () => ['deleteSchedule'] as const;
+
+export const getDeleteScheduleMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,DeleteScheduleMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,DeleteScheduleMutationVariables, TContext> => {
+
+const mutationKey = getDeleteScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSchedule>>, DeleteScheduleMutationVariables> = (props) => {
+          const {workspace,schedule,params} = props ?? {};
+
+          return  deleteSchedule(workspace,schedule,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSchedule>>>
+
+    export type DeleteScheduleMutationError = ProblemDetails
+    export type DeleteScheduleMutationVariables = {workspace: string;schedule: string;params: DeleteScheduleParams}
+
+    export const useDeleteSchedule = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSchedule>>, TError,DeleteScheduleMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSchedule>>,
+        TError,
+        DeleteScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteScheduleMutationOptions(options), queryClient);
+    }
+
+export const getListConnectionsUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/connections`
+}
+
+/**
+ * @summary External MCP servers and what is approved. For administrators.
+ */
+export const listConnections = async (workspace: string, options?: Parameters<typeof request>[1]): Promise<ConnectionView[]> => {
+
+  return request<ConnectionView[]>(getListConnectionsUrl(workspace),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListConnectionsQueryKey = (workspace: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/connections`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listConnections>>, ProblemDetails>;
+    }
+
+
+export const getListConnectionsQueryOptions = <TData = Awaited<ReturnType<typeof listConnections>>, TError = ProblemDetails>(workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListConnectionsQueryKey(workspace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConnections>>> = ({ signal }) => listConnections(workspace, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> }
+}
+
+export type ListConnectionsQueryResult = NonNullable<Awaited<ReturnType<typeof listConnections>>>
+export type ListConnectionsQueryError = ProblemDetails
+
+
+/** @summary External MCP servers and what is approved. For administrators. */
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ProblemDetails>(
+ workspace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listConnections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> }
+/** @summary External MCP servers and what is approved. For administrators. */
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listConnections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> }
+/** @summary External MCP servers and what is approved. For administrators. */
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> }
+/** @summary External MCP servers and what is approved. For administrators. */
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> } {
+
+  const queryOptions = getListConnectionsQueryOptions(workspace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listConnections>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuspendConnectionUrl = (workspace: string,
+    server: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/connections/${server}/suspend`
+}
+
+/**
+ * @summary Works at once, also for running audits. It cannot give more than the settings approve.
+ */
+export const suspendConnection = async (workspace: string,
+    server: string,
+    suspendConnectionRequest: SuspendConnectionRequest, options?: Parameters<typeof request>[1]): Promise<ConnectionStatus> => {
+
+  return request<ConnectionStatus>(getSuspendConnectionUrl(workspace,server),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(suspendConnectionRequest)
+  }
+);}
+
+
+
+
+
+export const getSuspendConnectionMutationKey = () => ['suspendConnection'] as const;
+
+export const getSuspendConnectionMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suspendConnection>>, TError,SuspendConnectionMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof suspendConnection>>, TError,SuspendConnectionMutationVariables, TContext> => {
+
+const mutationKey = getSuspendConnectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suspendConnection>>, SuspendConnectionMutationVariables> = (props) => {
+          const {workspace,server,data} = props ?? {};
+
+          return  suspendConnection(workspace,server,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuspendConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof suspendConnection>>>
+    export type SuspendConnectionMutationBody = SuspendConnectionRequest
+    export type SuspendConnectionMutationError = ProblemDetails
+    export type SuspendConnectionMutationVariables = {workspace: string;server: string;data: SuspendConnectionRequest}
+
+    /** @summary Works at once, also for running audits. It cannot give more than the settings approve. */
+export const useSuspendConnection = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suspendConnection>>, TError,SuspendConnectionMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suspendConnection>>,
+        TError,
+        SuspendConnectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuspendConnectionMutationOptions(options), queryClient);
+    }
+
+export const getProbeConnectionUrl = (workspace: string,
+    server: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/connections/${server}/probe`
+}
+
+/**
+ * @summary Asks the server what it offers and compares it with what is approved.
+ */
+export const probeConnection = async (workspace: string,
+    server: string, options?: Parameters<typeof request>[1]): Promise<ConnectionProbe> => {
+
+  return request<ConnectionProbe>(getProbeConnectionUrl(workspace,server),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getProbeConnectionMutationKey = () => ['probeConnection'] as const;
+
+export const getProbeConnectionMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof probeConnection>>, TError,ProbeConnectionMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof probeConnection>>, TError,ProbeConnectionMutationVariables, TContext> => {
+
+const mutationKey = getProbeConnectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof probeConnection>>, ProbeConnectionMutationVariables> = (props) => {
+          const {workspace,server} = props ?? {};
+
+          return  probeConnection(workspace,server,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProbeConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof probeConnection>>>
+
+    export type ProbeConnectionMutationError = ProblemDetails
+    export type ProbeConnectionMutationVariables = {workspace: string;server: string}
+
+    /** @summary Asks the server what it offers and compares it with what is approved. */
+export const useProbeConnection = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof probeConnection>>, TError,ProbeConnectionMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof probeConnection>>,
+        TError,
+        ProbeConnectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProbeConnectionMutationOptions(options), queryClient);
+    }
 
 export const getStartRunUrl = (workspace: string,) => {
 

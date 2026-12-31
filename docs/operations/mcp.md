@@ -31,6 +31,7 @@ A client that signs in by itself needs an [authorization server](access.md#an-au
 |---|---|
 | `list_workspaces`, `get_workspace`, `get_overview` | Workspaces, repositories, schedules, their state in numbers |
 | `list_repositories`, `get_repository` | Repositories, their last audit and open findings |
+| `list_schedules` | Schedules with their next moments and last audit |
 | `list_runs`, `get_run`, `get_coverage`, `list_units` | Audits, their commits, what was checked and what was not |
 | `get_run_report` | The report of a finished run |
 | `get_dependency_graph` | [Links between repositories](graph.md) and the consumers a change can reach |

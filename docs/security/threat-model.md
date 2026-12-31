@@ -43,6 +43,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Building the analyzed code attacks the host | A container without credentials and network | Done for regression tests (#25) |
 | An update brings a manipulated agent | Known packages only, signature of the registry, no scripts, a rehearsal without a way out, no way to an older version ([ADR-018](../adr/adr-018-versions-of-agents.md)) | Done (#27). A vendor who signs something bad is not detected |
 | Parallel calls or a broken provider use up the account | A reservation before every call, limits, a pause for everybody ([ADR-017](../adr/adr-017-budgets-and-circuit-breaker.md)) | Done (#26) |
+| An approved external server turns hostile between two deployments | An administrator stops it at once, also for running audits; the portal cannot approve anything ([ADR-021](../adr/adr-021-management-in-the-portal.md)) | Done (#32) |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
 | A client of MCP is talked into spending the budget or hiding a finding | Writing is off; a grant for each tool and token, taken back at once ([ADR-020](../adr/adr-020-writing-through-mcp.md)) | Done (#30). Whether a client asks its user is outside our control |
@@ -107,5 +108,8 @@ configuration and an unknown key in it stop the start. JSON with an unknown memb
 - Git still runs in the Host, not in a container of its own.
 - After a crash of the executor a running sandbox goes on, within its limits, until the executor starts again. Its way to the provider
   closes with the time limit of the job.
-- Local mode has no TLS, no limit on sign-in attempts and no revocation without a restart. The token must be long and random.
+- Local mode has no TLS and no limit on sign-in attempts. The token must be long and random.
+- Agents belong to the installation: an administrator of any workspace can change their versions and see their total use. Teams that do not
+  trust each other need separate installations (ADR-021).
+- A command that was allowed and then failed is not in the audit trail.
 - No independent security audit has been performed.

@@ -66,6 +66,8 @@ The installation decides what can be read at all. Without these settings every s
 
 - One planned moment gives one run, also when the event arrives twice. After a downtime a schedule gets **one** catch-up run.
 - When the clocks change, a nightly run still happens once: a missing 02:30 becomes 03:00, a repeated 02:30 is used once.
+- Operators can create more schedules in the [portal](portal.md#schedules). They are kept in the database, name only repositories and groups of
+  this file, and stop when those are gone. When both have the same id, the file wins.
 - A pause is not made up for: missed moments are skipped.
 - Runs of one workspace that share a repository wait for each other. A manual run goes up to ten minutes ahead of the queue.
 

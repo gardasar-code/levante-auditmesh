@@ -14,6 +14,7 @@ using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
 
 namespace Levante.AuditMesh.Application.Queries;
 
@@ -23,8 +24,11 @@ namespace Levante.AuditMesh.Application.Queries;
 /// </summary>
 public sealed class AuditQueries(
     IAuditReader reader, IRunStore runs, IPlanStore plans, IFindingStore findings, ISettingsStore settings, IScheduleStore schedules, GraphReader graph,
-    ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents)
+    ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents,
+    IScheduleRules rules, TimeProvider time)
 {
+    private const int NextMoments = 3;
+
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
 
     public async Task<IReadOnlyList<WorkspaceSummary>> ListWorkspacesAsync(AccessContext access, CancellationToken ct)
@@ -46,7 +50,7 @@ public sealed class AuditQueries(
         access.Demand(AccessRight.Read, workspace);
         var current = await settings.FindAsync(workspace, ct) ?? throw new ObjectNotFoundException();
         var states = access.VisibleRepositories(workspace) is null
-            ? (await schedules.ListAsync(ct)).Where(item => item.Workspace == workspace).ToDictionary(static item => item.Id)
+            ? (await schedules.ListAsync(ct)).Where(item => item.Workspace == workspace && (item.Active || item.Origin == ScheduleOrigin.Operator || current.Schedules.Any(known => known.Id == item.Id)))
             : [];
         return new WorkspaceView
         {
@@ -55,11 +59,7 @@ public sealed class AuditQueries(
             Agents = [new AgentChoice { Provider = current.Provider, Model = current.Model }, .. current.Agents.Alternatives],
             Repositories = [.. current.Repositories.Where(item => access.CanSee(workspace, item.Id)).Select(static item => new RepositoryView(item.Id, item.Branch, item.Profiles, item.Tags))],
             Groups = [.. current.Groups.Where(group => group.Members.All(id => access.CanSee(workspace, id))).Select(static group => new GroupView(group.Id, group.Members))],
-            Schedules =
-            [
-                .. current.Schedules.Where(item => states.ContainsKey(item.Id)).Select(item => new ScheduleView(
-                    item.Id, item.Cron, states[item.Id].TimeZone, item.Mode, item.Group, item.Repositories, states[item.Id].Active, states[item.Id].Paused, states[item.Id].Version)),
-            ],
+            Schedules = [.. states.OrderBy(static item => item.Id, StringComparer.Ordinal).Select(ScheduleView.From)],
         };
     }
 
@@ -68,6 +68,20 @@ public sealed class AuditQueries(
         access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
         return page.Cut(
             await reader.ListRunsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static run => run.Id.ToString()).Select(RunView.From);
+    }
+
+    /// <summary>With the next moments and the last audit. Empty for a caller who is limited to some repositories.</summary>
+    public async Task<IReadOnlyList<ScheduleDetails>> ListSchedulesAsync(AccessContext access, WorkspaceId workspace, CancellationToken ct)
+    {
+        var shown = (await GetWorkspaceAsync(access, workspace, ct)).Schedules;
+        var last = shown.Count == 0 ? new Dictionary<string, AuditRun>() : await reader.ListLastScheduledAsync(workspace, ct);
+        return
+        [
+            .. shown.Select(item => new ScheduleDetails(
+                item,
+                item is { Active: true, Paused: false } ? rules.ListNext(item.Cron, item.TimeZone, time.GetUtcNow(), NextMoments) : [],
+                last.GetValueOrDefault(item.Id) is { } run ? RunView.From(run) : null)),
+        ];
     }
 
     public async Task<RunDetails> GetRunAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
@@ -181,8 +195,9 @@ public sealed class AuditQueries(
         Read<RunReport>(await GetReportAsync(access, workspace, runId, ReportFormat.Json, ct));
 
     /// <summary>A provider that does not answer in time is not available. The reason stays in the log of the server.</summary>
-    public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(AccessContext access, CancellationToken ct)
     {
+        var today = access.Role.Allows(AccessRight.Administer) ? await reader.SumProvidersAsync(new DateTimeOffset(time.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero), ct) : null;
         List<ProviderView> found = [];
         var states = (await calls.ListStatesAsync(ct)).Where(static state => state.Reason is not null).ToDictionary(static state => state.Provider, static state => new ProviderPause(state.Reason!.Value, state.RetryAt));
         foreach (var provider in providers)
@@ -200,7 +215,7 @@ public sealed class AuditQueries(
         }
 
         found.AddRange(SettingsNormalizer.Providers.Except(found.Select(static item => item.Id)).Select(id => new ProviderView(id, Enabled: false, Available: false, null, agents.For(id), null)));
-        return found;
+        return today is null ? found : [.. found.Select(item => item with { Today = today.GetValueOrDefault(item.Id) ?? new ProviderDay(0, 0, null, 0) })];
     }
 
     internal static async Task<CoverageView> ReadCoverageAsync(IAuditReader reader, IPlanStore plans, Guid runId, CancellationToken ct)

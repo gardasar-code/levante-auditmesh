@@ -18,7 +18,7 @@ public sealed record CollectedContext(IReadOnlyList<ContextCall> Calls, IReadOnl
 /// Asks the approved servers about the links of a run, once and before the analysis: all units see the same answer, and the number of
 /// calls is known in advance. An agent cannot ask anything. A run keeps the settings it was created with, but an approval has to hold now.
 /// </summary>
-public sealed class ContextCollector(IContextGateway gateway, ISettingsStore current, ArtifactService storage, TimeProvider time)
+public sealed class ContextCollector(IContextGateway gateway, ISettingsStore current, IConnectionStore connections, ArtifactService storage, TimeProvider time)
 {
     public const string MediaType = "text/plain";
 
@@ -78,7 +78,8 @@ public sealed class ContextCollector(IContextGateway gateway, ISettingsStore cur
 
     /// <summary>What the current settings still approve of the server. Another address is another server.</summary>
     private async Task<HashSet<(string Name, string Digest)>> FindApprovedAsync(WorkspaceId workspace, ContextServerSettings server, CancellationToken ct) =>
-        (await current.FindAsync(workspace, ct))?.ContextServers.FirstOrDefault(item => item.Id == server.Id) is { Enabled: true } now && now.Url == server.Url
+        !(await connections.ListAsync(workspace, ct)).Any(item => item.Server == server.Id && item.Suspended)
+        && (await current.FindAsync(workspace, ct))?.ContextServers.FirstOrDefault(item => item.Id == server.Id) is { Enabled: true } now && now.Url == server.Url
             ? [.. now.Capabilities.Select(static item => (item.Name, item.Digest))]
             : [];
 

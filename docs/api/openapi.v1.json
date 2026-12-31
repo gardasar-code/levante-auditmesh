@@ -188,6 +188,216 @@
         }
       }
     },
+    "/api/v1/providers/{provider}/update": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Asks the executor for another version of an agent. The list of providers shows the result.",
+        "operationId": "updateProvider",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/{provider}/rollback": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Returns to the version before.",
+        "operationId": "rollBackProvider",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "tags": [
@@ -204,6 +414,247 @@
                   "items": {
                     "$ref": "#/components/schemas/WorkspaceSummary"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/state": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Database, queue, scheduler and storage in numbers. For administrators.",
+        "operationId": "getSystemState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/access": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Who has access to the workspaces of the caller. For administrators.",
+        "operationId": "getAccess",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/audit-trail": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Accepted and refused commands, the newest first. For administrators.",
+        "operationId": "listAuditTrail",
+        "parameters": [
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "A part of the name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "command",
+            "in": "query",
+            "description": "For example run.start.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "rest",
+                "mcp",
+                "internal"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "accepted",
+                "denied"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfTrailEntry"
                 }
               }
             }
@@ -478,7 +929,7 @@
     "/api/v1/workspaces/{workspace}/schedules/{schedule}/pause": {
       "post": {
         "tags": [
-          "Workspaces"
+          "Schedules"
         ],
         "operationId": "pauseSchedule",
         "parameters": [
@@ -661,6 +1112,699 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/schedules": {
+      "get": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "With the next moments and the last audit.",
+        "operationId": "listSchedules",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleDetails"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/schedules/preview": {
+      "get": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "The next moments of an expression. Nothing is saved.",
+        "operationId": "previewSchedule",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cron",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/schedules/{schedule}": {
+      "put": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "Schedules of the settings file cannot be changed here.",
+        "operationId": "saveSchedule",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schedule",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Schedules"
+        ],
+        "operationId": "deleteSchedule",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schedule",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/connections": {
+      "get": {
+        "tags": [
+          "Connections"
+        ],
+        "summary": "External MCP servers and what is approved. For administrators.",
+        "operationId": "listConnections",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/connections/{server}/suspend": {
+      "post": {
+        "tags": [
+          "Connections"
+        ],
+        "summary": "Works at once, also for running audits. It cannot give more than the settings approve.",
+        "operationId": "suspendConnection",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "server",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/connections/{server}/probe": {
+      "post": {
+        "tags": [
+          "Connections"
+        ],
+        "summary": "Asks the server what it offers and compares it with what is approved.",
+        "operationId": "probeConnection",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "server",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProbe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2519,6 +3663,36 @@
   },
   "components": {
     "schemas": {
+      "AccessChannel": {
+        "enum": [
+          "rest",
+          "mcp",
+          "internal"
+        ],
+        "description": "Where a request came from. It is recorded and never widens the access."
+      },
+      "AccessView": {
+        "required": [
+          "principals",
+          "mcp"
+        ],
+        "type": "object",
+        "properties": {
+          "principals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalView"
+            },
+            "description": "Only those with a grant for a workspace the caller has as a whole."
+          },
+          "mcp": {
+            "description": "The own MCP server.",
+            "$ref": "#/components/schemas/McpServerView"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Who has access, without hashes of tokens and without subjects of the authorization server."
+      },
       "AgentCapabilities": {
         "required": [
           "version",
@@ -2663,6 +3837,26 @@
         },
         "additionalProperties": false
       },
+      "ApprovedCapability": {
+        "required": [
+          "name",
+          "isTool",
+          "digest"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isTool": {
+            "type": "boolean"
+          },
+          "digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "AttemptView": {
         "required": [
           "number",
@@ -2711,6 +3905,12 @@
           }
         },
         "additionalProperties": false
+      },
+      "AuditOutcome": {
+        "enum": [
+          "accepted",
+          "denied"
+        ]
       },
       "AuditTaskStatus": {
         "enum": [
@@ -2823,6 +4023,14 @@
         "additionalProperties": false,
         "description": "Statements of the agents by the result of their check. Only confirmed ones become findings."
       },
+      "CapabilityApproval": {
+        "enum": [
+          "none",
+          "approved",
+          "changed",
+          "missing"
+        ]
+      },
       "Confidence": {
         "enum": [
           "low",
@@ -2830,6 +4038,153 @@
           "high"
         ],
         "description": "How strong the evidence is. It is not a probability."
+      },
+      "ConnectionCalls": {
+        "required": [
+          "received",
+          "denied",
+          "unavailable",
+          "skipped",
+          "lastAt"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "denied": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unavailable": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectionProbe": {
+        "required": [
+          "at",
+          "problem",
+          "offered"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When it was asked.",
+            "format": "date-time"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why there is no answer, in our own words."
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferedCapability"
+            },
+            "description": "What the server offers, and what is approved but missing."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectionStatus": {
+        "required": [
+          "id",
+          "suspended",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectionView": {
+        "required": [
+          "id",
+          "url",
+          "enabled",
+          "suspended",
+          "version",
+          "hasCredential",
+          "maxCallsPerRun",
+          "approved",
+          "calls"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "In the settings."
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "By an administrator. It wins over the settings."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hasCredential": {
+            "type": "boolean",
+            "description": "Only whether there is one. Neither its value nor its name is shown."
+          },
+          "maxCallsPerRun": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovedCapability"
+            }
+          },
+          "calls": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Questions of the last 30 days. Null: none.",
+                "$ref": "#/components/schemas/ConnectionCalls"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "ContextCounts": {
         "required": [
@@ -3347,6 +4702,27 @@
         },
         "additionalProperties": false
       },
+      "GrantView": {
+        "required": [
+          "workspace",
+          "repositories"
+        ],
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "The workspace."
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Empty: all."
+          }
+        },
+        "additionalProperties": false
+      },
       "GraphPlace": {
         "required": [
           "path",
@@ -3558,6 +4934,80 @@
         },
         "additionalProperties": false
       },
+      "McpServerView": {
+        "required": [
+          "path",
+          "allowWriteTools",
+          "requestsPerMinute",
+          "maxResultBytes",
+          "authority"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "allowWriteTools": {
+            "type": "boolean"
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxResultBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "authority": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OfferedCapability": {
+        "required": [
+          "name",
+          "isTool",
+          "readOnly",
+          "digest",
+          "description",
+          "approval"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of a tool or the template of a resource."
+          },
+          "isTool": {
+            "type": "boolean",
+            "description": "Otherwise it is a resource."
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "The server says that it changes nothing. Others cannot be approved."
+          },
+          "digest": {
+            "type": "string",
+            "description": "What the settings have to name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Text of the server, shortened. It is data."
+          },
+          "approval": {
+            "description": "Compared with the settings.",
+            "$ref": "#/components/schemas/CapabilityApproval"
+          }
+        },
+        "additionalProperties": false
+      },
       "OverviewView": {
         "required": [
           "since",
@@ -3714,6 +5164,30 @@
         },
         "additionalProperties": false
       },
+      "PageOfTrailEntry": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailEntry"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfUnitView": {
         "required": [
           "items",
@@ -3771,6 +5245,60 @@
           },
           "excerpt": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PrincipalKind": {
+        "enum": [
+          "token",
+          "oAuth"
+        ]
+      },
+      "PrincipalView": {
+        "required": [
+          "name",
+          "kind",
+          "role",
+          "expiresAt",
+          "grants",
+          "mcpTools"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "As in the audit trail."
+          },
+          "kind": {
+            "description": "How they sign in.",
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "role": {
+            "description": "What they may do.",
+            "$ref": "#/components/schemas/Role"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null: never.",
+            "format": "date-time"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantView"
+            },
+            "description": "Where."
+          },
+          "mcpTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tools that change something. They work only when the server allows them and the role is enough."
           }
         },
         "additionalProperties": false
@@ -3833,6 +5361,41 @@
         "additionalProperties": false,
         "description": "What is running: goes into the API and into the manifest of every run."
       },
+      "ProviderDay": {
+        "required": [
+          "calls",
+          "callsWithoutUsage",
+          "reportedTokens",
+          "countedTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "description": "Counted against the limit.",
+            "format": "int32"
+          },
+          "callsWithoutUsage": {
+            "type": "integer",
+            "description": "The provider reported no tokens for them. They may still have been paid for.",
+            "format": "int32"
+          },
+          "reportedTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Input and output. Null: no call has a report.",
+            "format": "int64"
+          },
+          "countedTokens": {
+            "type": "integer",
+            "description": "What the limit counts: the reports, and estimates for the rest.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderLimits": {
         "type": "object",
         "properties": {
@@ -3875,6 +5438,25 @@
         },
         "additionalProperties": false
       },
+      "ProviderRequest": {
+        "required": [
+          "provider",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderView": {
         "required": [
           "id",
@@ -3888,7 +5470,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Name used in the settings."
+            "description": "Name in the settings."
           },
           "enabled": {
             "type": "boolean",
@@ -3896,7 +5478,7 @@
           },
           "available": {
             "type": "boolean",
-            "description": "It can be called now."
+            "description": "It could be called now."
           },
           "capabilities": {
             "oneOf": [
@@ -3904,13 +5486,13 @@
                 "type": "null"
               },
               {
-                "description": "Null when it is not available.",
+                "description": "Version and events of the program.",
                 "$ref": "#/components/schemas/AgentCapabilities"
               }
             ]
           },
           "limits": {
-            "description": "Limits of its account in this installation.",
+            "description": "Limits of the installation.",
             "$ref": "#/components/schemas/ProviderLimits"
           },
           "pause": {
@@ -3919,10 +5501,74 @@
                 "type": "null"
               },
               {
-                "description": "Null: calls are not held back.",
+                "description": "Why nobody calls it.",
                 "$ref": "#/components/schemas/ProviderPause"
               }
             ]
+          },
+          "today": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Use since midnight UTC in all workspaces. Null for a caller who is not an administrator.",
+                "$ref": "#/components/schemas/ProviderDay"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "QueueState": {
+        "required": [
+          "waiting",
+          "later",
+          "running",
+          "lost",
+          "oldestWaitingAt",
+          "blockedRuns",
+          "deferredRuns"
+        ],
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "integer",
+            "description": "Tasks that can start now.",
+            "format": "int32"
+          },
+          "later": {
+            "type": "integer",
+            "description": "Tasks that wait for a moment, for example after a failure.",
+            "format": "int32"
+          },
+          "running": {
+            "type": "integer",
+            "description": "Tasks of living workers.",
+            "format": "int32"
+          },
+          "lost": {
+            "type": "integer",
+            "description": "Tasks whose worker does not answer. Another one takes them.",
+            "format": "int32"
+          },
+          "oldestWaitingAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Since when the first task could have started.",
+            "format": "date-time"
+          },
+          "blockedRuns": {
+            "type": "integer",
+            "description": "Audits that need an operator.",
+            "format": "int32"
+          },
+          "deferredRuns": {
+            "type": "integer",
+            "description": "Audits that go on by themselves.",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -4484,6 +6130,149 @@
         },
         "additionalProperties": false
       },
+      "SaveScheduleRequest": {
+        "required": [
+          "mode",
+          "cron",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/RunMode"
+          },
+          "cron": {
+            "type": "string",
+            "description": "Quartz format, starts with seconds."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "For example Europe/Madrid."
+          },
+          "group": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Version that was read before the change. Without it a new schedule is created.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScheduleDetails": {
+        "required": [
+          "schedule",
+          "next",
+          "last"
+        ],
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "description": "The schedule.",
+            "$ref": "#/components/schemas/ScheduleView"
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "The next moments in UTC. Empty while it is paused or not active."
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The last audit it has started.",
+                "$ref": "#/components/schemas/RunView"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScheduleOrigin": {
+        "enum": [
+          "settings",
+          "operator"
+        ],
+        "description": "Who owns a schedule. Only the owner changes it; both can be paused."
+      },
+      "SchedulePreview": {
+        "required": [
+          "next",
+          "cronValid",
+          "timeZoneValid",
+          "tooOften"
+        ],
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "In UTC. Empty when the expression or the time zone is not valid, or no moment is left."
+          },
+          "cronValid": {
+            "type": "boolean",
+            "description": "The expression can be read."
+          },
+          "timeZoneValid": {
+            "type": "boolean",
+            "description": "The time zone is known."
+          },
+          "tooOften": {
+            "type": "boolean",
+            "description": "The moments are closer than 15 minutes, so it cannot be saved."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SchedulerState": {
+        "required": [
+          "triggers",
+          "nextAt",
+          "late"
+        ],
+        "type": "object",
+        "properties": {
+          "triggers": {
+            "type": "integer",
+            "description": "Schedules that are active and not paused.",
+            "format": "int32"
+          },
+          "nextAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next planned moment.",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "The planned moment has passed, and nothing was started: the scheduler does not work."
+          }
+        },
+        "additionalProperties": false
+      },
       "ScheduleState": {
         "required": [
           "id",
@@ -4508,6 +6297,7 @@
       "ScheduleView": {
         "required": [
           "id",
+          "origin",
           "cron",
           "timeZone",
           "mode",
@@ -4521,6 +6311,9 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ScheduleOrigin"
           },
           "cron": {
             "type": "string"
@@ -4552,6 +6345,33 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SchemaState": {
+        "required": [
+          "current",
+          "last",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "boolean",
+            "description": "The database is exactly as this version expects it."
+          },
+          "last": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the last migration."
+          },
+          "applied": {
+            "type": "integer",
+            "description": "Number of migrations.",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -4727,6 +6547,83 @@
         "additionalProperties": false,
         "description": "What the last run that confirmed the finding saw."
       },
+      "StorageState": {
+        "required": [
+          "artifacts",
+          "bytes",
+          "freeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "artifacts": {
+            "type": "integer",
+            "description": "Evidence files and reports.",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "Their size.",
+            "format": "int64"
+          },
+          "freeBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Free space where they are. Null: not known.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SuspendConnectionRequest": {
+        "required": [
+          "suspended",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "suspended": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "description": "0 before the first decision.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SystemView": {
+        "required": [
+          "at",
+          "schema",
+          "queue",
+          "scheduler",
+          "storage"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaState"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueState"
+          },
+          "scheduler": {
+            "$ref": "#/components/schemas/SchedulerState"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageState"
+          }
+        },
+        "additionalProperties": false,
+        "description": "State of the installation in numbers, without names, texts of errors and addresses."
+      },
       "TaskView": {
         "required": [
           "id",
@@ -4808,6 +6705,44 @@
           "notReproduced",
           "inconclusive"
         ]
+      },
+      "TrailEntry": {
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "channel",
+          "command",
+          "subject",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/AccessChannel"
+          },
+          "command": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AuditOutcome"
+          }
+        },
+        "additionalProperties": false
       },
       "TriageRequest": {
         "required": [
@@ -4941,6 +6876,19 @@
           }
         },
         "additionalProperties": false
+      },
+      "UpdateProviderRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Without a version the newest compatible one is meant."
       },
       "UsageTotals": {
         "required": [
@@ -5142,10 +7090,16 @@
   ],
   "tags": [
     {
+      "name": "Connections"
+    },
+    {
       "name": "Findings"
     },
     {
       "name": "Runs"
+    },
+    {
+      "name": "Schedules"
     },
     {
       "name": "System"

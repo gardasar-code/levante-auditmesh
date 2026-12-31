@@ -86,4 +86,24 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         database.AddRange(reports);
         return database.SaveAsync(ct);
     }
+
+    public async Task<IReadOnlyDictionary<string, AuditRun>> ListLastScheduledAsync(WorkspaceId workspace, CancellationToken ct)
+    {
+        var last = await database.Runs.Where(row => row.Workspace == workspace && row.ScheduleId != null)
+            .GroupBy(static row => row.ScheduleId).Select(static group => group.OrderByDescending(static row => row.Id).First().Id).ToListAsync(ct);
+        return await database.Runs.Where(row => last.Contains(row.Id)).ToDictionaryAsync(static row => row.ScheduleId!, ct);
+    }
+
+    public async Task<IReadOnlyDictionary<string, ProviderDay>> SumProvidersAsync(DateTimeOffset since, CancellationToken ct) => (await database.Executions
+            .Where(row => row.StartedAt >= since).GroupBy(static row => row.Provider)
+            .Select(static group => new
+            {
+                group.Key,
+                Calls = group.Count(),
+                Without = group.Count(static row => row.InputTokens == null || row.OutputTokens == null),
+                Any = group.Any(static row => row.InputTokens != null || row.OutputTokens != null),
+                Reported = group.Sum(static row => (row.InputTokens ?? 0) + (row.OutputTokens ?? 0)),
+                Counted = group.Sum(static row => row.CountedTokens),
+            }).ToListAsync(ct))
+        .ToDictionary(static item => item.Key, static item => new ProviderDay(item.Calls, item.Without, item.Any ? item.Reported : null, item.Counted));
 }

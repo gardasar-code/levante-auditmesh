@@ -36,6 +36,38 @@ internal sealed record TriageRequest
     public DateTimeOffset? ExpiresAt { get; init; }
 }
 
+internal sealed record SaveScheduleRequest
+{
+    public required RunMode Mode { get; init; }
+
+    /// <summary>Quartz format, starts with seconds.</summary>
+    public required string Cron { get; init; }
+
+    /// <summary>For example Europe/Madrid.</summary>
+    public required string TimeZone { get; init; }
+
+    public string? Group { get; init; }
+
+    public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
+
+    /// <summary>Version that was read before the change. Without it a new schedule is created.</summary>
+    public long? ExpectedVersion { get; init; }
+}
+
+internal sealed record SuspendConnectionRequest
+{
+    public required bool Suspended { get; init; }
+
+    /// <summary>0 before the first decision.</summary>
+    public required long ExpectedVersion { get; init; }
+}
+
+/// <summary>Without a version the newest compatible one is meant.</summary>
+internal sealed record UpdateProviderRequest
+{
+    public string? Version { get; init; }
+}
+
 internal sealed record PauseScheduleRequest
 {
     public required bool Paused { get; init; }

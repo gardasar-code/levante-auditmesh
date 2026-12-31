@@ -3,9 +3,14 @@
 import Chip, { type ChipProps } from '@mui/material/Chip';
 import { useTranslation } from 'react-i18next';
 
-import type { AuditTaskStatus, ContextStatus, FindingStatus, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
+import type { AuditOutcome, AuditTaskStatus, CapabilityApproval, ContextStatus, FindingStatus, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
 
 type Color = ChipProps['color'];
+type ScheduleStatus = 'active' | 'paused' | 'off';
+type AgentStatus = 'ready' | 'paused' | 'unavailable' | 'off';
+type ConnectionStatus = 'enabled' | 'disabled' | 'suspended';
+/** A tool that can change something cannot be approved at all. */
+type ApprovalStatus = CapabilityApproval | 'writes';
 
 const colors = {
   run: { queued: 'default', running: 'info', deferred: 'default', blocked: 'warning', partial: 'warning', succeeded: 'success', failed: 'error', cancelled: 'default' } satisfies Record<RunStatus, Color>,
@@ -13,12 +18,18 @@ const colors = {
   unit: { planned: 'default', checked: 'success', reused: 'success', deferred: 'warning', failed: 'error' } satisfies Record<UnitStatus, Color>,
   task: { pending: 'default', leased: 'info', completed: 'success', blocked: 'warning', failed: 'error', cancelled: 'default' } satisfies Record<AuditTaskStatus, Color>,
   coverage: { unknown: 'default', incomplete: 'warning', complete: 'success' } satisfies Record<RepositoryCoverage, Color>,
+  schedule: { active: 'success', paused: 'warning', off: 'default' } satisfies Record<ScheduleStatus, Color>,
+  agent: { ready: 'success', paused: 'warning', unavailable: 'error', off: 'default' } satisfies Record<AgentStatus, Color>,
+  connection: { enabled: 'success', disabled: 'default', suspended: 'warning' } satisfies Record<ConnectionStatus, Color>,
+  approval: { none: 'default', approved: 'success', changed: 'warning', missing: 'warning', writes: 'error' } satisfies Record<ApprovalStatus, Color>,
+  outcome: { accepted: 'default', denied: 'warning' } satisfies Record<AuditOutcome, Color>,
   context: { received: 'success', unavailable: 'warning', denied: 'error', skipped: 'warning' } satisfies Record<ContextStatus, Color>,
 };
 
 const severityColors: Record<Severity, Color> = { info: 'default', low: 'default', medium: 'warning', high: 'error', critical: 'error' };
 
-type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus };
+type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus }
+  | { kind: 'schedule'; value: ScheduleStatus } | { kind: 'agent'; value: AgentStatus } | { kind: 'connection'; value: ConnectionStatus } | { kind: 'approval'; value: ApprovalStatus } | { kind: 'outcome'; value: AuditOutcome };
 
 /** The word says everything. The colour only helps to find it. */
 export function StatusChip(props: Readonly<Props>) {

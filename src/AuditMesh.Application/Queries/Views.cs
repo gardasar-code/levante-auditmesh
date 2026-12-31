@@ -7,6 +7,7 @@ using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
 
 namespace Levante.AuditMesh.Application.Queries;
 
@@ -37,7 +38,16 @@ public sealed record RepositoryView(RepositoryId Id, string Branch, IReadOnlyLis
 public sealed record GroupView(string Id, IReadOnlyList<RepositoryId> Members);
 
 public sealed record ScheduleView(
-    string Id, string Cron, string TimeZone, RunMode Mode, string? Group, IReadOnlyList<RepositoryId> Repositories, bool Active, bool Paused, long Version);
+    string Id, ScheduleOrigin Origin, string Cron, string TimeZone, RunMode Mode, string? Group, IReadOnlyList<RepositoryId> Repositories, bool Active, bool Paused, long Version)
+{
+    public static ScheduleView From(Schedule schedule) => new(
+        schedule.Id, schedule.Origin, schedule.Cron, schedule.TimeZone, schedule.Mode, schedule.Group, schedule.Repositories, schedule.Active, schedule.Paused, schedule.Version);
+}
+
+/// <param name="Schedule">The schedule.</param>
+/// <param name="Next">The next moments in UTC. Empty while it is paused or not active.</param>
+/// <param name="Last">The last audit it has started.</param>
+public sealed record ScheduleDetails(ScheduleView Schedule, IReadOnlyList<DateTimeOffset> Next, RunView? Last);
 
 public sealed record RunView
 {
@@ -364,13 +374,21 @@ public sealed record GraphView(IReadOnlyList<LinkView> Links, IReadOnlyList<IRea
 /// <param name="Distance">Number of links to the asked repository.</param>
 public sealed record ImpactView(RepositoryId Repository, int Distance);
 
-/// <param name="Id">Name used in the settings.</param>
+/// <param name="Id">Name in the settings.</param>
 /// <param name="Enabled">The installation allows it.</param>
-/// <param name="Available">It can be called now.</param>
-/// <param name="Capabilities">Null when it is not available.</param>
-/// <param name="Limits">Limits of its account in this installation.</param>
-/// <param name="Pause">Null: calls are not held back.</param>
-public sealed record ProviderView(string Id, bool Enabled, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause);
+/// <param name="Available">It could be called now.</param>
+/// <param name="Capabilities">Version and events of the program.</param>
+/// <param name="Limits">Limits of the installation.</param>
+/// <param name="Pause">Why nobody calls it.</param>
+/// <param name="Today">Use since midnight UTC in all workspaces. Null for a caller who is not an administrator.</param>
+public sealed record ProviderView(
+    string Id, bool Enabled, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause, ProviderDay? Today = null);
+
+/// <param name="Calls">Counted against the limit.</param>
+/// <param name="CallsWithoutUsage">The provider reported no tokens for them. They may still have been paid for.</param>
+/// <param name="ReportedTokens">Input and output. Null: no call has a report.</param>
+/// <param name="CountedTokens">What the limit counts: the reports, and estimates for the rest.</param>
+public sealed record ProviderDay(int Calls, int CallsWithoutUsage, long? ReportedTokens, long CountedTokens);
 
 /// <param name="Reason">The failure that stopped the calls.</param>
 /// <param name="RetryAt">When the next call may try. Null: after an operator resumed a run.</param>
