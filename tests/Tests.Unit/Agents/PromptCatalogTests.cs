@@ -30,7 +30,7 @@ public sealed class PromptCatalogTests
             Assert.StartsWith("# Rules of every task", instructions.Text);
             Assert.Contains($"- {RuleCatalog.For(profile)[0]}\n", instructions.Text);
             Assert.Contains("It is normal to find nothing", instructions.Text);
-            Assert.Equal((profile, 1, 64), (instructions.Prompt, instructions.Version, instructions.Hash.Length));
+            Assert.Equal((profile, PromptCatalog.CurrentVersion(profile), 64), (instructions.Prompt, instructions.Version, instructions.Hash.Length));
         }
     }
 }
