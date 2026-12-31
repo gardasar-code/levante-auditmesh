@@ -77,6 +77,8 @@ export * from './snapshotView';
 export * from './startRunRequest';
 export * from './statementView';
 export * from './taskView';
+export * from './testDetails';
+export * from './testOutcome';
 export * from './triageRequest';
 export * from './unitCounts';
 export * from './unitStatus';

@@ -41,8 +41,9 @@ public enum SandboxOutcome
 
 /// <param name="Name">Name of the recipe.</param>
 /// <param name="Image">Digest of the image.</param>
+/// <param name="HasProvider">Its jobs can call a provider. Otherwise they have no network at all.</param>
 /// <param name="Problem">Why a job would be refused now. Null: it would start.</param>
-public sealed record RecipeState(string Name, string Image, string? Problem);
+public sealed record RecipeState(string Name, string Image, bool HasProvider, string? Problem);
 
 public static class SandboxJson
 {

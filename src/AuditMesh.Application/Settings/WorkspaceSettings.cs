@@ -69,6 +69,21 @@ public sealed record RepositorySettings
     public required IReadOnlyList<string> Exclude { get; init; }
 
     public required IReadOnlyList<string> Tags { get; init; }
+
+    /// <summary>Null: code of the repository is never executed.</summary>
+    public TestSettings? Tests { get; init; }
+}
+
+/// <summary>Allows to show confirmed defects with a test. The recipe is described at the executor.</summary>
+public sealed record TestSettings
+{
+    public required string Recipe { get; init; }
+
+    /// <summary>Where the test is placed, relative to the root of the repository.</summary>
+    public required string Directory { get; init; }
+
+    /// <summary>For the agent: language, framework and what is installed in the image.</summary>
+    public required string Framework { get; init; }
 }
 
 public enum SourceKind

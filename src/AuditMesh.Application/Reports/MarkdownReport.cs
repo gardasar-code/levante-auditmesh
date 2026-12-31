@@ -56,6 +56,11 @@ public static partial class MarkdownReport
             Line($"- **Impact:** {Escape(statement.Impact)}");
             Line($"- **Check:** {Escape(statement.Check)}");
             Line($"- **Evidence:** `{statement.Artifact}`");
+            if (statement.Test is { } test)
+            {
+                Line($"- **Regression test:** {Name(test.Outcome)}. {Escape(test.Reason)}{(test.Artifact is { } artifact ? $" `{artifact}`" : string.Empty)}");
+            }
+
             Line();
         }
 

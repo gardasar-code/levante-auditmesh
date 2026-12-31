@@ -232,6 +232,8 @@ test('a finding shows its places once each, and texts of an agent stay text', as
   expect(within(first).getByText('9')).toBeInTheDocument();
   expect(screen.getByText('speaks against it')).toBeInTheDocument();
   expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
+  expect(screen.getByText('Shows the defect')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Download the test and its result' })).toHaveAttribute('href', `${w}/artifacts/${'d'.repeat(64)}`);
   expect(document.querySelector('img')).toBeNull();
   expect(screen.queryByRole('heading', { name: 'Decision' })).not.toBeInTheDocument();
 });

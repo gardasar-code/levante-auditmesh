@@ -2,6 +2,7 @@ using System.Text.Json;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
 using Levante.AuditMesh.Application.Settings;
@@ -82,10 +83,10 @@ public static class Recheck
     public static Guid? ParseKey(string key) => key.StartsWith(Prefix, StringComparison.Ordinal) ? Guid.Parse(key.AsSpan(Prefix.Length)) : null;
 }
 
-/// <summary>What is stored about a check.</summary>
+/// <summary>What is stored about a check. <paramref name="Test"/> is added later, when a test was tried.</summary>
 public sealed record VerificationDetails(
     Verdict Verdict, string Reasoning, Severity Severity, Confidence Confidence, IReadOnlyList<EvidenceAnchor> Evidence, IReadOnlyList<EvidenceAnchor> Contradictions,
-    IReadOnlyList<string> Missing);
+    IReadOnlyList<string> Missing, TestDetails? Test = null);
 
 /// <summary>
 /// The evidence of a defect as a file. It has no ids and dates, so the same evidence always has the same hash. Credentials are removed
@@ -104,7 +105,7 @@ public sealed record EvidenceFile(int SchemaVersion, string Rule, IReadOnlyList<
 /// </summary>
 public sealed class VerifyHandler(
     ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactStore artifacts, ArtifactService storage, ISymbolReader symbols,
-    IFindingStore findings, AgentRunner agents) : IStageHandler
+    IFindingStore findings, AgentRunner agents, Reproducer reproducer) : IStageHandler
 {
     public RunStage Stage => RunStage.Verify;
 
@@ -116,7 +117,8 @@ public sealed class VerifyHandler(
             return await RecheckAsync(task, known, ct);
         }
 
-        var candidate = await candidates.FindAsync(run.Id, Guid.Parse(task.Task.Key), ct) ?? throw new InvalidOperationException("The candidate does not exist.");
+        var reproduces = Reproducer.Handles(task.Task.Key);
+        var candidate = await candidates.FindAsync(run.Id, reproduces ? Reproducer.CandidateOf(task.Task.Key) : Guid.Parse(task.Task.Key), ct) ?? throw new InvalidOperationException("The candidate does not exist.");
         var details = JsonSerializer.Deserialize<CandidateDetails>(candidate.Details, AuditMeshJson.Options)!;
         EvidenceSet evidence;
         try
@@ -128,6 +130,11 @@ public sealed class VerifyHandler(
             return exception.Retryable
                 ? new TaskOutcome.Retry(exception.Message, QueueProcessor.Backoff(task.Task))
                 : new TaskOutcome.Blocked(exception.Message);
+        }
+
+        if (reproduces)
+        {
+            return await reproducer.ExecuteAsync(task, candidate, details, evidence, ct);
         }
 
         List<EvidenceAnchor> anchors = [];
@@ -185,7 +192,8 @@ public sealed class VerifyHandler(
                 Verification = JsonSerializer.Serialize(verification, AuditMeshJson.Options),
                 Artifact = artifact.Sha256,
             },
-            artifact);
+            artifact,
+            verification.Verdict == Verdict.Confirmed ? Reproducer.Plan(run, candidate.Id, anchors) : []);
     }
 
     /// <summary>Looks at a known finding in the current source. It answers nothing when the source cannot be read.</summary>
@@ -299,8 +307,9 @@ public sealed class VerifyHandler(
         new EvidenceFile.Place(anchor, role, Redactor.Redact(evidence.Documents
             .First(item => item.Repository == anchor.Repository && item.Path == anchor.Path).Excerpt(anchor.StartLine, anchor.EndLine))));
 
-    private TaskOutcome.Completed Finish(Candidate candidate, EvidenceArtifact? artifact = null) => new(
+    private TaskOutcome.Completed Finish(Candidate candidate, EvidenceArtifact? artifact = null, IReadOnlyList<NewTask>? next = null) => new(
         JsonSerializer.Serialize(new { status = candidate.Status }, AuditMeshJson.Options),
+        next,
         Commit: async token =>
         {
             if (artifact is not null)

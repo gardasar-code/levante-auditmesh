@@ -48,7 +48,10 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
   },
   finding: {
     rule: 'Правило', confidence: 'Уверенность', firstSeen: 'Замечена впервые', lastChecked: 'Последняя проверка', expires: 'Действует до', cause: 'Причина', expected: 'Ожидается', observed: 'Наблюдается', trigger: 'Что приводит к дефекту', impact: 'Последствия', check: 'Независимая проверка', assumptions: 'Допущения', counter: 'Что говорит против',
-    recommended: 'Как проверить', evidence: 'Доказательства', evidenceHelp: 'Строки в том виде, в каком они были в проверенном коммите. Учётные данные удалены.', evidenceMissing: 'Файл доказательств больше не доступен.', symbol: 'Символ', history: 'История', version: 'Версия {{version}}', system: 'кто: {{actor}}',
+    recommended: 'Как проверить', evidence: 'Доказательства', evidenceHelp: 'Строки в том виде, в каком они были в проверенном коммите. Учётные данные удалены.', evidenceMissing: 'Файл доказательств больше не доступен.', symbol: 'Символ',
+    test: 'Регрессионный тест', testFile: 'Скачать тест и его результат',
+    testOutcomes: { reproduced: 'Показывает дефект', notReproduced: 'Дефект не проявился', inconclusive: 'Нет результата' },
+    history: 'История', version: 'Версия {{version}}', system: 'кто: {{actor}}',
     places: { statement: 'указано анализом', evidence: 'перечитано независимой проверкой', contradiction: 'говорит против' },
   },
   triage: {

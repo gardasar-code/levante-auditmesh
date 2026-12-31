@@ -23,6 +23,7 @@ Host проверяет файл при запуске и **с неверным 
 | `repositories[].branch` | По умолчанию `main` |
 | `repositories[].profiles` | `correctness`, `reliability`, `contracts`, `security`. По умолчанию все |
 | `repositories[].exclude` | Шаблоны, **добавляются** к унаследованным. `bin`, `obj`, `node_modules`, `dist` и `.next` исключены всегда |
+| `repositories[].tests` | [Регрессионные тесты](tests.ru.md) в песочнице: `recipe`, `directory`, `framework`. Без этого раздела код репозитория не запускается |
 | `groups[]` | Репозитории, которые проверяются вместе; `maxGraphDepth` от 1 до 5 |
 | `relationships[]` | Известные зависимости: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
 | `contextServers[]` | [Внешние источники контекста](context.ru.md) |

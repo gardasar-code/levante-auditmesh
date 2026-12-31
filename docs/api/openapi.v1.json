@@ -3652,7 +3652,8 @@
           "recommendedVerification",
           "check",
           "places",
-          "artifact"
+          "artifact",
+          "test"
         ],
         "type": "object",
         "properties": {
@@ -3702,6 +3703,17 @@
           "artifact": {
             "type": "string",
             "description": "SHA-256 of the evidence file, readable as an artifact."
+          },
+          "test": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: no test was tried, the defect is shown by the source only.",
+                "$ref": "#/components/schemas/TestDetails"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3755,6 +3767,39 @@
           }
         },
         "additionalProperties": false
+      },
+      "TestDetails": {
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "description": "Result.",
+            "$ref": "#/components/schemas/TestOutcome"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Our own words, never those of the test."
+          },
+          "artifact": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "SHA-256 of the file with the test and its result. Null: no test ran."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a test said about a confirmed defect. Without it the defect is shown by the source only."
+      },
+      "TestOutcome": {
+        "enum": [
+          "reproduced",
+          "notReproduced",
+          "inconclusive"
+        ]
       },
       "TriageRequest": {
         "required": [

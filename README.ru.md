@@ -56,7 +56,7 @@ dotnet run --project src/AuditMesh.AppHost
 
 - [План](docs/roadmap/README.ru.md)
 - [Обзор архитектуры](docs/architecture/overview.md) и [решения](docs/adr/README.md) (на английском)
-- [Настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
+- [Настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [регрессионные тесты](docs/operations/tests.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
 - [Участие](CONTRIBUTING.ru.md), [Безопасность](SECURITY.ru.md), [Список изменений](CHANGELOG.ru.md)
 
 ## Лицензия

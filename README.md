@@ -56,7 +56,7 @@ server at `http://localhost:5380/mcp` with the same token.
 
 - [Roadmap](docs/roadmap/README.md)
 - [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
-- [Settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [executor](docs/operations/executor.md), [agents](docs/operations/agents.md), [access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
+- [Settings](docs/operations/settings.md), [findings](docs/operations/findings.md), [links between repositories](docs/operations/graph.md), [API and reports](docs/operations/api.md), [MCP server](docs/operations/mcp.md), [external context](docs/operations/context.md), [portal](docs/operations/portal.md), [executor](docs/operations/executor.md), [agents](docs/operations/agents.md), [regression tests](docs/operations/tests.md), [access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

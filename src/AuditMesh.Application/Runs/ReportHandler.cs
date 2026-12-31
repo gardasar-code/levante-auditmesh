@@ -119,7 +119,7 @@ public sealed class ReportHandler(
     private async Task<IReadOnlyList<ReportArtifact>> ReadManifestAsync(WorkspaceId workspace, IReadOnlyList<ReportFinding> found, CancellationToken ct)
     {
         List<ReportArtifact> manifest = [];
-        foreach (var sha256 in found.Select(static item => item.Statement.Artifact).Distinct().Order(StringComparer.Ordinal))
+        foreach (var sha256 in found.SelectMany(static item => (string?[])[item.Statement.Artifact, item.Statement.Test?.Artifact]).OfType<string>().Distinct().Order(StringComparer.Ordinal))
         {
             // Evidence of a finding that was only resolved now can be older than its retention.
             if (await artifacts.FindAsync(workspace, sha256, ct) is { } file)

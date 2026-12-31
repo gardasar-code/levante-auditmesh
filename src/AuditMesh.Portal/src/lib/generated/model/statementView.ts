@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { EvidenceAnchor } from './evidenceAnchor';
+import type { TestDetails } from './testDetails';
 
 /**
  * What the last run that confirmed the finding saw.
@@ -24,4 +25,5 @@ export interface StatementView {
   places: EvidenceAnchor[];
   /** SHA-256 of the evidence file, readable as an artifact. */
   artifact: string;
+  test: null | TestDetails;
 }

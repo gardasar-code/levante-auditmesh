@@ -63,4 +63,6 @@ public sealed record RepositorySection
     public IReadOnlyList<string>? Exclude { get; init; }
 
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    public TestSettings? Tests { get; init; }
 }
