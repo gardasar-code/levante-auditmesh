@@ -12,4 +12,5 @@ export const IssueAction = {
   create: 'create',
   update: 'update',
   close: 'close',
+  reopen: 'reopen',
 } as const;

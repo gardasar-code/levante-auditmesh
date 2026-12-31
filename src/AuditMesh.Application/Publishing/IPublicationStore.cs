@@ -37,6 +37,15 @@ public interface IPublicationStore
     /// <returns>False: another worker has the delivery. Nothing is written.</returns>
     Task<bool> FinishAsync(Delivery delivery, ExternalIssue? issue, CancellationToken ct);
 
+    /// <summary>The issue of this place that was not looked at for the longest time.</summary>
+    Task<ExternalIssue?> FindUncheckedAsync(WorkspaceId workspace, string destination, DateTimeOffset before, CancellationToken ct);
+
+    /// <summary>Saves the state in the tracker, unless the issue was written in the meantime.</summary>
+    Task SaveCheckAsync(ExternalIssue issue, CancellationToken ct);
+
+    /// <summary>All issues of this place count as looked at.</summary>
+    Task PostponeChecksAsync(WorkspaceId workspace, string destination, DateTimeOffset now, CancellationToken ct);
+
     /// <summary>Puts a stopped delivery back into the queue.</summary>
     Task RetryAsync(Delivery delivery, CancellationToken ct);
 }

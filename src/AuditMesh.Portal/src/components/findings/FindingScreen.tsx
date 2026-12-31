@@ -20,6 +20,7 @@ import type { FindingDetails } from '@/lib/generated/model';
 import { canManageRuns, canTriage } from '@/lib/rights';
 
 import { Evidence } from './Evidence';
+import { IssuesSection } from './IssuesSection';
 import { canBeRechecked, RecheckSection } from './RecheckSection';
 import { TriageForm } from './TriageForm';
 
@@ -97,6 +98,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
       ) : null}
       {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
       {canManageRuns(caller.role) && canBeRechecked(finding) ? <RecheckSection workspace={workspace} finding={finding} /> : null}
+      <IssuesSection workspace={workspace} finding={finding} />
       <Section title={t('finding.history')}>
         <List dense disablePadding>
           {history.toReversed().map((item) => (

@@ -36,3 +36,4 @@ a new one supersedes it.
 | [028](adr-028-people-and-mcp-clients.md) | The yes of a person is given outside the client; what the MCP server offers | Accepted |
 | [029](adr-029-facts-of-compilers.md) | Facts of compilers help an agent and prove nothing | Accepted |
 | [030](adr-030-webhooks-and-notifications.md) | An event reports a commit, a message reports a state | Accepted |
+| [031](adr-031-issue-trackers.md) | Trackers get what was approved, and their answers are not trusted | Accepted |

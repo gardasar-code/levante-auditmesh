@@ -118,7 +118,7 @@ public sealed class NotificationSender(
             await channel.SendAsync(target, notification, timeout.Token);
             return End(DeliveryStatus.Sent, null);
         }
-        catch (PublishException exception) when (exception.Failure is PublishFailure.Refused or PublishFailure.Invalid)
+        catch (PublishException exception) when (exception.Failure is PublishFailure.Refused or PublishFailure.Missing or PublishFailure.Invalid)
         {
             return End(DeliveryStatus.Blocked, exception.Message);
         }

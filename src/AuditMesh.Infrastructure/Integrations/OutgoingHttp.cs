@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Sandbox;
@@ -61,6 +62,12 @@ internal sealed class OutgoingHttp(IntegrationOptions options) : IDisposable
     private static PublishException? Judge(HttpResponseMessage response)
     {
         var code = (int)response.StatusCode;
+        if (response.StatusCode == HttpStatusCode.Forbidden && (response.Headers.RetryAfter is not null || Read(response, "x-ratelimit-remaining") == 0))
+        {
+            // This is how GitHub asks to wait.
+            return new PublishException(PublishFailure.Limited, "The server asks to wait.", WaitOf(response));
+        }
+
         return response.StatusCode switch
         {
             _ when code is >= 200 and < 300 => null,
@@ -69,7 +76,10 @@ internal sealed class OutgoingHttp(IntegrationOptions options) : IDisposable
             HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnprocessableEntity =>
                 new PublishException(PublishFailure.Invalid, $"The server does not accept the content ({code})."),
             _ when code is >= 300 and < 400 => new PublishException(PublishFailure.Refused, "The server answered with a redirect."),
-            _ => new PublishException(PublishFailure.Refused, $"The server refused the request ({code}). Check the address, the credential and its rights."),
+            HttpStatusCode.NotFound or HttpStatusCode.Gone => new PublishException(PublishFailure.Missing, $"There is nothing at this address, or the credential cannot see it ({code})."),
+            HttpStatusCode.Unauthorized => new PublishException(PublishFailure.Refused, "The server does not accept the credential (401)."),
+            HttpStatusCode.Forbidden => new PublishException(PublishFailure.Refused, "The credential has no right to do this (403)."),
+            _ => new PublishException(PublishFailure.Refused, $"The server refused the request ({code})."),
         };
     }
 
@@ -77,8 +87,12 @@ internal sealed class OutgoingHttp(IntegrationOptions options) : IDisposable
     {
         { Delta: { } delta } => delta,
         { Date: { } date } => date - DateTimeOffset.UtcNow,
+        _ when Read(response, "x-ratelimit-reset") is { } reset and > 0 and < 253_402_300_800 => DateTimeOffset.FromUnixTimeSeconds(reset) - DateTimeOffset.UtcNow,
         _ => null,
     };
+
+    private static long? Read(HttpResponseMessage response, string header) =>
+        response.Headers.TryGetValues(header, out var values) && long.TryParse(values.First(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private static HttpMessageInvoker Create(bool privateHost) => new(new SocketsHttpHandler
     {

@@ -101,7 +101,7 @@ public sealed class NotificationTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData(500, DeliveryStatus.Pending, "The server failed with 500.")]
     [InlineData(429, DeliveryStatus.Pending, "The server asks to wait.")]
     [InlineData(302, DeliveryStatus.Blocked, "The server answered with a redirect.")]
-    [InlineData(404, DeliveryStatus.Blocked, "The server refused the request (404). Check the address, the credential and its rights.")]
+    [InlineData(404, DeliveryStatus.Blocked, "There is nothing at this address, or the credential cannot see it (404).")]
     [InlineData(400, DeliveryStatus.Blocked, "The server does not accept the content (400).")]
     public async Task Should_Repeat_Only_What_Can_Help_When_The_Receiver_Does_Not_Take_It(int status, DeliveryStatus expected, string reason)
     {

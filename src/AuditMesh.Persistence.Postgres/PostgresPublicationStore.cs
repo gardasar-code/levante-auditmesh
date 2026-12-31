@@ -94,6 +94,18 @@ internal sealed class PostgresPublicationStore(AuditMeshDbContext database, Time
         },
         ct);
 
+    public Task<ExternalIssue?> FindUncheckedAsync(WorkspaceId workspace, string destination, DateTimeOffset before, CancellationToken ct) => database.ExternalIssues
+        .Where(row => row.Workspace == workspace && row.Destination == destination && (row.CheckedAt == null || row.CheckedAt < before))
+        .OrderBy(static row => row.CheckedAt).ThenBy(static row => row.FindingId).FirstOrDefaultAsync(ct);
+
+    public Task SaveCheckAsync(ExternalIssue issue, CancellationToken ct) => database.ExternalIssues
+        .Where(row => row.Workspace == issue.Workspace && row.Destination == issue.Destination && row.FindingId == issue.FindingId && row.UpdatedAt == issue.UpdatedAt)
+        .ExecuteUpdateAsync(
+            set => set.SetProperty(static row => row.Closed, issue.Closed).SetProperty(static row => row.Missing, issue.Missing).SetProperty(static row => row.CheckedAt, issue.CheckedAt), ct);
+
+    public Task PostponeChecksAsync(WorkspaceId workspace, string destination, DateTimeOffset now, CancellationToken ct) => database.ExternalIssues
+        .Where(row => row.Workspace == workspace && row.Destination == destination).ExecuteUpdateAsync(set => set.SetProperty(static row => row.CheckedAt, now), ct);
+
     public Task RetryAsync(Delivery delivery, CancellationToken ct)
     {
         database.Update(delivery);

@@ -51,6 +51,9 @@ public enum IssueAction
     Create,
     Update,
     Close,
+
+    /// <summary>It is closed in the tracker, and the finding needs work.</summary>
+    Reopen,
 }
 
 public sealed record PlannedIssue(Guid FindingId, long FindingVersion, IssueAction Action, IssueContent Issue);
@@ -224,7 +227,7 @@ public sealed class Publications(
         access.Demand(AccessRight.Read, workspace);
         var finding = await findings.FindAsync(workspace, findingId, ct) ?? throw new ObjectNotFoundException();
         access.Demand(AccessRight.Read, workspace, finding.Repositories);
-        return [.. (await store.ListIssuesAsync(workspace, findingId, ct)).Select(static item => new IssueLinkView(item.Destination, item.ExternalId, item.Url, item.Closed, item.UpdatedAt))];
+        return [.. (await store.ListIssuesAsync(workspace, findingId, ct)).Select(static item => new IssueLinkView(item.Destination, item.ExternalId, item.Url, item.Closed, item.Missing, item.UpdatedAt, item.CheckedAt))];
     }
 
     private async Task<PublicationContent> PlanAsync(AccessContext access, PreparePublication request, PublishTargetSettings target, string destination, CancellationToken ct)
@@ -255,9 +258,9 @@ public sealed class Publications(
         foreach (var finding in wanted)
         {
             var issue = IssueText.Create(finding, await findings.GetLastDetailsAsync(finding.Id, ct), target.Labels);
-            var published = known.GetValueOrDefault(finding.Id);
+            var published = known.GetValueOrDefault(finding.Id) is { Missing: false } link ? link : null;
             var reason = !finding.Repositories.All(target.Repositories.Contains) ? "The target does not cover all its repositories."
-                : published is null && issue.Closed ? "It needs no work and was never published."
+                : published is null && issue.Closed ? "It needs no work and has no issue."
                 : published?.ContentHash == issue.Hash ? "Nothing has changed since the last publication."
                 : null;
             if (reason is not null)
@@ -273,7 +276,7 @@ public sealed class Publications(
             }
             else
             {
-                issues.Add(new PlannedIssue(finding.Id, finding.Version, published is null ? IssueAction.Create : issue.Closed ? IssueAction.Close : IssueAction.Update, issue));
+                issues.Add(new PlannedIssue(finding.Id, finding.Version, published is null ? IssueAction.Create : issue.Closed ? IssueAction.Close : published.Closed ? IssueAction.Reopen : IssueAction.Update, issue));
             }
         }
 

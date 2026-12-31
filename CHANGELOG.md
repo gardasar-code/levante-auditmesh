@@ -48,6 +48,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **MCP, people and clients:** calls that wait for the approval of a person in the portal, completion of ids, a bridge for clients that start a program, a tested table of protocol revisions (#40).
 - **Facts of compilers:** agents see who calls a member and which state it changes, for C# at once and for TypeScript in a sandbox; nothing of a repository is built or run, and missing facts are named (#41).
 - **Webhooks and messages:** a new commit or a proposed change on [GitHub or GitLab](docs/operations/webhooks.md) starts an audit of exactly this commit; short signed messages tell the result without texts about defects (#42).
+- **Issues in GitHub and GitLab:** [approved texts](docs/operations/publishing.md) become issues of a private project, once and with labels; a page in the portal for plans, approvals and deliveries; the state in the tracker is shown and never changes a finding (#43).
 
 ### Security
 

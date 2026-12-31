@@ -40,12 +40,12 @@ public sealed class PublicationSender(
         }
 
         var content = JsonSerializer.Deserialize<IssueContent>(delivery.Content, AuditMeshJson.Options)!;
+        var known = (await store.ListIssuesAsync(delivery.Workspace, delivery.FindingId, ct)).FirstOrDefault(item => item.Destination == delivery.Destination);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(OutboxPolicy.Timeout);
         try
         {
-            var known = (await store.ListIssuesAsync(delivery.Workspace, delivery.FindingId, ct)).FirstOrDefault(item => item.Destination == delivery.Destination);
-            var id = known?.ExternalId ?? (await publisher.FindAsync(target, delivery.FindingId, timeout.Token))?.Id;
+            var id = known is { Missing: false } ? known.ExternalId : (await publisher.FindAsync(target, delivery.FindingId, timeout.Token))?.Id;
             var written = id is null ? await publisher.CreateAsync(target, content, timeout.Token) : await publisher.UpdateAsync(target, id, content, timeout.Token);
             var issue = new ExternalIssue
             {
@@ -57,19 +57,25 @@ public sealed class PublicationSender(
                 ContentHash = content.Hash,
                 Closed = written.Closed,
                 UpdatedAt = time.GetUtcNow(),
+                CheckedAt = time.GetUtcNow(),
             };
-            return (End(DeliveryStatus.Sent, null), issue);
+            return (End(DeliveryStatus.Sent, written.LabelsMissing ? "The issue is written, but the tracker did not take the labels. The credential has no right to set them." : null), issue);
         }
         catch (PublishException exception) when (exception.Failure == PublishFailure.Limited)
         {
             // Waiting is not a failure. The attempt is given back.
             return (Later(exception.Message, exception.RetryAfter ?? OutboxPolicy.Backoff(delivery.Attempts)) with { Attempts = delivery.Attempts - 1 }, null);
         }
+        catch (PublishException exception) when (exception.Failure == PublishFailure.Missing && known is not null)
+        {
+            // The next plan shows the finding as a new issue.
+            return (End(DeliveryStatus.Blocked, exception.Message), known with { Missing = true, CheckedAt = time.GetUtcNow() });
+        }
         catch (PublishException exception)
         {
             return (exception.Failure switch
             {
-                PublishFailure.Refused => End(DeliveryStatus.Blocked, exception.Message),
+                PublishFailure.Refused or PublishFailure.Missing => End(DeliveryStatus.Blocked, exception.Message),
                 PublishFailure.Invalid => End(DeliveryStatus.Failed, exception.Message),
                 _ => Again(exception.Message),
             }, null);

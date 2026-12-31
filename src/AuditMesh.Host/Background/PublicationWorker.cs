@@ -3,7 +3,7 @@ using Levante.AuditMesh.Application.Runs;
 
 namespace Levante.AuditMesh.Host.Background;
 
-/// <summary>Sends approved issues, one after another.</summary>
+/// <summary>Sends approved issues, one after another. Between them it looks at the published ones.</summary>
 internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, ILogger<PublicationWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan PollDelay = TimeSpan.FromSeconds(5);
@@ -28,6 +28,10 @@ internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, Que
                     busy = true;
                     LogDone(delivery.PublicationId, delivery.FindingId, delivery.Attempts, delivery.Status.ToString());
                 }
+                else if (await scope.ServiceProvider.GetRequiredService<IssueWatcher>().CheckNextAsync(stoppingToken) is (var destination, { } problem))
+                {
+                    LogNotChecked(destination, problem);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -48,6 +52,9 @@ internal sealed partial class PublicationWorker(IServiceScopeFactory scopes, Que
 
     [LoggerMessage(LogLevel.Information, "Publication {PublicationId}, finding {FindingId}, attempt {Attempt}: {Status}")]
     private partial void LogDone(Guid publicationId, Guid findingId, int attempt, string status);
+
+    [LoggerMessage(LogLevel.Warning, "The state of the issues in {Destination} is unknown: {Problem}")]
+    private partial void LogNotChecked(string destination, string problem);
 
     [LoggerMessage(LogLevel.Error, "The outbox does not work, trying again")]
     private partial void LogFailed(Exception exception);
