@@ -1,4 +1,4 @@
-// The APIs of two model providers without a model. The name of the model in the request chooses the answer. GET /last returns the last request.
+// The APIs of three kinds of model providers without a model. The name of the model in the request chooses the answer. GET /last returns the last request.
 import http from 'node:http';
 
 const answer = '{"schemaVersion":1,"candidates":[],"openQuestions":[],"notInspected":[]}';
@@ -48,6 +48,32 @@ const anthropic = new Map(Object.entries({
   silence: () => {},
 }));
 
+// Servers of many authors use this API. The errors are those of vLLM.
+const chat = new Map(Object.entries({
+  answer: response => choice(response, { content: answer }, 'stop'),
+  refusal: response => choice(response, { content: null, refusal: 'No.' }, 'stop'),
+  filtered: response => choice(response, { content: '' }, 'content_filter'),
+  length: response => choice(response, { content: answer.slice(0, 20) }, 'length'),
+  account: response => json(response, 401, { error: 'Unauthorized' }),
+  quota: response => json(response, 429, { error: { message: 'You exceeded your current quota.', type: 'insufficient_quota', code: 'insufficient_quota' } }),
+  rate: response => json(response, 429, { error: { message: 'Too many requests.', type: 'requests', code: null } }, { 'retry-after': '120' }),
+  long: response => json(response, 400, { error: { message: "This model's maximum context length is 4096 tokens.", type: 'BadRequestError', param: 'input_tokens', code: 400 } }),
+  outage: response => json(response, 500, { error: { message: 'Something broke.' } }),
+  cut: response => {
+    response.writeHead(200, { 'content-type': 'application/json', 'content-length': '1000' });
+    response.write('{"id":"c1",');
+    setTimeout(() => response.destroy(), 100);
+  },
+  silence: () => {},
+}));
+
+function choice(response, content, reason) {
+  json(response, 200, {
+    id: 'c1', object: 'chat.completion', model: 'real-model-1', choices: [{ index: 0, message: { role: 'assistant', ...content }, finish_reason: reason }],
+    usage: { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens: 7, total_tokens: 107 },
+  });
+}
+
 const started = {
   type: 'message_start',
   message: {
@@ -90,7 +116,7 @@ http.createServer((request, response) => {
     if (request.url === '/last') return json(response, 200, last);
     const body = JSON.parse(Buffer.concat(parts).toString());
     last = { calls: (last.calls ?? 0) + 1, path: request.url, headers: request.headers, body };
-    const scenario = (request.url.startsWith('/v1/messages') ? anthropic : openai).get(body.model);
+    const scenario = (request.url.startsWith('/v1/messages') ? anthropic : request.url === '/v1/chat/completions' ? chat : openai).get(body.model);
     if (typeof scenario !== 'function') return json(response, 404, { error: { message: 'No such model.' } });
     scenario(response);
   });

@@ -203,7 +203,7 @@ public sealed class EvaluationRunner(Func<CancellationToken, Task<string>> creat
                 new QueueOptions(),
                 new ContextOptions(),
                 plan.Executor is { } executor ? new SandboxOptions { Url = executor.Url, TokenFile = executor.TokenFile } : new SandboxOptions(),
-                new AgentOptions { Enabled = [.. plan.RealProviders.Where(allowed.Contains)] });
+                plan.Agents(allowed));
         foreach (var agent in services.Where(static item => item.ServiceType == typeof(IAgentProvider)).ToList())
         {
             services.Remove(agent);

@@ -30,6 +30,14 @@ namespace Levante.AuditMesh.Infrastructure;
 
 public static class PipelineExtensions
 {
+    /// <summary>One for every provider of the <see cref="ProviderCatalog"/> that sends something. A test compares both.</summary>
+    internal static IReadOnlyDictionary<string, Type> Adapters { get; } = new Dictionary<string, Type>
+    {
+        [ProviderCatalog.Codex] = typeof(CodexProvider),
+        [ProviderCatalog.Claude] = typeof(ClaudeProvider),
+        [ProviderCatalog.ModelServer] = typeof(ModelServerProvider),
+    };
+
     /// <summary>The stages of an audit and everything they need except the database.</summary>
     public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context, SandboxOptions sandbox, AgentOptions agents, SemanticOptions? semantics = null)
     {
@@ -54,14 +62,9 @@ public static class PipelineExtensions
         services.AddSingleton<IAgentVersions>(static provider => provider.GetRequiredService<SandboxClient>());
         services.AddSingleton<ITestSandbox, SandboxedTests>();
         services.AddSingleton<IAgentProvider, FakeAgentProvider>();
-        if (agents.Enabled.Contains("codex"))
+        foreach (var adapter in agents.Enabled.Distinct(StringComparer.Ordinal).Select(Adapters.GetValueOrDefault).OfType<Type>())
         {
-            services.AddSingleton<IAgentProvider, CodexProvider>();
-        }
-
-        if (agents.Enabled.Contains("claude"))
-        {
-            services.AddSingleton<IAgentProvider, ClaudeProvider>();
+            services.AddSingleton(typeof(IAgentProvider), adapter);
         }
 
         services.AddSingleton(semantics ?? new SemanticOptions());

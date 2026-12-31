@@ -183,7 +183,8 @@ internal sealed class Workspace(DockerEngine docker, ExecutorOptions options)
 
     /// <summary>Everything a sandbox may have is in <see cref="Isolated"/>. The container is not started yet.</summary>
     public Task CreateSandboxAsync(Guid job, string image, Recipe recipe, IReadOnlyDictionary<string, string> environment, string volume, string? network, CancellationToken ct) =>
-        CreateContainerAsync(SandboxName(job), Isolated(job, image, recipe.Command[..1], recipe.Command[1..], environment, recipe, volume,
+        // Without a command the entry point of the own image is used, as for the gateway.
+        CreateContainerAsync(SandboxName(job), Isolated(job, image, recipe.Api is null ? recipe.Command[..1] : null, recipe.Api is null ? recipe.Command[1..] : [ModelQuestion.Command, recipe.Provider!.Paths[0]], environment, recipe, volume,
             network is null ? null : new Dictionary<string, object> { [network] = new { } }), ct);
 
     /// <summary>The check uses the entry point of the own image and otherwise the same container as a job.</summary>

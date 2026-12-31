@@ -93,6 +93,8 @@ An [executor](../operations/executor.md) with the account has to run. Every conf
 dotnet run --project tests/Evaluation -c Release -- run --plan plan.json --allow codex --allow claude --output artifacts/evaluation-1
 ```
 
+For `modelserver` a configuration also names its `model`, and the plan has `contextTokens` ([Model server](../operations/agents.md#model-server)).
+
 The file alone is not enough, every provider is named in the command as well. An audit that could exceed `maxTotalTokens` is not started.
 
 ## Targets

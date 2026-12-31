@@ -15,9 +15,10 @@ internal static class ExecutorProgram
 {
     public static async Task<int> Main(string[] args) => args switch
     {
-        // Both run inside containers that the executor creates.
+        // They run inside containers that the executor creates.
         ["gateway"] => await Gateway.RunAsync(),
         ["check"] => IsolationCheck.Run(),
+        [ModelQuestion.Command, var path] => await ModelQuestion.RunAsync(path),
         _ => await RunAsync(args),
     };
 
@@ -32,6 +33,7 @@ internal static class ExecutorProgram
             options = options with { Image = await FindOwnImageAsync(options) };
         }
 
+        options = options.Complete();
         var problems = options.Validate().ToList();
         if (problems.Count > 0)
         {

@@ -125,6 +125,11 @@ export const en = {
   system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' } },
   agents: {
     help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
+    kind: 'Kind', kindOf: { builtIn: 'part of AuditMesh, no model', program: 'program of a vendor', api: 'API of a model server' }, gaps: 'Limits of the provider', gapOf: {
+      modelRequired: 'It has no default model, so the settings have to name one.', modelNotReported: 'It does not say which model answered.', schemaNotGuaranteed: 'It may ignore the form of the answer. Such an answer is refused and asked for again.', usageNotGuaranteed: 'It may not report tokens. Then an estimate counts.',
+      retryTimeUnknown: 'It does not say when the limit of the account ends.', refusalNotReported: 'A refused question looks like a missing answer.', truncationNotReported: 'It can cut a long question without a word. That is why longer questions are not sent.', noUpdates: 'AuditMesh does not update it.',
+    },
+    contextTokens: 'Longest question with its answer, in tokens',
     concurrent: 'Calls at the same time', callsToday: 'Calls today', callsPerDay: 'Calls in a day, at most', tokensToday: 'Counted tokens today', tokensPerDay: 'Counted tokens in a day, at most', reported: 'Reported tokens today',
     incomplete: 'Some calls have no report about tokens. They count with an estimate and may have cost money. There are no prices here: only the account of the provider shows them.',
     events: 'Versions of {{agent}}', at: 'When', event: 'Event', detail: 'Detail', kinds: { measured: 'Found', activated: 'In use', failed: 'Not accepted', rolledBack: 'Returned', interrupted: 'Interrupted' },
@@ -132,7 +137,7 @@ export const en = {
     rollback: 'Return', rollbackOf: 'Return {{agent}} to the version before', rollbackText: 'Audits use the version {{version}} again, also those that began with the present one.', refused: 'The executor refused.',
     failures: {
       unavailable: 'The provider does not answer.', notIsolated: 'The agent could not be isolated.', busy: 'The agent is busy.', noExecutor: 'The executor does not answer.', authentication: 'The provider does not accept the credential.', quota: 'The quota of the account is used up.', rateLimit: 'The provider asks to wait.',
-      refusal: 'The provider refused the question.', timeout: 'The agent did not finish in time.', malformed: 'The answers cannot be read.', cancelled: 'The call was stopped.',
+      refusal: 'The provider refused the question.', timeout: 'The agent did not finish in time.', malformed: 'The answers cannot be read.', cancelled: 'The call was stopped.', unsupported: 'The provider does not know the model or a part of the request.', tooLong: 'The question is longer than the model reads.',
     },
   },
   connections: {

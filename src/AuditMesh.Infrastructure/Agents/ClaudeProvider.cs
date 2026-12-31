@@ -8,9 +8,9 @@ using Levante.AuditMesh.Infrastructure.Execution;
 namespace Levante.AuditMesh.Infrastructure.Agents;
 
 /// <summary>Claude Code, called as <c>claude --print --output-format stream-json</c>. How it is started is in build/agents/claude.</summary>
-public sealed class ClaudeProvider(SandboxClient sandbox) : SandboxedAgent("claude", sandbox)
+public sealed class ClaudeProvider(SandboxClient sandbox) : SandboxedAgent(ProviderCatalog.Claude, sandbox)
 {
-    private protected override AgentOutput CreateOutput() => new ClaudeOutput();
+    private protected override AgentOutput CreateOutput(AgentRequest request) => new ClaudeOutput();
 }
 
 /// <summary>Messages of Claude Code. The last one, "result", says everything about the end; failures have a status and a name.</summary>

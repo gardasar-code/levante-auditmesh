@@ -12,9 +12,5 @@ export interface AgentCapabilities {
      * @nullable
      */
   version: string | null;
-  /** The provider itself keeps the answer within a schema. */
-  structuredOutput: boolean;
-  /** The provider reports tokens. */
-  usage: boolean;
   runtime?: null | AgentRuntime;
 }

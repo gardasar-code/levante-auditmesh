@@ -15,6 +15,12 @@ public sealed record ProviderLimits
     public int MaxCallsPerDay { get; init; } = 1_000;
 
     public long MaxTokensPerDay { get; init; } = 10_000_000;
+
+    /// <summary>
+    /// What the model reads and writes in one call. A longer question is not sent, and its files are reported as not checked. Null: the
+    /// provider refuses it itself.
+    /// </summary>
+    public int? ContextTokens { get; init; }
 }
 
 public sealed record AgentOptions
@@ -29,9 +35,15 @@ public sealed record AgentOptions
 
     public ProviderLimits For(string provider) => Limits.GetValueOrDefault(provider) ?? new ProviderLimits();
 
-    public IEnumerable<string> Validate() => Limits
-        .Where(static item => item.Value is not { MaxConcurrent: >= 1 and <= 64, MaxCallsPerDay: >= 1, MaxTokensPerDay: >= 1 })
-        .Select(static item => $"Agents:Limits:{item.Key}: MaxConcurrent is from 1 to 64, the other limits are at least 1.");
+    public IEnumerable<string> Validate() =>
+    [
+        .. Limits.Keys.Concat(Enabled).Except(ProviderCatalog.Ids).Select(static name => $"Agents: there is no provider '{name}'."),
+        .. Limits
+            .Where(static item => item.Value is not { MaxConcurrent: >= 1 and <= 64, MaxCallsPerDay: >= 1, MaxTokensPerDay: >= 1, ContextTokens: null or >= AgentBudget.LeastContext })
+            .Select(static item => $"Agents:Limits:{item.Key}: MaxConcurrent is from 1 to 64, ContextTokens at least {AgentBudget.LeastContext}, the other limits at least 1."),
+        .. Enabled.Where(name => ProviderCatalog.Find(name)?.Has(ProviderGap.TruncationNotReported) == true && For(name).ContextTokens is null)
+            .Select(static name => $"Agents:Limits:{name}:ContextTokens is required: the provider can cut a long question without a word."),
+    ];
 }
 
 /// <summary>What was used so far. Calls that run now and calls without a report count with their estimate.</summary>
@@ -52,6 +64,9 @@ public static class AgentBudget
 {
     /// <summary>What an answer can add. The programs have no limit for it.</summary>
     private const long AnswerTokens = 16_000;
+
+    /// <summary>Below it there is no room for a question.</summary>
+    internal const int LeastContext = 24_000;
 
     /// <summary>The rest of the budget of a run is kept for the checks: a candidate without a check is worth nothing.</summary>
     private const double AnalysisShare = 0.7;
@@ -78,7 +93,8 @@ public static class AgentBudget
     {
         ({ InputTokens: { } input, OutputTokens: { } output }, _) => input + output,
         // The provider refused before the model saw anything.
-        (null, AgentFailureKind.NotIsolated or AgentFailureKind.Busy or AgentFailureKind.NoExecutor or AgentFailureKind.Authentication or AgentFailureKind.Quota or AgentFailureKind.RateLimit) => 0,
+        (null, AgentFailureKind.NotIsolated or AgentFailureKind.Busy or AgentFailureKind.NoExecutor or AgentFailureKind.Authentication or AgentFailureKind.Quota or AgentFailureKind.RateLimit
+            or AgentFailureKind.Unsupported or AgentFailureKind.TooLong) => 0,
         _ => Math.Max(estimate, (usage?.InputTokens ?? 0) + (usage?.OutputTokens ?? 0)),
     };
 
@@ -96,6 +112,11 @@ public static class AgentBudget
             {
                 return new AgentAdmission(new TaskOutcome.Deferred(Text(reason), retryAt));
             }
+        }
+
+        if (estimate > account.ContextTokens)
+        {
+            return new AgentAdmission(new TaskOutcome.Failed(Text(AgentFailureKind.TooLong)));
         }
 
         if (ledger.Active >= account.MaxConcurrent)
@@ -129,6 +150,8 @@ public static class AgentBudget
         AgentFailureKind.Authentication => "The account of the provider was not accepted.",
         AgentFailureKind.Busy => "All places of the executor are taken.",
         AgentFailureKind.NoExecutor => "The executor is not available.",
+        AgentFailureKind.Unsupported => "The provider does not know the model or a part of the request. Check the settings.",
+        AgentFailureKind.TooLong => "The question is longer than the model reads.",
         _ => "The provider does not answer.",
     };
 }

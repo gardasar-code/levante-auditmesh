@@ -45,7 +45,20 @@ check and leaves the verdict alone.
 | Quota, rate limit | The task waits and does not use up an attempt |
 | Account not accepted | The run is blocked until an operator resumes it |
 | No answer, timeout, malformed answer | Up to three attempts, then the unit is a gap |
-| The model declined | The unit is a gap |
+| Unknown model or field | The run is blocked: only an operator can correct the settings |
+| The model declined, the question is too long | The unit is a gap |
+
+## A further provider
+
+[ADR-035](../adr/adr-035-further-providers.md) has the reasons.
+
+1. Read the official documentation: account and terms, errors, the report of tokens, what happens to a long question.
+2. Add it to `ProviderCatalog` with everything it **cannot** do, and an adapter to `PipelineExtensions.Adapters`. The adapter only reads
+   lines and turns them into events. What it does not understand is a failure.
+3. Add its answers to `fake-provider.mjs` and its name to every theory in `AgentTests`: the answer, all failures, silence, a stop. Credentials
+   are invented.
+4. Add an audit to `PipelineTests` that finds what the fake agent finds.
+5. Describe the account, the recipe and the gaps in [Agents](../operations/agents.md).
 
 ## The fake provider
 

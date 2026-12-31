@@ -6,6 +6,8 @@
  */
 import type { AgentCapabilities } from './agentCapabilities';
 import type { ProviderDay } from './providerDay';
+import type { ProviderGap } from './providerGap';
+import type { ProviderKind } from './providerKind';
 import type { ProviderLimits } from './providerLimits';
 import type { ProviderPause } from './providerPause';
 
@@ -16,6 +18,10 @@ export interface ProviderView {
   enabled: boolean;
   /** It could be called now. */
   available: boolean;
+  /** What is behind it. */
+  kind: ProviderKind;
+  /** What it cannot do. */
+  gaps: ProviderGap[];
   capabilities: null | AgentCapabilities;
   /** Limits of the installation. */
   limits: ProviderLimits;

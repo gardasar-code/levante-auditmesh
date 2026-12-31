@@ -181,6 +181,20 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Say_What_A_Provider_Cannot_Do_Before_Somebody_Enables_It()
+    {
+        var providers = (await GetAsync("viewer", Api + "/providers")).EnumerateArray().ToDictionary(static item => Text(item, "id")!);
+
+        Assert.Equal(["claude", "codex", "fake", "modelserver"], providers.Keys.Order());
+        var server = providers["modelserver"];
+        Assert.False(server.GetProperty("enabled").GetBoolean());
+        Assert.Equal("api", Text(server, "kind"));
+        Assert.Equal(
+            ["modelRequired", "schemaNotGuaranteed", "usageNotGuaranteed", "truncationNotReported", "noUpdates"], server.GetProperty("gaps").EnumerateArray().Select(static item => item.GetString()));
+        Assert.Empty(providers["fake"].GetProperty("gaps").EnumerateArray());
+    }
+
+    [Fact]
     public async Task Should_Say_What_Is_Not_Known_When_The_Use_Of_Today_Is_Shown()
     {
         await _host.RunAsync(Ct);

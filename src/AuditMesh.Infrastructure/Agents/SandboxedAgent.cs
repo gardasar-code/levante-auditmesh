@@ -9,7 +9,7 @@ using Levante.AuditMesh.Sandbox;
 namespace Levante.AuditMesh.Infrastructure.Agents;
 
 /// <summary>
-/// A command-line agent in a sandbox of the executor. The recipe has the name of the provider. The agent gets files and no tools: its
+/// An agent in a sandbox of the executor. The recipe has the name of the provider. The agent gets files and no tools: its
 /// instructions, the question, the schema and the name of the model.
 /// </summary>
 public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentProvider
@@ -24,8 +24,6 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
         return recipe.Problem is null
             ? new AgentCapabilities(
                 recipe.Runtime?.Version,
-                StructuredOutput: true,
-                Usage: true,
                 recipe.Runtime is { } runtime
                     ? new AgentRuntime(
                         runtime.Policy, runtime.Previous, runtime.Updating,
@@ -43,7 +41,7 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
             new("schema.json", Encoding.UTF8.GetBytes(request.OutputSchema)),
             new("model.txt", Encoding.UTF8.GetBytes(request.Model ?? string.Empty)),
         ];
-        var output = CreateOutput();
+        var output = CreateOutput(request);
         AgentEvent.Started? started = null;
         SandboxEvent.Finished? finished = null;
         AgentFailureKind? refused = null;
@@ -116,7 +114,7 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
         }
     }
 
-    private protected abstract AgentOutput CreateOutput();
+    private protected abstract AgentOutput CreateOutput(AgentRequest request);
 
     private static AgentFailureKind? Failure(SandboxOutcome? outcome) => outcome switch
     {

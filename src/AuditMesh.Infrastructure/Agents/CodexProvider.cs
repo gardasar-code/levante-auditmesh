@@ -8,9 +8,9 @@ using Levante.AuditMesh.Infrastructure.Execution;
 namespace Levante.AuditMesh.Infrastructure.Agents;
 
 /// <summary>Codex CLI, called as <c>codex exec --json</c>. How it is started is in build/agents/codex.</summary>
-public sealed class CodexProvider(SandboxClient sandbox, TimeProvider time) : SandboxedAgent("codex", sandbox)
+public sealed class CodexProvider(SandboxClient sandbox, TimeProvider time) : SandboxedAgent(ProviderCatalog.Codex, sandbox)
 {
-    private protected override AgentOutput CreateOutput() => new CodexOutput(time);
+    private protected override AgentOutput CreateOutput(AgentRequest request) => new CodexOutput(time);
 }
 
 /// <summary>

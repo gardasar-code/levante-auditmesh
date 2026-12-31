@@ -9,7 +9,7 @@ using Levante.AuditMesh.Infrastructure.Agents;
 namespace Levante.AuditMesh.Tests.Integration.Execution;
 
 /// <summary>
-/// The APIs of two model providers. The answers come from the fake agent, so an audit with real programs has to find the same as the fake
+/// The APIs of three model providers. The answers come from the fake agent, so an audit with real programs has to find the same as the fake
 /// agent alone. A program that only plays Codex sends plain text instead of the protocol of a vendor.
 /// </summary>
 internal sealed class ModelServer : IAsyncDisposable
@@ -149,6 +149,17 @@ internal sealed class ModelServer : IAsyncDisposable
                 new { type = "message_stop" });
         }
 
+        if (question.Path == "/v1/chat/completions")
+        {
+            var messages = body.GetProperty("messages");
+            return (200, "application/json", JsonSerializer.Serialize(new
+            {
+                model = "local-1",
+                choices = new[] { new { finish_reason = "stop", message = new { content = await AskAsync(Content(messages[0]), Content(messages[1])) } } },
+                usage = new { prompt_tokens = question.Body.Length / 4, completion_tokens = 7 },
+            }));
+        }
+
         var input = body.GetProperty("input");
         var text = await AskAsync(Text(input[0]), Text(input[1]));
         return Stream(
@@ -165,6 +176,7 @@ internal sealed class ModelServer : IAsyncDisposable
             });
 
         static string Text(JsonElement message) => message.GetProperty("content")[0].GetProperty("text").GetString()!;
+        static string Content(JsonElement message) => message.GetProperty("content").GetString()!;
     }
 
     /// <summary>The server sees texts only, like a model. The prompt is recognized by its text.</summary>

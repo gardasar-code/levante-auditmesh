@@ -35,6 +35,9 @@ internal sealed partial record ExecutorOptions
 
     public Dictionary<string, Recipe> Recipes { get; init; } = [];
 
+    /// <summary>Fills in what a recipe for an API does not need to say: the executor itself asks the question.</summary>
+    public ExecutorOptions Complete() => this with { Recipes = Recipes.ToDictionary(static item => item.Key, item => item.Value.Api is null ? item.Value : item.Value with { Image = Image }) };
+
     public IEnumerable<string> Validate()
     {
         if (!Name().IsMatch(Installation))
@@ -86,8 +89,17 @@ internal sealed partial record ExecutorOptions
     private static partial Regex Sha256();
 }
 
+/// <summary>Protocols the executor speaks itself.</summary>
+internal enum ModelApi
+{
+    ChatCompletions,
+}
+
 internal sealed record Recipe
 {
+    /// <summary>Set instead of an image and a command: no program of a vendor runs, the question goes to the first path of the provider.</summary>
+    public ModelApi? Api { get; init; }
+
     public string Image { get; init; } = string.Empty;
 
     /// <summary>Program and arguments. There is no shell unless the operator writes one.</summary>
@@ -130,9 +142,14 @@ internal sealed record Recipe
             yield return "Image: a digest is required, a tag can change.";
         }
 
-        if (Command.Length == 0)
+        if (Api is null && Command.Length == 0)
         {
             yield return "Command is required.";
+        }
+
+        if (Api is not null && (Command.Length > 0 || Environment.Count > 0 || Updates is not null || Provider is not { Paths.Length: 1 }))
+        {
+            yield return "Api needs a Provider with one path, and no Command, Environment or Updates.";
         }
 
         if (MemoryMb is < 32 or > 65536 || Cpus is < 0.1 or > 64 || Processes is < 8 or > 4096 || ScratchMb is < 1 or > 16384

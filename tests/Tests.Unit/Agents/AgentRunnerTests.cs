@@ -46,6 +46,8 @@ public sealed class AgentRunnerTests
     [InlineData(AgentFailureKind.Unavailable, typeof(TaskOutcome.Retry))]
     [InlineData(AgentFailureKind.NotIsolated, typeof(TaskOutcome.Blocked))]
     [InlineData(AgentFailureKind.Authentication, typeof(TaskOutcome.Blocked))]
+    [InlineData(AgentFailureKind.Unsupported, typeof(TaskOutcome.Blocked))]
+    [InlineData(AgentFailureKind.TooLong, typeof(TaskOutcome.Failed))]
     [InlineData(AgentFailureKind.Busy, typeof(TaskOutcome.Deferred))]
     [InlineData(AgentFailureKind.NoExecutor, typeof(TaskOutcome.Deferred))]
     [InlineData(AgentFailureKind.Quota, typeof(TaskOutcome.Deferred))]
@@ -131,7 +133,7 @@ public sealed class AgentRunnerTests
     {
         public string Id => "scripted";
 
-        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(null, false, false));
+        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => Task.FromResult(new AgentCapabilities(null));
 
         public async IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, [EnumeratorCancellation] CancellationToken ct)
         {

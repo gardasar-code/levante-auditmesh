@@ -13,4 +13,10 @@ export interface ProviderLimits {
   /** A day begins at midnight UTC. */
   maxCallsPerDay?: number;
   maxTokensPerDay?: number;
+  /**
+     * What the model reads and writes in one call. A longer question is not sent, and its files are reported as not checked. Null: the
+     * provider refuses it itself.
+     * @nullable
+     */
+  contextTokens?: number | null;
 }

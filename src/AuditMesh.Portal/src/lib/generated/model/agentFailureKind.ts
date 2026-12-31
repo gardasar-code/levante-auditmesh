@@ -20,4 +20,6 @@ export const AgentFailureKind = {
   timeout: 'timeout',
   malformed: 'malformed',
   cancelled: 'cancelled',
+  unsupported: 'unsupported',
+  tooLong: 'tooLong',
 } as const;

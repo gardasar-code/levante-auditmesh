@@ -73,6 +73,50 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Should_Find_The_Same_As_The_Fake_Agent_When_A_Model_Server_Answers()
+    {
+        await using var executor = await StartModelServerAsync();
+        await using var pipeline = await CreateAsync(executor, ["modelserver"], OwnModel, contextTokens: 200_000);
+
+        var run = await pipeline.RunAsync(Ct);
+
+        Assert.Equal((RunStatus.Succeeded, null), (run.Status, run.StatusReason));
+        await AssertUndisturbedAsync(pipeline, run);
+        Assert.Equal([("modelserver", "local-1", "coder")], (await CallsAsync(pipeline, run)).Select(static call => (call.Provider, call.Model, call.RequestedModel)).Distinct());
+        Assert.Empty(await executor.LeftoversAsync(Ct));
+    }
+
+    /// <summary>Codex is enabled and would answer. It is not asked, because nobody chose it.</summary>
+    [Theory]
+    [InlineData(404, RunStatus.Blocked, "The provider does not know the model or a part of the request. Check the settings.")]
+    [InlineData(401, RunStatus.Blocked, "The account of the provider was not accepted.")]
+    public async Task Should_Not_Ask_Another_Provider_When_The_Model_Server_Refuses(int status, RunStatus expected, string reason)
+    {
+        await using var executor = await StartModelServerAsync();
+        await using var pipeline = await CreateAsync(executor, ["codex", "modelserver"], OwnModel, contextTokens: 200_000);
+        _model.Failure = status;
+
+        var run = await pipeline.RunAsync(Ct);
+
+        Assert.Equal((expected, reason), (run.Status, run.StatusReason));
+        Assert.All(await CallsAsync(pipeline, run), static call => Assert.Equal("modelserver", call.Provider));
+        Assert.Empty(await pipeline.QueryAsync(static database => database.Candidates, Ct));
+    }
+
+    [Fact]
+    public async Task Should_Report_The_Files_As_Not_Checked_When_The_Question_Is_Longer_Than_The_Model_Reads()
+    {
+        await using var executor = await StartModelServerAsync();
+        await using var pipeline = await CreateAsync(executor, ["modelserver"], OwnModel, contextTokens: 1);
+
+        var run = await pipeline.RunAsync(Ct);
+
+        Assert.NotEqual(RunStatus.Succeeded, run.Status);
+        Assert.Equal(0, _model.Calls);
+        Assert.All(await pipeline.QueryAsync(database => database.Units.Where(row => row.RunId == run.Id), Ct), static unit => Assert.NotEqual(UnitStatus.Checked, unit.Status));
+    }
+
+    [Fact]
     public async Task Should_Finish_The_Run_When_The_Provider_Comes_Back()
     {
         await using var executor = await StartAsync();
@@ -209,6 +253,20 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
 
         """;
 
+    private static WorkspaceSettings OwnModel(WorkspaceSettings settings) => settings with { Provider = "modelserver", Model = "coder" };
+
+    private Task<ExecutorProcess> StartModelServerAsync() => ExecutorProcess.StartAsync(
+        image.Executor,
+        new Dictionary<string, string>
+        {
+            ["Recipes:modelserver:Api"] = "ChatCompletions",
+            ["Recipes:modelserver:Provider:Url"] = $"http://{image.MachineAddress}:{_model.Port}",
+            ["Recipes:modelserver:Provider:Private"] = "true",
+            ["Recipes:modelserver:Provider:Paths:0"] = "/v1/chat/completions",
+            ["Recipes:modelserver:Provider:CredentialFile"] = _directory.Combine("credential"),
+        },
+        Ct, _installation);
+
     private async Task<ExecutorProcess> StartAsync(FakeRegistry? registry = null, ExecutorProcess? previous = null)
     {
         if (_images.Count == 0)
@@ -259,7 +317,7 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
         return settings;
     }
 
-    private Task<AuditPipeline> CreateAsync(ExecutorProcess? executor, IReadOnlyList<string>? enabled = null, Func<WorkspaceSettings, WorkspaceSettings>? change = null) => AuditPipeline.CreateAsync(
+    private Task<AuditPipeline> CreateAsync(ExecutorProcess? executor, IReadOnlyList<string>? enabled = null, Func<WorkspaceSettings, WorkspaceSettings>? change = null, int? contextTokens = null) => AuditPipeline.CreateAsync(
         postgres,
         Ct,
         settings =>
@@ -267,7 +325,7 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
             settings = settings with { Provider = "codex" };
             return change?.Invoke(settings) ?? settings;
         },
-        limits: new AgentOptions { Enabled = enabled ?? ["codex"] },
+        limits: new AgentOptions { Enabled = enabled ?? ["codex"], Limits = contextTokens is null ? [] : new() { ["modelserver"] = new ProviderLimits { ContextTokens = contextTokens } } },
         sandbox: executor?.Options);
 
     /// <summary>Lets the pauses pass until the run has an end.</summary>

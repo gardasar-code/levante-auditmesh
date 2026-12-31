@@ -177,7 +177,8 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
     private TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem, ProviderState? state) => failure.Kind switch
     {
         AgentFailureKind.NotIsolated => new TaskOutcome.Blocked("The executor cannot run the agent: a recipe, a credential or the isolation is missing."),
-        AgentFailureKind.Authentication => new TaskOutcome.Blocked(AgentBudget.Text(failure.Kind)),
+        AgentFailureKind.Authentication or AgentFailureKind.Unsupported => new TaskOutcome.Blocked(AgentBudget.Text(failure.Kind)),
+        AgentFailureKind.TooLong => new TaskOutcome.Failed(AgentBudget.Text(failure.Kind)),
         AgentFailureKind.Refusal => new TaskOutcome.Failed("The model declined the task."),
         AgentFailureKind.Malformed => new TaskOutcome.Retry(problem ?? "The agent gave no complete answer.", QueueProcessor.Backoff(task.Task)),
         AgentFailureKind.Busy => new TaskOutcome.Deferred(AgentBudget.Text(failure.Kind), time.GetUtcNow() + AgentBudget.PlaceDelay),

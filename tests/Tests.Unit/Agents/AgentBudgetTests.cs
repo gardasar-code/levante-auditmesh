@@ -148,8 +148,28 @@ public sealed class AgentBudgetTests
     }
 
     [Fact]
-    public void Should_Name_The_Provider_When_A_Limit_Makes_No_Sense() =>
-        Assert.Contains("Agents:Limits:fake", Assert.Single(new AgentOptions { Limits = { ["fake"] = new ProviderLimits { MaxConcurrent = 0 }, ["other"] = new ProviderLimits() } }.Validate()));
+    public void Should_Name_The_Provider_When_A_Limit_Makes_No_Sense()
+    {
+        Assert.Contains("Agents:Limits:fake", Assert.Single(new AgentOptions { Limits = { ["fake"] = new ProviderLimits { MaxConcurrent = 0 }, ["codex"] = new ProviderLimits() } }.Validate()));
+        Assert.Contains("Agents:Limits:codex", Assert.Single(new AgentOptions { Limits = { ["codex"] = new ProviderLimits { ContextTokens = 4096 } } }.Validate()));
+        Assert.Contains("'other'", Assert.Single(new AgentOptions { Enabled = ["other"] }.Validate()));
+    }
+
+    [Fact]
+    public void Should_Need_To_Know_How_Much_The_Model_Reads_When_The_Provider_Can_Cut_A_Question()
+    {
+        Assert.Contains("ContextTokens is required", Assert.Single(new AgentOptions { Enabled = [ProviderCatalog.ModelServer] }.Validate()));
+        Assert.Empty(new AgentOptions { Enabled = [ProviderCatalog.ModelServer], Limits = { [ProviderCatalog.ModelServer] = new ProviderLimits { ContextTokens = 32_768 } } }.Validate());
+    }
+
+    [Fact]
+    public void Should_Not_Send_The_Question_When_It_Is_Longer_Than_The_Model_Reads()
+    {
+        var account = Account with { ContextTokens = 32_768 };
+
+        Assert.IsType<TaskOutcome.Failed>(AgentBudget.Decide(Unused, RunStage.Analyze, 32_769, new LimitSettings(), account, Now).Refusal);
+        Assert.IsNotType<TaskOutcome.Failed>(AgentBudget.Decide(Unused, RunStage.Analyze, 32_768, new LimitSettings(), account, Now).Refusal);
+    }
 
     private static AgentAdmission Decide(AgentLedger ledger, RunStage stage = RunStage.Analyze) => AgentBudget.Decide(ledger, stage, 100, Run, Account, Now);
 

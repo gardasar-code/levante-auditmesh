@@ -50,7 +50,7 @@ public sealed class ProviderCommands(CommandExecutor executor, IAgentVersions ve
     public const string SubjectPrefix = "provider:";
 
     /// <summary>The text of a caller gets into the audit trail only when it is a known name.</summary>
-    public static string Subject(string provider) => SubjectPrefix + (SettingsNormalizer.Providers.Contains(provider) ? provider : "unknown");
+    public static string Subject(string provider) => SubjectPrefix + (ProviderCatalog.Ids.Contains(provider) ? provider : "unknown");
 
     public Task<ProviderRequest> UpdateAsync(AccessContext access, UpdateProvider command, CancellationToken ct) => executor.ExecuteAsync(
         access,
@@ -76,7 +76,7 @@ public sealed class ProviderCommands(CommandExecutor executor, IAgentVersions ve
 
     private static void DemandKnown(string provider)
     {
-        if (!SettingsNormalizer.Providers.Contains(provider))
+        if (!ProviderCatalog.Ids.Contains(provider))
         {
             throw new ObjectNotFoundException();
         }

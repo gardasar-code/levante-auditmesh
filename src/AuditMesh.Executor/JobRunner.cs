@@ -319,6 +319,12 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
             var environment = recipe.Environment.ToDictionary(static item => item.Key, item => item.Value
                 .Replace("{gateway}", $"http://{Gateway.Alias}:{Gateway.Port}", StringComparison.Ordinal).Replace("{token}", token, StringComparison.Ordinal));
+            if (recipe.Api is not null)
+            {
+                environment[ModelQuestion.KeyVariable] = token;
+                environment["DOTNET_EnableDiagnostics"] = "0";
+            }
+
             await workspace.CreateSandboxAsync(id, _image, recipe, environment, volume, network, steady);
             ct.ThrowIfCancellationRequested();
             _output = await owner._docker.AttachAsync(_container, steady);

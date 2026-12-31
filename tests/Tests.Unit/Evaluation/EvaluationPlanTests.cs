@@ -40,6 +40,16 @@ public sealed class EvaluationPlanTests
         Assert.Empty(plan.Validate(["codex", "claude"]));
     }
 
+    [Fact]
+    public void Should_Ask_For_The_Model_And_Its_Length_When_A_Model_Server_Is_Compared()
+    {
+        var plan = Real.Replace("\"codex\"", "\"modelserver\"", StringComparison.Ordinal);
+
+        Assert.Equal(["ContextTokens", "Name one"], EvaluationPlan.Read(plan).Validate(["modelserver", "claude"]).Select(static text => text.Contains("ContextTokens", StringComparison.Ordinal) ? "ContextTokens" : text[^9..^1]));
+        plan = plan.Replace("\"modelserver\"", "\"modelserver\", \"model\": \"coder\"", StringComparison.Ordinal).Replace("\"schemaVersion\"", "\"contextTokens\": 65536, \"schemaVersion\"", StringComparison.Ordinal);
+        Assert.Empty(EvaluationPlan.Read(plan).Validate(["modelserver", "claude"]));
+    }
+
     [Theory]
     [InlineData("\"maxTotalTokens\": 5000000", "\"maxTotalTokens\": 10", "maxTotalTokens")]
     [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion")]
