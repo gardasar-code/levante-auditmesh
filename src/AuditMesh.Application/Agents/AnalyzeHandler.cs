@@ -14,6 +14,10 @@ public interface ICandidateStore
 {
     Task AddAsync(IReadOnlyList<Candidate> candidates, CancellationToken ct);
 
+    Task<Candidate?> FindAsync(Guid runId, Guid id, CancellationToken ct);
+
+    Task UpdateAsync(Candidate candidate, CancellationToken ct);
+
     Task<IReadOnlyList<Candidate>> ListAsync(Guid runId, CancellationToken ct);
 }
 
@@ -65,6 +69,7 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
                     notInspected = batch.NotInspected.Select(static item => new { path = Redactor.Redact(item.Path), reason = Redactor.Redact(item.Reason) }),
                 },
                 AuditMeshJson.Options),
+            [.. found.Where(static item => item.Status == CandidateStatus.Pending).Select(static item => new NewTask(RunStage.Verify, item.Id.ToString()))],
             Commit: async token =>
             {
                 await candidates.AddAsync(found, token);

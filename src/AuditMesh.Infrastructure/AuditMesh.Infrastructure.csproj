@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\AuditMesh.Application\AuditMesh.Application.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Quartz" />
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>

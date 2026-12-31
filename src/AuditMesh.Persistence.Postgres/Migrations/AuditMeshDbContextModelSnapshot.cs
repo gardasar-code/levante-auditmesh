@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231120058_Agents";
+    public override string LastMigrationId => "20261231120554_Verification";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -127,6 +127,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("Artifact")
+                    .HasColumnType("text")
+                    .HasColumnName("artifact");
+
                 b.Property<string>("Details")
                     .IsRequired()
                     .HasColumnType("jsonb")
@@ -154,6 +158,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("unit_key");
+
+                b.Property<string>("Verification")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("verification");
 
                 b.HasKey("Id");
 
@@ -184,6 +192,11 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("media_type");
+
+                b.PrimitiveCollection<string[]>("Repositories")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("repositories");
 
                 b.Property<string>("Sensitivity")
                     .IsRequired()

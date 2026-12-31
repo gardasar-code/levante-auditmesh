@@ -21,6 +21,17 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
 - Every call is stored with the provider, its version and model as reported, versions of prompt, schema and profile, and hashes of what was sent.
   The texts themselves are not stored.
 
+## The check
+
+1. The controller reads every quoted place from the snapshot again and compares the hash. For C# the symbol has to be declared at these
+   lines; for other languages only its name is looked for.
+2. An agent gets the bare statement in a new session, without the arguments and the self-assessment of the author.
+3. "Confirmed" needs a real place that shows the defect, "refuted" a real place that contradicts it. Otherwise the result is "inconclusive".
+   A failed check proves nothing in either direction.
+
+The places with redacted excerpts are stored as a file under its SHA-256. The file holds no ids and dates, so the same evidence gives the same
+hash.
+
 ## Failures
 
 | Failure | Reaction |

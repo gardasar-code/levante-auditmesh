@@ -11,6 +11,8 @@
 
   <!-- Persistence. -->
   <ItemGroup>
+    <!-- The version that EF Core Design is built with: it accepts no other. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <!-- Npgsql asks for an older patch. All parts of EF Core have to be of one version. -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
