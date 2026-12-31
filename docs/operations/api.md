@@ -21,7 +21,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
 | `/runs/{id}/usage` | Calls and tokens |
 | `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
-| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision |
+| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
 | `/schedules/{id}/pause` | Pauses and continues a schedule |
 

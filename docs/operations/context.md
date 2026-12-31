@@ -69,6 +69,7 @@ its own credential and never the one of a caller.
 - The questions are asked once, before the analysis. An agent cannot ask anything itself.
 - Values that look like credentials are removed. The answer is stored with its hash like other evidence, for 180 days.
 - `/runs/{id}/context` and the report show the server, the version, the arguments, the time and the result of every question.
+- An approval has to hold when the question is asked. If you disable the server or a capability after a run was created, it is not asked.
 - **A question without an answer makes the run partial.** The audit goes on, and the agent is told what is missing.
 - After a failure of the connection the server is not asked again in the same run.
 

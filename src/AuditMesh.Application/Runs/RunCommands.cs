@@ -2,9 +2,11 @@ using System.Globalization;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Runs;
@@ -68,6 +70,16 @@ public sealed record ResumeRun(string IdempotencyKey, WorkspaceId Workspace, Gui
     public void Authorize(AccessContext access) => access.Demand(AccessRight.ManageRuns, Workspace);
 }
 
+/// <summary>Asks to look at a finding again. The answer is an ordinary full audit of its repositories, with the same budget and the same checks.</summary>
+public sealed record RecheckFinding(string IdempotencyKey, WorkspaceId Workspace, Guid FindingId) : ICommand
+{
+    public static string Name => "finding.recheck";
+
+    public string Subject => $"{Workspace}/{FindingId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.ManageRuns, Workspace);
+}
+
 public sealed record PauseSchedule(string IdempotencyKey, WorkspaceId Workspace, string ScheduleId, bool Paused, long ExpectedVersion) : ICommand
 {
     public static string Name => "schedule.pause";
@@ -83,7 +95,8 @@ public sealed record ScheduleState(string Id, bool Paused, long Version);
 
 /// <summary>Use cases that change runs and schedules.</summary>
 public sealed class RunCommands(
-    CommandExecutor executor, IRunStore runs, ITaskQueue queue, ISettingsStore settings, IScheduleStore schedules, IAgentCallStore calls, TimeProvider time)
+    CommandExecutor executor, IRunStore runs, ITaskQueue queue, ISettingsStore settings, IScheduleStore schedules, IAgentCallStore calls, IFindingStore findings,
+    TimeProvider time)
 {
     public Task<RunReference> StartAsync(AccessContext access, StartRun command, CancellationToken ct) => executor.ExecuteAsync(
         access,
@@ -91,30 +104,31 @@ public sealed class RunCommands(
         async (request, token) =>
         {
             var workspace = Narrow(await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException(), request);
-            var repositories = Scope(workspace, request);
-            var now = time.GetUtcNow();
-            var (run, created) = await runs.AddAsync(
-                new AuditRun
-                {
-                    Id = Guid.CreateVersion7(now),
-                    Workspace = request.Workspace,
-                    Repositories = repositories,
-                    Mode = request.Mode,
-                    Trigger = request.ScheduleId is null ? RunTrigger.Manual : RunTrigger.Schedule,
-                    TriggerKey = request.ScheduleId is null ? $"manual/{access.Actor}/{request.IdempotencyKey}" : request.IdempotencyKey,
-                    ScheduleId = request.ScheduleId,
-                    RequestedBy = access.Actor,
-                    Configuration = workspace.ToJson(),
-                    ConfigurationHash = workspace.Hash(),
-                    CreatedAt = now,
-                },
-                token);
-            if (created)
+            return await AddAsync(
+                access, workspace, Scope(workspace, request), request.Mode,
+                request.ScheduleId is null ? $"manual/{access.Actor}/{request.IdempotencyKey}" : request.IdempotencyKey, request.ScheduleId, token);
+        },
+        ct);
+
+    public Task<RunReference> RecheckAsync(AccessContext access, RecheckFinding command, CancellationToken ct) => executor.ExecuteAsync(
+        access,
+        command,
+        async (request, token) =>
+        {
+            var finding = await findings.FindAsync(request.Workspace, request.FindingId, token) ?? throw new ObjectNotFoundException();
+            access.Demand(AccessRight.ManageRuns, request.Workspace, finding.Repositories);
+            if (finding.Status is not (FindingStatus.Open or FindingStatus.Regressed or FindingStatus.Resolved))
             {
-                await queue.AddAsync(run.Id, [new NewTask(RunStage.Acquire)], token);
+                throw new InvalidCommandException("A person decided about this finding. Reopen it first.");
             }
 
-            return new RunReference(run.Id, run.Status);
+            var workspace = await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException();
+            if (finding.Repositories.Except(workspace.Repositories.Select(static item => item.Id)).Any())
+            {
+                throw new InvalidCommandException("A repository of this finding is not in the settings any more.");
+            }
+
+            return await AddAsync(access, workspace, finding.Repositories, RunMode.Full, $"recheck/{access.Actor}/{request.IdempotencyKey}", scheduleId: null, token);
         },
         ct);
 
@@ -181,6 +195,34 @@ public sealed class RunCommands(
             return new ScheduleState(changed.Id, changed.Paused, changed.Version);
         },
         ct);
+
+    private async Task<RunReference> AddAsync(
+        AccessContext access, WorkspaceSettings workspace, IReadOnlyList<RepositoryId> repositories, RunMode mode, string key, string? scheduleId, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        var (run, created) = await runs.AddAsync(
+            new AuditRun
+            {
+                Id = Guid.CreateVersion7(now),
+                Workspace = workspace.Id,
+                Repositories = repositories,
+                Mode = mode,
+                Trigger = scheduleId is null ? RunTrigger.Manual : RunTrigger.Schedule,
+                TriggerKey = key,
+                ScheduleId = scheduleId,
+                RequestedBy = access.Actor,
+                Configuration = workspace.ToJson(),
+                ConfigurationHash = workspace.Hash(),
+                CreatedAt = now,
+            },
+            ct);
+        if (created)
+        {
+            await queue.AddAsync(run.Id, [new NewTask(RunStage.Acquire)], ct);
+        }
+
+        return Reference(run);
+    }
 
     /// <summary>A run that touches a repository outside the grant looks missing.</summary>
     private async Task<AuditRun> FindAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)

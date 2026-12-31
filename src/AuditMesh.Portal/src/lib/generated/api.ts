@@ -2755,3 +2755,77 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getTriageFindingMutationOptions(options), queryClient);
     }
 
+export const getRecheckFindingUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/findings/${id}/recheck`
+}
+
+/**
+ * @summary Starts a full audit of the repositories of the finding.
+ */
+export const recheckFinding = async (workspace: string,
+    id: string, options?: Parameters<typeof request>[1]): Promise<RunReference> => {
+
+  return request<RunReference>(getRecheckFindingUrl(workspace,id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecheckFindingMutationKey = () => ['recheckFinding'] as const;
+
+export const getRecheckFindingMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recheckFinding>>, TError,RecheckFindingMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof recheckFinding>>, TError,RecheckFindingMutationVariables, TContext> => {
+
+const mutationKey = getRecheckFindingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recheckFinding>>, RecheckFindingMutationVariables> = (props) => {
+          const {workspace,id} = props ?? {};
+
+          return  recheckFinding(workspace,id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecheckFindingMutationResult = NonNullable<Awaited<ReturnType<typeof recheckFinding>>>
+
+    export type RecheckFindingMutationError = ProblemDetails
+    export type RecheckFindingMutationVariables = {workspace: string;id: string}
+
+    /** @summary Starts a full audit of the repositories of the finding. */
+export const useRecheckFinding = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recheckFinding>>, TError,RecheckFindingMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recheckFinding>>,
+        TError,
+        RecheckFindingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecheckFindingMutationOptions(options), queryClient);
+    }
+

@@ -125,6 +125,35 @@ public sealed class ContextTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(_credentials);
     }
 
+    /// <summary>The run was created with the approval. The operator took it back before the questions.</summary>
+    [Theory]
+    [InlineData("disabled")]
+    [InlineData("capability")]
+    [InlineData("address")]
+    public async Task Should_Not_Ask_When_The_Approval_Was_Withdrawn(string change)
+    {
+        var url = await StartAsync();
+        var server = await ApproveAsync(url);
+        _credentials.Clear();
+        var pipeline = await PipelineAsync(server, url);
+        var withdrawn = change switch
+        {
+            "disabled" => server with { Enabled = false },
+            "capability" => server with { Capabilities = [server.Capabilities[1]] },
+            _ => server with { Url = "https://schemas.example.com/mcp" },
+        };
+
+        var run = await pipeline.RunAsync(RunMode.CrossRepository, [], settings => settings with { ContextServers = [withdrawn] }, Ct);
+
+        var calls = await CallsAsync(pipeline, run);
+        var denied = calls.Where(static call => call.Status == ContextStatus.Denied).ToList();
+        Assert.NotEmpty(denied);
+        Assert.All(denied, static call => Assert.Equal("The approval was withdrawn after the run was created.", call.Reason));
+        Assert.Equal(change == "capability" ? [Resource] : [], calls.Except(denied).Select(static call => call.Capability).Distinct());
+        Assert.Equal(change == "capability", !_credentials.IsEmpty);
+        Assert.Equal(RunStatus.Partial, run.Status);
+    }
+
     [Fact]
     public async Task Should_Skip_The_Rest_When_The_Limit_Of_Calls_Is_Reached()
     {

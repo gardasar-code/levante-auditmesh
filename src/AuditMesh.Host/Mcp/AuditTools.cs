@@ -23,6 +23,8 @@ internal static class AuditTools
     // An object is needed as the root of a structured answer.
     internal sealed record WorkspaceList(IReadOnlyList<WorkspaceSummary> Workspaces);
 
+    internal sealed record RepositoryList(IReadOnlyList<RepositoryState> Repositories);
+
     internal sealed record ProviderList(IReadOnlyList<ProviderView> Providers);
 
     internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage,
@@ -42,12 +44,31 @@ internal static class AuditTools
     public static Task<WorkspaceView> GetWorkspaceAsync(AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, CancellationToken ct) =>
         queries.GetWorkspaceAsync(access, Workspace(workspace), ct);
 
+    [McpServerTool(Name = "get_overview", Title = "Get overview", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the state of a workspace in numbers: findings, changes in a period, audits, coverage and usage. A list with the same filter has as many items.")]
+    public static Task<OverviewView> GetOverviewAsync(
+        AccessContext access, OverviewQueries queries, [Description(WorkspaceText)] string workspace, [Description("Length of the period, 1 to 365, 30 by default.")] int? days = null,
+        CancellationToken ct = default) =>
+        queries.GetAsync(access, Workspace(workspace), days, ct);
+
+    [McpServerTool(Name = "list_repositories", Title = "List repositories", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the repositories of a workspace with their last audit and the number of open findings. Coverage says whether the last audit checked everything it had planned.")]
+    public static async Task<RepositoryList> ListRepositoriesAsync(
+        AccessContext access, OverviewQueries queries, [Description(WorkspaceText)] string workspace, CancellationToken ct) =>
+        new(await queries.ListRepositoriesAsync(access, Workspace(workspace), ct));
+
+    [McpServerTool(Name = "get_repository", Title = "Get repository", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns one repository with its last audit, the checked commit and the number of open findings.")]
+    public static Task<RepositoryState> GetRepositoryAsync(
+        AccessContext access, OverviewQueries queries, [Description(WorkspaceText)] string workspace, [Description("Id from list_repositories.")] string repository, CancellationToken ct) =>
+        queries.GetRepositoryAsync(access, Workspace(workspace), Repository(repository)!.Value, ct);
+
     [McpServerTool(Name = "list_runs", Title = "List audit runs", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns audit runs, the newest first.")]
     public static Task<Page<RunView>> ListRunsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, RunStatus? status = null, string? repository = null,
-        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
-        queries.ListRunsAsync(access, Workspace(workspace), new RunFilter(status, Repository(repository)), PageRequest.Create(cursor, limit), ct);
+        [Description("Created then or later.")] DateTimeOffset? since = null, [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        queries.ListRunsAsync(access, Workspace(workspace), new RunFilter(status, Repository(repository), since?.ToUniversalTime()), PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_run", Title = "Get audit run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the state of a run, its exact commits, what was checked and what was not, the usage the providers reported and what external sources were asked.")]
@@ -60,6 +81,12 @@ internal static class AuditTools
             details.Run, details.Snapshots, await queries.GetCoverageAsync(access, scope, id, ct), await queries.GetUsageAsync(access, scope, id, ct),
             await queries.GetContextAsync(access, scope, id, ct));
     }
+
+    [McpServerTool(Name = "get_coverage", Title = "Get coverage", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns what a run checked and what it did not, by repository and with the reasons.")]
+    public static Task<CoverageView> GetCoverageAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct) =>
+        queries.GetCoverageAsync(access, Workspace(workspace), Id(run, "run"), ct);
 
     [McpServerTool(Name = "list_units", Title = "List units of work", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the units of work of a run. With status deferred or failed: what was not checked and why.")]
@@ -87,9 +114,13 @@ internal static class AuditTools
     public static Task<Page<FindingView>> ListFindingsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
         FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,
-        [Description("A part of the title or the rule.")] string? text = null, FindingSort sort = FindingSort.Newest, [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        [Description("A part of the title or the rule.")] string? text = null, FindingSort sort = FindingSort.Newest,
+        [Description("Seen for the first time then or later.")] DateTimeOffset? newSince = null,
+        [Description("In its current state since then or later.")] DateTimeOffset? changedSince = null,
+        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
         queries.ListFindingsAsync(
-            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort), PageRequest.Create(cursor, limit), ct);
+            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime()),
+            PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns a finding with cause, trigger, impact, the reasoning of the check, exact places and its history.")]

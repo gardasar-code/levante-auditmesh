@@ -95,10 +95,12 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+// After the authorization: the limit belongs to a caller.
+app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
 app.MapAuditApi();
-app.MapMcp("/mcp").RequireAuthorization();
+app.MapMcp(McpExtensions.Path).RequireAuthorization(McpAccessExtensions.McpPolicy).RequireRateLimiting(McpExtensions.Path);
 
 await app.RunAsync();
