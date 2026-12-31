@@ -28,6 +28,8 @@ internal sealed class GuardedConnection : DelegatingHandler
             UseProxy = false,
             UseCookies = false,
             MaxResponseHeadersLength = 32,
+            // The identifiers of our traces are nothing for a foreign server.
+            ActivityHeadersPropagator = null,
             ConnectCallback = (context, ct) => ConnectAsync(context.DnsEndPoint, privateHost, ct),
         };
     }

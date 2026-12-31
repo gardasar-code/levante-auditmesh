@@ -57,6 +57,9 @@ public sealed record AuditRun
     /// <summary>The workers stop at the next checkpoint.</summary>
     public bool CancelRequested { get; init; }
 
+    /// <summary>The first span of the run as a W3C traceparent. Null when nobody recorded it.</summary>
+    public string? TraceParent { get; init; }
+
     public long Version { get; init; } = 1;
 
     public AuditRun ChangeStatus(RunStatus status, string? reason, DateTimeOffset now) => Status.CanChangeTo(status)

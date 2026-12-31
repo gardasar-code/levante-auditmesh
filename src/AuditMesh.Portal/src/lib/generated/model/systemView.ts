@@ -4,10 +4,12 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { DependencyState } from './dependencyState';
 import type { QueueState } from './queueState';
 import type { SchedulerState } from './schedulerState';
 import type { SchemaState } from './schemaState';
 import type { StorageState } from './storageState';
+import type { SystemAlert } from './systemAlert';
 
 /**
  * State of the installation in numbers, without names, texts of errors and addresses.
@@ -18,4 +20,7 @@ export interface SystemView {
   queue: QueueState;
   scheduler: SchedulerState;
   storage: StorageState;
+  dependencies: DependencyState;
+  /** What needs a person now. */
+  alerts: SystemAlert[];
 }

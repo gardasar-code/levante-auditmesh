@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Runs;
@@ -83,6 +84,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
             return (null, refusal);
         }
 
+        using var activity = AuditTelemetry.StartCall(execution);
         Call call;
         try
         {
@@ -91,7 +93,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
         catch (Exception exception)
         {
             // What was sent is paid for, also when nobody waits for the answer any more.
-            await FinishAsync(execution, new Call(null, null, null, new AgentEvent.Failed(exception is OperationCanceledException ? AgentFailureKind.Cancelled : AgentFailureKind.Unavailable)), CancellationToken.None);
+            await FinishAsync(activity, execution, new Call(null, null, null, new AgentEvent.Failed(exception is OperationCanceledException ? AgentFailureKind.Cancelled : AgentFailureKind.Unavailable)), CancellationToken.None);
             throw;
         }
 
@@ -110,7 +112,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
             }
         }
 
-        var state = await FinishAsync(execution, call, ct);
+        var state = await FinishAsync(activity, execution, call, ct);
         return call.Failure is { } failure ? (null, Outcome(task, failure, problem, state)) : (answer, null);
     }
 
@@ -152,7 +154,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
         }
     }
 
-    private async Task<ProviderState?> FinishAsync(AgentExecution execution, Call call, CancellationToken ct)
+    private async Task<ProviderState?> FinishAsync(Activity? activity, AgentExecution execution, Call call, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         execution = execution with
@@ -166,6 +168,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
             OutputTokens = call.Usage?.OutputTokens,
             CountedTokens = AgentBudget.Count(call.Usage, call.Failure?.Kind, execution.CountedTokens),
         };
+        AuditTelemetry.EndCall(activity, execution);
         ProviderState? changed = null;
         await calls.FinishAsync(execution, state => changed = ProviderCircuit.After(state, execution, call.Failure?.RetryAt, now, Random.Shared.NextDouble()), ct);
         return changed;

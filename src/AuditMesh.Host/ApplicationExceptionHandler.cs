@@ -20,6 +20,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             IdempotencyConflictException => StatusCodes.Status409Conflict,
             VersionConflictException => StatusCodes.Status412PreconditionFailed,
             AgentVersionException => StatusCodes.Status409Conflict,
+            ExpiredArtifactException => StatusCodes.Status410Gone,
             DamagedArtifactException => StatusCodes.Status500InternalServerError,
             _ => null,
         };

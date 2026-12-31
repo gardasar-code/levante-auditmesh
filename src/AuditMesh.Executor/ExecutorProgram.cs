@@ -24,7 +24,7 @@ internal static class ExecutorProgram
     private static async Task<int> RunAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        builder.AddServiceDefaults();
+        builder.AddServiceDefaults(JobRunner.Telemetry);
         // An unknown key stops the start: it can be a mistyped limit.
         var options = builder.Configuration.GetSection(ExecutorOptions.Section).Get<ExecutorOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new ExecutorOptions();
         if (options.Image.Length == 0 && builder.Configuration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER"))

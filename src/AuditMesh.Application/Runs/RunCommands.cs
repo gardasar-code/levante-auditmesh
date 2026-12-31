@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
@@ -199,22 +200,28 @@ public sealed class RunCommands(
         AccessContext access, WorkspaceSettings workspace, IReadOnlyList<RepositoryId> repositories, RunMode mode, string key, string? scheduleId, CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        var (run, created) = await runs.AddAsync(
-            new AuditRun
-            {
-                Id = Guid.CreateVersion7(now),
-                Workspace = workspace.Id,
-                Repositories = repositories,
-                Mode = mode,
-                Trigger = scheduleId is null ? RunTrigger.Manual : RunTrigger.Schedule,
-                TriggerKey = key,
-                ScheduleId = scheduleId,
-                RequestedBy = access.Actor,
-                Configuration = workspace.ToJson(),
-                ConfigurationHash = workspace.Hash(),
-                CreatedAt = now,
-            },
-            ct);
+        var requested = new AuditRun
+        {
+            Id = Guid.CreateVersion7(now),
+            Workspace = workspace.Id,
+            Repositories = repositories,
+            Mode = mode,
+            Trigger = scheduleId is null ? RunTrigger.Manual : RunTrigger.Schedule,
+            TriggerKey = key,
+            ScheduleId = scheduleId,
+            RequestedBy = access.Actor,
+            Configuration = workspace.ToJson(),
+            ConfigurationHash = workspace.Hash(),
+            CreatedAt = now,
+        };
+        using var trace = AuditTelemetry.StartRun(requested);
+        var (run, created) = await runs.AddAsync(requested with { TraceParent = trace?.Id }, ct);
+        if (!created && trace is not null)
+        {
+            // The same request again: the audit already has a trace.
+            trace.ActivityTraceFlags = ActivityTraceFlags.None;
+        }
+
         if (created)
         {
             await queue.AddAsync(run.Id, [new NewTask(RunStage.Acquire)], ct);

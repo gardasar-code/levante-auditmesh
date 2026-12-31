@@ -10,7 +10,7 @@ export const en = {
     line: 'line {{line}}', lines: 'lines {{from}}–{{to}}',
   },
   error: {
-    title: 'It did not work', stale: 'What you see below is from {{time}}.', offline: 'The portal gives no answer. Check the connection.', notFound: 'There is no such object, or you have no access to it.',
+    title: 'It did not work', stale: 'What you see below is from {{time}}.', offline: 'The portal gives no answer. Check the connection.', gone: 'The file was removed when its retention ended.', notFound: 'There is no such object, or you have no access to it.',
     forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', other: 'The request failed (code {{status}}).',
   },
   workspaces: { title: 'Workspaces', empty: 'No workspace is available to you. Ask the operator for access.', repositories_one: '{{count}} repository', repositories_other: '{{count}} repositories' },
@@ -104,8 +104,19 @@ export const en = {
     approve: 'To approve something, read its description, put these lines into the settings file, delete what is not needed and fill in the arguments.', snippet: 'Lines for the settings file',
   },
   state: {
+    alerts: 'Needs attention', alert: {
+      schemaWrong: 'The database does not fit this version.',
+      schedulerLate: 'A planned moment has passed and nothing was started. Check that the Host runs with its scheduler.',
+      queueStopped: 'Work has been waiting for more than five minutes, and nobody does it. Check the log of the Host.',
+      queueSlow: 'The first step has been waiting for more than two hours. There is more work than the workers can do.',
+      runsBlocked: 'An audit needs an operator. Its page says why.',
+      agentPaused: 'Calls of an agent are held back. The tab “Agents” says why.',
+      serverFailing: 'An external source has not answered in the last day. The tab “External sources” shows which one.',
+      lowSpace: 'Less than 2 GB is free where the evidence files are.',
+      retentionLate: 'Expired files are not being removed. Check the log of the Host.',
+    },
     at: 'State at {{time}}', queue: 'Queue', waiting: 'Waiting steps', oldest: 'The first one waits since', later: 'Steps with a later start', running: 'Running steps', lost: 'Steps without a worker', lostHelp: 'A worker does not answer. Another one takes its steps.', blocked: 'Audits that need an operator', deferred: 'Audits that wait and continue by themselves',
-    scheduler: 'Scheduler', triggers: 'Active schedules', next: 'Next audit', late: 'A planned moment has passed and nothing was started. Check that the Host runs with its scheduler.', storage: 'Files', artifacts: 'Evidence files and reports', size: 'Size', free: 'Free space', database: 'Database', migration: 'Last migration', migrations: 'Migrations', schemaWrong: 'The database does not fit this version.',
+    scheduler: 'Scheduler', triggers: 'Active schedules', next: 'Next audit', storage: 'Files', artifacts: 'Evidence files and reports', size: 'Size', free: 'Free space', database: 'Database', migration: 'Last migration', migrations: 'Migrations',
     backup: 'The portal does not know whether there is a backup. Check it where the backups are made.',
   },
   trail: {

@@ -45,5 +45,5 @@ Every finished run has a report in JSON and Markdown. It is written once: a late
 - It names the exact commits, what was not checked and why, and what the agents claimed without proof.
 - The list `artifacts` holds SHA-256 and size of every evidence file. Check a downloaded file with `shasum -a 256`.
 - **Usage is only what a provider reported.** What it did not report is `null` in JSON and "unknown" in Markdown. Prices are never estimated.
-- Reports retell source code. Protect them like the repositories. They are kept for 180 days.
+- Reports retell source code. Protect them like the repositories. They are kept for [180 days](monitoring.md#retention), then the answer is `410`.
 - Texts in Markdown are escaped: no links, pictures, HTML or mentions from the audited code. Files are always sent as downloads.

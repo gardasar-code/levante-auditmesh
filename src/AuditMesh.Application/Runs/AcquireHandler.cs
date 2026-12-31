@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
@@ -20,9 +21,11 @@ public sealed class AcquireHandler(ISourceStore sources, IRunStore runs) : IStag
         List<RunSnapshot> snapshots = [];
         foreach (var repository in settings.Repositories.Where(item => run.Repositories.Contains(item.Id)))
         {
+            using var activity = AuditTelemetry.StartAcquire(repository.Id.Value);
             try
             {
                 var revision = await sources.AcquireAsync(run.Workspace, repository, ct);
+                activity?.SetTag("auditmesh.commit", revision.Commit.Value);
                 var (baseline, reason) = run.Mode == RunMode.Incremental ? await BaselineAsync(run, repository, revision, ct) : default;
                 snapshots.Add(new RunSnapshot
                 {
@@ -37,6 +40,7 @@ public sealed class AcquireHandler(ISourceStore sources, IRunStore runs) : IStag
             }
             catch (SourceException exception)
             {
+                activity?.SetStatus(ActivityStatusCode.Error);
                 var message = $"{repository.Id}: {exception.Message}";
                 return exception.Retryable ? new TaskOutcome.Retry(message, QueueProcessor.Backoff(task.Task)) : new TaskOutcome.Blocked(message);
             }

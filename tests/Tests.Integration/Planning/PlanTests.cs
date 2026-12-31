@@ -123,7 +123,7 @@ public sealed class PlanTests(PostgresFixture postgres) : IAsyncLifetime
         await Runs.AddAsync(run, Ct);
         await DoAsync(new AcquireHandler(_sources, Runs), RunStage.Acquire, run);
         var artifacts = _scope.ServiceProvider.GetRequiredService<IArtifactStore>();
-        var collector = new ContextCollector(Substitute.For<IContextGateway>(), Substitute.For<ISettingsStore>(), Substitute.For<IConnectionStore>(), new ArtifactService(Substitute.For<IArtifactFiles>(), artifacts, TimeProvider.System), TimeProvider.System);
+        var collector = new ContextCollector(Substitute.For<IContextGateway>(), Substitute.For<ISettingsStore>(), Substitute.For<IConnectionStore>(), new ArtifactService(Substitute.For<IArtifactFiles>(), artifacts, new RetentionOptions(), TimeProvider.System), TimeProvider.System);
         var outcome = await DoAsync(
             new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, artifacts), RunStage.Plan, run);
         Assert.Equal((await PlannedAsync(run.Id)).Order(), outcome.Next!.Select(static task => task.Key).Order());
