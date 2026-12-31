@@ -1,0 +1,107 @@
+using System.ComponentModel;
+using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+using ModelContextProtocol.Server;
+using static Levante.AuditMesh.Host.Mcp.McpArguments;
+
+namespace Levante.AuditMesh.Host.Mcp;
+
+/// <summary>Tools version 1. The answers are the same types as in REST.</summary>
+internal static class AuditTools
+{
+    private const string WorkspaceText = "Id from list_workspaces.";
+    private const string RunText = "Id from list_runs.";
+    private const string FindingText = "Id from list_findings.";
+    private const string CursorText = "nextCursor of the previous page.";
+    private const string LimitText = "1 to 200, 50 by default.";
+
+    // An object is needed as the root of a structured answer.
+    internal sealed record WorkspaceList(IReadOnlyList<WorkspaceSummary> Workspaces);
+
+    internal sealed record ProviderList(IReadOnlyList<ProviderView> Providers);
+
+    internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage);
+
+    [McpServerTool(Name = "get_product_info", Title = "Product info", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the name and version of this AuditMesh server and the versions of its contracts.")]
+    public static ProductInfo GetProductInfo() => ProductInfo.Current;
+
+    [McpServerTool(Name = "list_workspaces", Title = "List workspaces", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the workspaces you can see. Start here.")]
+    public static async Task<WorkspaceList> ListWorkspacesAsync(AccessContext access, AuditQueries queries, CancellationToken ct) =>
+        new(await queries.ListWorkspacesAsync(access, ct));
+
+    [McpServerTool(Name = "get_workspace", Title = "Get workspace", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns repositories, groups and schedules of a workspace.")]
+    public static Task<WorkspaceView> GetWorkspaceAsync(AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, CancellationToken ct) =>
+        queries.GetWorkspaceAsync(access, Workspace(workspace), ct);
+
+    [McpServerTool(Name = "list_runs", Title = "List audit runs", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns audit runs, the newest first.")]
+    public static Task<Page<RunView>> ListRunsAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, RunStatus? status = null, string? repository = null,
+        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        queries.ListRunsAsync(access, Workspace(workspace), new RunFilter(status, Repository(repository)), PageRequest.Create(cursor, limit), ct);
+
+    [McpServerTool(Name = "get_run", Title = "Get audit run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the state of a run, its exact commits, what was checked and what was not, and the usage the providers reported.")]
+    public static async Task<RunOverview> GetRunAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct)
+    {
+        var (scope, id) = (Workspace(workspace), Id(run, "run"));
+        var details = await queries.GetRunAsync(access, scope, id, ct);
+        return new RunOverview(
+            details.Run, details.Snapshots, await queries.GetCoverageAsync(access, scope, id, ct), await queries.GetUsageAsync(access, scope, id, ct));
+    }
+
+    [McpServerTool(Name = "list_units", Title = "List units of work", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the units of work of a run. With status deferred or failed: what was not checked and why.")]
+    public static Task<Page<UnitView>> ListUnitsAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, UnitStatus? status = null,
+        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        queries.ListUnitsAsync(access, Workspace(workspace), Id(run, "run"), status, PageRequest.Create(cursor, limit), ct);
+
+    [McpServerTool(Name = "get_run_report", Title = "Get run report", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the report of a finished run: findings, coverage, links and hashes of the evidence. It does not change with later decisions.")]
+    public static Task<RunReport> GetRunReportAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct) =>
+        queries.ReadReportAsync(access, Workspace(workspace), Id(run, "run"), ct);
+
+    [McpServerTool(Name = "get_dependency_graph", Title = "Get dependency graph", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns links between the repositories of a run: packages and HTTP routes, with versions, commits and what is unknown. "
+        + "With changed: also the consumers a change of that repository can reach. That is a hint where to look and not a defect.")]
+    public static Task<GraphView> GetDependencyGraphAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run,
+        [Description("Id of the repository that changes.")] string? changed = null, [Description("1 to 5 links, 2 by default.")] int? depth = null, CancellationToken ct = default) =>
+        queries.GetGraphAsync(access, Workspace(workspace), Id(run, "run"), Repository(changed), depth, ct);
+
+    [McpServerTool(Name = "list_findings", Title = "List findings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns confirmed defects, the newest first, also those that are resolved or were judged by a person.")]
+    public static Task<Page<FindingView>> ListFindingsAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
+        FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,
+        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        queries.ListFindingsAsync(
+            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule), PageRequest.Create(cursor, limit), ct);
+
+    [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns a finding with cause, trigger, impact, the reasoning of the check, exact places and its history.")]
+    public static Task<FindingDetails> GetFindingAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(FindingText)] string finding, CancellationToken ct) =>
+        queries.GetFindingAsync(access, Workspace(workspace), Id(finding, "finding"), ct);
+
+    [McpServerTool(Name = "get_finding_evidence", Title = "Get finding evidence", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns the lines of source code that prove a finding, as they were at the checked commit. Credentials are removed.")]
+    public static Task<EvidenceFile> GetFindingEvidenceAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(FindingText)] string finding, CancellationToken ct) =>
+        queries.GetEvidenceAsync(access, Workspace(workspace), Id(finding, "finding"), ct);
+
+    [McpServerTool(Name = "get_provider_status", Title = "Get provider status", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Says which agents of the audit can be called. It names no accounts.")]
+    public static async Task<ProviderList> GetProviderStatusAsync(AuditQueries queries, CancellationToken ct) => new(await queries.ListProvidersAsync(ct));
+}

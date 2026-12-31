@@ -1,9 +1,11 @@
+using System.Text.Json;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -144,6 +146,16 @@ public sealed class AuditQueries(
             [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt))]);
     }
 
+    /// <summary>Lines of source without credentials, as the last confirmation saw them.</summary>
+    public async Task<EvidenceFile> GetEvidenceAsync(AccessContext access, WorkspaceId workspace, Guid findingId, CancellationToken ct)
+    {
+        var finding = await GetFindingAsync(access, workspace, findingId, ct);
+        return Read<EvidenceFile>(await artifacts.ReadAsync(access, workspace, finding.Statement.Artifact, ct));
+    }
+
+    public async Task<RunReport> ReadReportAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct) =>
+        Read<RunReport>(await GetReportAsync(access, workspace, runId, ReportFormat.Json, ct));
+
     /// <summary>A provider that does not answer in time is not available. The reason stays in the log of the server.</summary>
     public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(CancellationToken ct)
     {
@@ -204,6 +216,8 @@ public sealed class AuditQueries(
 
     /// <summary>The sum of nothing is unknown and not zero.</summary>
     private static long? Sum(IEnumerable<long?> values) => values.OfType<long>().Aggregate((long?)null, static (sum, value) => (sum ?? 0) + value);
+
+    private static T Read<T>(ArtifactContent content) => JsonSerializer.Deserialize<T>(content.Bytes, AuditMeshJson.Options) ?? throw new DamagedArtifactException();
 
     private async Task<AuditRun> FindRunAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
     {

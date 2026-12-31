@@ -10,5 +10,7 @@ public sealed record ContractVersions
 
     public int McpTools { get; init; } = 1;
 
+    public int McpPrompts { get; init; } = 1;
+
     public int AccessConfiguration { get; init; } = 1;
 }

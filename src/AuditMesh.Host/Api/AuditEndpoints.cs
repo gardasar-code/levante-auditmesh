@@ -116,6 +116,8 @@ internal static class AuditEndpoints
             .WithName("listFindings").WithSummary("The newest first.");
         findings.MapGet("/{id:guid}", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetFindingAsync(access, workspace, id, ct))
             .WithName("getFinding");
+        findings.MapGet("/{id:guid}/evidence", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetEvidenceAsync(access, workspace, id, ct))
+            .WithName("getEvidence").WithSummary("Lines of source code that prove the finding. Credentials are removed.");
         findings.MapPost("/{id:guid}/triage", static (
                 WorkspaceId workspace, Guid id, TriageRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, FindingCommands commands, CancellationToken ct) =>

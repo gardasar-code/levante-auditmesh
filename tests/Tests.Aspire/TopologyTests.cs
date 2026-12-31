@@ -57,10 +57,9 @@ public sealed class TopologyTests(TopologyFixture topology)
             }),
             cancellationToken: ct);
 
-        var tool = Assert.Single(await client.ListToolsAsync(cancellationToken: ct));
+        var tool = (await client.ListToolsAsync(cancellationToken: ct)).Single(static item => item.Name == "get_product_info");
         var result = await tool.CallAsync(cancellationToken: ct);
 
-        Assert.Equal("get_product_info", tool.Name);
         Assert.NotEqual(true, result.IsError);
         Assert.Contains("Levante.AuditMesh", result.StructuredContent?.ToString(), StringComparison.Ordinal);
     }

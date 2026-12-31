@@ -9,7 +9,6 @@ using Levante.AuditMesh.Host.Background;
 using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.ServiceDefaults;
-using ModelContextProtocol.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,9 +32,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5))
     .AddCheck<SettingsLoader>("settings", tags: [ServiceDefaultsExtensions.ReadyTag]);
 
-builder.Services.AddMcpServer()
-    .WithHttpTransport(static options => options.SessionMode = HttpServerSessionMode.Stateless)
-    .WithTools<ProductTools>(AuditMeshJson.Options);
+builder.AddAuditMcp();
 
 var app = builder.Build();
 
