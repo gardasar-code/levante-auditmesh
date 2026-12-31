@@ -9,7 +9,11 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
   exit 1
 fi
 
+# Only build/release.sh knows that nothing was changed since the commit.
+revision=${AUDITMESH_REVISION:-unknown}
+# Without the cache of the last stages the packages of the system are the current ones.
+fresh=(--no-cache-filter "runtime,host,executor,portal")
 root=$(cd "$(dirname "$0")/.." && pwd)
 for image in host executor portal; do
-  docker build --file "$root/deploy/Dockerfile" --target "$image" --build-arg "VERSION=$version" --tag "auditmesh-$image:$version" "$root"
+  docker build "${fresh[@]}" --file "$root/deploy/Dockerfile" --target "$image" --build-arg "VERSION=$version" --build-arg "REVISION=$revision" --tag "auditmesh-$image:$version" "$root"
 done
