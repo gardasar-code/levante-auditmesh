@@ -60,6 +60,9 @@ public sealed record Finding
     /// <summary>When the current source was last checked for it, with any result.</summary>
     public required DateTimeOffset LastVerifiedAt { get; init; }
 
+    /// <summary>When an accepted risk or a suppression ends.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
+
     public long Version { get; init; } = 1;
 }
 

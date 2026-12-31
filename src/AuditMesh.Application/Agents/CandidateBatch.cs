@@ -103,4 +103,6 @@ public static class RuleCatalog
     };
 
     public static IReadOnlyList<string> For(string profile) => Rules[profile];
+
+    public static string ProfileOf(string rule) => Rules.First(item => item.Value.Contains(rule)).Key;
 }
