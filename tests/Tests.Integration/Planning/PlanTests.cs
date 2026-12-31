@@ -5,9 +5,11 @@ using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Infrastructure.Semantics;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Tests.Fixtures;
 using Levante.AuditMesh.Tests.Integration.Persistence;
@@ -123,9 +125,16 @@ public sealed class PlanTests(PostgresFixture postgres) : IAsyncLifetime
         await Runs.AddAsync(run, Ct);
         await DoAsync(new AcquireHandler(_sources, Runs), RunStage.Acquire, run);
         var artifacts = _scope.ServiceProvider.GetRequiredService<IArtifactStore>();
-        var collector = new ContextCollector(Substitute.For<IContextGateway>(), Substitute.For<ISettingsStore>(), Substitute.For<IConnectionStore>(), new ArtifactService(Substitute.For<IArtifactFiles>(), artifacts, new RetentionOptions(), TimeProvider.System), TimeProvider.System);
+        var files = Substitute.For<IArtifactFiles>();
+        var storage = new ArtifactService(files, artifacts, new RetentionOptions(), TimeProvider.System);
+        var typeScript = Substitute.For<ICodeAnalyzer>();
+        typeScript.Language.Returns(SourceLanguage.TypeScript);
+        typeScript.DescribeAsync(Ct).ReturnsForAnyArgs((null, "Not here."));
+        var collector = new ContextCollector(Substitute.For<IContextGateway>(), Substitute.For<ISettingsStore>(), Substitute.For<IConnectionStore>(), storage, TimeProvider.System);
+        var facts = _scope.ServiceProvider.GetRequiredService<ICodeFactsStore>();
+        var indexer = new CodeIndexer(_sources, facts, files, storage, [new CSharpAnalyzer(), typeScript], new SemanticOptions(), TimeProvider.System);
         var outcome = await DoAsync(
-            new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, artifacts), RunStage.Plan, run);
+            new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, indexer, facts, artifacts), RunStage.Plan, run);
         Assert.Equal((await PlannedAsync(run.Id)).Order(), outcome.Next!.Select(static task => task.Key).Order());
         return (run.Id, outcome.Result);
     }

@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -36,7 +37,7 @@ public interface IPlanStore
 
 /// <summary>Describes the snapshots and decides what is analyzed. No model takes part.</summary>
 public sealed class PlanHandler(
-    ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, IArtifactStore artifacts) : IStageHandler
+    ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, CodeIndexer indexer, ICodeFactsStore facts, IArtifactStore artifacts) : IStageHandler
 {
     public RunStage Stage => RunStage.Plan;
 
@@ -47,6 +48,7 @@ public sealed class PlanHandler(
         var reader = new InventoryReader(sources);
         List<PlanSource> plan = [];
         List<GraphSource> graph = [];
+        List<CodeIndex> indexes = [];
         Dictionary<RepositoryId, bool> incremental = [];
         try
         {
@@ -63,6 +65,7 @@ public sealed class PlanHandler(
                     changed,
                     await plans.ListCheckedAsync(run.Workspace, repository.Id, ct)));
                 graph.Add(new GraphSource(snapshot, plan[^1].Inventory.Contracts));
+                indexes.Add(await indexer.IndexAsync(run, repository, plan[^1].Inventory, ct));
             }
         }
         catch (SourceException exception)
@@ -98,12 +101,13 @@ public sealed class PlanHandler(
             ],
             Commit: async token =>
             {
-                foreach (var artifact in context.Artifacts)
+                foreach (var artifact in context.Artifacts.Concat(indexes.SelectMany(static index => index.Artifacts)))
                 {
                     await artifacts.AddAsync(artifact, token);
                 }
 
-                await plans.AddAsync(created with { Context = context.Calls }, token);
+                await facts.AddAsync([.. indexes.SelectMany(static index => index.References)], token);
+                await plans.AddAsync(created with { Context = context.Calls, Gaps = [.. created.Gaps, .. indexes.SelectMany(static index => index.Gaps)] }, token);
             });
     }
 

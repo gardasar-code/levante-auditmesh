@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Reports;
 
@@ -81,7 +82,7 @@ public static class SarifReport
 
         foreach (var item in report.Coverage.Gaps.Where(item => item.Repository == snapshot.Repository))
         {
-            yield return Notification("note", $"Not analyzed: {item.Files} file(s). {item.Reason}");
+            yield return Notification("note", $"{(item.Kind == GapKind.WithoutFacts ? "Analyzed without a compiler" : "Not analyzed")}: {item.Files} file(s). {item.Reason}");
         }
 
         static JsonObject Notification(string level, string text) => new() { ["level"] = level, ["message"] = Message(text) };

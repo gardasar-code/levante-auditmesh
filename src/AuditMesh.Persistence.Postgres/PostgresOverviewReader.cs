@@ -47,7 +47,7 @@ internal sealed class PostgresOverviewReader(AuditMeshDbContext database) : IOve
         var units = (await database.Units.Where(row => ids.Contains(row.RunId))
             .GroupBy(static row => new { row.RunId, row.Repository, row.Status }).Select(static group => new { group.Key, Count = group.Count() }).ToListAsync(ct))
             .ToLookup(static item => (item.Key.RunId, item.Key.Repository), static item => (item.Key.Status, item.Count));
-        var files = (await database.Gaps.Where(row => ids.Contains(row.RunId))
+        var files = (await database.Gaps.Where(row => ids.Contains(row.RunId) && row.Kind != GapKind.WithoutFacts)
             .GroupBy(static row => new { row.RunId, row.Repository }).Select(static group => new { group.Key, Files = group.Sum(static row => row.Files) }).ToListAsync(ct))
             .ToDictionary(static item => (item.Key.RunId, item.Key.Repository), static item => item.Files);
         return last.ToDictionary(static item => item.Repository, item =>

@@ -69,7 +69,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     notStarted: 'Попыток ещё не было.', newest: 'Показаны только последние {{count}}.',
   },
   coverage: {
-    units: 'Единицы работы', checked: 'Проверено', reused: 'Не изменилось с прошлой проверки', planned: 'Не завершено', deferred: 'Отложено', failed: 'С ошибкой', gaps: 'Файлы, которые не анализировались', noGaps: 'В анализ вошли все файлы.',
+    units: 'Единицы работы', checked: 'Проверено', reused: 'Не изменилось с прошлой проверки', planned: 'Не завершено', deferred: 'Отложено', failed: 'С ошибкой', gaps: 'Чего не хватает', noGaps: 'В анализ вошли все файлы.',
     reason: 'Причина', files: 'Файлы', kind: 'Вид', examples: 'Примеры', open: 'Единицы без результата', noOpen: 'Результат есть у каждой запланированной единицы.', unit: 'Единица', context: 'Внешние источники', source: 'Источник', question: 'Вопрос', result: 'Результат', more: 'Показаны только первые {{count}}.',
   },
   graph: {
@@ -169,7 +169,7 @@ export const ru: Dictionary & { workspaces: { repositories_few: string; reposito
     context: { received: 'Получено', unavailable: 'Недоступно', denied: 'Отклонено', skipped: 'Пропущено' },
     task: { pending: 'Ждёт', leased: 'Выполняется', completed: 'Готов', blocked: 'Заблокирован', failed: 'Ошибка', cancelled: 'Остановлен' },
     unit: { planned: 'Не завершена', checked: 'Проверена', reused: 'Не изменилась', deferred: 'Отложена', failed: 'Ошибка' },
-    gap: { excluded: 'Исключено', unsupported: 'Не поддерживается', deferred: 'Отложено' },
+    gap: { excluded: 'Исключено', unsupported: 'Не поддерживается', deferred: 'Отложено', withoutFacts: 'Проанализировано без компилятора' },
   },
   severity: { info: 'К сведению', low: 'Низкая', medium: 'Средняя', high: 'Высокая', critical: 'Критическая' },
   confidence: { low: 'Низкая', medium: 'Средняя', high: 'Высокая' },

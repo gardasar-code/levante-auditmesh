@@ -6,12 +6,14 @@ using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Execution;
 using Levante.AuditMesh.Infrastructure.Publishing;
+using Levante.AuditMesh.Infrastructure.Semantics;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Infrastructure.Symbols;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,7 +24,7 @@ namespace Levante.AuditMesh.Infrastructure;
 public static class PipelineExtensions
 {
     /// <summary>The stages of an audit and everything they need except the database.</summary>
-    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context, SandboxOptions sandbox, AgentOptions agents)
+    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context, SandboxOptions sandbox, AgentOptions agents, SemanticOptions? semantics = null)
     {
         services.AddSingleton(sources);
         services.AddSingleton(artifacts);
@@ -53,6 +55,11 @@ public static class PipelineExtensions
             services.AddSingleton<IAgentProvider, ClaudeProvider>();
         }
 
+        services.AddSingleton(semantics ?? new SemanticOptions());
+        services.AddSingleton<ICodeAnalyzer, CSharpAnalyzer>();
+        services.AddSingleton<ICodeAnalyzer, TypeScriptAnalyzer>();
+        services.AddScoped<CodeIndexer>();
+        services.AddScoped<FactsView>();
         services.AddScoped<AgentRunner>();
         services.AddScoped<Reproducer>();
         services.AddScoped<IStageHandler, AcquireHandler>();

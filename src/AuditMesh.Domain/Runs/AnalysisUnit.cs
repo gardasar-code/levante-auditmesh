@@ -68,9 +68,12 @@ public enum GapKind
 
     /// <summary>Did not fit into the limits.</summary>
     Deferred,
+
+    /// <summary>An agent looks at the files, but without the help of a compiler.</summary>
+    WithoutFacts,
 }
 
-/// <summary>Files of a snapshot that no unit looks at.</summary>
+/// <summary>What is missing about files of a snapshot. Except for <see cref="GapKind.WithoutFacts"/> no unit looks at them.</summary>
 public sealed record CoverageGap
 {
     public const int MaxExamples = 50;

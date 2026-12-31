@@ -21,7 +21,7 @@ public sealed class SymbolReader : ISymbolReader
         var wanted = symbol.Split('.', StringSplitOptions.RemoveEmptyEntries);
         return tree.GetRoot().DescendantNodes()
             .Where(node => Name(node) is not null && Touches(tree.GetLineSpan(node.FullSpan), startLine, endLine))
-            .Select(static node => string.Join('.', node.AncestorsAndSelf().Select(Name).OfType<string>().Reverse()))
+            .Select(static node => FullName(node))
             // The full name ends with the quoted one: "Take", "Stock.Take" and "Shop.Stock.Take" are the same place.
             .Where(name => name.Split('.').TakeLast(wanted.Length).SequenceEqual(wanted))
             .OrderByDescending(static name => name.Length)
@@ -41,7 +41,7 @@ public sealed class SymbolReader : ISymbolReader
 
         var tree = CSharpSyntaxTree.ParseText(text);
         var node = tree.GetRoot().DescendantNodes().FirstOrDefault(item => Name(item) is not null
-            && string.Join('.', item.AncestorsAndSelf().Select(Name).OfType<string>().Reverse()) == symbol);
+            && FullName(item) == symbol);
         if (node is null)
         {
             return null;
@@ -54,7 +54,10 @@ public sealed class SymbolReader : ISymbolReader
     private static bool Touches(FileLinePositionSpan span, int startLine, int endLine) =>
         span.StartLinePosition.Line + 1 <= endLine && span.EndLinePosition.Line + 1 >= startLine;
 
-    private static string? Name(SyntaxNode node) => node switch
+    /// <summary>The name of the innermost declaration around a node, the way a finding quotes it.</summary>
+    internal static string FullName(SyntaxNode node) => string.Join('.', node.AncestorsAndSelf().Select(Name).OfType<string>().Reverse());
+
+    internal static string? Name(SyntaxNode node) => node switch
     {
         BaseNamespaceDeclarationSyntax item => item.Name.ToString(),
         BaseTypeDeclarationSyntax item => item.Identifier.ValueText,

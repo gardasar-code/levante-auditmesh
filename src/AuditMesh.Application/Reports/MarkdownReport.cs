@@ -87,7 +87,7 @@ public static partial class MarkdownReport
             Line($"- Statements of the agents: {candidates.Confirmed} confirmed, {candidates.Refuted} refuted, {candidates.Inconclusive} undecided, {candidates.Rejected} without real evidence");
             Line($"- Links between repositories: {source.Links.Current} current, {source.Links.ConsumerOlder} with an older package, {source.Links.Weak} weak, {source.Links.Unknown} unknown");
             Line();
-            Line("| Not analyzed | Reason | Files |");
+            Line("| Gap | Reason | Files |");
             Line("|---|---|---|");
             foreach (var gap in source.Coverage.Gaps)
             {

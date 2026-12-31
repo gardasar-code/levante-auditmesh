@@ -4,6 +4,7 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -28,7 +29,7 @@ public sealed record CandidateDetails(CandidateStatement Statement, IReadOnlyLis
 
 /// <summary>Asks an agent about one unit. An answer without candidates is a complete result.</summary>
 public sealed class AnalyzeHandler(
-    ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactFiles files, AgentRunner agents) : IStageHandler
+    ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactFiles files, FactsView facts, AgentRunner agents) : IStageHandler
 {
     public RunStage Stage => RunStage.Analyze;
 
@@ -61,7 +62,7 @@ public sealed class AnalyzeHandler(
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
         var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
         var (batch, failure) = await agents.AskAsync(
-            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(await ReadStatementAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(await ReadStatementAsync(run, unit, ct), await facts.ReadAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
         if (failure is TaskOutcome.Failed { OverBudget: true } tooExpensive)
         {

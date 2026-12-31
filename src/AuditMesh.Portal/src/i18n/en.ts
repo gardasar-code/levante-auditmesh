@@ -64,7 +64,7 @@ export const en = {
     notStarted: 'It was not tried yet.', newest: 'Only the last {{count}} are shown.',
   },
   coverage: {
-    units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'Files that were not analyzed', noGaps: 'Every file was a part of the analysis.',
+    units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
     reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', more: 'Only the first {{count}} are shown.',
   },
   graph: {
@@ -164,7 +164,7 @@ export const en = {
     context: { received: 'Received', unavailable: 'Unavailable', denied: 'Denied', skipped: 'Skipped' },
     task: { pending: 'Waits', leased: 'Running', completed: 'Done', blocked: 'Blocked', failed: 'Failed', cancelled: 'Stopped' },
     unit: { planned: 'Not finished', checked: 'Checked', reused: 'Unchanged', deferred: 'Deferred', failed: 'Failed' },
-    gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred' },
+    gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred', withoutFacts: 'Analyzed without a compiler' },
   },
   severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   confidence: { low: 'Low', medium: 'Medium', high: 'High' },

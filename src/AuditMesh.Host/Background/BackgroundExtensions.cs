@@ -6,6 +6,7 @@ using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
@@ -44,7 +45,8 @@ internal static class BackgroundExtensions
             builder.Configuration.GetSection("Queue").Get<QueueOptions>() ?? new QueueOptions(),
             builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions(),
             builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions(),
-            ReadLimits(builder.Configuration));
+            ReadLimits(builder.Configuration),
+            ReadSemantics(builder.Configuration));
         if (connectionString.Length == 0)
         {
             return;
@@ -69,6 +71,13 @@ internal static class BackgroundExtensions
     private static RetentionOptions ReadRetention(ConfigurationManager configuration)
     {
         var options = configuration.GetSection("Retention").Get<RetentionOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new RetentionOptions();
+        var problems = options.Validate().ToList();
+        return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
+    }
+
+    private static SemanticOptions ReadSemantics(ConfigurationManager configuration)
+    {
+        var options = configuration.GetSection("Semantics").Get<SemanticOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new SemanticOptions();
         var problems = options.Validate().ToList();
         return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }
