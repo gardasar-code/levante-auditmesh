@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: 'standalone',
   poweredByHeader: false,
+  // Next.js would write its own AGENTS.md. Instructions for agents are in the root of the repository.
+  agentRules: false,
   async headers() {
     return [
       {

@@ -6,11 +6,13 @@ read-only token. `pull_request_target` is not used.
 | Check | What it does | On your machine |
 |---|---|---|
 | Build, format and fast tests | Locked restore, Release build with warnings as errors, format, tests | See [CONTRIBUTING](../../CONTRIBUTING.md) |
+| Portal | Clean install, npm audit, types, lint, production build | `npm ci && npm run typecheck && npm run lint && npm run build` in `src/AuditMesh.Portal` |
+| Integration | The whole topology through Aspire with PostgreSQL in a container | `dotnet test --project tests/Tests.Aspire -c Release` |
 | Workflows and scripts | Tests of `build/`, actionlint, shellcheck | `build/test-scripts.sh`, `actionlint`, `shellcheck build/*.sh` |
 | Secret scan | gitleaks over the whole history | `gitleaks git --config .gitleaks.toml --redact` |
 | Dependency review | New vulnerable packages and strong copyleft licenses in a pull request | Restore fails on a known vulnerability in any package |
 | **CI gate** | Combines the jobs of the CI workflow except the dependency review | `build/ci-gate.sh` |
-| C# analysis, Workflow analysis | CodeQL with the extended queries | — |
+| C# analysis, TypeScript analysis, Workflow analysis | CodeQL with the extended queries | — |
 | Scorecard | OpenSSF Scorecard on `main`. The result is an artifact of the run and is not published | — |
 
 ## What may be skipped
@@ -31,6 +33,6 @@ in `ci.yml` and updated by hand.
 Workflows do not protect `main` by themselves. After they have run on `main` once:
 
 1. Create the ruleset from [GitHub workflow](github-workflow.md#proposed-ruleset-for-main) with the required checks `CI gate`,
-   `Dependency review`, `C# analysis` and `Workflow analysis`.
+   `Dependency review`, `C# analysis`, `TypeScript analysis` and `Workflow analysis`.
 2. Turn on Dependabot alerts.
 3. Leave the default setup of code scanning off: it conflicts with `codeql.yml`.
