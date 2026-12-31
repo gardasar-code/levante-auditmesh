@@ -30,7 +30,7 @@ Self-hosted платформа непрерывного AI-аудита исхо
 ## Документация
 
 - [План](docs/roadmap/README.ru.md)
-- [Архитектурные решения](docs/adr/README.md) (на английском)
+- [Обзор архитектуры](docs/architecture/overview.md) и [решения](docs/adr/README.md) (на английском)
 - [Участие](CONTRIBUTING.ru.md), [Безопасность](SECURITY.ru.md), [Список изменений](CHANGELOG.ru.md)
 
 ## Лицензия
