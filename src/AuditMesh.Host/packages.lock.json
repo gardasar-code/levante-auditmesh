@@ -207,6 +207,7 @@
         "type": "Project",
         "dependencies": {
           "Levante.AuditMesh.Application": "[1.0.0, )",
+          "Levante.AuditMesh.Sandbox": "[1.0.0, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
           "ModelContextProtocol.Core": "[2.5.0, )",
           "Quartz": "[4.11.0, )",
@@ -220,6 +221,9 @@
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.1, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
+      },
+      "Levante.AuditMesh.Sandbox": {
+        "type": "Project"
       },
       "Levante.AuditMesh.ServiceDefaults": {
         "type": "Project",

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Sockets;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Infrastructure.Context;
 
@@ -81,22 +81,13 @@ internal sealed class GuardedConnection : DelegatingHandler
 
     private async ValueTask<Stream> ConnectAsync(DnsEndPoint target, bool privateHost, CancellationToken ct)
     {
-        var addresses = await Dns.GetHostAddressesAsync(target.Host, ct);
-        if (addresses.Length == 0 || !Array.TrueForAll(addresses, address => AddressRules.IsAllowed(address, privateHost)))
-        {
-            throw Refuse(ContextStatus.Denied, "The name of the server leads to an address that is not allowed.");
-        }
-
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(addresses, target.Port, ct);
-            return new NetworkStream(socket, ownsSocket: true);
+            return await GuardedSocket.ConnectAsync(target, privateHost, ct);
         }
-        catch
+        catch (AddressRefusedException)
         {
-            socket.Dispose();
-            throw;
+            throw Refuse(ContextStatus.Denied, "The name of the server leads to an address that is not allowed.");
         }
     }
 

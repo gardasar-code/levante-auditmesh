@@ -35,9 +35,11 @@ The administrator of the machine and of the database is trusted. A compromised o
 | The local installation is reachable from the network | The Host refuses to listen outside loopback | Done |
 | DNS rebinding from a web page | List of allowed host names | Done |
 | Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie; scripts only with a nonce; changes only from the own origin | Done; browser tests look for the token in the page |
-| Text in a repository steers the agent | Text is data: scope, tools, network and prompts come from the policy only | Planned in #14 and #22, fixtures in #7 |
-| The agent reads secrets or the host | A disposable container without them | Planned in #22 |
-| The agent sends source code out | Egress allowlist | Planned in #22 |
+| Text in a repository steers the agent | Text is data: scope, tools, network and prompts come from the policy only | Done for the pipeline (#13, #14) and the sandbox (#22) |
+| The agent reads secrets or the host | A disposable container without them; the credential of the provider stays in the gateway | Done, tested with hostile programs (#22) |
+| The agent sends source code out | A network with nothing but the gateway; the gateway calls fixed paths of one provider with one account | Done (#22). The provider itself gets what the agent sends |
+| A job runs without isolation | The isolation is measured from inside before jobs are accepted; there is no other way to run one | Done (#22) |
+| A job never ends or takes the machine | Limits on time, memory, processors, processes, disk and output; leftovers of a crash are removed at the next start | Done (#22) |
 | Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
 | A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
@@ -56,8 +58,9 @@ Three workloads never share a process, a credential or a network:
 | Analysis | One provider account | That provider |
 | Tests | None | None |
 
-The Host has the database password and nothing from this table. Until the broker of #22 exists, only the fake provider can run:
-there is no setting that runs a real agent on the host.
+The Host has the database password and nothing from this table. The [executor](../operations/executor.md) runs the workloads
+([ADR-015](../adr/adr-015-executor.md)). Only the fake provider is connected to the audit until #23 and #24: there is no setting that
+runs a real agent on the host.
 
 ## Egress
 
@@ -94,5 +97,10 @@ configuration and an unknown key in it stop the start. JSON with an unknown memb
 
 ## Known gaps
 
+- The executor can do everything the container engine can. Whoever takes it over has the machine: use a dedicated one or a rootless
+  engine. A container shares the kernel with the machine; a stronger runtime can be set.
+- Git still runs in the Host, not in a container of its own.
+- After a crash of the executor a running sandbox goes on, within its limits, until the executor starts again. Its way to the provider
+  closes with the time limit of the job.
 - Local mode has no TLS, no limit on sign-in attempts and no revocation without a restart. The token must be long and random.
 - No independent security audit has been performed.

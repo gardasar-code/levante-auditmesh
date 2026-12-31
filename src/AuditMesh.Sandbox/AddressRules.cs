@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace Levante.AuditMesh.Infrastructure.Context;
+namespace Levante.AuditMesh.Sandbox;
 
-internal static class AddressRules
+/// <summary>Which resolved addresses an outgoing connection may use.</summary>
+public static class AddressRules
 {
     private static readonly IPNetwork[] Private =
         [.. ((string[])["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "fc00::/7", "::1/128"]).Select(static text => IPNetwork.Parse(text))];

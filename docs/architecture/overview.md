@@ -20,7 +20,7 @@ flowchart TD
   U --> D[(PostgreSQL)]
   U --> A[(Artifacts and mirrors)]
   G -->|approved servers only| E[External MCP servers]
-  W -->|typed job| K[Executor broker, planned in P0-C]
+  W -->|typed job| K[Executor]
   K --> S1[Git fetch]
   K --> S2[Agent sandbox]
   K --> S3[Test sandbox]
@@ -33,6 +33,10 @@ flowchart LR
   Host --> Persistence.Postgres --> Application --> Domain
   Host --> Application
   Host --> ServiceDefaults
+  Host --> Infrastructure --> Application
+  Infrastructure --> Sandbox
+  Executor --> Sandbox
+  Executor --> ServiceDefaults
   AppHost -. starts .-> Host
   AppHost -. starts .-> Portal
 ```
@@ -46,8 +50,8 @@ Domain does not know about ASP.NET Core, EF Core, MCP or any command-line agent.
 | Browser → portal | User actions | Portal checks session and origin | Session cookie |
 | Portal, MCP client → Host | Use case calls | Use case checks role and scope | Access token or OIDC token |
 | Host → PostgreSQL | State | Database role of the application | Database password, Host only |
-| Host → executor | Job type, snapshot and policy ids | Broker checks the policy again | Service credential |
-| Executor → sandboxes | Read-only snapshot, recipe | Broker | At most one per workload |
+| Host → executor | Name of a recipe and files as bytes | Executor: the recipe is in its own settings | Service token |
+| Executor → sandboxes | Read-only copy of the files, recipe | Executor | None. A gateway next to the sandbox has the one of the provider |
 | Analyzed repository → everything | Text | Nobody: it is data only | None |
 | External MCP server → Host | Tool results | Gateway checks grant, schema and size | Credential of that connection |
 
@@ -65,6 +69,6 @@ The database, the executor and external servers are never reachable from the bro
 They do not block P0-A and P0-B:
 
 - Which provider accounts and modes may be used (#23, #24).
-- Where the executor runs: a dedicated machine or a rootless runtime on the same host (#22).
+- Where the executor runs: a dedicated machine or a rootless runtime on the same host (#33).
 - Quality thresholds and the evaluation budget (#35).
 - How private NuGet and npm packages reach a test sandbox without credentials (#25).
