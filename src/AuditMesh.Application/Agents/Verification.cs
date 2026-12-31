@@ -157,9 +157,11 @@ public sealed class VerifyHandler(
         var run = task.Run;
         candidate = candidate with { Details = JsonSerializer.Serialize(details with { Anchors = anchors }, AuditMeshJson.Options) };
         var statement = details.Statement;
+        var settings = WorkspaceSettings.FromJson(run.Configuration);
         var (answer, failure) = await agents.AskAsync(
             task,
-            WorkspaceSettings.FromJson(run.Configuration).Provider,
+            settings,
+            settings.Agents.Verification ?? settings.DefaultAgent,
             PromptCatalog.Compose(PromptCatalog.Verifier),
             // Without the arguments and the self-assessment of the author.
             evidence.Render(new { statement.Rule, statement.Title, statement.Trigger, statement.Expected, statement.Observed, statement.Impact, places = anchors }),

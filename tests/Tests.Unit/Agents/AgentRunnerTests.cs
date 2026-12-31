@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Runs;
@@ -11,6 +12,17 @@ namespace Levante.AuditMesh.Tests.Unit.Agents;
 public sealed class AgentRunnerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+
+    private static readonly WorkspaceSettings Settings = new()
+    {
+        Id = WorkspaceId.Parse("shop"),
+        Provider = "scripted",
+        Limits = new LimitSettings(),
+        Repositories = [],
+        Groups = [],
+        Relationships = [],
+        Schedules = [],
+    };
 
     private readonly List<AgentExecution> _executions = [];
 
@@ -27,6 +39,7 @@ public sealed class AgentRunnerTests
         Assert.Equal(("1.2.3", "model-x", "reliability", 1, 3, 1), (
             execution.ProviderVersion, execution.Model, execution.Prompt, execution.PromptVersion, execution.ProfileVersion!.Value, execution.SchemaVersion));
         Assert.Equal((20L, 5L, 2L, null), (execution.InputTokens, execution.CachedInputTokens, execution.OutputTokens, execution.Failure));
+        Assert.Equal(("wanted", 22L, Now), (execution.RequestedModel, execution.CountedTokens, execution.FinishedAt));
     }
 
     [Theory]
@@ -46,6 +59,7 @@ public sealed class AgentRunnerTests
         Assert.IsType(expected, failure);
         Assert.Equal(kind, Assert.Single(_executions).Failure);
         Assert.Null(_executions[0].Model);
+        Assert.Null(_executions[0].InputTokens);
     }
 
     [Fact]
@@ -70,12 +84,27 @@ public sealed class AgentRunnerTests
     }
 
     [Fact]
+    public async Task Should_Count_The_Call_When_The_Task_Is_Cancelled()
+    {
+        using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AskAsync("scripted", cancelled.Token, new AgentEvent.Completed()));
+
+        var execution = Assert.Single(_executions);
+        Assert.Equal((AgentFailureKind.Cancelled, Now), (execution.Failure, execution.FinishedAt));
+        Assert.True(execution.CountedTokens > 0);
+    }
+
+    [Fact]
     public async Task Should_Block_When_The_Provider_Is_Not_Registered() =>
         Assert.IsType<TaskOutcome.Blocked>((await AskAsync("codex")).Failure);
 
     private Task<(CandidateBatch? Answer, TaskOutcome? Failure)> AskAsync(params AgentEvent[] events) => AskAsync("scripted", events);
 
-    private Task<(CandidateBatch? Answer, TaskOutcome? Failure)> AskAsync(string provider, params AgentEvent[] events)
+    private Task<(CandidateBatch? Answer, TaskOutcome? Failure)> AskAsync(string provider, params AgentEvent[] events) => AskAsync(provider, TestContext.Current.CancellationToken, events);
+
+    private Task<(CandidateBatch? Answer, TaskOutcome? Failure)> AskAsync(string provider, CancellationToken ct, params AgentEvent[] events)
     {
         var run = new AuditRun
         {
@@ -91,9 +120,9 @@ public sealed class AgentRunnerTests
             CreatedAt = Now,
         };
         var task = new AuditTask { Id = Guid.CreateVersion7(), RunId = run.Id, Stage = RunStage.Analyze, Key = "u", AvailableAt = Now, Attempts = 1 };
-        return new AgentRunner([new ScriptedProvider(events)], new Store(_executions), new FakeTimeProvider(Now)).AskAsync(
-            new ClaimedTask(task, run), provider, PromptCatalog.Compose(PromptCatalog.Reliability), "{}", 1, 3,
-            static json => AgentAnswer.ParseCandidates(json, AuditProfiles.Reliability), TestContext.Current.CancellationToken);
+        return new AgentRunner([new ScriptedProvider(events)], new Store(_executions), new AgentOptions(), new FakeTimeProvider(Now)).AskAsync(
+            new ClaimedTask(task, run), Settings, new AgentChoice { Provider = provider, Model = "wanted" }, PromptCatalog.Compose(PromptCatalog.Reliability), "{}", 1, 3,
+            static json => AgentAnswer.ParseCandidates(json, AuditProfiles.Reliability), ct);
     }
 
     private sealed class ScriptedProvider(AgentEvent[] events) : IAgentProvider
@@ -105,6 +134,8 @@ public sealed class AgentRunnerTests
         public async IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, [EnumeratorCancellation] CancellationToken ct)
         {
             Assert.Empty(request.Tools);
+            Assert.Equal("wanted", request.Model);
+            ct.ThrowIfCancellationRequested();
             foreach (var item in events)
             {
                 await Task.Yield();
@@ -113,12 +144,32 @@ public sealed class AgentRunnerTests
         }
     }
 
-    private sealed class Store(List<AgentExecution> executions) : IAgentExecutionStore
+    private sealed class Store(List<AgentExecution> executions) : IAgentCallStore
     {
-        public Task AddAsync(AgentExecution execution, CancellationToken ct)
+        private ProviderState? _state;
+
+        public Task<TaskOutcome?> AdmitAsync(AgentExecution execution, DateTimeOffset lostBefore, Func<AgentLedger, AgentAdmission> decide, CancellationToken ct)
         {
-            executions.Add(execution);
+            var refusal = decide(new AgentLedger(_state, 0, 0, 0, 0, 0)).Refusal;
+            if (refusal is null)
+            {
+                Assert.Null(execution.FinishedAt);
+                Assert.True(execution.CountedTokens > 0);
+                executions.Add(execution);
+            }
+
+            return Task.FromResult(refusal);
+        }
+
+        public Task FinishAsync(AgentExecution execution, Func<ProviderState?, ProviderState?> change, CancellationToken ct)
+        {
+            executions[executions.FindIndex(item => item.Id == execution.Id)] = execution;
+            _state = change(_state);
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<ProviderState>> ListStatesAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        public Task ResetAsync(IReadOnlyCollection<string> providers, CancellationToken ct) => throw new NotSupportedException();
     }
 }

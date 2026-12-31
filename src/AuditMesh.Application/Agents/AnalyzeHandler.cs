@@ -61,8 +61,14 @@ public sealed class AnalyzeHandler(
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
         var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
         var (batch, failure) = await agents.AskAsync(
-            task, settings.Provider, instructions, evidence.Render(await ReadStatementAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(await ReadStatementAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
+        if (failure is TaskOutcome.Failed { OverBudget: true } tooExpensive)
+        {
+            // Not an attempt that failed: the next run begins with this unit.
+            return new TaskOutcome.Completed(Commit: token => plans.SetUnitStatusAsync(run.Id, unit.Key, UnitStatus.Deferred, tooExpensive.Error, token));
+        }
+
         if (failure is not null)
         {
             return failure;

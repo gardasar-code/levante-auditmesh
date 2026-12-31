@@ -18,7 +18,9 @@ is an error. A change needs a restart.
 | `schemaVersion` | `1` |
 | `defaults` | `provider`, `branch`, `timeZone`, `profiles`, `exclude` for everything below. The same section is allowed in a workspace |
 | `workspaces[].id` | The border of access rights |
-| `workspaces[].limits` | `maxUnits` 40, `maxFiles` 20000, `maxFileBytes` 262144, `maxUnitBytes` 409600. What does not fit is reported as not checked |
+| `workspaces[].provider`, `model` | Who analyzes. Without a model the provider chooses |
+| `workspaces[].agents` | [Other agents](agents.md#who-does-what) for profiles, for the check and for single runs |
+| `workspaces[].limits` | `maxUnits` 40, `maxFiles` 20000, `maxFileBytes` 262144, `maxUnitBytes` 409600, `maxCalls` 300, `maxTokens` 3000000. What does not fit is reported as not checked |
 | `repositories[].source` | `kind: local` with an absolute `path`, or `kind: remote` with `url` (https, ssh) and `credentialsRef` |
 | `repositories[].branch` | `main` by default |
 | `repositories[].profiles` | `correctness`, `reliability`, `contracts`, `security`. All by default |

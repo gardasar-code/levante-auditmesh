@@ -23,7 +23,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
 | `/schedules/{id}/pause` | Pauses and continues a schedule |
 
-`/api/v1/providers` says whether the agents can be called.
+`/api/v1/providers` says whether the agents can be called, their limits, and why calls are held back.
 
 ## Rules
 

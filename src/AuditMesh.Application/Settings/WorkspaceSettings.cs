@@ -17,6 +17,11 @@ public sealed record WorkspaceSettings
 
     public required string Provider { get; init; }
 
+    /// <summary>Null: the provider chooses.</summary>
+    public string? Model { get; init; }
+
+    public AgentSettings Agents { get; init; } = new();
+
     public required LimitSettings Limits { get; init; }
 
     public required IReadOnlyList<RepositorySettings> Repositories { get; init; }
@@ -28,6 +33,16 @@ public sealed record WorkspaceSettings
     public required IReadOnlyList<ScheduleSettings> Schedules { get; init; }
 
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
+
+    [JsonIgnore]
+    public AgentChoice DefaultAgent => new() { Provider = Provider, Model = Model };
+
+    /// <summary>What a run may ask for: only what is written in the settings.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<AgentChoice> KnownAgents =>
+        [.. ((AgentChoice?[])[DefaultAgent, Agents.Verification, .. Agents.Profiles.Values, .. Agents.Alternatives]).OfType<AgentChoice>().Distinct()];
+
+    public AgentChoice AgentFor(string profile) => Agents.Profiles.GetValueOrDefault(profile) ?? DefaultAgent;
 
     public string ToJson() => JsonSerializer.Serialize(this, AuditMeshJson.Options);
 
@@ -54,6 +69,34 @@ public sealed record LimitSettings
     public int MaxUnitBytes { get; init; } = 400 * 1024;
 
     public int MaxFiles { get; init; } = 20_000;
+
+    /// <summary>Calls of agents.</summary>
+    public int MaxCalls { get; init; } = 300;
+
+    /// <summary>Input and output together. A call without a report counts with an estimate.</summary>
+    public int MaxTokens { get; init; } = 3_000_000;
+}
+
+/// <summary>A provider and one of its models.</summary>
+public sealed record AgentChoice
+{
+    public required string Provider { get; init; }
+
+    /// <summary>Null: the provider chooses.</summary>
+    public string? Model { get; init; }
+}
+
+/// <summary>Who does what. Everything that is not named here goes to the provider of the workspace.</summary>
+public sealed record AgentSettings
+{
+    /// <summary>Checks the statements of the others. Another provider makes the check more independent.</summary>
+    public AgentChoice? Verification { get; init; }
+
+    /// <summary>By the name of the profile.</summary>
+    public IReadOnlyDictionary<string, AgentChoice> Profiles { get; init; } = new Dictionary<string, AgentChoice>();
+
+    /// <summary>What an operator may choose for a single run, in addition to the ones above.</summary>
+    public IReadOnlyList<AgentChoice> Alternatives { get; init; } = [];
 }
 
 public sealed record RepositorySettings

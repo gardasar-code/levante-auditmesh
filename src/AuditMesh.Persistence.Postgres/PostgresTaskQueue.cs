@@ -12,12 +12,12 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
 {
     public async Task AddAsync(Guid runId, IReadOnlyList<NewTask> tasks, CancellationToken ct)
     {
-        foreach (var task in tasks)
+        foreach (var (position, task) in tasks.Index())
         {
             await database.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO auditmesh.tasks (id, run_id, stage, key, input, status, attempts, max_attempts, available_at, fencing)
-                VALUES ({Guid.CreateVersion7()}, {runId}, {(int)task.Stage}, {task.Key}, {task.Input}::jsonb, 'Pending', 0, 3, {time.GetUtcNow()}, 0)
+                INSERT INTO auditmesh.tasks (id, run_id, stage, key, input, position, status, attempts, max_attempts, available_at, fencing)
+                VALUES ({Guid.CreateVersion7()}, {runId}, {(int)task.Stage}, {task.Key}, {task.Input}::jsonb, {position}, 'Pending', 0, 3, {time.GetUtcNow()}, 0)
                 ON CONFLICT (run_id, stage, key) DO NOTHING
                 """,
                 ct);
@@ -46,7 +46,7 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
                           SELECT count(*) FROM auditmesh.tasks a
                           WHERE a.status = 'Leased' AND a.stage IN (3, 4) AND a.lease_expires_at > {now}))
                     -- A manual run goes ten minutes ahead of the scheduled ones and cannot push them back forever.
-                    ORDER BY r.created_at - CASE r.trigger WHEN 'Manual' THEN interval '10 minutes' ELSE interval '0' END, t.stage, t.key
+                    ORDER BY r.created_at - CASE r.trigger WHEN 'Manual' THEN interval '10 minutes' ELSE interval '0' END, t.stage, t.position, t.key
                     LIMIT 1
                     FOR UPDATE OF r SKIP LOCKED
                     """).ToListAsync(token);

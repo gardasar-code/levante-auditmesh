@@ -1,5 +1,6 @@
 using System.Globalization;
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -23,6 +24,12 @@ public sealed record StartRun : ICommand
 
     /// <summary>Without a group and repositories the whole workspace is audited.</summary>
     public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
+
+    /// <summary>One of the agents in the settings. It does the analysis; the check stays with the agent the settings name for it.</summary>
+    public AgentChoice? Agent { get; init; }
+
+    /// <summary>A smaller budget than the one in the settings.</summary>
+    public int? MaxTokens { get; init; }
 
     /// <summary>Set only by the scheduler.</summary>
     public string? ScheduleId { get; init; }
@@ -76,14 +83,14 @@ public sealed record ScheduleState(string Id, bool Paused, long Version);
 
 /// <summary>Use cases that change runs and schedules.</summary>
 public sealed class RunCommands(
-    CommandExecutor executor, IRunStore runs, ITaskQueue queue, ISettingsStore settings, IScheduleStore schedules, TimeProvider time)
+    CommandExecutor executor, IRunStore runs, ITaskQueue queue, ISettingsStore settings, IScheduleStore schedules, IAgentCallStore calls, TimeProvider time)
 {
     public Task<RunReference> StartAsync(AccessContext access, StartRun command, CancellationToken ct) => executor.ExecuteAsync(
         access,
         command,
         async (request, token) =>
         {
-            var workspace = await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException();
+            var workspace = Narrow(await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException(), request);
             var repositories = Scope(workspace, request);
             var now = time.GetUtcNow();
             var (run, created) = await runs.AddAsync(
@@ -150,7 +157,16 @@ public sealed class RunCommands(
     public Task<RunReference> ResumeAsync(AccessContext access, ResumeRun command, CancellationToken ct) => executor.ExecuteAsync(
         access,
         command,
-        async (request, token) => Reference(await queue.ResumeRunAsync((await FindAsync(access, request.Workspace, request.RunId, token)).Id, token)),
+        async (request, token) =>
+        {
+            var run = await FindAsync(access, request.Workspace, request.RunId, token);
+            if (run.Status is RunStatus.Blocked or RunStatus.Deferred)
+            {
+                await calls.ResetAsync([.. WorkspaceSettings.FromJson(run.Configuration).KnownAgents.Select(static item => item.Provider).Distinct()], token);
+            }
+
+            return Reference(await queue.ResumeRunAsync(run.Id, token));
+        },
         ct);
 
     public Task<ScheduleState> PauseAsync(AccessContext access, PauseSchedule command, CancellationToken ct) => executor.ExecuteAsync(
@@ -175,6 +191,26 @@ public sealed class RunCommands(
     }
 
     private static RunReference Reference(AuditRun run) => new(run.Id, run.Status);
+
+    /// <summary>A request chooses among what the settings allow and can only lower the budget.</summary>
+    private static WorkspaceSettings Narrow(WorkspaceSettings workspace, StartRun request)
+    {
+        if (request.MaxTokens is { } tokens)
+        {
+            workspace = tokens >= 1 && tokens <= workspace.Limits.MaxTokens
+                ? workspace with { Limits = workspace.Limits with { MaxTokens = tokens } }
+                : throw new InvalidCommandException($"The budget has to be from 1 to {workspace.Limits.MaxTokens} tokens.");
+        }
+
+        return request.Agent is not { } agent ? workspace
+            : !workspace.KnownAgents.Contains(agent) ? throw new InvalidCommandException("The settings of the workspace do not name this agent.")
+            : workspace with
+            {
+                Provider = agent.Provider,
+                Model = agent.Model,
+                Agents = workspace.Agents with { Verification = workspace.Agents.Verification ?? workspace.DefaultAgent, Profiles = new Dictionary<string, AgentChoice>() },
+            };
+    }
 
     private static IReadOnlyList<RepositoryId> Scope(WorkspaceSettings workspace, StartRun request)
     {

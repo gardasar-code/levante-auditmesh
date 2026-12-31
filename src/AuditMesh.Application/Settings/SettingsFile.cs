@@ -34,6 +34,10 @@ public sealed record WorkspaceSection
 
     public string? Provider { get; init; }
 
+    public string? Model { get; init; }
+
+    public AgentSettings Agents { get; init; } = new();
+
     public DefaultsSection Defaults { get; init; } = new();
 
     public LimitSettings Limits { get; init; } = new();

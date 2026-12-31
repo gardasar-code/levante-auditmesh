@@ -70,9 +70,11 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
         }
 
         var statement = details.Statement;
+        var settings = WorkspaceSettings.FromJson(task.Run.Configuration);
         var (proposal, failure) = await agents.AskAsync(
             task,
-            WorkspaceSettings.FromJson(task.Run.Configuration).Provider,
+            settings,
+            settings.DefaultAgent,
             PromptCatalog.Compose(PromptCatalog.RegressionTest),
             evidence.Render(new
             {

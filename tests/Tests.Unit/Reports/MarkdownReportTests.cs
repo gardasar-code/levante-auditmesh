@@ -16,12 +16,14 @@ public sealed class MarkdownReportTests
     public void Should_Stay_Plain_Text_When_The_Text_Contains_Markup(string text, string expected) => Assert.Equal(expected, MarkdownReport.Escape(text));
 
     [Fact]
-    public void Should_Keep_Unknown_Tokens_Unknown_When_Usage_Is_Summed()
+    public void Should_Keep_Unknown_Tokens_And_Estimates_Apart_When_Usage_Is_Summed()
     {
         var usage = AuditQueries.Summarize([Call(100, null), Call(20, null), Call(null, null)]);
 
         var item = Assert.Single(usage);
-        Assert.Equal((3, 1, 120L, null, null), (item.Calls, item.CallsWithoutUsage, item.InputTokens, item.CachedInputTokens, item.OutputTokens));
+        Assert.Equal((3, 3, 120L, null, null, 1_500L), (item.Calls, item.CallsWithoutUsage, item.InputTokens, item.CachedInputTokens, item.OutputTokens, item.EstimatedTokens));
+        var complete = Assert.Single(AuditQueries.Summarize([Call(100, 7), Call(null, null)]));
+        Assert.Equal((2, 1, 100L, 7L, 500L), (complete.Calls, complete.CallsWithoutUsage, complete.InputTokens, complete.OutputTokens, complete.EstimatedTokens));
 
         static AgentExecution Call(long? input, long? output) => new()
         {
@@ -39,6 +41,7 @@ public sealed class MarkdownReportTests
             FinishedAt = default,
             InputTokens = input,
             OutputTokens = output,
+            CountedTokens = 500,
         };
     }
 }

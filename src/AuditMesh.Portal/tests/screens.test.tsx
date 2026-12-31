@@ -118,7 +118,7 @@ test.each([['running', 'The links are known after the planning.'], ['succeeded',
 
 test('missing token numbers are unknown, not zero', async () => {
   address.query = 'tab=usage';
-  runApi({}, { [`GET ${w}/runs/run-1/usage`]: { body: [{ provider: 'fake', model: null, stage: 'analyze', calls: 3, failedCalls: 0, callsWithoutUsage: 3, inputTokens: null, cachedInputTokens: null, outputTokens: 1200, seconds: 1 }] } });
+  runApi({}, { [`GET ${w}/runs/run-1/usage`]: { body: [{ provider: 'fake', model: null, stage: 'analyze', calls: 3, failedCalls: 0, callsWithoutUsage: 3, inputTokens: null, cachedInputTokens: null, outputTokens: 1200, estimatedTokens: 48000, seconds: 1 }] } });
   const user = show(runScreen);
   const table = await screen.findByRole('table');
   expect(within(table).getAllByText('unknown')).toHaveLength(2);

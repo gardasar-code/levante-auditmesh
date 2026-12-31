@@ -36,6 +36,9 @@ public sealed record AuditTask
 
     public string Input { get; init; } = "{}";
 
+    /// <summary>Order among the tasks that were added together: the more important ones first, in case the budget does not suffice.</summary>
+    public int Position { get; init; }
+
     public AuditTaskStatus Status { get; init; } = AuditTaskStatus.Pending;
 
     public int Attempts { get; init; }

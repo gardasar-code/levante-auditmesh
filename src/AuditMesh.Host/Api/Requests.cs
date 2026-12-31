@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
@@ -12,6 +13,12 @@ internal sealed record StartRunRequest
     public string? Group { get; init; }
 
     public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
+
+    /// <summary>One of the agents the settings name. It does the analysis; the check stays with the agent of the settings.</summary>
+    public AgentChoice? Agent { get; init; }
+
+    /// <summary>A budget below the one in the settings.</summary>
+    public int? MaxTokens { get; init; }
 }
 
 /// <summary>A decision of a person about a finding.</summary>
