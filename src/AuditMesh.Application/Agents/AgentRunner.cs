@@ -125,6 +125,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExe
 
     private TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem) => failure.Kind switch
     {
+        AgentFailureKind.NotIsolated => new TaskOutcome.Blocked("The executor cannot run the agent in isolation."),
         AgentFailureKind.Authentication => new TaskOutcome.Blocked("The account of the provider was not accepted."),
         AgentFailureKind.Quota => new TaskOutcome.Deferred("The quota of the provider is used up.", failure.RetryAt ?? (time.GetUtcNow() + UnknownQuota)),
         AgentFailureKind.RateLimit => new TaskOutcome.Deferred(

@@ -8,6 +8,10 @@ using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Tests.Integration.Execution;
 
+/// <summary>The image is built once for all tests that need it.</summary>
+[CollectionDefinition]
+public sealed class ExecutorCollection : ICollectionFixture<ExecutorImage>;
+
 /// <summary>The image of the executor, built from the code under test.</summary>
 public sealed class ExecutorImage : IAsyncLifetime
 {

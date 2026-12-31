@@ -1,0 +1,65 @@
+# The agent only answers. Everything it needs is in the question, and the sandbox has nothing else for it.
+model_provider = "gateway"
+model_instructions_file = "/input/instructions.md"
+approval_policy = "never"
+sandbox_mode = "read-only"
+web_search = "disabled"
+# Files of the audited repositories never become instructions.
+project_doc_max_bytes = 0
+include_permissions_instructions = false
+include_apps_instructions = false
+include_collaboration_mode_instructions = false
+include_environment_context = false
+check_for_update_on_startup = false
+
+[model_providers.gateway]
+name = "gateway"
+base_url = "http://provider:8080/v1"
+env_key = "PROVIDER_KEY"
+wire_api = "responses"
+# The queue repeats: only it knows about budgets and limits.
+request_max_retries = 0
+stream_max_retries = 0
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[history]
+persistence = "none"
+
+[otel]
+exporter = "none"
+
+[tools.experimental_request_user_input]
+enabled = false
+
+[skills]
+include_instructions = false
+
+[skills.bundled]
+enabled = false
+
+# No tools: an answer is all that is wanted.
+[features]
+shell_tool = false
+unified_exec = false
+view_image = false
+multi_agent = false
+image_generation = false
+tool_suggest = false
+sleep_tool = false
+goals = false
+memories = false
+hooks = false
+apps = false
+plugins = false
+remote_plugin = false
+browser_use = false
+computer_use = false
+in_app_browser = false
+code_mode_host = false
+model_catalog_lookup = false
+enable_request_compression = false

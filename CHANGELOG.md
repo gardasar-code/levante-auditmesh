@@ -28,6 +28,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Portal:** starting and following audits, coverage, links, evidence from both sides and decisions, in English and Russian (#19).
 - **Demo:** one command starts a complete audit of synthetic repositories without a model or an account (#21).
 - **Executor:** a separate process that runs named recipes in disposable containers with limits, cancel and cleanup after a crash (#22).
+- **Codex:** an adapter for Codex CLI 0.180.0 without tools; failures of the account, the quota and the provider are told apart (#23).
 
 ### Security
 

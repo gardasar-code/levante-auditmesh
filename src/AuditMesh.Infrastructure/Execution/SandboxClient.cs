@@ -135,7 +135,7 @@ public enum SandboxFailure
     Interrupted,
 }
 
-public sealed class SandboxException(SandboxFailure failure, string message, Exception? inner = null) : Exception(message, inner)
+public sealed class SandboxException(SandboxFailure failure, string message, Exception? inner = null) : InvalidOperationException(message, inner)
 {
     public SandboxFailure Failure { get; } = failure;
 }
