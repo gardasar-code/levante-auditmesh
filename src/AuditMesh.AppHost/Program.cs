@@ -18,8 +18,8 @@ var database = builder.AddPostgres(ResourceNames.Postgres)
 var accessToken = AddToken(ResourceNames.AccessToken);
 var viewerToken = AddToken(ResourceNames.ViewerToken);
 
-// Changes the schema and exits. The Host only checks it (ADR-004).
-var migrations = builder.AddDotnetProject(ResourceNames.Migrations, "../AuditMesh.Host/AuditMesh.Host.csproj")
+// Changes the schema and exits. The Host only checks it (ADR-004). Without the launch profile: its port belongs to the Host.
+var migrations = builder.AddDotnetProject(ResourceNames.Migrations, "../AuditMesh.Host/AuditMesh.Host.csproj", static options => options.ExcludeLaunchProfile = true)
     .WithArgs("migrate")
     .WithReference(database)
     .WaitFor(database);
