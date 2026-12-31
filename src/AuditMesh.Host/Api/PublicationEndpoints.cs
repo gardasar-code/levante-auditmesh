@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Domain;
@@ -19,6 +20,11 @@ internal static class PublicationEndpoints
         workspace.MapGet("/findings/{id:guid}/issues", static (WorkspaceId workspace, Guid id, AccessContext access, Publications commands, CancellationToken ct) =>
                 commands.ListIssuesAsync(access, workspace, id, ct))
             .WithName("listIssues").WithTags("Findings").WithSummary("Issues of the finding in trackers.");
+
+        workspace.MapGet("/notifications", static (
+                WorkspaceId workspace, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, NotificationSender messages, CancellationToken ct) =>
+                messages.ListAsync(access, workspace, PageRequest.Create(cursor, limit), ct))
+            .WithName("listNotifications").WithTags("Publications").WithSummary("Messages to other systems, the newest first. For callers with the whole workspace.");
 
         var publications = workspace.MapGroup("/publications").WithTags("Publications");
         publications.MapGet("/", static (

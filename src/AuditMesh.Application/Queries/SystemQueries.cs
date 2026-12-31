@@ -55,7 +55,8 @@ public sealed record StorageState(int Artifacts, long Bytes, long? FreeBytes, in
 
 /// <param name="PausedAgents">Providers whose calls are held back.</param>
 /// <param name="FailingServers">External servers that were asked in the last day and never answered.</param>
-public sealed record DependencyState(int PausedAgents, int FailingServers);
+/// <param name="StuckDeliveries">Messages and approved issues of the last day that need a person.</param>
+public sealed record DependencyState(int PausedAgents, int FailingServers, int StuckDeliveries);
 
 /// <param name="Actor">Name of the caller, or part of it.</param>
 /// <param name="Command">The exact name, for example run.start.</param>

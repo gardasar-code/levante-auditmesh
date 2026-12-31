@@ -19,6 +19,7 @@ export const SystemAlert = {
   runsBlocked: 'runsBlocked',
   agentPaused: 'agentPaused',
   serverFailing: 'serverFailing',
+  deliveryFailed: 'deliveryFailed',
   lowSpace: 'lowSpace',
   retentionLate: 'retentionLate',
 } as const;

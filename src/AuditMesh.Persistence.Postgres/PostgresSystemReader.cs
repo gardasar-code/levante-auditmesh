@@ -2,6 +2,7 @@ using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Publishing;
 using Levante.AuditMesh.Domain.Runs;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,7 +47,12 @@ internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMi
         // Skipped and denied questions never reached the server.
         await database.ContextCalls.Where(row => row.RequestedAt >= since && (row.Status == ContextStatus.Received || row.Status == ContextStatus.Unavailable))
             .Join(database.Runs, static row => row.RunId, static run => run.Id, static (row, run) => new { run.Workspace, row.Server, row.Status })
-            .GroupBy(static row => new { row.Workspace, row.Server }).CountAsync(static group => group.All(row => row.Status == ContextStatus.Unavailable), ct));
+            .GroupBy(static row => new { row.Workspace, row.Server }).CountAsync(static group => group.All(row => row.Status == ContextStatus.Unavailable), ct),
+        await database.Deliveries.CountAsync(row => (row.Status == DeliveryStatus.Blocked || row.Status == DeliveryStatus.Failed) && row.FinishedAt >= since, ct)
+            // A later message that arrived shows that the target works again.
+            + await database.Notifications.CountAsync(
+                row => (row.Status == DeliveryStatus.Blocked || row.Status == DeliveryStatus.Failed) && row.FinishedAt >= since && !database.Notifications.Any(
+                    other => other.Workspace == row.Workspace && other.Target == row.Target && other.Status == DeliveryStatus.Sent && other.FinishedAt > row.FinishedAt), ct));
 
     public Task<IReadOnlyDictionary<RunStatus, int>> CountRunsAsync(CancellationToken ct) => CountAsync(database.Runs.GroupBy(static row => row.Status), ct);
 

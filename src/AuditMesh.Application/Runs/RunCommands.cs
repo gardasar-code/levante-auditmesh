@@ -39,6 +39,9 @@ public sealed record StartRun : IApprovable
     /// <summary>Set only by the scheduler.</summary>
     public string? ScheduleId { get; init; }
 
+    /// <summary>Set only for an event of a git server.</summary>
+    public ReportedCommit? Commit { get; init; }
+
     public string Subject => ScheduleId is null ? Workspace.Value : $"{Workspace}/{ScheduleId}";
 
     public void Authorize(AccessContext access)
@@ -53,6 +56,11 @@ public sealed record StartRun : IApprovable
         }
     }
 }
+
+/// <param name="Ref">The full name of the git reference.</param>
+/// <param name="Commit">The commit it had.</param>
+/// <param name="Proposal">Number of the pull or merge request. Null: the commit is on the branch of the settings.</param>
+public sealed record ReportedCommit(string Ref, CommitSha Commit, int? Proposal);
 
 public sealed record CancelRun(string IdempotencyKey, WorkspaceId Workspace, Guid RunId) : IApprovable
 {
@@ -113,7 +121,7 @@ public sealed class RunCommands(
             var workspace = Narrow(await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException(), request);
             return await AddAsync(
                 access, workspace, Scope(workspace, request), request.Mode,
-                request.ScheduleId is null ? $"manual/{access.Actor}/{request.IdempotencyKey}" : request.IdempotencyKey, request.ScheduleId, token);
+                request.ScheduleId is null && request.Commit is null ? $"manual/{access.Actor}/{request.IdempotencyKey}" : request.IdempotencyKey, request.ScheduleId, request.Commit, token);
         },
         ct);
 
@@ -135,7 +143,7 @@ public sealed class RunCommands(
                 throw new InvalidCommandException("A repository of this finding is not in the settings any more.");
             }
 
-            return await AddAsync(access, workspace, finding.Repositories, RunMode.Full, $"recheck/{access.Actor}/{request.IdempotencyKey}", scheduleId: null, token);
+            return await AddAsync(access, workspace, finding.Repositories, RunMode.Full, $"recheck/{access.Actor}/{request.IdempotencyKey}", scheduleId: null, commit: null, token);
         },
         ct);
 
@@ -203,7 +211,8 @@ public sealed class RunCommands(
         ct);
 
     private async Task<RunReference> AddAsync(
-        AccessContext access, WorkspaceSettings workspace, IReadOnlyList<RepositoryId> repositories, RunMode mode, string key, string? scheduleId, CancellationToken ct)
+        AccessContext access, WorkspaceSettings workspace, IReadOnlyList<RepositoryId> repositories, RunMode mode, string key, string? scheduleId,
+        ReportedCommit? commit, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var requested = new AuditRun
@@ -212,10 +221,13 @@ public sealed class RunCommands(
             Workspace = workspace.Id,
             Repositories = repositories,
             Mode = mode,
-            Trigger = scheduleId is null ? RunTrigger.Manual : RunTrigger.Schedule,
+            Trigger = commit is not null ? RunTrigger.Webhook : scheduleId is not null ? RunTrigger.Schedule : RunTrigger.Manual,
             TriggerKey = key,
             ScheduleId = scheduleId,
             RequestedBy = access.Actor,
+            PinnedCommit = commit?.Commit,
+            PinnedRef = commit?.Ref,
+            Proposal = commit?.Proposal,
             Configuration = workspace.ToJson(),
             ConfigurationHash = workspace.Hash(),
             CreatedAt = now,
@@ -230,6 +242,12 @@ public sealed class RunCommands(
 
         if (created)
         {
+            // Nobody waits for the previous commit of the same change any more.
+            foreach (var older in commit is null ? [] : (await runs.ListActiveAsync(workspace.Id, access.Actor, commit.Ref, ct)).Where(id => id != run.Id))
+            {
+                await queue.CancelRunAsync(older, ct);
+            }
+
             await queue.AddAsync(run.Id, [new NewTask(RunStage.Acquire)], ct);
         }
 

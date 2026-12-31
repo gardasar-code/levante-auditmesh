@@ -30,6 +30,8 @@ is an error. A change needs a restart.
 | `relationships[]` | Known dependencies: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
 | `contextServers[]` | [External sources of context](context.md) |
 | `publishTargets[]` | [Issue trackers](publishing.md) for findings |
+| `webhooks[]` | [Git servers](webhooks.md) that may start an audit |
+| `notifications[]` | [Receivers](webhooks.md#messages) of short messages |
 | `schedules[]` | `cron` in the Quartz format with seconds, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` or `repositories`, `enabled` |
 
 Providers are `fake`, which calls no model, `codex` and `claude`. The real ones also have to be [enabled](agents.md#enable-an-agent) in the installation.

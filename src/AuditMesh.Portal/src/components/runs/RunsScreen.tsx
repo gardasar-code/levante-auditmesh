@@ -21,7 +21,7 @@ import { useCaller } from '@/components/shell/CallerContext';
 import { useGetWorkspace, useListRuns } from '@/lib/generated/api';
 import { RunStatus } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
-import { isFinal } from '@/lib/runs';
+import { isFinal, startedBy } from '@/lib/runs';
 
 import { StartRunDialog } from './StartRunDialog';
 
@@ -88,7 +88,7 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   { title: t('runs.status'), cell: (run) => <StatusChip kind="run" value={run.status} /> },
                   { title: t('runs.mode'), cell: (run) => t(`mode.${run.mode}`) },
                   { title: t('runs.repositories'), cell: (run) => run.repositories.join(', ') },
-                  { title: t('runs.by'), cell: (run) => (run.scheduleId ? t('runs.schedule', { id: run.scheduleId }) : run.requestedBy) },
+                  { title: t('runs.by'), cell: (run) => startedBy(run, t) },
                 ]}
               />
             )}

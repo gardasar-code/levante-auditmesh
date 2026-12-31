@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
@@ -13,7 +14,7 @@ namespace Levante.AuditMesh.Application.Runs;
 
 /// <summary>Ends a run: writes the report and says whether everything was looked at.</summary>
 public sealed class ReportHandler(
-    IRunStore runs, IPlanStore plans, IFindingStore findings, IAuditReader reader, IArtifactStore artifacts, ArtifactService storage, TimeProvider time) : IStageHandler
+    IRunStore runs, IPlanStore plans, IFindingStore findings, ICandidateStore candidates, IAuditReader reader, IArtifactStore artifacts, ArtifactService storage, TimeProvider time) : IStageHandler
 {
     public RunStage Stage => RunStage.Report;
 
@@ -31,12 +32,15 @@ public sealed class ReportHandler(
             Mode = run.Mode,
             Trigger = run.Trigger,
             RequestedBy = run.RequestedBy,
+            Proposal = run.Proposal,
             ConfigurationHash = run.ConfigurationHash,
             CreatedAt = run.CreatedAt,
             GeneratedAt = time.GetUtcNow(),
             Incomplete = gap,
             Snapshots = [.. (await runs.ListSnapshotsAsync(run.Id, ct)).Select(SnapshotView.From)],
-            Findings = await ReadFindingsAsync(run.Id, ct),
+            Findings = run.Proposal is null
+                ? await ReadFindingsAsync(run.Id, ct)
+                : await ProposalFindings.ReadAsync(run, await candidates.ListAsync(run.Id, ct), findings, time.GetUtcNow(), ct),
             Coverage = coverage,
             Links = LinkCounts.From(await plans.ListEdgesAsync(run.Id, ct)),
             Context = [.. (await plans.ListContextAsync(run.Id, ct)).Select(ContextView.From)],

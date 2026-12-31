@@ -7,6 +7,8 @@ namespace Levante.AuditMesh.Persistence.Postgres;
 
 internal sealed class PostgresRunStore(AuditMeshDbContext database) : IRunStore
 {
+    private static readonly RunStatus[] Final = [.. Enum.GetValues<RunStatus>().Where(static status => status.IsFinal())];
+
     public Task<(AuditRun Run, bool Created)> AddAsync(AuditRun run, CancellationToken ct) => database.InTransactionAsync(
         async token =>
         {
@@ -24,6 +26,16 @@ internal sealed class PostgresRunStore(AuditMeshDbContext database) : IRunStore
             return (run, true);
         },
         ct);
+
+    public Task<AuditRun?> FindByKeyAsync(WorkspaceId workspace, string triggerKey, CancellationToken ct) =>
+        database.Runs.FirstOrDefaultAsync(row => row.Workspace == workspace && row.TriggerKey == triggerKey, ct);
+
+    public async Task<IReadOnlyList<Guid>> ListActiveAsync(WorkspaceId workspace, string requestedBy, string pinnedRef, CancellationToken ct) =>
+        await database.Runs.Where(row => row.Workspace == workspace && row.RequestedBy == requestedBy && row.PinnedRef == pinnedRef && !Final.Contains(row.Status))
+            .Select(static row => row.Id).ToListAsync(ct);
+
+    public Task<int> CountRequestedAsync(WorkspaceId workspace, string requestedBy, DateTimeOffset since, CancellationToken ct) =>
+        database.Runs.CountAsync(row => row.Workspace == workspace && row.RequestedBy == requestedBy && row.CreatedAt >= since, ct);
 
     public Task<AuditRun?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct) =>
         database.Runs.FirstOrDefaultAsync(row => row.Workspace == workspace && row.Id == id, ct);

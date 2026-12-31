@@ -68,6 +68,7 @@ public static class SarifReport
                 ["reportSchemaVersion"] = report.SchemaVersion,
                 ["mappingVersion"] = MappingVersion,
                 ["complete"] = report.Incomplete is null,
+                ["proposal"] = report.Proposal,
             },
         };
     }

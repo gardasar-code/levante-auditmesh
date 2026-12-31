@@ -10,4 +10,6 @@ export interface DependencyState {
   pausedAgents: number;
   /** External servers that were asked in the last day and never answered. */
   failingServers: number;
+  /** Messages and approved issues of the last day that need a person. */
+  stuckDeliveries: number;
 }

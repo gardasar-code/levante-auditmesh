@@ -31,6 +31,12 @@ public sealed record RunReport
 
     public required string RequestedBy { get; init; }
 
+    /// <summary>
+    /// Number of the pull or merge request. Then only units with changed files were looked at, "new" was not known before, and "resolved"
+    /// would be fixed by the change.
+    /// </summary>
+    public int? Proposal { get; init; }
+
     /// <summary>Hash of the settings the run used.</summary>
     public required string ConfigurationHash { get; init; }
 

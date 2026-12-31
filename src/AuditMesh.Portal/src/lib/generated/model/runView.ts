@@ -18,6 +18,11 @@ export interface RunView {
   /** @nullable */
   scheduleId: string | null;
   requestedBy: string;
+  /**
+     * Number of the pull or merge request. The results of such a run are in its report and change no findings.
+     * @nullable
+     */
+  proposal: number | null;
   status: RunStatus;
   /**
      * Why it waits, failed or is not complete.

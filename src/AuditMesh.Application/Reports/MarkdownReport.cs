@@ -18,6 +18,12 @@ public static partial class MarkdownReport
         Line();
         Line($"Run `{report.RunId}`, {Name(report.Mode)}, requested by {Escape(report.RequestedBy)}, {Time(report.GeneratedAt)}.");
         Line();
+        if (report.Proposal is { } proposal)
+        {
+            Line($"This is a proposed change, number {proposal}. Only the files around it were checked, no tests were run, and no finding was changed. \"new\" was not known before, \"resolved\" would be fixed.");
+            Line();
+        }
+
         Line(report.Incomplete is null
             ? "Everything planned was checked. This does not mean that the code has no defects."
             : $"**Not complete.** {Escape(report.Incomplete)}");

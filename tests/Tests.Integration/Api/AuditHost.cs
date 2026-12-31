@@ -28,6 +28,7 @@ internal sealed class AuditHost : IAsyncDisposable
     public const string Findings = "/api/v1/workspaces/shop/findings";
 
     private readonly TemporaryDirectory _temporary = new();
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _commits = [];
     private WebApplicationFactory<Program> _factory = null!;
 
     public IServiceProvider Services => _factory.Services;
@@ -41,7 +42,7 @@ internal sealed class AuditHost : IAsyncDisposable
         var host = new AuditHost();
         foreach (var name in (string[])["orders-api", "orders-web", "orders-worker"])
         {
-            var commits = await SyntheticRepository.CreateAsync(name, host.Repository(name), ct);
+            var commits = host._commits[name] = await SyntheticRepository.CreateAsync(name, host.Repository(name), ct);
             await SyntheticRepository.GitAsync(host.Repository(name), ct, "reset", "--quiet", "--hard", commits[name == "orders-api" ? "guest-orders" : "baseline"]);
         }
 
@@ -96,6 +97,13 @@ internal sealed class AuditHost : IAsyncDisposable
     public string Artifacts => _temporary.Combine("artifacts");
 
     public string Repository(string name) => _temporary.Combine("sources", name);
+
+    /// <summary>Id of a commit of the fixture by its name.</summary>
+    public string Commit(string repository, string name) => _commits[repository][name];
+
+    /// <summary>Lets a branch or a change of the source point to a commit.</summary>
+    public Task PointAsync(string repository, string reference, string commit, CancellationToken ct) =>
+        SyntheticRepository.GitAsync(Repository(repository), ct, "update-ref", reference, Commit(repository, commit));
 
     public HttpClient Client(string name) => ClientWithToken("synthetic-" + name);
 

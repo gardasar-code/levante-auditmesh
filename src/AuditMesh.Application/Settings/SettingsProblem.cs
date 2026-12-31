@@ -41,5 +41,9 @@ public interface ISettingsStore
     /// <summary>Stops the schedules of workspaces that are no longer in the file. Their history stays.</summary>
     Task DeactivateOthersAsync(IReadOnlyList<Domain.WorkspaceId> current, CancellationToken ct);
 
+    /// <summary>Only workspaces that are in the settings file now.</summary>
+    Task<IReadOnlyList<WorkspaceSettings>> ListCurrentAsync(CancellationToken ct);
+
+    /// <summary>Also a workspace that was removed from the file: its history stays readable.</summary>
     Task<WorkspaceSettings?> FindAsync(Domain.WorkspaceId workspace, CancellationToken ct);
 }

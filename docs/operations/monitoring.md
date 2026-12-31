@@ -16,8 +16,8 @@ and external servers are: give the collector the same protection as a list of yo
 ## Alerts
 
 The Host looks at its state every 30 seconds. An alert appears in the portal (System → State), in `GET /api/v1/system/state`, in the log
-(`Alert … began`, `… ended`) and as the metric `auditmesh.alerts`. AuditMesh sends no messages itself: set up the notification in your
-monitoring.
+(`Alert … began`, `… ended`) and as the metric `auditmesh.alerts`. [Messages](webhooks.md#messages) tell about audits and not about these alerts:
+set up the notification in your monitoring.
 
 | Alert (`status` of the metric) | Meaning | What to do |
 |---|---|---|
@@ -28,6 +28,7 @@ monitoring.
 | `runs_blocked` | An audit waits for an operator | Its page names the reason. Remove it, then "Continue" |
 | `agent_paused` | Calls of a provider are held back | System → Agents: credential, quota or a pause that ends by itself ([Agents](agents.md)) |
 | `server_failing` | An external server did not answer for a day | System → External sources → Check ([External context](context.md)) |
+| `delivery_failed` | A message or an approved issue could not be sent during the last day | `GET …/notifications` and `…/publications` name the reason: address, credential or permission ([Webhooks and messages](webhooks.md), [Issues](publishing.md)) |
 | `low_space` | Less than 2 GB is free for evidence | Free space or shorten the [retention](#retention) |
 | `retention_late` | Expired files are still there after two days | The log of the Host; usually the rights of the directory |
 

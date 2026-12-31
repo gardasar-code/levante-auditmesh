@@ -69,7 +69,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
         var endpoints = Endpoints().ToList();
         Assert.True(endpoints.Count > 30);
         Assert.Equal(
-            ["/api/v1/system", "/health/live", "/health/ready", "/openapi/{documentName}.json"],
+            ["/api/v1/system", "/health/live", "/health/ready", "/hooks/{workspace}/{webhook}", "/openapi/{documentName}.json"],
             _host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
                 .Where(static item => item.Metadata.GetMetadata<IAllowAnonymous>() is not null)
                 .Select(static item => "/" + item.RoutePattern.RawText!.TrimStart('/')).Order());

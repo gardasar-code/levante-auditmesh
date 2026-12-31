@@ -6,7 +6,7 @@ const commit = 'a'.repeat(40);
 export const caller = (role: Caller['role']): Caller => ({ name: 'tester', role, workspaces: ['shop'] });
 
 export const run = (changes: Partial<RunView> = {}): RunView => ({
-  id: 'run-1', workspace: 'shop', repositories: ['orders-api'], mode: 'full', trigger: 'manual', scheduleId: null, requestedBy: 'tester', status: 'succeeded',
+  id: 'run-1', workspace: 'shop', repositories: ['orders-api'], mode: 'full', trigger: 'manual', scheduleId: null, requestedBy: 'tester', proposal: null, status: 'succeeded',
   statusReason: null, cancelRequested: false, createdAt: at, startedAt: at, finishedAt: at, traceId: null, ...changes,
 });
 

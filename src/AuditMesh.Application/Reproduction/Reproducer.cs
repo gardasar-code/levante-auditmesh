@@ -48,7 +48,8 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
 
     /// <summary>The next task for a candidate that was just confirmed. Empty when no repository of it has a recipe.</summary>
     public static IReadOnlyList<NewTask> Plan(AuditRun run, Guid candidateId, IEnumerable<EvidenceAnchor> anchors) =>
-        FindRepository(run, anchors) is null ? [] : [new NewTask(RunStage.Verify, WritePrefix + candidateId)];
+        // Nobody has accepted the code of a proposal yet, so it is only read.
+        run.Proposal is not null || FindRepository(run, anchors) is null ? [] : [new NewTask(RunStage.Verify, WritePrefix + candidateId)];
 
     public Task<TaskOutcome> ExecuteAsync(ClaimedTask task, Candidate candidate, CandidateDetails details, EvidenceSet evidence, CancellationToken ct) =>
         task.Task.Key.StartsWith(WritePrefix, StringComparison.Ordinal) ? WriteAsync(task, candidate, details, evidence, ct) : RunAsync(task, candidate, details, ct);

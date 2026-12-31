@@ -45,7 +45,7 @@ nothing leaves the machine and nothing is paid for.
 | `config/host.json` | [Access](access.md), [agents](agents.md#enable-an-agent), limits: everything the other pages write as `Section__Key` |
 | `config/executor.json` | [Recipes](executor.md#recipes) |
 | `secrets/` | Password of the database, key of the sessions, token of the executor |
-| `secrets/sources/`, `secrets/context/`, `secrets/agents/` | Your credentials for git, external sources and models, one file each |
+| `secrets/sources/`, `secrets/context/`, `secrets/agents/`, `secrets/integrations/` | Your credentials for git, external sources, models and [webhooks](webhooks.md), one file each |
 
 Keep `secrets/` closed for other users (`chmod 700`), and the files inside readable (`chmod 644`): the containers run as other users.
 If the sources are closed for others, set `AUDITMESH_SOURCES_GROUP` to the number of a group that may read them.

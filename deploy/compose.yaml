@@ -75,6 +75,7 @@ services:
       Sources__CacheDirectory: /data/cache
       Sources__SecretsDirectory: /run/credentials/sources
       Context__SecretsDirectory: /run/credentials/context
+      Integrations__SecretsDirectory: /run/credentials/integrations
       Artifacts__Directory: /data/artifacts
       Sandbox__TokenFile: /run/secrets/executor-token
       OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
@@ -86,6 +87,7 @@ services:
       - ./config:/config:ro
       - ./secrets/sources:/run/credentials/sources:ro
       - ./secrets/context:/run/credentials/context:ro
+      - ./secrets/integrations:/run/credentials/integrations:ro
       - ${AUDITMESH_SOURCES:-./sources}:/sources:ro
       - cache:/data/cache
       - artifacts:/data/artifacts

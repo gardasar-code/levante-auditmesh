@@ -18,7 +18,7 @@ hash() { printf %s "$1" | openssl dgst -sha256 -r | cut -d' ' -f1; }
 # Nobody else enters secrets/. The files inside have to be readable: the containers run as other users.
 umask 022
 mkdir -m 0700 secrets
-mkdir -p secrets/sources secrets/context secrets/agents config sources
+mkdir -p secrets/sources secrets/context secrets/integrations secrets/agents config sources
 token=$(secret)
 executor_token=$(secret)
 secret > secrets/database-password

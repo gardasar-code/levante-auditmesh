@@ -44,6 +44,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<SettingsLoader>("settings", tags: [ServiceDefaultsExtensions.ReadyTag]);
 
 builder.AddAuditMcp();
+builder.Services.AddWebhooks();
 
 var app = builder.Build();
 
@@ -110,6 +111,7 @@ app.UseRateLimiter();
 app.MapHealthEndpoints();
 app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
 app.MapAuditApi();
+app.MapWebhooks();
 app.MapMcp(McpExtensions.Path).RequireAuthorization(McpAccessExtensions.McpPolicy).RequireRateLimiting(McpExtensions.Path);
 
 await app.RunAsync();

@@ -41,6 +41,6 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
     public async Task<IReadOnlySet<string>> ListCheckedAsync(WorkspaceId workspace, RepositoryId repository, CancellationToken ct) =>
         await database.Units
             .Where(row => row.Repository == repository && row.Status == UnitStatus.Checked
-                && database.Runs.Any(run => run.Id == row.RunId && run.Workspace == workspace))
+                && database.Runs.Any(run => run.Id == row.RunId && run.Workspace == workspace && run.Proposal == null))
             .Select(static row => row.ContentHash).Distinct().ToHashSetAsync(ct);
 }

@@ -11,4 +11,5 @@ export type RunTrigger = typeof RunTrigger[keyof typeof RunTrigger];
 export const RunTrigger = {
   manual: 'manual',
   schedule: 'schedule',
+  webhook: 'webhook',
 } as const;

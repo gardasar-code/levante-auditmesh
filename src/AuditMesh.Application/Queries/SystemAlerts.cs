@@ -24,6 +24,9 @@ public enum SystemAlert
     /// <summary>An external server gives no answers.</summary>
     ServerFailing,
 
+    /// <summary>Messages or approved issues could not be sent.</summary>
+    DeliveryFailed,
+
     /// <summary>The disk with the evidence is almost full.</summary>
     LowSpace,
 
@@ -51,6 +54,7 @@ public static class SystemAlerts
             (SystemAlert.RunsBlocked, view.Queue.BlockedRuns > 0),
             (SystemAlert.AgentPaused, view.Dependencies.PausedAgents > 0),
             (SystemAlert.ServerFailing, view.Dependencies.FailingServers > 0),
+            (SystemAlert.DeliveryFailed, view.Dependencies.StuckDeliveries > 0),
             (SystemAlert.LowSpace, view.Storage.FreeBytes < MinFreeBytes),
             (SystemAlert.RetentionLate, view.Storage.Overdue > 0),
         ];

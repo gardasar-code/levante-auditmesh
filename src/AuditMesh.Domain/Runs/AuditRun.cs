@@ -16,6 +16,9 @@ public enum RunTrigger
 {
     Manual,
     Schedule,
+
+    /// <summary>A git server reported a new commit.</summary>
+    Webhook,
 }
 
 /// <summary>One audit of a fixed set of repositories.</summary>
@@ -35,6 +38,18 @@ public sealed record AuditRun
     public required string TriggerKey { get; init; }
 
     public string? ScheduleId { get; init; }
+
+    /// <summary>The commit somebody asked for. Null: the head of the branch at the start.</summary>
+    public CommitSha? PinnedCommit { get; init; }
+
+    /// <summary>The full name of the git reference the commit was reported for.</summary>
+    public string? PinnedRef { get; init; }
+
+    /// <summary>
+    /// Number of the pull or merge request. Such a run looks only at the change and leaves the findings of the branch alone: the code is
+    /// not a part of it yet.
+    /// </summary>
+    public int? Proposal { get; init; }
 
     public required string RequestedBy { get; init; }
 
