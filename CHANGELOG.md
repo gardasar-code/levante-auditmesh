@@ -1,0 +1,14 @@
+[Русский](CHANGELOG.ru.md) | **English**
+
+# Changelog
+
+All notable changes to Levante.AuditMesh are recorded in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project will follow [Semantic
+Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
+
+## [Unreleased]
+
+### Documentation
+
+- **Project:** goals and current state, contribution and security policy, roadmap (#1).
