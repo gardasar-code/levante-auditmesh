@@ -48,6 +48,7 @@ public sealed class ReportHandler(
         [
             await SaveAsync(RunReport.JsonMediaType, JsonSerializer.SerializeToUtf8Bytes(report, AuditMeshJson.Options)),
             await SaveAsync(RunReport.MarkdownMediaType, Encoding.UTF8.GetBytes(MarkdownReport.Write(report))),
+            await SaveAsync(SarifReport.MediaType, SarifReport.Write(report)),
         ];
         return new TaskOutcome.Completed(
             Gap: gap,
@@ -62,6 +63,7 @@ public sealed class ReportHandler(
                     [
                         new RunReportFile { RunId = run.Id, Format = ReportFormat.Json, Sha256 = files[0].Sha256 },
                         new RunReportFile { RunId = run.Id, Format = ReportFormat.Markdown, Sha256 = files[1].Sha256 },
+                        new RunReportFile { RunId = run.Id, Format = ReportFormat.Sarif, Sha256 = files[2].Sha256 },
                     ],
                     token);
             });

@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231174730_Operations";
+    public override string LastMigrationId => "20261231185337_Publications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -499,6 +499,208 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("RunId", "Key");
 
                 b.ToTable("graph_edges", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Delivery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("AvailableAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("available_at");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("content");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Destination")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("destination");
+
+                b.Property<long>("Fencing")
+                    .HasColumnType("bigint")
+                    .HasColumnName("fencing");
+
+                b.Property<Guid>("FindingId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("finding_id");
+
+                b.Property<long>("FindingVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("finding_version");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("lease_expires_at");
+
+                b.Property<Guid>("PublicationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("publication_id");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("target");
+
+                b.Property<string>("Workspace")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AvailableAt")
+                    .HasFilter("status IN ('Pending', 'Sending')");
+
+                b.HasIndex("FindingId");
+
+                b.HasIndex("PublicationId");
+
+                b.HasIndex("Destination", "FindingId")
+                    .IsUnique()
+                    .HasFilter("status IN ('Pending', 'Sending')");
+
+                b.ToTable("deliveries", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.ExternalIssue", b =>
+            {
+                b.Property<string>("Workspace")
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.Property<string>("Destination")
+                    .HasColumnType("text")
+                    .HasColumnName("destination");
+
+                b.Property<Guid>("FindingId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("finding_id");
+
+                b.Property<bool>("Closed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("closed");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content_hash");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("external_id");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("url");
+
+                b.HasKey("Workspace", "Destination", "FindingId");
+
+                b.HasIndex("FindingId");
+
+                b.ToTable("external_issues", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Publication", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("approved_at");
+
+                b.Property<string>("ApprovedBy")
+                    .HasColumnType("text")
+                    .HasColumnName("approved_by");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("content");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content_hash");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Destination")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("destination");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.PrimitiveCollection<string[]>("Repositories")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("repositories");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("target");
+
+                b.Property<string>("Workspace")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("workspace");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Workspace");
+
+                b.ToTable("publications", "auditmesh");
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AnalysisUnit", b =>
@@ -1228,6 +1430,39 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("RunId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Delivery", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Findings.Finding", null)
+                    .WithMany()
+                    .HasForeignKey("FindingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Levante.AuditMesh.Domain.Publishing.Publication", null)
+                    .WithMany()
+                    .HasForeignKey("PublicationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.ExternalIssue", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Findings.Finding", null)
+                    .WithMany()
+                    .HasForeignKey("FindingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Publishing.Publication", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("Workspace")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

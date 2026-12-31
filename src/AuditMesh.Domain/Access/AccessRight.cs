@@ -8,6 +8,9 @@ public enum AccessRight
     ManageRuns,
     ManageSchedules,
 
+    /// <summary>Sends texts about findings to a system outside.</summary>
+    Publish,
+
     /// <summary>Providers, connections, configuration and policy.</summary>
     Administer,
 }

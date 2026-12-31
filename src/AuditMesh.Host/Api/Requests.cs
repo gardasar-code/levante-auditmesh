@@ -62,6 +62,21 @@ internal sealed record SuspendConnectionRequest
     public required long ExpectedVersion { get; init; }
 }
 
+/// <summary>Without findings everything that changed since the last publication is planned.</summary>
+internal sealed record PreparePublicationRequest
+{
+    /// <summary>Id of a target in the settings.</summary>
+    public required string Target { get; init; }
+
+    public IReadOnlyList<Guid> Findings { get; init; } = [];
+}
+
+internal sealed record ApprovePublicationRequest
+{
+    /// <summary>contentHash of the plan that was read.</summary>
+    public required string ContentHash { get; init; }
+}
+
 /// <summary>Without a version the newest compatible one is meant.</summary>
 internal sealed record UpdateProviderRequest
 {

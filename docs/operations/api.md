@@ -20,11 +20,12 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
 | `/runs/{id}/usage` | Calls and tokens |
-| `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
+| `/runs/{id}/report` | The report, `format=json`, `markdown` or `sarif` |
 | `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
 | `/schedules` | Schedules with their next moments and last audit. `PUT` and `DELETE /schedules/{id}` change those of operators, `/pause` works for all, `/schedules/preview` tries an expression |
 | `/connections` | [External sources](context.md) and what is approved; `/{id}/probe` asks what a server offers, `/{id}/suspend` stops it. For administrators |
+| `/publications`, `/publish-targets`, `/findings/{id}/issues` | [Issues in a tracker](publishing.md): a plan, its approval, the deliveries |
 
 `/api/v1/providers` says which agents are enabled and can be called, their limits, and why calls are held back. Administrators also get today's use, `POST /providers/{id}/update` and `/rollback`,
 and `/api/v1/system/state`, `/access` and `/audit-trail`. The answer `202` of an update means that the executor has the request.
@@ -40,7 +41,7 @@ and `/api/v1/system/state`, `/access` and `/audit-trail`. The answer `202` of an
 
 ## Reports
 
-Every finished run has a report in JSON and Markdown. It is written once: a later decision about a finding does not change it.
+Every finished run has a report in JSON, Markdown and [SARIF](publishing.md#sarif). It is written once: a later decision about a finding does not change it.
 
 - It names the exact commits, what was not checked and why, and what the agents claimed without proof.
 - The list `artifacts` holds SHA-256 and size of every evidence file. Check a downloaded file with `shasum -a 256`.

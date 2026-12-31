@@ -4,6 +4,9 @@ public enum ReportFormat
 {
     Json,
     Markdown,
+
+    /// <summary>SARIF 2.1.0.</summary>
+    Sarif,
 }
 
 /// <summary>A report of a run. The content is an artifact.</summary>

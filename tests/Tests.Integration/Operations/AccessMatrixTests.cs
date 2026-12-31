@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Integration.Api;
 using Levante.AuditMesh.Tests.Integration.Persistence;
@@ -34,6 +37,11 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
         await using var scope = _host.Services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
         var id = Guid.Parse(run);
+        await _host.ApplyAsync(
+            static settings => settings with { PublishTargets = [new PublishTargetSettings { Id = "tracker", Kind = PublishKind.Fake, Repositories = [.. settings.Repositories.Select(static item => item.Id)] }] }, Ct);
+        using var reviewer = _host.Client("reviewer");
+        using var prepared = await AuditHost.PostAsync(reviewer, "/api/v1/workspaces/shop/publications", new { target = "tracker" }, "plan", Ct);
+        var publication = (await prepared.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         _ids = new()
         {
             ["workspace"] = "shop",
@@ -46,6 +54,8 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["server"] = "schema-catalog",
             ["provider"] = "codex",
             ["repository"] = "orders-web",
+            ["publication"] = publication.ToString(),
+            ["delivery"] = Guid.NewGuid().ToString(),
         };
     }
 
@@ -90,7 +100,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.True((int)status < 500, $"{method} {path}: {status}");
             Assert.False(text.Contains("orders-web", StringComparison.Ordinal), $"{method} {path}: {text}");
             // The graph shows the visible sides of the links.
-            if ((path.Contains("{id", StringComparison.Ordinal) && !path.EndsWith("/graph", StringComparison.Ordinal)) || path.Contains("{sha256}", StringComparison.Ordinal))
+            if ((path.Contains("{id", StringComparison.Ordinal) && !path.EndsWith("/graph", StringComparison.Ordinal)) || path.Contains("{sha256}", StringComparison.Ordinal) || (path.EndsWith("{publication:guid}", StringComparison.Ordinal)))
             {
                 Assert.True(status == HttpStatusCode.NotFound, $"{method} {path}: {status}");
             }
@@ -146,7 +156,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
     private async Task<(HttpStatusCode Status, string Text)> AskAsync(string token, string method, string pattern)
     {
         var path = pattern.Replace("{id:guid}", _ids[pattern.Contains("/findings/", StringComparison.Ordinal) ? "finding" : "run"], StringComparison.Ordinal)
-            .Replace("{task:guid}", _ids["task"], StringComparison.Ordinal);
+            .Replace(":guid}", "}", StringComparison.Ordinal);
         path = _ids.Aggregate(path, static (text, item) => text.Replace($"{{{item.Key}}}", item.Value, StringComparison.Ordinal));
         Assert.DoesNotContain('{', path);
         // Everything an endpoint can ask for, so that the answer is about the access and not about a missing value.
@@ -158,6 +168,8 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             "{schedule}" => new { mode = "full", cron = "0 0 2 * * ?", timeZone = "Etc/UTC", repositories = (string[])["orders-web"] },
             "suspend" => new { suspended = true, expectedVersion = 0 },
             "update" => new { },
+            "publications" => new { target = "tracker" },
+            "approve" => new { contentHash = "none" },
             "pause" => new { paused = true, expectedVersion = 1 },
             _ => null,
         };

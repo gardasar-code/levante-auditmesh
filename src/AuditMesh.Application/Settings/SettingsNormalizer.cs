@@ -126,6 +126,12 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Context(server, $"{path}.contextServers[{index}]", problems);
         }
 
+        Unique(section.PublishTargets.Select(static item => item.Id), $"{path}.publishTargets", problems);
+        foreach (var (target, index) in section.PublishTargets.Select(static (item, index) => (item, index)))
+        {
+            Publish(target, known, $"{path}.publishTargets[{index}]", problems);
+        }
+
         return new WorkspaceSettings
         {
             Id = section.Id,
@@ -139,6 +145,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Schedules = [.. section.Schedules.Select((item, index) =>
                 Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
             ContextServers = section.ContextServers,
+            PublishTargets = section.PublishTargets,
         };
     }
 
@@ -198,6 +205,21 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             {
                 problems.Add(new($"{place}.arguments", $"Known placeholders: {string.Join(", ", ContextArguments.Placeholders.Select(static name => $"{{{name}}}"))}."));
             }
+        }
+    }
+
+    private static void Publish(PublishTargetSettings target, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        Identifier(target.Id, path, problems);
+        Known(target.Repositories, known, $"{path}.repositories", problems);
+        if (target.Repositories.Count == 0)
+        {
+            problems.Add(new($"{path}.repositories", "At least one repository is required."));
+        }
+
+        if (target.Labels.Count > 10 || target.Labels.Any(static label => label.Length is 0 or > 50 || label.Trim() != label || !label.All(static symbol => char.IsLetterOrDigit(symbol) || symbol is ' ' or '-' or '_' or '.' or ':' or '/')))
+        {
+            problems.Add(new($"{path}.labels", "Up to 10 labels of 1 to 50 letters, digits, spaces and - _ . : /"));
         }
     }
 

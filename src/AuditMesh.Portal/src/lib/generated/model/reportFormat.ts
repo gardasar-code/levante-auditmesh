@@ -11,4 +11,5 @@ export type ReportFormat = typeof ReportFormat[keyof typeof ReportFormat];
 export const ReportFormat = {
   json: 'json',
   markdown: 'markdown',
+  sarif: 'sarif',
 } as const;
