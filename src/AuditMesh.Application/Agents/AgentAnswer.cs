@@ -27,26 +27,39 @@ public static class AgentAnswer
         PropertyNameCaseInsensitive = false,
     };
 
-    /// <summary>For the agent. It holds the structure; lengths and references are checked here after the answer.</summary>
-    public static string Schema<T>() => Options.GetJsonSchemaAsNode(typeof(T), new JsonSchemaExporterOptions
+    /// <summary>
+    /// For the agent. It holds the structure; lengths and references are checked here after the answer. Providers that enforce a schema
+    /// accept only a part of the language: every property is required, every value has a type, and there are no references.
+    /// </summary>
+    public static string Schema<T>()
     {
-        TreatNullObliviousAsNonNullable = true,
-        TransformSchemaNode = static (_, node) =>
+        var schema = Options.GetJsonSchemaAsNode(typeof(T), new JsonSchemaExporterOptions
         {
-            // Identifiers have their own converters, for which the exporter knows no type.
-            if (node is JsonValue)
+            TreatNullObliviousAsNonNullable = true,
+            TransformSchemaNode = static (_, node) =>
             {
-                return new JsonObject { ["type"] = "string" };
-            }
+                // Identifiers have their own converters, for which the exporter knows no type.
+                if (node is not JsonObject item)
+                {
+                    return new JsonObject { ["type"] = "string" };
+                }
 
-            if (node is JsonObject item && item.ContainsKey("properties"))
-            {
-                item["additionalProperties"] = false;
-            }
+                if (item["properties"] is JsonObject properties)
+                {
+                    item["required"] = new JsonArray([.. properties.Select(static property => JsonValue.Create(property.Key))]);
+                    item["additionalProperties"] = false;
+                }
+                else if (item.ContainsKey("enum"))
+                {
+                    item["type"] = "string";
+                }
 
-            return node;
-        },
-    }).ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+                return item;
+            },
+        });
+        Inline(schema, schema);
+        return schema.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
 
     public static T Parse<T>(string json)
     {
@@ -90,6 +103,28 @@ public static class AgentAnswer
         }
 
         return batch;
+    }
+
+    /// <summary>The exporter writes a repeated type as a path to the first one.</summary>
+    private static void Inline(JsonNode? node, JsonNode root)
+    {
+        if (node is JsonArray items)
+        {
+            foreach (var item in items)
+            {
+                Inline(item, root);
+            }
+        }
+
+        foreach (var (name, value) in node is JsonObject properties ? [.. properties] : (KeyValuePair<string, JsonNode?>[])[])
+        {
+            if (value is JsonObject && value["$ref"]?.GetValue<string>() is { } reference)
+            {
+                node![name] = reference.Split('/').Skip(1).Aggregate(root, static (current, part) => current[part]!).DeepClone();
+            }
+
+            Inline(node![name], root);
+        }
     }
 
     internal static void Claims(IReadOnlyList<EvidenceClaim> claims, string path)

@@ -98,6 +98,36 @@ public sealed class AgentAnswerTests
         Assert.Equal("string", candidate["properties"]!["evidence"]!["items"]!["properties"]!["repository"]!["type"]!.GetValue<string>());
     }
 
+    /// <summary>What providers accept that hold the model to a schema.</summary>
+    [Fact]
+    public void Should_Use_Only_The_Common_Part_When_The_Schema_Is_Made()
+    {
+        foreach (var schema in (string[])[AgentAnswer.Schema<CandidateBatch>(), AgentAnswer.Schema<VerificationAnswer>()])
+        {
+            Assert.DoesNotContain("$ref", schema, StringComparison.Ordinal);
+            Check(JsonNode.Parse(schema)!.AsObject());
+        }
+
+        static void Check(JsonObject node)
+        {
+            Assert.True(node.ContainsKey("type"), node.ToJsonString());
+            if (node["items"] is JsonObject items)
+            {
+                Check(items);
+            }
+
+            if (node["properties"] is JsonObject properties)
+            {
+                Assert.False(node["additionalProperties"]!.GetValue<bool>());
+                Assert.Equal(properties.Select(static item => item.Key), node["required"]!.AsArray().Select(static item => item!.GetValue<string>()));
+                foreach (var (_, value) in properties)
+                {
+                    Check(value!.AsObject());
+                }
+            }
+        }
+    }
+
     private static void Refused(Action<JsonObject> change)
     {
         var root = JsonNode.Parse(Valid)!;

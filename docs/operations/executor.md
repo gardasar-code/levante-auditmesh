@@ -5,7 +5,7 @@
 The executor runs agents and analyzed code in disposable containers. It is a separate process, because access to a container engine is
 close to full access to the machine. **There is no other way to run them**: when the executor cannot isolate a job, it refuses it.
 
-No recipe is delivered yet, and the audit does not use the executor yet. Agents come with #23 and #24, tests with #25.
+The recipes for agents are in [Agents](agents.md). The audit does not use the executor yet, that comes with #28.
 
 ## Requirements
 
