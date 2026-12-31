@@ -75,28 +75,22 @@ public sealed class TopologyTests(TopologyFixture topology)
 
         try
         {
-            await ExecuteAsync(ResourceNames.Postgres, "stop", timeout.Token);
+            await topology.ExecuteAsync(ResourceNames.Postgres, "stop", timeout.Token);
             await WaitForReadyAsync(client, HttpStatusCode.ServiceUnavailable, timeout.Token);
 
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", timeout.Token)).StatusCode);
         }
         finally
         {
-            await ExecuteAsync(ResourceNames.Postgres, "start", timeout.Token);
+            await topology.ExecuteAsync(ResourceNames.Postgres, "start", timeout.Token);
             await topology.App.ResourceNotifications.WaitForResourceHealthyAsync(ResourceNames.Postgres, timeout.Token);
             // The development topology has no volume, so the new container is empty.
-            await ExecuteAsync(ResourceNames.Migrations, "start", timeout.Token);
+            await topology.ExecuteAsync(ResourceNames.Migrations, "start", timeout.Token);
             await WaitForReadyAsync(client, HttpStatusCode.OK, timeout.Token);
             // The settings of the workspaces are written to the database at the start of the Host.
-            await ExecuteAsync(ResourceNames.Host, "restart", timeout.Token);
+            await topology.ExecuteAsync(ResourceNames.Host, "restart", timeout.Token);
             await WaitForReadyAsync(client, HttpStatusCode.OK, timeout.Token);
         }
-    }
-
-    private async Task ExecuteAsync(string resource, string command, CancellationToken ct)
-    {
-        var result = await topology.App.ResourceCommands.ExecuteCommandAsync(resource, command, ct);
-        Assert.True(result.Success, result.Message);
     }
 
     private static async Task WaitForReadyAsync(HttpClient client, HttpStatusCode expected, CancellationToken ct)

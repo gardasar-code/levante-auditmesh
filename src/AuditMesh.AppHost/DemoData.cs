@@ -9,6 +9,9 @@ internal sealed class DemoData : IDisposable
 {
     public const string Workspace = "demo";
 
+    /// <summary>The address of the schema server. Aspire knows it only after the settings are written.</summary>
+    public const string SchemasVariable = "AUDITMESH_VAR_SCHEMAS";
+
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("auditmesh-demo-");
 
     private DemoData()
@@ -21,14 +24,14 @@ internal sealed class DemoData : IDisposable
 
     public string Combine(string name) => Path.Combine(_directory.FullName, name);
 
-    public static async Task<DemoData> CreateAsync(CancellationToken ct)
+    public static async Task<DemoData> CreateAsync(string cron, CancellationToken ct)
     {
         var data = new DemoData();
         // The commit of orders-api in which a field became optional and its consumer does not know it yet.
         await data.AddAsync("orders-api", "guest-orders", ct);
         await data.AddAsync("orders-web", "baseline", ct);
         await data.AddAsync("orders-worker", "baseline", ct);
-        await File.WriteAllTextAsync(data.Settings, data.Describe(), ct);
+        await File.WriteAllTextAsync(data.Settings, data.Describe(cron), ct);
         return data;
     }
 
@@ -50,7 +53,7 @@ internal sealed class DemoData : IDisposable
         await SyntheticRepository.GitAsync(path, ct, "reset", "--quiet", "--hard", commits[commit]);
     }
 
-    private string Describe() => $$"""
+    private string Describe(string cron) => $$"""
         schemaVersion: 1
         defaults:
           provider: fake
@@ -65,5 +68,16 @@ internal sealed class DemoData : IDisposable
                 source: { kind: local, path: '{{Path.Combine(Sources, "orders-worker")}}' }
             relationships:
               - { provider: orders-api, consumer: orders-web, type: http, contract: orders }
+            schedules:
+              - { id: nightly, cron: '{{cron}}', mode: incremental, repositories: [orders-api, orders-web, orders-worker] }
+            contextServers:
+              - id: schema-catalog
+                enabled: true
+                url: ${{{SchemasVariable}}}
+                capabilities:
+                  # From the command discover. A change of the descriptions ends the approval.
+                  - tool: get_schema
+                    digest: e075d214a4ca94b7210cfe1a79778d209c1a45b7161d95025f1e930af843125b
+                    arguments: { contract: '{contract}' }
         """;
 }
