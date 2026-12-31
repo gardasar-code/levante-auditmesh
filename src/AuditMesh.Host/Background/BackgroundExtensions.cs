@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
@@ -16,6 +17,7 @@ internal static class BackgroundExtensions
         SettingsLoader.Register(builder.Services);
         builder.Services.AddSingleton<StartupGate>();
         builder.Services.AddScoped<RunCommands>();
+        builder.Services.AddScoped<FindingCommands>();
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),

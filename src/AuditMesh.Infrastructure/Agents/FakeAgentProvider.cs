@@ -52,12 +52,13 @@ public sealed partial class FakeAgentProvider : IAgentProvider
         var place = statement.GetProperty("places")[0].Deserialize<EvidenceAnchor>(AuditMeshJson.Options)!;
         var document = documents.First(item => item.Repository == place.Repository && item.Path == place.Path);
         var claim = new EvidenceClaim { Repository = place.Repository, Path = place.Path, Symbol = place.Symbol, StartLine = place.StartLine, EndLine = place.EndLine };
-        var guard = document.Text.Split('\n').Index().Skip(place.StartLine - 1).Take(place.EndLine - place.StartLine + 1)
-            .Where(static line => line.Item.Contains("lock (", StringComparison.Ordinal)).Select(static line => line.Index + 1).FirstOrDefault();
+        var lines = document.Text.Split('\n').Index().Skip(place.StartLine - 1).Take(place.EndLine - place.StartLine + 1).ToList();
+        var guard = lines.Where(static line => line.Item.Contains("lock (", StringComparison.Ordinal)).Select(static line => line.Index + 1).FirstOrDefault(place.StartLine);
         var verdict = statement.GetProperty("rule").GetString() switch
         {
-            "reliability.lost-update" => guard > 0 ? Verdict.Refuted : Verdict.Confirmed,
-            "reliability.cancellation" or "reliability.stale-response" => Verdict.Confirmed,
+            "reliability.lost-update" => lines.Exists(static line => line.Item.Contains("lock (", StringComparison.Ordinal)) ? Verdict.Refuted : Verdict.Confirmed,
+            "reliability.cancellation" => lines.Exists(static line => PlainDelay().IsMatch(line.Item)) ? Verdict.Confirmed : Verdict.Refuted,
+            "reliability.stale-response" => lines.Exists(static line => AwaitedField().IsMatch(line.Item)) ? Verdict.Confirmed : Verdict.Refuted,
             _ => Verdict.Inconclusive,
         };
         return new VerificationAnswer
@@ -67,7 +68,7 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             Reasoning = verdict switch
             {
                 Verdict.Confirmed => "The place shows the described steps, and nothing around it prevents them.",
-                Verdict.Refuted => "Both steps are under one lock.",
+                Verdict.Refuted => "The place is protected against it.",
                 _ => "This kind of defect is not known here.",
             },
             Severity = Severity.Medium,
@@ -148,6 +149,12 @@ public sealed partial class FakeAgentProvider : IAgentProvider
     }
 
     private sealed record Document(RepositoryId Repository, string Path, bool Subject, string Text);
+
+    [GeneratedRegex(@"await Task\.Delay\([^,()]+\);")]
+    private static partial Regex PlainDelay();
+
+    [GeneratedRegex(@"this\.\w+ = await ")]
+    private static partial Regex AwaitedField();
 
     [GeneratedRegex(@"\bclass\s+(\w+)")]
     private static partial Regex Type();

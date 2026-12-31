@@ -28,6 +28,29 @@ public sealed class SymbolReader : ISymbolReader
             .FirstOrDefault();
     }
 
+    public (int StartLine, int EndLine)? Locate(string path, string text, string symbol)
+    {
+        if (FileClassifier.LanguageOf(path) != SourceLanguage.CSharp)
+        {
+            // Without a parser: from the first line with the name to the end of the file.
+            var name = symbol[(symbol.LastIndexOf('.') + 1)..];
+            var lines = text.TrimEnd().Split('\n');
+            var start = Array.FindIndex(lines, line => line.Contains(name, StringComparison.Ordinal));
+            return start < 0 ? null : (start + 1, Math.Min(lines.Length, start + 200));
+        }
+
+        var tree = CSharpSyntaxTree.ParseText(text);
+        var node = tree.GetRoot().DescendantNodes().FirstOrDefault(item => Name(item) is not null
+            && string.Join('.', item.AncestorsAndSelf().Select(Name).OfType<string>().Reverse()) == symbol);
+        if (node is null)
+        {
+            return null;
+        }
+
+        var span = tree.GetLineSpan(node.Span);
+        return (span.StartLinePosition.Line + 1, span.EndLinePosition.Line + 1);
+    }
+
     private static bool Touches(FileLinePositionSpan span, int startLine, int endLine) =>
         span.StartLinePosition.Line + 1 <= endLine && span.EndLinePosition.Line + 1 >= startLine;
 

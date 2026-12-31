@@ -20,6 +20,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Planning:** inventory without running code, versioned profiles for C# and TypeScript, bounded units, a reason for everything that is not checked (#12).
 - **Agents:** provider contract, versioned prompts, strict answers with places checked in the snapshot, a fake provider without a model (#13).
 - **Evidence:** an independent check of every candidate, evidence files addressed by their content (#15).
+- **Findings:** one finding for one defect across runs, closed and reopened only with evidence, decisions of people with history (#16).
 
 ### Security
 
