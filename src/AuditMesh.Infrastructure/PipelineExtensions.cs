@@ -1,11 +1,13 @@
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Infrastructure.Artifacts;
+using Levante.AuditMesh.Infrastructure.Context;
 using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Infrastructure.Symbols;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +17,7 @@ namespace Levante.AuditMesh.Infrastructure;
 public static class PipelineExtensions
 {
     /// <summary>The stages of an audit and everything they need except the database.</summary>
-    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue)
+    public static IServiceCollection AddAuditPipeline(this IServiceCollection services, SourceOptions sources, ArtifactOptions artifacts, QueueOptions queue, ContextOptions context)
     {
         services.AddSingleton(sources);
         services.AddSingleton(artifacts);
@@ -24,6 +26,9 @@ public static class PipelineExtensions
         services.AddSingleton<IArtifactFiles, FileArtifacts>();
         services.AddSingleton<ISymbolReader, SymbolReader>();
         services.AddScoped<ArtifactService>();
+        services.AddSingleton(context);
+        services.AddSingleton<IContextGateway, McpContextGateway>();
+        services.AddScoped<ContextCollector>();
         // The only provider until the sandbox exists (ADR-006).
         services.AddSingleton<IAgentProvider, FakeAgentProvider>();
         services.AddScoped<AgentRunner>();

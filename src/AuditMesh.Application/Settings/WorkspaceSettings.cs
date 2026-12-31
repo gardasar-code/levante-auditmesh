@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
@@ -25,6 +26,8 @@ public sealed record WorkspaceSettings
     public required IReadOnlyList<RelationshipSettings> Relationships { get; init; }
 
     public required IReadOnlyList<ScheduleSettings> Schedules { get; init; }
+
+    public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
 
     public string ToJson() => JsonSerializer.Serialize(this, AuditMeshJson.Options);
 
@@ -127,4 +130,44 @@ public sealed record ScheduleSettings
     public string? TimeZone { get; init; }
 
     public bool Enabled { get; init; } = true;
+}
+
+/// <summary>An external MCP server that explains contracts. Without an approval by the operator nothing is asked.</summary>
+public sealed record ContextServerSettings
+{
+    public required string Id { get; init; }
+
+    public bool Enabled { get; init; }
+
+    public required string Url { get; init; }
+
+    public SecretRef? CredentialsRef { get; init; }
+
+    public int MaxCallsPerRun { get; init; } = 20;
+
+    public int MaxResultBytes { get; init; } = 128 * 1024;
+
+    /// <summary>For the connection and for each call.</summary>
+    public int TimeoutSeconds { get; init; } = 30;
+
+    /// <summary>What is approved. Everything else the server offers is ignored.</summary>
+    public IReadOnlyList<ContextCapabilitySettings> Capabilities { get; init; } = [];
+}
+
+/// <summary>Either a tool or a resource, approved in one exact version.</summary>
+public sealed record ContextCapabilitySettings
+{
+    public string? Tool { get; init; }
+
+    /// <summary>The template as the server lists it.</summary>
+    public string? Resource { get; init; }
+
+    /// <summary>From the command <c>discover</c>. When the server changes the description, the approval ends.</summary>
+    public required string Digest { get; init; }
+
+    /// <summary>Texts with placeholders such as <c>{contract}</c>.</summary>
+    public IReadOnlyDictionary<string, string> Arguments { get; init; } = new Dictionary<string, string>();
+
+    [JsonIgnore]
+    public string Name => Tool ?? Resource!;
 }

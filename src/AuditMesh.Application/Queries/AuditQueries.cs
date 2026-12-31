@@ -100,6 +100,12 @@ public sealed class AuditQueries(
         return await ReadCoverageAsync(reader, plans, runId, ct);
     }
 
+    public async Task<IReadOnlyList<ContextView>> GetContextAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return [.. (await plans.ListContextAsync(runId, ct)).Select(ContextView.From)];
+    }
+
     public async Task<IReadOnlyList<UsageView>> GetUsageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
     {
         await FindRunAsync(access, workspace, runId, ct);
@@ -181,6 +187,8 @@ public sealed class AuditQueries(
     {
         var units = await reader.CountUnitsAsync(runId, ct);
         var candidates = await reader.CountCandidatesAsync(runId, ct);
+        var context = await plans.ListContextAsync(runId, ct);
+        var received = context.Count(static call => call.Status == ContextStatus.Received);
         return new CoverageView
         {
             Units = new UnitCounts(Of(UnitStatus.Planned), Of(UnitStatus.Checked), Of(UnitStatus.Reused), Of(UnitStatus.Deferred), Of(UnitStatus.Failed)),
@@ -188,6 +196,7 @@ public sealed class AuditQueries(
                 By(CandidateStatus.Pending), By(CandidateStatus.Rejected), By(CandidateStatus.Confirmed), By(CandidateStatus.Refuted), By(CandidateStatus.Inconclusive),
                 By(CandidateStatus.Gone)),
             Gaps = [.. (await plans.ListGapsAsync(runId, ct)).Select(static gap => new GapView(gap.Repository, gap.Kind, gap.Reason, gap.Files, gap.Examples))],
+            Context = new ContextCounts(received, context.Count - received),
         };
 
         int Of(UnitStatus status) => units.GetValueOrDefault(status);

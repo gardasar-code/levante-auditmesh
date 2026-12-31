@@ -13,6 +13,7 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
         database.AddRange(plan.Units);
         database.AddRange(plan.Gaps);
         database.AddRange(plan.Edges);
+        database.AddRange(plan.Context);
         return database.SaveAsync(ct);
     }
 
@@ -28,6 +29,10 @@ internal sealed class PostgresPlanStore(AuditMeshDbContext database) : IPlanStor
     public async Task<IReadOnlyList<CoverageGap>> ListGapsAsync(Guid runId, CancellationToken ct) =>
         await database.Gaps.Where(row => row.RunId == runId)
             .OrderBy(static row => row.Repository).ThenBy(static row => row.Kind).ThenBy(static row => row.Reason).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ContextCall>> ListContextAsync(Guid runId, CancellationToken ct) =>
+        await database.ContextCalls.Where(row => row.RunId == runId)
+            .OrderBy(static row => row.Server).ThenBy(static row => row.Capability).ThenBy(static row => row.Arguments).ToListAsync(ct);
 
     public Task SetUnitStatusAsync(Guid runId, string key, UnitStatus status, string? reason, CancellationToken ct) =>
         database.Units.Where(row => row.RunId == runId && row.Key == key).ExecuteUpdateAsync(

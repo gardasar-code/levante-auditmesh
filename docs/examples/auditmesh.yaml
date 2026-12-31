@@ -34,6 +34,13 @@ workspaces:
       - { provider: orders-api, consumer: orders-web, type: http, contract: "GET /api/orders/{id}" }
       - { provider: orders-api, consumer: orders-worker, type: nuget, contract: Synthetic.Orders.Contracts }
 
+    # Explains contracts to the agents. Off until its capabilities are approved: docs/operations/context.md
+    contextServers:
+      - id: schema-catalog
+        enabled: false
+        url: https://schemas.example.com/mcp
+        credentialsRef: secret:schema-catalog
+
     schedules:
       - id: nightly
         group: orders

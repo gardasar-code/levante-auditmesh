@@ -52,6 +52,9 @@ public sealed record RunReport
 
     public required IReadOnlyList<UsageView> Usage { get; init; }
 
+    /// <summary>What external sources were asked. Their answers prove nothing.</summary>
+    public required IReadOnlyList<ContextView> Context { get; init; }
+
     /// <summary>Evidence files the report refers to.</summary>
     public required IReadOnlyList<ReportArtifact> Artifacts { get; init; }
 }

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
@@ -10,6 +12,7 @@ using Levante.AuditMesh.Infrastructure.Sources;
 using Levante.AuditMesh.Tests.Fixtures;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace Levante.AuditMesh.Tests.Integration.Planning;
 
@@ -119,7 +122,10 @@ public sealed class PlanTests(PostgresFixture postgres) : IAsyncLifetime
         };
         await Runs.AddAsync(run, Ct);
         await DoAsync(new AcquireHandler(_sources, Runs), RunStage.Acquire, run);
-        var outcome = await DoAsync(new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>()), RunStage.Plan, run);
+        var artifacts = _scope.ServiceProvider.GetRequiredService<IArtifactStore>();
+        var collector = new ContextCollector(Substitute.For<IContextGateway>(), new ArtifactService(Substitute.For<IArtifactFiles>(), artifacts, TimeProvider.System), TimeProvider.System);
+        var outcome = await DoAsync(
+            new PlanHandler(_sources, Runs, Plans, _scope.ServiceProvider.GetRequiredService<IFindingStore>(), collector, artifacts), RunStage.Plan, run);
         Assert.Equal((await PlannedAsync(run.Id)).Order(), outcome.Next!.Select(static task => task.Key).Order());
         return (run.Id, outcome.Result);
     }

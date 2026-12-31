@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231122758_Reports";
+    public override string LastMigrationId => "20261231124628_Context";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -699,6 +699,78 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.ContextCall", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Arguments")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("arguments");
+
+                b.Property<string>("Capability")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("capability");
+
+                b.Property<string>("Digest")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("digest");
+
+                b.Property<int>("DurationMs")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_ms");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Server")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("server");
+
+                b.Property<string>("ServerVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("server_version");
+
+                b.Property<string>("Sha256")
+                    .HasColumnType("text")
+                    .HasColumnName("sha256");
+
+                b.Property<int?>("Size")
+                    .HasColumnType("integer")
+                    .HasColumnName("size");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.PrimitiveCollection<string[]>("Units")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("units");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId");
+
+                b.ToTable("context_calls", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.CoverageGap", b =>
             {
                 b.Property<Guid>("RunId")
@@ -1086,6 +1158,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AuditTask", b =>
+            {
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.ContextCall", b =>
             {
                 b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
                     .WithMany()

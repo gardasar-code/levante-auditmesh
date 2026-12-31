@@ -1334,6 +1334,89 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/context": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "Questions to external sources and where the answers came from.",
+        "operationId": "getContext",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContextView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/usage": {
       "get": {
         "tags": [
@@ -2128,6 +2211,105 @@
         ],
         "description": "How strong the evidence is. It is not a probability."
       },
+      "ContextCounts": {
+        "required": [
+          "received",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContextStatus": {
+        "enum": [
+          "received",
+          "unavailable",
+          "denied",
+          "skipped"
+        ]
+      },
+      "ContextView": {
+        "required": [
+          "server",
+          "capability",
+          "digest",
+          "arguments",
+          "units",
+          "status",
+          "reason",
+          "serverVersion",
+          "requestedAt",
+          "durationMs",
+          "artifact"
+        ],
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "description": "The approved version of the capability."
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys of the units that saw the answer."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContextStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serverVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artifact": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hash of the stored answer."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A question to an external source and where the answer came from."
+      },
       "ContractType": {
         "enum": [
           "nuget",
@@ -2167,7 +2349,8 @@
         "required": [
           "units",
           "candidates",
-          "gaps"
+          "gaps",
+          "context"
         ],
         "type": "object",
         "properties": {
@@ -2182,6 +2365,10 @@
             "items": {
               "$ref": "#/components/schemas/GapView"
             }
+          },
+          "context": {
+            "description": "Questions to external sources. What is missing was not taken into account.",
+            "$ref": "#/components/schemas/ContextCounts"
           }
         },
         "additionalProperties": false,
@@ -3105,6 +3292,7 @@
           "coverage",
           "links",
           "usage",
+          "context",
           "artifacts"
         ],
         "type": "object",
@@ -3177,6 +3365,13 @@
             "items": {
               "$ref": "#/components/schemas/UsageView"
             }
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContextView"
+            },
+            "description": "What external sources were asked. Their answers prove nothing."
           },
           "artifacts": {
             "type": "array",

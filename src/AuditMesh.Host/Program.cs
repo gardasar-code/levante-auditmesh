@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
@@ -46,6 +48,38 @@ if (args is ["validate", var file])
 
     Environment.ExitCode = result.IsValid ? 0 : 1;
     return;
+}
+
+// Shows what an external MCP server offers. The operator copies the digest of what is approved into the settings.
+if (args is ["discover", var settingsFile, var workspaceId, var serverId])
+{
+    var settings = app.Services.GetRequiredService<ISettingsReader>().Read(await File.ReadAllTextAsync(settingsFile));
+    if (settings.Workspaces.FirstOrDefault(item => item.Id.Value == workspaceId)?.ContextServers.FirstOrDefault(item => item.Id == serverId) is not { } server)
+    {
+        Console.WriteLine(settings.IsValid ? "There is no such server in the settings." : "The settings are not valid. Check them with the command validate.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    try
+    {
+        foreach (var item in await app.Services.GetRequiredService<IContextGateway>().DiscoverAsync(server, app.Lifetime.ApplicationStopping))
+        {
+            // Texts of the server could move the cursor and hide a part of the list.
+            Console.WriteLine(Printable($"{(item.IsTool ? "tool" : "resource")}: {item.Name}{(item.ReadOnly ? string.Empty : " (not read-only, cannot be used)")}"));
+            Console.WriteLine($"  digest: {item.Digest}");
+            Console.WriteLine(Printable($"  {item.Description}"));
+        }
+    }
+    catch (ContextException exception)
+    {
+        Console.WriteLine(exception.Message);
+        Environment.ExitCode = 1;
+    }
+
+    return;
+
+    static string Printable(string text) => string.Concat(text.Select(static symbol => char.IsControl(symbol) || char.GetUnicodeCategory(symbol) == UnicodeCategory.Format ? ' ' : symbol));
 }
 
 // A separate step of an installation (ADR-004): changes the schema and exits.

@@ -147,14 +147,6 @@
           "ModelContextProtocol.Core": "[2.5.0]"
         }
       },
-      "ModelContextProtocol.Core": {
-        "type": "Transitive",
-        "resolved": "2.5.0",
-        "contentHash": "GoiMvkmhSmjaE8ZpxbVjCXvtbPV7iR8bqmNZ+GwtGA9t17MXzXv2lEsy6BW1JhivkXFAJYhJ5Ph8cd+rc11FTw==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "11.1.0"
-        }
-      },
       "Npgsql": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -216,6 +208,7 @@
         "dependencies": {
           "Levante.AuditMesh.Application": "[1.0.0, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )",
+          "ModelContextProtocol.Core": "[2.5.0, )",
           "Quartz": "[4.11.0, )",
           "YamlDotNet": "[18.1.2, )"
         }
@@ -276,6 +269,15 @@
         "contentHash": "YQqo4Vdoe/8XOljFwnMqAougMH4OmaqSQbyZzG/1n3Zz/RpgVJX4K5yPKIXAS3poGDkX8SHeTTSGc/Ky/jhFcw==",
         "dependencies": {
           "Microsoft.Extensions.ServiceDiscovery.Abstractions": "11.1.0"
+        }
+      },
+      "ModelContextProtocol.Core": {
+        "type": "CentralTransitive",
+        "requested": "[2.5.0, )",
+        "resolved": "2.5.0",
+        "contentHash": "GoiMvkmhSmjaE8ZpxbVjCXvtbPV7iR8bqmNZ+GwtGA9t17MXzXv2lEsy6BW1JhivkXFAJYhJ5Ph8cd+rc11FTw==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0"
         }
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
