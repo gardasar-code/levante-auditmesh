@@ -18,7 +18,9 @@ Host проверяет файл при запуске и **с неверным 
 | `schemaVersion` | `1` |
 | `defaults` | `provider`, `branch`, `timeZone`, `profiles`, `exclude` для всего, что ниже. Такой же раздел можно задать в рабочем пространстве |
 | `workspaces[].id` | Граница прав доступа |
-| `workspaces[].limits` | `maxUnits` 40, `maxFiles` 20000, `maxFileBytes` 262144, `maxUnitBytes` 409600. Что не поместилось, попадает в отчёт как непроверенное |
+| `workspaces[].provider`, `model` | Кто анализирует. Без модели её выбирает провайдер |
+| `workspaces[].agents` | [Другие агенты](agents.ru.md#кто-что-делает) для профилей, для проверки и для отдельных прогонов |
+| `workspaces[].limits` | `maxUnits` 40, `maxFiles` 20000, `maxFileBytes` 262144, `maxUnitBytes` 409600, `maxCalls` 300, `maxTokens` 3000000. Что не поместилось, попадает в отчёт как непроверенное |
 | `repositories[].source` | `kind: local` с абсолютным `path` или `kind: remote` с `url` (https, ssh) и `credentialsRef` |
 | `repositories[].branch` | По умолчанию `main` |
 | `repositories[].profiles` | `correctness`, `reliability`, `contracts`, `security`. По умолчанию все |

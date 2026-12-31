@@ -5,6 +5,8 @@
  * OpenAPI spec version: v1
  */
 import type { AgentCapabilities } from './agentCapabilities';
+import type { ProviderLimits } from './providerLimits';
+import type { ProviderPause } from './providerPause';
 
 export interface ProviderView {
   /** Name used in the settings. */
@@ -12,4 +14,7 @@ export interface ProviderView {
   /** It can be called now. */
   available: boolean;
   capabilities: null | AgentCapabilities;
+  /** Limits of its account in this installation. */
+  limits: ProviderLimits;
+  pause: null | ProviderPause;
 }

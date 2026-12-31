@@ -2130,6 +2130,39 @@
         },
         "additionalProperties": false
       },
+      "AgentChoice": {
+        "required": [
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null: the provider chooses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A provider and one of its models."
+      },
+      "AgentFailureKind": {
+        "enum": [
+          "unavailable",
+          "notIsolated",
+          "authentication",
+          "quota",
+          "rateLimit",
+          "refusal",
+          "timeout",
+          "malformed",
+          "cancelled"
+        ]
+      },
       "AuditTaskStatus": {
         "enum": [
           "pending",
@@ -3082,11 +3115,55 @@
         "additionalProperties": false,
         "description": "What is running: goes into the API and into the manifest of every run."
       },
+      "ProviderLimits": {
+        "type": "object",
+        "properties": {
+          "maxConcurrent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxCallsPerDay": {
+            "type": "integer",
+            "description": "A day begins at midnight UTC.",
+            "format": "int32"
+          },
+          "maxTokensPerDay": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Limits of the account of a provider, for all runs together. They belong to the installation, not to a workspace."
+      },
+      "ProviderPause": {
+        "required": [
+          "reason",
+          "retryAt"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "The failure that stopped the calls.",
+            "$ref": "#/components/schemas/AgentFailureKind"
+          },
+          "retryAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the next call may try. Null: after an operator resumed a run.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderView": {
         "required": [
           "id",
           "available",
-          "capabilities"
+          "capabilities",
+          "limits",
+          "pause"
         ],
         "type": "object",
         "properties": {
@@ -3106,6 +3183,21 @@
               {
                 "description": "Null when it is not available.",
                 "$ref": "#/components/schemas/AgentCapabilities"
+              }
+            ]
+          },
+          "limits": {
+            "description": "Limits of its account in this installation.",
+            "$ref": "#/components/schemas/ProviderLimits"
+          },
+          "pause": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: calls are not held back.",
+                "$ref": "#/components/schemas/ProviderPause"
               }
             ]
           }
@@ -3635,6 +3727,25 @@
             "items": {
               "type": "string"
             }
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "One of the agents the settings name. It does the analysis; the check stays with the agent of the settings.",
+                "$ref": "#/components/schemas/AgentChoice"
+              }
+            ]
+          },
+          "maxTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "A budget below the one in the settings.",
+            "format": "int32"
           }
         },
         "additionalProperties": false,
@@ -3945,6 +4056,7 @@
           "inputTokens",
           "cachedInputTokens",
           "outputTokens",
+          "estimatedTokens",
           "seconds"
         ],
         "type": "object",
@@ -3971,7 +4083,7 @@
           },
           "callsWithoutUsage": {
             "type": "integer",
-            "description": "The sums below do not contain these calls.",
+            "description": "Calls without a complete report, also calls that run now. The sums of tokens miss what they used.",
             "format": "int32"
           },
           "inputTokens": {
@@ -3993,6 +4105,11 @@
               "null",
               "integer"
             ],
+            "format": "int64"
+          },
+          "estimatedTokens": {
+            "type": "integer",
+            "description": "What the limits count for calls without a complete report. An upper estimate, not usage.",
             "format": "int64"
           },
           "seconds": {

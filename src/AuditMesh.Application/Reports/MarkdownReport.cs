@@ -124,11 +124,11 @@ public static partial class MarkdownReport
             Line();
             Line("As reported by the providers. What they did not report is unknown.");
             Line();
-            Line("| Provider | Model | Stage | Calls | Failed | Input tokens | Output tokens |");
-            Line("|---|---|---|---|---|---|---|");
+            Line("| Provider | Model | Stage | Calls | Failed | Input tokens | Output tokens | Estimate for calls without a report |");
+            Line("|---|---|---|---|---|---|---|---|");
             foreach (var item in usage)
             {
-                Line($"| {Escape(item.Provider)} | {Escape(item.Model ?? "unknown")} | {Name(item.Stage)} | {item.Calls} | {item.FailedCalls} | {Tokens(item.InputTokens)} | {Tokens(item.OutputTokens)} |");
+                Line($"| {Escape(item.Provider)} | {Escape(item.Model ?? "unknown")} | {Name(item.Stage)} | {item.Calls} | {item.FailedCalls} | {Tokens(item.InputTokens)} | {Tokens(item.OutputTokens)} | {item.EstimatedTokens.ToString(CultureInfo.InvariantCulture)} |");
             }
 
             Line();

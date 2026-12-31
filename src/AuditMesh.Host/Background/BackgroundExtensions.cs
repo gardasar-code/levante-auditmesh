@@ -1,7 +1,9 @@
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
 using Levante.AuditMesh.Infrastructure.Context;
@@ -29,7 +31,8 @@ internal static class BackgroundExtensions
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
             builder.Configuration.GetSection("Queue").Get<QueueOptions>() ?? new QueueOptions(),
             builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions(),
-            builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions());
+            builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions(),
+            ReadLimits(builder.Configuration));
         if (connectionString.Length == 0)
         {
             return;
@@ -38,6 +41,14 @@ internal static class BackgroundExtensions
         builder.Services.AddQuartz(quartz => Configure(quartz, connectionString));
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
+    }
+
+    /// <summary>A mistyped limit would be no limit, so it stops the start.</summary>
+    private static AgentOptions ReadLimits(ConfigurationManager configuration)
+    {
+        var options = configuration.GetSection("Agents").Get<AgentOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new AgentOptions();
+        var problems = options.Validate().Concat(options.Limits.Keys.Except(SettingsNormalizer.Providers).Select(static name => $"Agents:Limits:{name}: there is no such provider.")).ToList();
+        return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }
 
     /// <summary>The tables of Quartz are created by Quartz itself, in the migration step only.</summary>

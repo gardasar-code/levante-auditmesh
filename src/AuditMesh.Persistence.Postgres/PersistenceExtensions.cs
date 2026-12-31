@@ -26,7 +26,7 @@ public static class PersistenceExtensions
         services.AddScoped<IRunStore, PostgresRunStore>();
         services.AddScoped<IAuditReader, PostgresAuditReader>();
         services.AddScoped<IPlanStore, PostgresPlanStore>();
-        services.AddScoped<IAgentExecutionStore, PostgresAgentStore>();
+        services.AddScoped<IAgentCallStore, PostgresAgentStore>();
         services.AddScoped<ICandidateStore, PostgresAgentStore>();
         services.AddScoped<IArtifactStore, PostgresArtifactStore>();
         services.AddScoped<IFindingStore, PostgresFindingStore>();

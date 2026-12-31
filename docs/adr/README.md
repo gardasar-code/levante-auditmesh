@@ -22,3 +22,4 @@ a new one supersedes it.
 | [014](adr-014-approval-of-external-context.md) | External context is approved in the settings and collected before the analysis | Accepted |
 | [015](adr-015-executor.md) | The executor: named recipes, measured isolation, a gateway that keeps the credential | Accepted |
 | [016](adr-016-regression-tests.md) | A regression test supports a finding and never decides | Accepted |
+| [017](adr-017-budgets-and-circuit-breaker.md) | A call is reserved before it is made, and a refusal of a provider stops everybody | Accepted |

@@ -23,7 +23,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/artifacts/{sha256}` | Файл доказательств или отчёт по хешу |
 | `/schedules/{id}/pause` | Приостанавливает и продолжает расписание |
 
-`/api/v1/providers` сообщает, доступны ли агенты.
+`/api/v1/providers` сообщает, доступны ли агенты, их ограничения и почему вызовы приостановлены.
 
 ## Правила
 

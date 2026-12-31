@@ -2,6 +2,7 @@ using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
@@ -179,7 +180,7 @@ public sealed record UsageView
 
     public required int FailedCalls { get; init; }
 
-    /// <summary>The sums below do not contain these calls.</summary>
+    /// <summary>Calls without a complete report, also calls that run now. The sums of tokens miss what they used.</summary>
     public required int CallsWithoutUsage { get; init; }
 
     public required long? InputTokens { get; init; }
@@ -187,6 +188,9 @@ public sealed record UsageView
     public required long? CachedInputTokens { get; init; }
 
     public required long? OutputTokens { get; init; }
+
+    /// <summary>What the limits count for calls without a complete report. An upper estimate, not usage.</summary>
+    public required long EstimatedTokens { get; init; }
 
     public required double Seconds { get; init; }
 }
@@ -344,4 +348,10 @@ public sealed record ImpactView(RepositoryId Repository, int Distance);
 /// <param name="Id">Name used in the settings.</param>
 /// <param name="Available">It can be called now.</param>
 /// <param name="Capabilities">Null when it is not available.</param>
-public sealed record ProviderView(string Id, bool Available, AgentCapabilities? Capabilities);
+/// <param name="Limits">Limits of its account in this installation.</param>
+/// <param name="Pause">Null: calls are not held back.</param>
+public sealed record ProviderView(string Id, bool Available, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause);
+
+/// <param name="Reason">The failure that stopped the calls.</param>
+/// <param name="RetryAt">When the next call may try. Null: after an operator resumed a run.</param>
+public sealed record ProviderPause(AgentFailureKind Reason, DateTimeOffset? RetryAt);

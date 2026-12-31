@@ -1,23 +1,36 @@
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain.Agents;
 
 namespace Levante.AuditMesh.Application.Agents;
 
-public interface IAgentExecutionStore
+/// <summary>Calls of agents and what is known about their providers. Every method is one transaction, and they go one after another.</summary>
+public interface IAgentCallStore
 {
-    Task AddAsync(AgentExecution execution, CancellationToken ct);
+    /// <summary>Records the call before it is made, unless <paramref name="decide"/> refuses it. After a crash it still counts.</summary>
+    Task<TaskOutcome?> AdmitAsync(AgentExecution execution, DateTimeOffset lostBefore, Func<AgentLedger, AgentAdmission> decide, CancellationToken ct);
+
+    Task FinishAsync(AgentExecution execution, Func<ProviderState?, ProviderState?> change, CancellationToken ct);
+
+    Task<IReadOnlyList<ProviderState>> ListStatesAsync(CancellationToken ct);
+
+    /// <summary>The next call tries again, whatever was known before.</summary>
+    Task ResetAsync(IReadOnlyCollection<string> providers, CancellationToken ct);
 }
 
-/// <summary>Calls the agent of the workspace, records the call and turns every failure into an answer for the queue.</summary>
-public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExecutionStore executions, TimeProvider time)
+/// <summary>Calls the agent the settings name for a role, records the call and turns every failure into an answer for the queue.</summary>
+public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions options, TimeProvider time)
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(15);
-    private static readonly TimeSpan UnknownQuota = TimeSpan.FromHours(1);
+
+    /// <summary>A call that began earlier and has no end belongs to a worker that disappeared.</summary>
+    private static readonly TimeSpan Lost = Timeout + TimeSpan.FromMinutes(5);
 
     /// <param name="task">The task that needs the answer.</param>
-    /// <param name="provider">Name from the settings.</param>
+    /// <param name="settings">Settings of the run.</param>
+    /// <param name="agent">Who is asked.</param>
     /// <param name="instructions">What to do.</param>
     /// <param name="evidence">Rendered evidence.</param>
     /// <param name="schemaVersion">Version of the answer.</param>
@@ -25,12 +38,13 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExe
     /// <param name="parse">Reads the answer, throws <see cref="MalformedAnswerException"/>.</param>
     /// <param name="ct">Stops the call.</param>
     public async Task<(T? Answer, TaskOutcome? Failure)> AskAsync<T>(
-        ClaimedTask task, string provider, AgentInstructions instructions, string evidence, int schemaVersion, int? profileVersion, Func<string, T> parse, CancellationToken ct)
+        ClaimedTask task, WorkspaceSettings settings, AgentChoice agent, AgentInstructions instructions, string evidence, int schemaVersion, int? profileVersion,
+        Func<string, T> parse, CancellationToken ct)
         where T : class
     {
-        if (providers.FirstOrDefault(item => item.Id == provider) is not { } agent)
+        if (providers.FirstOrDefault(item => item.Id == agent.Provider) is not { } provider)
         {
-            return (null, new TaskOutcome.Blocked($"The provider '{provider}' is not available in this installation."));
+            return (null, new TaskOutcome.Blocked($"The provider '{agent.Provider}' is not available in this installation."));
         }
 
         var request = new AgentRequest
@@ -39,10 +53,46 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExe
             Instructions = instructions,
             Evidence = evidence,
             OutputSchema = AgentAnswer.Schema<T>(),
+            Model = agent.Model,
             Timeout = Timeout,
         };
         var started = time.GetUtcNow();
-        var call = await CallAsync(agent, request, ct);
+        var execution = new AgentExecution
+        {
+            Id = request.Id,
+            RunId = task.Run.Id,
+            Stage = task.Task.Stage,
+            TaskKey = task.Task.Key,
+            Provider = agent.Provider,
+            RequestedModel = agent.Model,
+            Prompt = instructions.Prompt,
+            PromptVersion = instructions.Version,
+            InstructionsHash = instructions.Hash,
+            EvidenceHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(evidence))),
+            ProfileVersion = profileVersion,
+            SchemaVersion = schemaVersion,
+            StartedAt = started,
+            CountedTokens = provider.UsesModel ? AgentBudget.Estimate(instructions.Text, evidence, request.OutputSchema) : 0,
+        };
+        var refusal = await calls.AdmitAsync(
+            execution, started - Lost, ledger => AgentBudget.Decide(ledger, execution.Stage, execution.CountedTokens, settings.Limits, options.For(agent.Provider), started), ct);
+        if (refusal is not null)
+        {
+            return (null, refusal);
+        }
+
+        Call call;
+        try
+        {
+            call = await CallAsync(provider, request, ct);
+        }
+        catch (Exception exception)
+        {
+            // What was sent is paid for, also when nobody waits for the answer any more.
+            await FinishAsync(execution, new Call(null, null, null, new AgentEvent.Failed(exception is OperationCanceledException ? AgentFailureKind.Cancelled : AgentFailureKind.Unavailable)), CancellationToken.None);
+            throw;
+        }
+
         T? answer = null;
         string? problem = null;
         if (call.Failure is null)
@@ -58,31 +108,8 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExe
             }
         }
 
-        await executions.AddAsync(
-            new AgentExecution
-            {
-                Id = request.Id,
-                RunId = task.Run.Id,
-                Stage = task.Task.Stage,
-                TaskKey = task.Task.Key,
-                Provider = provider,
-                ProviderVersion = call.Started?.ProviderVersion,
-                Model = call.Started?.Model,
-                Prompt = instructions.Prompt,
-                PromptVersion = instructions.Version,
-                InstructionsHash = instructions.Hash,
-                EvidenceHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(evidence))),
-                ProfileVersion = profileVersion,
-                SchemaVersion = schemaVersion,
-                StartedAt = started,
-                FinishedAt = time.GetUtcNow(),
-                Failure = call.Failure?.Kind,
-                InputTokens = call.Usage?.InputTokens,
-                CachedInputTokens = call.Usage?.CachedInputTokens,
-                OutputTokens = call.Usage?.OutputTokens,
-            },
-            ct);
-        return call.Failure is { } failure ? (null, Outcome(task, failure, problem)) : (answer, null);
+        var state = await FinishAsync(execution, call, ct);
+        return call.Failure is { } failure ? (null, Outcome(task, failure, problem, state)) : (answer, null);
     }
 
     private static async Task<Call> CallAsync(IAgentProvider agent, AgentRequest request, CancellationToken ct)
@@ -123,15 +150,33 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentExe
         }
     }
 
-    private TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem) => failure.Kind switch
+    private async Task<ProviderState?> FinishAsync(AgentExecution execution, Call call, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        execution = execution with
+        {
+            ProviderVersion = call.Started?.ProviderVersion,
+            Model = call.Started?.Model,
+            FinishedAt = now,
+            Failure = call.Failure?.Kind,
+            InputTokens = call.Usage?.InputTokens,
+            CachedInputTokens = call.Usage?.CachedInputTokens,
+            OutputTokens = call.Usage?.OutputTokens,
+            CountedTokens = AgentBudget.Count(call.Usage, call.Failure?.Kind, execution.CountedTokens),
+        };
+        ProviderState? changed = null;
+        await calls.FinishAsync(execution, state => changed = ProviderCircuit.After(state, execution, call.Failure?.RetryAt, now, Random.Shared.NextDouble()), ct);
+        return changed;
+    }
+
+    private static TaskOutcome Outcome(ClaimedTask task, AgentEvent.Failed failure, string? problem, ProviderState? state) => failure.Kind switch
     {
         AgentFailureKind.NotIsolated => new TaskOutcome.Blocked("The executor cannot run the agent in isolation."),
-        AgentFailureKind.Authentication => new TaskOutcome.Blocked("The account of the provider was not accepted."),
-        AgentFailureKind.Quota => new TaskOutcome.Deferred("The quota of the provider is used up.", failure.RetryAt ?? (time.GetUtcNow() + UnknownQuota)),
-        AgentFailureKind.RateLimit => new TaskOutcome.Deferred(
-            "The provider asks to slow down.", failure.RetryAt ?? (time.GetUtcNow() + QueueProcessor.Backoff(task.Task) + TimeSpan.FromMinutes(1))),
+        AgentFailureKind.Authentication => new TaskOutcome.Blocked(AgentBudget.Text(failure.Kind)),
         AgentFailureKind.Refusal => new TaskOutcome.Failed("The model declined the task."),
         AgentFailureKind.Malformed => new TaskOutcome.Retry(problem ?? "The agent gave no complete answer.", QueueProcessor.Backoff(task.Task)),
+        AgentFailureKind.Quota or AgentFailureKind.RateLimit when state?.RetryAt is { } retryAt => new TaskOutcome.Deferred(AgentBudget.Text(failure.Kind), retryAt),
+        // The attempt counts: the question itself can be the reason, and it must not come back forever.
         AgentFailureKind.Timeout => new TaskOutcome.Retry("The agent did not answer in time.", QueueProcessor.Backoff(task.Task)),
         _ => new TaskOutcome.Retry("The agent is not available.", QueueProcessor.Backoff(task.Task)),
     };

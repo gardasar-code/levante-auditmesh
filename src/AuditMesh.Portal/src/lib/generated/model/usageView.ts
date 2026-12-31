@@ -16,7 +16,7 @@ export interface UsageView {
   stage: RunStage;
   calls: number;
   failedCalls: number;
-  /** The sums below do not contain these calls. */
+  /** Calls without a complete report, also calls that run now. The sums of tokens miss what they used. */
   callsWithoutUsage: number;
   /** @nullable */
   inputTokens: number | null;
@@ -24,5 +24,7 @@ export interface UsageView {
   cachedInputTokens: number | null;
   /** @nullable */
   outputTokens: number | null;
+  /** What the limits count for calls without a complete report. An upper estimate, not usage. */
+  estimatedTokens: number;
   seconds: number;
 }

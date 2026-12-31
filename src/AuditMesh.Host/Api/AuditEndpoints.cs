@@ -63,7 +63,18 @@ internal static class AuditEndpoints
                 AccessContext access, RunCommands commands, CancellationToken ct) =>
             {
                 var run = await commands.StartAsync(
-                    access, new StartRun { IdempotencyKey = key, Workspace = workspace, Mode = request.Mode, Group = request.Group, Repositories = request.Repositories }, ct);
+                    access,
+                    new StartRun
+                    {
+                        IdempotencyKey = key,
+                        Workspace = workspace,
+                        Mode = request.Mode,
+                        Group = request.Group,
+                        Repositories = request.Repositories,
+                        Agent = request.Agent,
+                        MaxTokens = request.MaxTokens,
+                    },
+                    ct);
                 return TypedResults.Accepted($"/api/v1/workspaces/{workspace}/runs/{run.Id}", run);
             })
             .WithName("startRun").ProducesConflicts();

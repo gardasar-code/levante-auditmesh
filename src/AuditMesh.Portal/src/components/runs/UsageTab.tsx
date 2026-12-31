@@ -34,9 +34,10 @@ export function UsageTab({ workspace, run, live }: Readonly<TabProps>) {
                 { title: t('usage.stage'), cell: (item) => t(`stage.${item.stage}`) },
                 { title: t('usage.calls'), numeric: true, cell: (item) => item.calls },
                 { title: t('usage.failed'), numeric: true, cell: (item) => item.failedCalls },
-                { title: t('usage.withoutUsage'), numeric: true, cell: (item) => item.callsWithoutUsage },
                 { title: t('usage.input'), numeric: true, cell: (item) => tokens(item.inputTokens) },
                 { title: t('usage.output'), numeric: true, cell: (item) => tokens(item.outputTokens) },
+                { title: t('usage.withoutUsage'), numeric: true, cell: (item) => item.callsWithoutUsage },
+                { title: t('usage.estimate'), numeric: true, cell: (item) => tokens(item.estimatedTokens) },
               ]}
             />
           )
