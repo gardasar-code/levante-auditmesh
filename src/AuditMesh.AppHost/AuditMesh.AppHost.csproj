@@ -9,4 +9,8 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Not a resource, but the source of the demo data. The AppHost is never shipped. -->
+    <ProjectReference Include="../../tests/Tests.Fixtures/Tests.Fixtures.csproj" IsAspireProjectResource="false" />
+  </ItemGroup>
 </Project>

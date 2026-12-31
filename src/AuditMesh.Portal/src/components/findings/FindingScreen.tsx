@@ -1,0 +1,96 @@
+'use client';
+
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
+
+import { Facts } from '@/components/design/Facts';
+import { QueryState } from '@/components/design/QueryState';
+import { Section } from '@/components/design/Section';
+import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
+import { Time } from '@/components/design/Time';
+import { useCaller } from '@/components/shell/CallerContext';
+import { useGetFinding } from '@/lib/generated/api';
+import type { FindingDetails } from '@/lib/generated/model';
+import { canTriage } from '@/lib/rights';
+
+import { Evidence } from './Evidence';
+import { TriageForm } from './TriageForm';
+
+export function FindingScreen({ workspace, finding: id }: Readonly<{ workspace: string; finding: string }>) {
+  const finding = useGetFinding(workspace, id);
+  return <QueryState query={finding}>{(details) => <Details workspace={workspace} details={details} />}</QueryState>;
+}
+
+/** Texts of the finding come from an agent. They are shown as plain text and are not translated. */
+function Details({ workspace, details }: Readonly<{ workspace: string; details: FindingDetails }>) {
+  const { t } = useTranslation();
+  const caller = useCaller();
+  const { finding, statement, history } = details;
+  const text = (value: string) => <span lang="en">{value}</span>;
+  const list = (values: string[]) =>
+    values.length === 0 ? t('common.none') : (
+      <Stack component="ul" lang="en" sx={{ m: 0, paddingInlineStart: 5 }}>
+        {values.map((value) => (
+          <li key={value}>{value}</li>
+        ))}
+      </Stack>
+    );
+
+  return (
+    <Stack spacing={8}>
+      <Stack spacing={3}>
+        <Typography variant="h1" lang="en">
+          {finding.title}
+        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <StatusChip kind="finding" value={finding.status} />
+          <SeverityChip value={finding.severity} />
+        </Stack>
+        <Facts
+          items={[
+            [t('findings.repositories'), finding.repositories.join(', ')],
+            [t('finding.rule'), <code key="rule">{finding.rule}</code>],
+            [t('finding.confidence'), t(`confidence.${finding.confidence}`)],
+            [t('finding.firstSeen'), <Time key="first" value={finding.firstObservedAt} />],
+            [t('finding.lastChecked'), <Time key="last" value={finding.lastVerifiedAt} />],
+            ...(finding.expiresAt ? [[t('finding.expires'), <Time key="expires" value={finding.expiresAt} />] as const] : []),
+          ]}
+        />
+      </Stack>
+      <Section title={t('finding.cause')}>
+        <Typography lang="en" sx={{ maxWidth: '65ch' }}>
+          {statement.rootCause}
+        </Typography>
+        <Facts
+          items={[
+            [t('finding.expected'), text(statement.expected)],
+            [t('finding.observed'), text(statement.observed)],
+            [t('finding.trigger'), text(statement.trigger)],
+            [t('finding.impact'), text(statement.impact)],
+            [t('finding.check'), text(statement.check)],
+            [t('finding.assumptions'), list(statement.assumptions)],
+            [t('finding.counter'), list(statement.counterEvidence)],
+            ...(statement.recommendedVerification ? [[t('finding.recommended'), text(statement.recommendedVerification)] as const] : []),
+          ]}
+        />
+      </Section>
+      <Evidence workspace={workspace} finding={finding.id} artifact={statement.artifact} />
+      {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
+      <Section title={t('finding.history')}>
+        <List dense disablePadding>
+          {history.toReversed().map((item) => (
+            <ListItem key={item.version} disableGutters divider sx={{ gap: 3, flexWrap: 'wrap' }}>
+              <StatusChip kind="finding" value={item.status} />
+              <Time value={item.at} />
+              <span>{t('finding.system', { actor: item.actor })}</span>
+              {item.reason ? <span>{item.reason}</span> : null}
+            </ListItem>
+          ))}
+        </List>
+      </Section>
+    </Stack>
+  );
+}

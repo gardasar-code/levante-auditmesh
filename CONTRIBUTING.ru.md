@@ -8,11 +8,14 @@
 dotnet restore Levante.AuditMesh.slnx
 dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # быстрые, без Docker
-dotnet test --project tests/Tests.Aspire -c Release               # вся топология, нужен Docker
+dotnet test --project tests/Tests.Aspire -c Release               # вся топология и портал в браузере, нужен Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
 ```
 
-Запуск всего локально: PostgreSQL, Host и портал. В консоли появится адрес панели Aspire с логами, трейсами и адресами
+У портала свои проверки в `src/AuditMesh.Portal`: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`. После изменения API выполните
+`npm run api` и закоммитьте созданный клиент. Браузерным тестам один раз нужен `npx playwright install chromium`.
+
+Запуск всего локально: PostgreSQL, Host, портал и синтетические репозитории. В консоли появится адрес панели Aspire с логами, трейсами и адресами
 сервисов:
 
 ```bash
