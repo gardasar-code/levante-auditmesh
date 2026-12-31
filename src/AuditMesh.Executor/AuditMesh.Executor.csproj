@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- "dotnet publish -t:PublishContainer" builds the image. The gateway and the check of the isolation run from the same one. -->
+  <PropertyGroup>
+    <ContainerRepository>levante-auditmesh-executor</ContainerRepository>
+    <ContainerFamily>alpine</ContainerFamily>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AuditMesh.Sandbox\AuditMesh.Sandbox.csproj" />
+    <ProjectReference Include="..\AuditMesh.ServiceDefaults\AuditMesh.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Unit" />
+  </ItemGroup>
+</Project>

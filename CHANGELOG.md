@@ -27,6 +27,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **External context:** questions about contracts to approved MCP servers, pinned by a digest; a missing answer makes a run partial (#20).
 - **Portal:** starting and following audits, coverage, links, evidence from both sides and decisions, in English and Russian (#19).
 - **Demo:** one command starts a complete audit of synthetic repositories without a model or an account (#21).
+- **Executor:** a separate process that runs named recipes in disposable containers with limits, cancel and cleanup after a crash (#22).
 
 ### Security
 
@@ -34,6 +35,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Git:** isolated configuration without hooks and helpers, allowlists of directories and servers, no redirects (#10).
 - **Agents:** source text is sent only as data, without values that look like credentials (#13).
 - **Portal:** the access token stays in an encrypted cookie that scripts cannot read; strict content security policy (#19).
+- **Sandbox:** no network except a gateway to one provider that keeps the credential; jobs are refused until the isolation is measured (#22).
 
 ### Documentation
 

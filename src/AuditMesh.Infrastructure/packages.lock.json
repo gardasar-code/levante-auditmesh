@@ -110,6 +110,9 @@
       },
       "Levante.AuditMesh.Domain": {
         "type": "Project"
+      },
+      "Levante.AuditMesh.Sandbox": {
+        "type": "Project"
       }
     }
   }

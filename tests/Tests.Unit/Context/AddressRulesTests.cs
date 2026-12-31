@@ -1,5 +1,5 @@
 using System.Net;
-using Levante.AuditMesh.Infrastructure.Context;
+using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Tests.Unit.Context;
 
