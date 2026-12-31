@@ -51,13 +51,14 @@ dotnet run --project src/AuditMesh.AppHost
 - **Контракты между репозиториями.** Типизированный граф зависимостей связывает поставщиков и потребителей, а дефект
   контракта требует доказательств с обеих сторон.
 - **Одна модель, три входа.** REST API, веб-портал и MCP-сервер используют одни сценарии и одну авторизацию.
-- **Только отчёты.** AuditMesh не меняет анализируемый код, не создаёт issues и ничего не сливает.
+- **Только отчёты.** AuditMesh не меняет анализируемый код и ничего не сливает, а issue создаёт только после
+  того, как администратор одобрил его точный текст.
 
 ## Документация
 
 - [План](docs/roadmap/README.ru.md)
 - [Обзор архитектуры](docs/architecture/overview.md) и [решения](docs/adr/README.md) (на английском)
-- [Установка](docs/operations/deployment.ru.md), [настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [регрессионные тесты](docs/operations/tests.ru.md), [факты от компиляторов](docs/operations/analysis.ru.md), [результаты статического анализа](docs/operations/alerts.ru.md), [вебхуки и сообщения](docs/operations/webhooks.ru.md), [доступ](docs/operations/access.ru.md), [мониторинг](docs/operations/monitoring.ru.md), [релизы](docs/operations/releases.ru.md), [пилот](docs/operations/pilot.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
+- [Установка](docs/operations/deployment.ru.md), [настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [регрессионные тесты](docs/operations/tests.ru.md), [факты от компиляторов](docs/operations/analysis.ru.md), [результаты статического анализа](docs/operations/alerts.ru.md), [вебхуки и сообщения](docs/operations/webhooks.ru.md), [SARIF и issues](docs/operations/publishing.ru.md), [границы интеграций](docs/operations/integrations.ru.md), [доступ](docs/operations/access.ru.md), [мониторинг](docs/operations/monitoring.ru.md), [релизы](docs/operations/releases.ru.md), [пилот](docs/operations/pilot.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
 - [Участие](CONTRIBUTING.ru.md), [Безопасность](SECURITY.ru.md), [Список изменений](CHANGELOG.ru.md)
 
 ## Лицензия
