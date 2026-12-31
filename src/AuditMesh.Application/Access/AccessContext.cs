@@ -52,6 +52,18 @@ public sealed record AccessContext
     }
 
     /// <summary>
+    /// Checks something that belongs to the installation and not to one workspace, for example a provider. There is one role for each
+    /// caller, so the administrator of any workspace is meant.
+    /// </summary>
+    public void DemandInstallation(AccessRight right)
+    {
+        if (!Role.Allows(right))
+        {
+            throw new AccessForbiddenException(right);
+        }
+    }
+
+    /// <summary>
     /// Checks an action on the workspace as a whole. A caller limited to some repositories must not change what concerns the
     /// others.
     /// </summary>

@@ -25,6 +25,9 @@ public interface ISettingsReader
 public interface IScheduleRules
 {
     bool IsValidCron(string cron);
+
+    /// <summary>The next moments after <paramref name="after"/>, fewer when there are no more. The cron and the time zone have to be valid.</summary>
+    IReadOnlyList<DateTimeOffset> ListNext(string cron, string timeZone, DateTimeOffset after, int count);
 }
 
 public interface ISettingsStore

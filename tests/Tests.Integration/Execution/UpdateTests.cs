@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Infrastructure.Agents;
 using Levante.AuditMesh.Sandbox;
 
@@ -72,19 +73,20 @@ public sealed class UpdateTests(ExecutorImage image) : IAsyncLifetime
         await WaitAsync(executor, static state => state.Version is not null);
         var running = RunAsync(executor, Guid.NewGuid(), "wait");
 
-        await AskAsync(executor, "update", "0.181.0");
+        await executor.Client.UpdateAsync("codex", "0.181.0", Ct);
         await WaitAsync(executor, static state => state.Version == "0.181.0");
         Assert.False(running.IsCompleted);
         Assert.Equal("0.180.0", await running);
 
         var series = Guid.NewGuid();
         Assert.Equal("0.181.0", await RunAsync(executor, series));
-        await AskAsync(executor, "rollback");
+        await executor.Client.RollBackAsync("codex", Ct);
         var state = (await executor.Client.FindRecipeAsync("codex", Ct))!.Runtime!;
         Assert.Equal(("0.180.0", null, RuntimeEventKind.RolledBack), (state.Version, state.Previous, state.Events[0].Kind));
         Assert.Equal("0.180.0", await RunAsync(executor, series));
         Assert.Empty(await ImagesAsync(Ct));
-        await AskAsync(executor, "rollback", expected: HttpStatusCode.Conflict);
+        await Assert.ThrowsAsync<AgentVersionException>(() => executor.Client.RollBackAsync("codex", Ct));
+        await Assert.ThrowsAsync<AgentVersionException>(() => executor.Client.UpdateAsync("unknown", null, Ct));
 
         // The version that was taken back does not return by itself.
         await executor.StopAsync(Ct);

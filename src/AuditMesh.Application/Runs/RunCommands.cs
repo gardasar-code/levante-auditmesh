@@ -135,8 +135,7 @@ public sealed class RunCommands(
     /// <summary>Called by the scheduler. The planned moment is the identity: a repeated event gives the same run.</summary>
     public async Task<RunReference?> StartScheduledAsync(WorkspaceId workspace, string scheduleId, DateTimeOffset planned, CancellationToken ct)
     {
-        if (await schedules.FindAsync(workspace, scheduleId, ct) is not { Active: true, Paused: false }
-            || (await settings.FindAsync(workspace, ct))?.Schedules.FirstOrDefault(item => item.Id == scheduleId) is not { } schedule)
+        if (await schedules.FindAsync(workspace, scheduleId, ct) is not { Active: true, Paused: false } schedule)
         {
             return null;
         }

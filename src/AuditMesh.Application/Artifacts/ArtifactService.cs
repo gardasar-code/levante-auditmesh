@@ -14,6 +14,9 @@ public interface IArtifactFiles
 
     /// <returns>Null when there is no such file.</returns>
     Task<byte[]?> ReadAsync(WorkspaceId workspace, string sha256, CancellationToken ct);
+
+    /// <returns>Free bytes where the files are. Null when it cannot be measured.</returns>
+    long? MeasureFreeSpace();
 }
 
 public interface IArtifactStore

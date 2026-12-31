@@ -1,0 +1,318 @@
+// @vitest-environment jsdom
+import './navigation';
+
+import { screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+
+import { SchedulesScreen } from '@/components/schedules/SchedulesScreen';
+import { Shell } from '@/components/shell/Shell';
+import { formatBytes } from '@/components/system/StateTab';
+import { SystemScreen } from '@/components/system/SystemScreen';
+import { approvalSnippet } from '@/lib/approval';
+import { dayName, formatIn, readCron, toCron } from '@/lib/cron';
+import type { AccessView, ConnectionView, OfferedCapability, ProviderView, ScheduleDetails, SystemView } from '@/lib/generated/model';
+
+import * as data from './data';
+import { address, router, show, stubApi, type Answer, type Call } from './render';
+
+const w = '/api/v1/workspaces/shop';
+const next = ['2026-03-29T01:00:00Z', '2026-03-30T00:30:00Z'];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  address.path = '/w/shop/schedules';
+  address.query = '';
+});
+
+const schedule = (changes: Partial<ScheduleDetails['schedule']> = {}, more: Partial<ScheduleDetails> = {}): ScheduleDetails => ({
+  schedule: { id: 'weekly', origin: 'operator', cron: '0 30 2 ? * MON', timeZone: 'Europe/Madrid', mode: 'full', group: null, repositories: ['orders-api'], active: true, paused: false, version: 3, ...changes },
+  next, last: null, ...more,
+});
+
+const schedulesApi = (items: ScheduleDetails[], more: Record<string, Answer> = {}) => stubApi({
+  [`GET ${w}`]: { body: { ...data.workspace, groups: [{ id: 'backend', repositories: ['orders-api'] }] } },
+  [`GET ${w}/schedules`]: { body: items },
+  [`GET ${w}/schedules/preview`]: { body: { next, cronValid: true, timeZoneValid: true, tooOften: false } },
+  ...more,
+});
+const sent = (calls: Call[], method: string) => calls.filter((call) => call.method === method);
+
+test.each([
+  ['0 30 2 * * ?', { frequency: 'daily', time: '02:30', day: 'MON' }],
+  ['0 5 14 ? * MON-FRI', { frequency: 'weekdays', time: '14:05', day: 'MON' }],
+  ['0 0 9 ? * SUN', { frequency: 'weekly', time: '09:00', day: 'SUN' }],
+] as const)('%s is a simple choice and becomes the same expression again', (cron, plan) => {
+  expect(readCron(cron)).toEqual(plan);
+  expect(toCron(plan)).toBe(cron);
+});
+
+test.each(['0 0/5 * * * ?', '0 61 2 * * ?', '0 0 24 * * ?', '30 0 2 * * ?', '0 0 2 1 * ?', '0 0 2 ? * MON-WED', ''])('"%s" stays an expression', (cron) => {
+  expect(readCron(cron)).toBeNull();
+});
+
+test('a moment is shown with the clock and the offset of its place', () => {
+  expect(formatIn('2026-03-28T01:30:00Z', 'en', 'Europe/Madrid')).toMatch(/02:30.*GMT\+1/);
+  expect(formatIn('2026-03-30T00:30:00Z', 'en', 'Europe/Madrid')).toMatch(/02:30.*GMT\+2/);
+  expect(formatIn('2026-03-30T00:30:00Z', 'en', 'No/Such')).toMatch(/12:30.*(GMT|UTC)/);
+  expect([dayName('MON', 'en'), dayName('SUN', 'ru')]).toEqual(['Monday', 'воскресенье']);
+  expect([formatBytes(0, 'en'), formatBytes(999, 'en'), formatBytes(1_500_000, 'en')]).toEqual(['0 byte', '999 byte', '1.5 MB']);
+});
+
+test('schedules say when, what, and who owns them', async () => {
+  schedulesApi([
+    schedule({}, { last: data.run({ status: 'partial', scheduleId: 'weekly' }) }),
+    schedule({ id: 'nightly', origin: 'settings', cron: '0 0/30 1 * * ?', repositories: [], paused: true }, { next: [] }),
+    schedule({ id: 'old', group: 'backend', repositories: [], active: false }, { next: [] }),
+  ]);
+  show(<SchedulesScreen workspace="shop" />, { role: 'operator' });
+
+  const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1);
+  expect(rows[0]).toHaveTextContent(/Monday at 02:30.*Europe\/Madrid.*03:00.*GMT\+2.*Full: orders-api.*Partial/);
+  expect(rows[1]).toHaveTextContent(/from the settings file.*Paused.*0 0\/30 1.*None.*the whole workspace.*Not yet/);
+  expect(rows[2]).toHaveTextContent(/Off.*backend/);
+  expect(within(rows[1]!).queryByRole('button', { name: /Change|Delete/ })).not.toBeInTheDocument();
+  expect(within(rows[2]!).queryByRole('button', { name: /Pause/ })).not.toBeInTheDocument();
+});
+
+test('a viewer sees schedules without commands', async () => {
+  schedulesApi([schedule()]);
+  show(<SchedulesScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByRole('table')).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+test('an operator pauses and deletes with the version that was read', async () => {
+  const calls = schedulesApi([schedule()], { [`POST ${w}/schedules/weekly/pause`]: {}, [`DELETE ${w}/schedules/weekly`]: { status: 412 } });
+  const user = show(<SchedulesScreen workspace="shop" />, { role: 'operator' });
+
+  await user.click(await screen.findByRole('button', { name: 'Pause weekly' }));
+  await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ paused: true, expectedVersion: 3 }));
+  await user.click(screen.getByRole('button', { name: 'Delete weekly' }));
+  expect(sent(calls, 'DELETE')).toHaveLength(0);
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  expect(await screen.findByText(/Somebody changed it/)).toBeInTheDocument();
+  expect(sent(calls, 'DELETE')[0]?.path).toBe(`${w}/schedules/weekly?expectedVersion=3`);
+});
+
+test('a new schedule is tried before it is saved', async () => {
+  const calls = schedulesApi([], { [`PUT ${w}/schedules/early`]: {} });
+  const user = show(<SchedulesScreen workspace="shop" />, { role: 'operator' });
+  expect(await screen.findByText(/There are no schedules/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create a schedule' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  const save = await dialog.findByRole('button', { name: 'Save' });
+  expect(save).toBeDisabled();
+
+  await user.type(dialog.getByRole('textbox', { name: /Name/ }), 'Not good');
+  expect(dialog.getByRole('textbox', { name: /Name/ })).toBeInvalid();
+  await user.clear(dialog.getByRole('textbox', { name: /Name/ }));
+  await user.type(dialog.getByRole('textbox', { name: /Name/ }), 'early');
+  await user.selectOptions(dialog.getByLabelText('When'), 'weekly');
+  await user.selectOptions(dialog.getByLabelText('Day'), 'Friday');
+  await user.selectOptions(dialog.getByLabelText('What'), 'chosen repositories');
+  expect(dialog.getByText('Choose at least one repository.')).toBeInTheDocument();
+  expect(save).toBeDisabled();
+  await user.click(dialog.getByRole('checkbox', { name: 'orders-web' }));
+  const zone = dialog.getByRole('combobox', { name: 'Time zone' });
+  await user.clear(zone);
+  await user.type(zone, 'Europe/Madr');
+  await user.click(await screen.findByRole('option', { name: 'Europe/Madrid' }));
+  expect(await dialog.findByText(/03:00.*GMT\+2/)).toBeInTheDocument();
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(sent(calls, 'PUT')[0]?.body).toEqual({ mode: 'incremental', cron: '0 0 2 ? * FRI', timeZone: 'Europe/Madrid', group: null, repositories: ['orders-web'], expectedVersion: null });
+});
+
+test.each([
+  [{ next: [], cronValid: false, timeZoneValid: true, tooOften: false }, 'This is not a Quartz expression.'],
+  [{ next: [], cronValid: true, timeZoneValid: false, tooOften: false }, 'The server does not know this time zone.'],
+  [{ next, cronValid: true, timeZoneValid: true, tooOften: true }, 'Audits have to be at least 15 minutes apart.'],
+  [{ next: [], cronValid: true, timeZoneValid: true, tooOften: false }, 'There is no such moment in the future.'],
+])('an own expression with %j cannot be saved', async (preview, text) => {
+  schedulesApi([schedule({ cron: '0 0/20 1 * * ?', group: 'backend', repositories: [] })], { [`GET ${w}/schedules/preview`]: { body: preview } });
+  const user = show(<SchedulesScreen workspace="shop" />, { role: 'operator' });
+  await user.click(await screen.findByRole('button', { name: 'Change weekly' }));
+
+  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  expect(screen.getByLabelText('Quartz expression')).toHaveValue('0 0/20 1 * * ?');
+  expect(screen.getByLabelText('What')).toHaveDisplayValue('group backend');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+const agent = (changes: Partial<ProviderView> = {}): ProviderView => ({
+  id: 'codex', enabled: true, available: true, limits: { maxConcurrent: 2, maxCallsPerDay: 500, maxTokensPerDay: 1_000_000 }, pause: null,
+  capabilities: {
+    version: '0.181.0', structuredOutput: true, usage: true,
+    runtime: { policy: 'Manual', previous: '0.180.0', updating: null, events: [{ at: data.at, kind: 'activated', version: '0.181.0', detail: 'sha512-x' }, { at: data.at, kind: 'invented', version: null, detail: null }] },
+  },
+  today: { calls: 7, callsWithoutUsage: 2, reportedTokens: null, countedTokens: 90_000 }, ...changes,
+});
+const providers = '/api/v1/providers';
+
+test('an agent shows its state, its use and what is not known about it', async () => {
+  stubApi({ [`GET ${providers}`]: { body: [agent({ pause: { reason: 'quota', retryAt: data.at } }), agent({ id: 'claude', enabled: false, available: false, capabilities: null, today: null }), agent({ id: 'fake', available: false, pause: null }), agent({ id: 'other', pause: { reason: 'authentication', retryAt: null } })] } });
+  show(<SystemScreen workspace="shop" />);
+
+  const codex = within(await screen.findByRole('region', { name: 'codex' }));
+  expect(codex.getByText(/The quota of the account is used up. The next try is at/)).toBeInTheDocument();
+  expect(codex.getByText('7 of 500')).toBeInTheDocument();
+  expect(codex.getByText(/Some calls have no report/)).toBeInTheDocument();
+  expect(codex.getByText('invented')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'claude' })).getByText('Not enabled')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'fake' })).getByText('Does not work')).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'other' })).getByText(/The next call tries again/)).toBeInTheDocument();
+});
+
+test('an administrator updates an agent and reads why the executor refused to return', async () => {
+  const calls = stubApi({
+    [`GET ${providers}`]: { body: [agent()] },
+    [`POST ${providers}/codex/update`]: { status: 202, body: { provider: 'codex', version: '0.182.0' } },
+    [`POST ${providers}/codex/rollback`]: { status: 409, body: { title: 'Conflict', detail: 'An update is running.' } },
+  });
+  const user = show(<SystemScreen workspace="shop" />);
+
+  await user.click(await screen.findByRole('button', { name: 'Update codex' }));
+  await user.type(screen.getByLabelText('Version'), ' 0.182.0 ');
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Update' }));
+  expect(await screen.findByText(/The executor has the request/)).toBeInTheDocument();
+  expect(sent(calls, 'POST')[0]?.body).toEqual({ version: '0.182.0' });
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await user.click(screen.getByRole('button', { name: 'Return codex to the version before' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Return' }));
+  expect(await screen.findByText(/The executor refused\./)).toHaveTextContent('An update is running.');
+});
+
+test('others see only whether the agents work', async () => {
+  address.query = 'tab=access';
+  stubApi({ [`GET ${providers}`]: { body: [agent({ today: null })] } });
+  show(<SystemScreen workspace="shop" />, { role: 'operator' });
+
+  expect(await screen.findByText('Calls in a day, at most')).toBeInTheDocument();
+  expect(screen.getAllByRole('tab')).toHaveLength(1);
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+const offered = (changes: Partial<OfferedCapability> = {}): OfferedCapability => ({ name: 'get_schema', isTool: true, readOnly: true, digest: 'a'.repeat(64), description: 'Returns a schema.', approval: 'none', ...changes });
+const connection = (changes: Partial<ConnectionView> = {}): ConnectionView => ({
+  id: 'schemas', url: 'https://schemas.example.com/mcp', enabled: true, suspended: false, version: 4, hasCredential: true, maxCallsPerRun: 20,
+  approved: [{ name: 'get_schema', isTool: true, digest: 'a'.repeat(64) }], calls: { received: 5, denied: 1, unavailable: 2, skipped: 0, lastAt: data.at }, ...changes,
+});
+
+test('only what can be read is offered for approval, with quoted names', () => {
+  const evil = 'x"\n  - tool: drop';
+  expect(approvalSnippet([offered({ readOnly: false }), offered({ approval: 'approved' }), offered({ approval: 'missing' })])).toBeNull();
+  const text = approvalSnippet([offered({ name: evil }), offered({ name: 's://{id}', isTool: false, approval: 'changed' })])!;
+  expect(text.split('\n')).toHaveLength(7);
+  expect(text).toContain(`- tool: ${JSON.stringify(evil)}`);
+  expect(text).toContain('- resource: "s://{id}"');
+});
+
+test('an administrator stops a server and checks what it offers', async () => {
+  address.query = 'tab=connections';
+  const calls = stubApi({
+    [`GET ${w}/connections`]: { body: [connection(), connection({ id: 'other', enabled: false, suspended: true, hasCredential: false, calls: null, approved: [] })] },
+    [`POST ${w}/connections/schemas/suspend`]: { body: {} },
+    [`POST ${w}/connections/schemas/probe`]: { body: { at: data.at, problem: null, offered: [offered({ approval: 'changed' }), offered({ name: 'drop', readOnly: false })] } },
+    [`POST ${w}/connections/other/probe`]: { body: { at: data.at, problem: 'The server did not answer in time.', offered: [] } },
+  });
+  const user = show(<SystemScreen workspace="shop" />);
+
+  const server = within(await screen.findByRole('region', { name: 'schemas' }));
+  expect(server.getByText('answered: 5, denied: 1, no answer: 2, skipped: 0')).toBeInTheDocument();
+  await user.click(server.getByRole('button', { name: 'Stop schemas' }));
+  await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ suspended: true, expectedVersion: 4 }));
+
+  await user.click(server.getByRole('button', { name: 'Check schemas' }));
+  expect(await server.findByText('Changed since the approval')).toBeInTheDocument();
+  expect(server.getByText('Can change something: not possible')).toBeInTheDocument();
+  await user.click(server.getByRole('button', { name: 'Copy' }));
+  expect(await server.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+  expect(await navigator.clipboard.readText()).toContain('- tool: "get_schema"');
+
+  await user.click(screen.getByRole('button', { name: 'Check other' }));
+  expect(await screen.findByText('The server did not answer in time.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Allow again other' })).toBeInTheDocument();
+});
+
+test('a workspace without servers says it', async () => {
+  address.query = 'tab=connections';
+  stubApi({ [`GET ${w}/connections`]: { body: [] } });
+  show(<SystemScreen workspace="shop" />);
+  expect(await screen.findByText(/name no external server/)).toBeInTheDocument();
+});
+
+const state: SystemView = {
+  at: data.at, schema: { current: true, last: '20260101_Initial', applied: 3 },
+  queue: { waiting: 1200, later: 0, running: 1, lost: 0, oldestWaitingAt: data.at, blockedRuns: 0, deferredRuns: 0 },
+  scheduler: { triggers: 1, nextAt: data.at, late: false }, storage: { artifacts: 5, bytes: 1_500_000, freeBytes: 2e9 },
+};
+
+test('the state is a set of numbers', async () => {
+  address.query = 'tab=state';
+  stubApi({ 'GET /api/v1/system/state': { body: state } });
+  show(<SystemScreen workspace="shop" />);
+  expect(await screen.findByText('1,200')).toBeInTheDocument();
+  expect(screen.getByText('1.5 MB')).toBeInTheDocument();
+  expect(screen.getByText(/does not know whether there is a backup/)).toBeInTheDocument();
+  expect(screen.queryByText(/does not answer/)).not.toBeInTheDocument();
+});
+
+test('a lost worker, a silent scheduler and a wrong schema are said in words', async () => {
+  address.query = 'tab=state';
+  stubApi({ 'GET /api/v1/system/state': { body: { ...state, schema: { current: false, last: null, applied: 0 }, queue: { ...state.queue, lost: 2, oldestWaitingAt: null }, scheduler: { triggers: 0, nextAt: null, late: true }, storage: { ...state.storage, freeBytes: null } } } });
+  show(<SystemScreen workspace="shop" />);
+  expect(await screen.findByText(/A worker does not answer/)).toBeInTheDocument();
+  expect(screen.getByText(/A planned moment has passed/)).toBeInTheDocument();
+  expect(screen.getByText(/does not fit this version/)).toBeInTheDocument();
+  expect(screen.getAllByText('unknown')).toHaveLength(2);
+});
+
+test('refused commands can be found', async () => {
+  address.path = '/w/shop/system';
+  address.query = 'tab=trail&outcome=denied&cursor=9';
+  const calls = stubApi({ 'GET /api/v1/system/audit-trail': { body: { items: [{ id: 1, at: data.at, actor: 'viewer', channel: 'mcp', command: 'run.start', subject: 'shop', outcome: 'denied' }], nextCursor: null } } });
+  const user = show(<SystemScreen workspace="shop" />);
+
+  expect(await screen.findByRole('row', { name: /viewer run\.start shop MCP Denied/ })).toBeInTheDocument();
+  expect(calls[0]?.path).toContain('outcome=denied');
+  await user.type(screen.getByLabelText('Who'), ' view ');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/system?tab=trail&outcome=denied&actor=view', { scroll: false });
+  await user.selectOptions(screen.getByLabelText('Channel'), 'mcp');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/system?tab=trail&outcome=denied&channel=mcp', { scroll: false });
+  await user.selectOptions(screen.getByLabelText('Result'), '');
+  await user.click(screen.getByRole('tab', { name: 'Agents' }));
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/system', { scroll: false });
+});
+
+test('an empty list of commands says it', async () => {
+  address.query = 'tab=trail';
+  stubApi({ 'GET /api/v1/system/audit-trail': { body: { items: [], nextCursor: null } } });
+  show(<SystemScreen workspace="shop" />, { locale: 'ru' });
+  expect(await screen.findByText('Нет команд с такими фильтрами.')).toBeInTheDocument();
+});
+
+test('access is shown with its limits', async () => {
+  address.query = 'tab=access';
+  const access: AccessView = {
+    principals: [
+      { name: 'ci', kind: 'token', role: 'operator', expiresAt: data.at, grants: [{ workspace: 'shop', repositories: ['orders-api'] }], mcpTools: ['start_audit'] },
+      { name: 'person', kind: 'oAuth', role: 'viewer', expiresAt: null, grants: [{ workspace: 'shop', repositories: [] }], mcpTools: [] },
+    ],
+    mcp: { path: '/mcp', allowWriteTools: true, requestsPerMinute: 300, maxResultBytes: 1_000_000, authority: null },
+  };
+  stubApi({ 'GET /api/v1/system/access': { body: access } });
+  show(<SystemScreen workspace="shop" />);
+  expect(await screen.findByRole('row', { name: /ci Token Operator shop: orders-api .* start_audit/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /person OAuth Viewer shop Never None/ })).toBeInTheDocument();
+  expect(screen.getByText('allowed for those who have them in the list')).toBeInTheDocument();
+});
+
+test('the menu leads to the new sections', () => {
+  show(<Shell caller={data.caller('viewer')}>x</Shell>);
+  expect(screen.getByRole('link', { name: 'Schedules' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('link', { name: 'System' })).toHaveAttribute('href', '/w/shop/system');
+});

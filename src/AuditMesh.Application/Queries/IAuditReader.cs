@@ -72,4 +72,9 @@ public interface IAuditReader
     Task<IReadOnlyList<RunReportFile>> ListReportsAsync(Guid runId, CancellationToken ct);
 
     Task AddReportsAsync(IReadOnlyList<RunReportFile> reports, CancellationToken ct);
+
+    /// <summary>The last run of every schedule.</summary>
+    Task<IReadOnlyDictionary<string, AuditRun>> ListLastScheduledAsync(WorkspaceId workspace, CancellationToken ct);
+
+    Task<IReadOnlyDictionary<string, ProviderDay>> SumProvidersAsync(DateTimeOffset since, CancellationToken ct);
 }

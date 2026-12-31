@@ -15,7 +15,8 @@ next request.
 |---|---|---|
 | Viewer | Everything in the granted workspaces | Nothing else |
 | Reviewer | The same | Decide on findings |
-| Operator, Admin | The same | Also start, stop and continue audits |
+| Operator | The same | Also start, stop and continue audits, keep schedules |
+| Admin | Also state, commands, external sources and access under "System" | Also change versions of agents, check and stop external sources |
 
 A hidden button is only a convenience: the API checks the rights.
 
@@ -54,6 +55,30 @@ it for good. Two clicks or a repeated request start one audit.
 - A decision made for an old state is refused. The page then shows the new state.
 
 Findings can be searched by title and rule and sorted by severity. Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
+
+## Schedules
+
+The page lists what starts audits: the next moment with the clock of the schedule, the last audit, and who owns it.
+
+- Schedules of the [settings file](settings.md#schedules) are changed in the file. Here they can only be paused.
+- An operator can create others: every day, Monday to Friday, once a week, or with an own Quartz expression. The dialog shows the next five
+  moments before saving, also in your time. Audits of such a schedule are at least 15 minutes apart.
+- **Paused** is a decision of a person and stays after a restart. **Off** means that the settings switched it off or that a repository of it
+  is gone.
+- Deleting a schedule keeps its audits.
+
+## System
+
+| Tab | Shows |
+|---|---|
+| Agents | Whether each agent works, why it is paused, its version and limits. Administrators also see today's use, update and return a version |
+| External sources | [MCP servers](context.md) of the workspace. "Check" compares what a server offers with what is approved and prepares the lines for the settings file. "Stop" works at once |
+| State | Queue, scheduler, files and database in numbers. **A step without a worker** is taken over by another worker |
+| Commands | Who did what and what was refused, for the workspaces you administer as a whole |
+| Access | Names, roles, scopes and [MCP](mcp.md) tools of every access, without tokens and hashes |
+
+All tabs but the first are for administrators. Numbers that are not known are called unknown: calls without a report may have cost money,
+and the portal cannot tell whether there is a [backup](database.md).
 
 ## Settings
 

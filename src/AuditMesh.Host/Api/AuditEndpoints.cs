@@ -18,10 +18,10 @@ namespace Levante.AuditMesh.Host.Api;
 /// <summary>REST version 1. Only a translation: rights, bounds and rules are in the use cases, which MCP uses too.</summary>
 internal static class AuditEndpoints
 {
-    private const string KeyHeader = "Idempotency-Key";
-    private const string KeyText = "Chosen by the caller. The same key with the same request returns the first answer.";
-    private const string CursorText = "nextCursor of the previous page.";
-    private const string LimitText = "1 to 200, 50 by default.";
+    internal const string KeyHeader = "Idempotency-Key";
+    internal const string KeyText = "Chosen by the caller. The same key with the same request returns the first answer.";
+    internal const string CursorText = "nextCursor of the previous page.";
+    internal const string LimitText = "1 to 200, 50 by default.";
 
     public static void MapAuditApi(this WebApplication app)
     {
@@ -36,7 +36,9 @@ internal static class AuditEndpoints
             });
         api.MapGet("/system", static () => ProductInfo.Current).AllowAnonymous().WithName("getSystem").WithTags("System");
         api.MapGet("/me", static (AccessContext access) => Caller.From(access)).WithName("getCaller").WithTags("System");
-        api.MapGet("/providers", static (AuditQueries queries, CancellationToken ct) => queries.ListProvidersAsync(ct)).WithName("listProviders").WithTags("System");
+        api.MapGet("/providers", static (AccessContext access, AuditQueries queries, CancellationToken ct) => queries.ListProvidersAsync(access, ct))
+            .WithName("listProviders").WithTags("System");
+        ManagementEndpoints.MapInstallation(api);
         api.MapGet("/workspaces", static (AccessContext access, AuditQueries queries, CancellationToken ct) => queries.ListWorkspacesAsync(access, ct))
             .WithName("listWorkspaces").WithTags("Workspaces");
 
@@ -50,11 +52,12 @@ internal static class AuditEndpoints
         workspace.MapGet("/repositories", static (WorkspaceId workspace, AccessContext access, OverviewQueries queries, CancellationToken ct) =>
                 queries.ListRepositoriesAsync(access, workspace, ct))
             .WithName("listRepositories").WithTags("Workspaces").WithSummary("Repositories with their last audit and their open findings.");
+        ManagementEndpoints.MapWorkspace(workspace);
         workspace.MapPost("/schedules/{schedule}/pause", static (
                 WorkspaceId workspace, string schedule, PauseScheduleRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, RunCommands commands, CancellationToken ct) =>
                 commands.PauseAsync(access, new PauseSchedule(key, workspace, schedule, request.Paused, request.ExpectedVersion), ct))
-            .WithName("pauseSchedule").WithTags("Workspaces").ProducesConflicts();
+            .WithName("pauseSchedule").WithTags("Schedules").ProducesConflicts();
         MapRuns(workspace.MapGroup("/runs").WithTags("Runs"));
         MapFindings(workspace.MapGroup("/findings").WithTags("Findings"));
         workspace.MapGet("/artifacts/{sha256}", static async (
@@ -173,6 +176,6 @@ internal static class AuditEndpoints
         name + (content.Artifact.MediaType == Application.Reports.RunReport.MarkdownMediaType ? ".md" : ".json"),
         entityTag: new EntityTagHeaderValue($"\"{content.Artifact.Sha256}\""));
 
-    private static void ProducesConflicts(this RouteHandlerBuilder endpoint) => endpoint
+    internal static void ProducesConflicts(this RouteHandlerBuilder endpoint) => endpoint
         .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status412PreconditionFailed);
 }

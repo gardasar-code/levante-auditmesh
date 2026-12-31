@@ -77,5 +77,9 @@ public interface IScheduleStore
 
     Task<IReadOnlyList<Schedule>> ListAsync(CancellationToken ct);
 
+    Task AddAsync(Schedule schedule, CancellationToken ct);
+
     Task UpdateAsync(Schedule schedule, CancellationToken ct);
+
+    Task RemoveAsync(Schedule schedule, CancellationToken ct);
 }

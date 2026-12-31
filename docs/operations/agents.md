@@ -105,7 +105,7 @@ curl -H "$A" --json '{"version":"0.181.0"}' http://127.0.0.1:5390/v1/recipes/cod
 curl -H "$A" -X POST http://127.0.0.1:5390/v1/recipes/codex/rollback
 ```
 
-A rollback also moves runs that began with the bad version. That version returns only when you ask for it.
+An administrator can do the same in the [portal](portal.md#system). A rollback also moves runs that began with the bad version. That version returns only when you ask for it.
 
 A mirror: `Executor__Registry__Url`, with `Executor__Registry__Private=true` in your own network. It has to pass on the signatures of npm,
 or name its own key with `Executor__Registry__Keys__0__Id` and `__Key`.

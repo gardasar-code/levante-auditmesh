@@ -43,6 +43,11 @@ internal sealed class PostgresSettingsStore(AuditMeshDbContext database, TimePro
                 {
                     Workspace = settings.Id,
                     Id = item.Id,
+                    // The file wins, also over a schedule an operator has created with the same id.
+                    Origin = ScheduleOrigin.Settings,
+                    Mode = item.Mode,
+                    Group = item.Group,
+                    Repositories = item.Repositories,
                     Cron = item.Cron,
                     TimeZone = item.TimeZone!,
                     Active = item.Enabled,
@@ -55,9 +60,16 @@ internal sealed class PostgresSettingsStore(AuditMeshDbContext database, TimePro
                 }
             }
 
-            foreach (var old in schedules.Values.Where(row => row.Active && settings.Schedules.All(item => item.Id != row.Id)))
+            foreach (var old in schedules.Values.Where(row => settings.Schedules.All(item => item.Id != row.Id)))
             {
-                database.Entry(old with { Active = false, Version = old.Version + 1 }).State = EntityState.Modified;
+                // A schedule of an operator works as long as what it audits exists.
+                var active = old.Origin == ScheduleOrigin.Operator && old.Repositories.All(wanted.Contains) && (old.Group is null || settings.Groups.Any(item => item.Id == old.Group));
+                if (old.Active == active)
+                {
+                    continue;
+                }
+
+                database.Entry(old with { Active = active, Version = old.Version + 1 }).State = EntityState.Modified;
                 database.Entry(database.Schedules.Local.Single(row => row.Id == old.Id)).Property(static row => row.Version).OriginalValue = old.Version;
             }
 

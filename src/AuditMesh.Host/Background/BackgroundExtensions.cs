@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Queries;
@@ -23,7 +24,11 @@ internal static class BackgroundExtensions
         SettingsLoader.Register(builder.Services);
         builder.Services.AddSingleton<StartupGate>();
         builder.Services.AddScoped<RunCommands>();
+        builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
+        builder.Services.AddScoped<ProviderCommands>();
+        builder.Services.AddScoped<Connections>();
+        builder.Services.AddScoped<SystemQueries>();
         builder.Services.AddScoped<GraphReader>();
         builder.Services.AddScoped<AuditQueries>();
         builder.Services.AddScoped<OverviewQueries>();

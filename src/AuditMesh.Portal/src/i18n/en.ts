@@ -1,5 +1,5 @@
 export const en = {
-  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
   signIn: {
     title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
     refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
@@ -76,7 +76,51 @@ export const en = {
   recheck: {
     title: 'Check again', help: 'Starts a full audit of {{repositories}}. It looks at this finding again and uses the budget of an ordinary audit.', submit: 'Start the audit', busy: 'Starting…',
   },
+  schedules: {
+    title: 'Schedules', help: 'Schedules of the settings file are changed in the file. They can be paused here, and the pause stays after a restart.', empty: 'There are no schedules, or you do not see the whole workspace.', create: 'Create a schedule', createTitle: 'New schedule', editTitle: 'Change the schedule {{id}}',
+    name: 'Name', nameHelp: 'Lowercase letters, digits and hyphens. It cannot be changed later.', state: 'State', when: 'When', next: 'Next audit', what: 'What', last: 'Last audit', never: 'Not yet', actions: 'Actions', origins: { settings: 'from the settings file', operator: 'created by an operator' },
+    pause: 'Pause', pauseOf: 'Pause {{id}}', resume: 'Continue', resumeOf: 'Continue {{id}}', edit: 'Change', editOf: 'Change {{id}}', delete: 'Delete', deleteOf: 'Delete {{id}}', deleteTitle: 'Delete the schedule {{id}}?', deleteText: 'The audits it has started stay.',
+    everything: 'the whole workspace', group: 'group {{id}}', chosen: 'chosen repositories', day: 'Day', time: 'Time', timeZone: 'Time zone', save: 'Save', cron: 'Quartz expression', cronHelp: 'Seconds, minutes, hours, day of the month, month, day of the week. For example: 0 30 2 1 * ?', cronWrong: 'This is not a Quartz expression.',
+    frequencies: { daily: 'Every day', weekdays: 'Monday to Friday', weekly: 'Once a week', custom: 'Own expression' }, plans: { daily: 'Every day at {{time}}', weekdays: 'Monday to Friday at {{time}}', weekly: '{{day}} at {{time}}' },
+    preview: 'The next audits', yourTime: 'Your time: {{time}}', noTime: 'Enter a time.', zoneWrong: 'The server does not know this time zone.', tooOften: 'Audits have to be at least 15 minutes apart.', noMoment: 'There is no such moment in the future.',
+  },
+  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' } },
+  agents: {
+    help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
+    concurrent: 'Calls at the same time', callsToday: 'Calls today', callsPerDay: 'Calls in a day, at most', tokensToday: 'Counted tokens today', tokensPerDay: 'Counted tokens in a day, at most', reported: 'Reported tokens today',
+    incomplete: 'Some calls have no report about tokens. They count with an estimate and may have cost money. There are no prices here: only the account of the provider shows them.',
+    events: 'Versions of {{agent}}', at: 'When', event: 'Event', detail: 'Detail', kinds: { measured: 'Found', activated: 'In use', failed: 'Not accepted', rolledBack: 'Returned', interrupted: 'Interrupted' },
+    update: 'Update', updateOf: 'Update {{agent}}', updateText: 'The executor downloads the version, checks its signature and tries it without a paid call. Running audits keep their version.', wanted: 'Version', wantedHelp: 'Empty: the newest compatible one.', accepted: 'The executor has the request. The result appears in the list of versions.',
+    rollback: 'Return', rollbackOf: 'Return {{agent}} to the version before', rollbackText: 'Audits use the version {{version}} again, also those that began with the present one.', refused: 'The executor refused.',
+    failures: {
+      unavailable: 'The provider does not answer.', notIsolated: 'The agent could not be isolated.', busy: 'The agent is busy.', noExecutor: 'The executor does not answer.', authentication: 'The provider does not accept the credential.', quota: 'The quota of the account is used up.', rateLimit: 'The provider asks to wait.',
+      refusal: 'The provider refused the question.', timeout: 'The agent did not finish in time.', malformed: 'The answers cannot be read.', cancelled: 'The call was stopped.',
+    },
+  },
+  connections: {
+    help: 'MCP servers that audits may ask. What is approved is written in the settings file and reviewed there. Here a server can only be stopped.', empty: 'The settings of this workspace name no external server.', state: 'State', address: 'Address', credential: 'Credential', credentialYes: 'is set', credentialNo: 'is not set', limit: 'Questions in one audit, at most',
+    calls: 'Questions in 30 days', callCounts: 'answered: {{received}}, denied: {{denied}}, no answer: {{unavailable}}, skipped: {{skipped}}', lastCall: 'Last question', approved: 'Approved', suspend: 'Stop', suspendOf: 'Stop {{id}}', resume: 'Allow again', resumeOf: 'Allow again {{id}}', probe: 'Check', probeOf: 'Check {{id}}',
+    noAnswer: 'There is no usable answer.', answered: 'The server answered at {{time}}.', offered: 'What {{id}} offers', capability: 'Name', kind: 'Kind', tool: 'tool', resource: 'resource', approval: 'Approval', description: 'Text of the server',
+    approve: 'To approve something, read its description, put these lines into the settings file, delete what is not needed and fill in the arguments.', snippet: 'Lines for the settings file',
+  },
+  state: {
+    at: 'State at {{time}}', queue: 'Queue', waiting: 'Waiting steps', oldest: 'The first one waits since', later: 'Steps with a later start', running: 'Running steps', lost: 'Steps without a worker', lostHelp: 'A worker does not answer. Another one takes its steps.', blocked: 'Audits that need an operator', deferred: 'Audits that wait and continue by themselves',
+    scheduler: 'Scheduler', triggers: 'Active schedules', next: 'Next audit', late: 'A planned moment has passed and nothing was started. Check that the Host runs with its scheduler.', storage: 'Files', artifacts: 'Evidence files and reports', size: 'Size', free: 'Free space', database: 'Database', migration: 'Last migration', migrations: 'Migrations', schemaWrong: 'The database does not fit this version.',
+    backup: 'The portal does not know whether there is a backup. Check it where the backups are made.',
+  },
+  trail: {
+    help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.',
+  },
+  access: {
+    principals: 'Who has access', help: 'Access is given and taken away in the settings of the installation. Tokens and their hashes are never shown.', name: 'Name', kind: 'Signs in with', kinds: { token: 'Token', oAuth: 'OAuth' }, role: 'Role', where: 'Where', expires: 'Expires', never: 'Never', tools: 'Writing tools of MCP',
+    mcp: 'The MCP server of this installation', path: 'Path', writes: 'Writing tools', writesOn: 'allowed for those who have them in the list', writesOff: 'off for everybody', rate: 'Requests in a minute', size: 'Largest answer', authority: 'Authorization server',
+  },
   status: {
+    schedule: { active: 'Active', paused: 'Paused', off: 'Off' },
+    agent: { ready: 'Works', paused: 'Paused', unavailable: 'Does not work', off: 'Not enabled' },
+    connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped' },
+    approval: { none: 'Not approved', approved: 'Approved', changed: 'Changed since the approval', missing: 'Not offered any more', writes: 'Can change something: not possible' },
+    outcome: { accepted: 'Accepted', denied: 'Denied' },
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
     finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },
     coverage: { unknown: 'No audit to see', incomplete: 'Not complete', complete: 'Everything planned was checked' },

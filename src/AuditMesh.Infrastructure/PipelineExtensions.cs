@@ -34,6 +34,7 @@ public static class PipelineExtensions
         services.AddSingleton(sandbox);
         services.AddSingleton(agents);
         services.AddSingleton<SandboxClient>();
+        services.AddSingleton<IAgentVersions>(static provider => provider.GetRequiredService<SandboxClient>());
         services.AddSingleton<ITestSandbox, SandboxedTests>();
         services.AddSingleton<IAgentProvider, FakeAgentProvider>();
         if (agents.Enabled.Contains("codex"))
