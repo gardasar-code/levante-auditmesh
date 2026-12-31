@@ -135,6 +135,27 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         }
     }
 
+    [Theory]
+    [InlineData("codex", "0.180.0")]
+    [InlineData("claude", "2.1.358")]
+    public async Task Should_Pass_The_Rehearsal_When_The_Program_Is_The_Real_One(string agent, string version)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var executor = await StartAsync(agent, ct, updates: true);
+        var before = (await setup.ReadLastAsync(ct)).ToString();
+
+        Sandbox.RuntimeState? state = null;
+        for (var attempt = 0; attempt < 300 && state?.Events is not [_, ..]; attempt++)
+        {
+            await Task.Delay(200, ct);
+            state = (await executor.Client.FindRecipeAsync(agent, ct))!.Runtime;
+        }
+
+        Assert.Equal((version, null), (state!.Version, state.Events[0].Detail));
+        // Nobody outside was asked.
+        Assert.Equal(before, (await setup.ReadLastAsync(ct)).ToString());
+    }
+
     [Fact]
     public async Task Should_Not_Run_Anywhere_Else_When_The_Executor_Has_No_Recipe()
     {
@@ -146,7 +167,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     }
 
     /// <summary>The recipes from docs/operations/agents.md, with the server of the test as the provider.</summary>
-    private Task<ExecutorProcess> StartAsync(string agent, CancellationToken ct, int timeout = 60)
+    private Task<ExecutorProcess> StartAsync(string agent, CancellationToken ct, int timeout = 60, bool updates = false)
     {
         var settings = new Dictionary<string, string>
         {
@@ -165,7 +186,15 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
             settings["Provider:Prefix"] = "";
         }
 
-        return ExecutorProcess.StartAsync(image.Executor, settings.ToDictionary(item => $"Recipes:{agent}:{item.Key}", static item => item.Value), ct);
+        if (updates)
+        {
+            settings["Updates:Program"] = agent;
+            settings["Updates:Policy"] = "Manual";
+        }
+
+        var all = settings.ToDictionary(item => $"Recipes:{agent}:{item.Key}", static item => item.Value);
+        all["StateDirectory"] = setup.CreateStateDirectory();
+        return ExecutorProcess.StartAsync(image.Executor, all, ct);
     }
 
     private static async Task<List<AgentEvent>> AskAsync(ExecutorProcess executor, string agent, string model, CancellationToken ct)
@@ -176,6 +205,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
             new AgentRequest
             {
                 Id = Guid.CreateVersion7(),
+                RunId = Guid.CreateVersion7(),
                 Instructions = new AgentInstructions("test", 1, Rules),
                 Evidence = Question,
                 OutputSchema = AgentAnswer.Schema<CandidateBatch>(),
@@ -201,6 +231,8 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         public Dictionary<string, string> Images { get; } = [];
 
         public string Port { get; private set; } = string.Empty;
+
+        public string CreateStateDirectory() => Directory.CreateDirectory(_directory.Combine(Guid.NewGuid().ToString("N"))).FullName;
 
         public string CredentialFile => _directory.Combine("credential");
 

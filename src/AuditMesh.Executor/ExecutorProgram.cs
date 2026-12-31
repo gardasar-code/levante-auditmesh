@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Levante.AuditMesh.Sandbox;
 using Levante.AuditMesh.ServiceDefaults;
 using Microsoft.AspNetCore.Http.Features;
@@ -38,9 +39,13 @@ internal static class ExecutorProgram
         builder.Services.AddSingleton<DockerEngine>();
         builder.Services.AddSingleton<Workspace>();
         builder.Services.AddSingleton<JobRunner>();
+        builder.Services.AddSingleton<RuntimeStore>();
+        builder.Services.AddSingleton<PackageRegistry>();
+        builder.Services.AddSingleton<RuntimeManager>();
+        builder.Services.AddSingleton<Updates>().AddHostedService(static services => services.GetRequiredService<Updates>());
         builder.Services.AddHostedService<Maintenance>();
         builder.Services.AddProblemDetails();
-        builder.Services.AddHealthChecks().AddCheck<IsolationHealth>("isolation", tags: [ServiceDefaultsExtensions.ReadyTag]);
+        builder.Services.AddHealthChecks().AddCheck<IsolationHealth>("isolation", tags: [ServiceDefaultsExtensions.ReadyTag]).AddCheck<UpdateHealth>("updates", tags: [ServiceDefaultsExtensions.ReadyTag]);
         builder.WebHost.ConfigureKestrel(server => server.ConfigureEndpointDefaults(static endpoint =>
         {
             if (endpoint.IPEndPoint is { } address && !IPAddress.IsLoopback(address.Address))
@@ -60,22 +65,31 @@ internal static class ExecutorProgram
                 ? await next(context)
                 : Results.Unauthorized();
         });
-        api.MapGet("/recipes/{name}", static async (string name, JobRunner runner, CancellationToken ct) =>
-            await runner.FindRecipeAsync(name, ct) is { } state ? Results.Json(state, SandboxJson.Options) : Results.NotFound());
+        api.MapGet("/recipes/{name}", static async (string name, JobRunner runner, RuntimeManager runtimes, CancellationToken ct) =>
+            await runner.FindRecipeAsync(name, ct) is { } state ? Results.Json(state with { Runtime = runtimes.Describe(name) }, SandboxJson.Options) : Results.NotFound());
+        api.MapPost("/recipes/{name}/update", static (string name, UpdateRequest request, RuntimeManager runtimes, Updates updates) =>
+            runtimes.Describe(name) is null ? Results.NotFound()
+            : request.Version is not null && AgentProgram.ParseVersion(request.Version) is null ? Results.Problem("Not a version.", statusCode: StatusCodes.Status400BadRequest)
+            : updates.TryAsk(name, request.Version) ? Results.Accepted()
+            : Results.Problem("Another update is waiting.", statusCode: StatusCodes.Status409Conflict));
+        api.MapPost("/recipes/{name}/rollback", static async (string name, RuntimeManager runtimes, CancellationToken ct) =>
+            runtimes.Describe(name) is null ? Results.NotFound()
+            : await runtimes.RollBackAsync(name, ct) ? Results.Json(runtimes.Describe(name), SandboxJson.Options)
+            : Results.Problem("There is no version to go back to.", statusCode: StatusCodes.Status409Conflict));
         api.MapPut("/recipes/{name}/jobs/{id:guid}", RunJobAsync);
         await app.RunAsync();
         return 0;
     }
 
     /// <summary>The job lives as long as this request: a caller who goes away cancels it.</summary>
-    private static async Task RunJobAsync(string name, Guid id, HttpContext context, JobRunner runner, ExecutorOptions options, IHostApplicationLifetime lifetime)
+    private static async Task RunJobAsync(string name, Guid id, Guid? series, HttpContext context, JobRunner runner, ExecutorOptions options, IHostApplicationLifetime lifetime)
     {
         // The headers of an archive need room too. The exact limit is counted while it is read.
         context.Features.Get<IHttpMaxRequestBodySizeFeature>()!.MaxRequestBodySize = (options.MaxInputMb * 1024L * 1024) + (InputArchive.MaxFiles * 2048L);
         using var stopped = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
         try
         {
-            await using var job = await runner.StartAsync(id, name, context.Request.Body, stopped.Token);
+            await using var job = await runner.StartAsync(id, name, series, context.Request.Body, stopped.Token);
             context.Response.ContentType = "application/x-ndjson";
             await foreach (var item in job.ReadAsync(stopped.Token))
             {
@@ -113,6 +127,38 @@ internal static class ExecutorProgram
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
+    }
+
+    /// <summary>Apart from the maintenance: a download takes minutes.</summary>
+    private sealed class Updates(JobRunner runner, RuntimeManager runtimes) : BackgroundService
+    {
+        private readonly Channel<(string Recipe, string? Version)> _asked = Channel.CreateBounded<(string, string?)>(1);
+
+        public bool TryAsk(string recipe, string? version) => _asked.Writer.TryWrite((recipe, version));
+
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            while (true)
+            {
+                if (runner.Problem is null)
+                {
+                    await runtimes.MaintainAsync(stoppingToken);
+                    if (_asked.Reader.TryRead(out var item))
+                    {
+                        await runtimes.UpdateAsync(item.Recipe, item.Version, stoppingToken);
+                    }
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+            }
+        }
+    }
+
+    /// <summary>Only a warning: jobs run with the version from before.</summary>
+    private sealed class UpdateHealth(RuntimeManager runtimes) : IHealthCheck
+    {
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
+            Task.FromResult(runtimes.Failing is { Count: > 0 } names ? HealthCheckResult.Degraded($"The last update failed: {string.Join(", ", names)}.") : HealthCheckResult.Healthy());
     }
 
     private sealed class IsolationHealth(JobRunner runner) : IHealthCheck

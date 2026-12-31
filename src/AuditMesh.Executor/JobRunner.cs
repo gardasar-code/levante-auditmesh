@@ -2,12 +2,13 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
+using System.Text;
 using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Executor;
 
 /// <summary>Runs jobs of known recipes. There is no way to run one without the isolation.</summary>
-internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace, ExecutorOptions options, TimeProvider clock, ILogger<JobRunner> logger) : IDisposable
+internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace, RuntimeStore runtimes, ExecutorOptions options, TimeProvider clock, ILogger<JobRunner> logger) : IDisposable
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan PrepareTimeout = TimeSpan.FromMinutes(2);
@@ -31,7 +32,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
         try
         {
-            var image = await _workspace.FindImageAsync(recipe.Image, ct);
+            var image = await _workspace.FindImageAsync(runtimes.Find(name)?.Active.Image ?? recipe.Image, ct);
             _ = await ReadCredentialAsync(recipe, ct);
             return new RecipeState(name, image, recipe.Provider is not null, Problem);
         }
@@ -70,7 +71,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
     /// <summary>Everything is prepared before it returns. The caller reads the events and disposes the job.</summary>
     /// <exception cref="JobRefusedException">The job did not start and left nothing behind.</exception>
-    public async Task<RunningJob> StartAsync(Guid id, string recipeName, Stream archive, CancellationToken ct)
+    public async Task<RunningJob> StartAsync(Guid id, string recipeName, Guid? series, Stream archive, CancellationToken ct)
     {
         if (!_options.Recipes.TryGetValue(recipeName, out var recipe))
         {
@@ -89,7 +90,53 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             throw new JobRefusedException(Refusal.Duplicate, "A job with this identifier is running.");
         }
 
-        var job = new RunningJob(this, id, recipe);
+        return await StartAsync(new RunningJob(this, id, recipe, () => runtimes.Choose(recipeName, series)), id, recipeName, archive, ct);
+    }
+
+    /// <summary>Runs an image that is not in use yet, in the same sandbox as every job. An invented provider answers.</summary>
+    /// <returns>What it printed.</returns>
+    /// <exception cref="JobRefusedException">The job did not start.</exception>
+    public async Task<IReadOnlyList<string>> RehearseAsync(string recipeName, string image, CannedAnswer canned, CancellationToken ct)
+    {
+        RequireIsolation();
+        var id = Guid.NewGuid();
+        var recipe = _options.Recipes[recipeName] with { TimeoutSeconds = 60 };
+        await using var archive = await InputArchive.CreateAsync(AgentProgram.Question.Select(static item => new InputFile(item.Path, Encoding.UTF8.GetBytes(item.Text))), ct);
+        await _slots.WaitAsync(ct);
+        _active.TryAdd(id, 0);
+        await using var job = await StartAsync(new RunningJob(this, id, recipe, () => image, canned), id, recipeName, archive, ct);
+        List<string> lines = [];
+        await foreach (var item in job.ReadAsync(ct))
+        {
+            if (item is SandboxEvent.Output output)
+            {
+                lines.Add(output.Line);
+            }
+        }
+
+        return lines;
+    }
+
+    /// <summary>A new image with another version of the program.</summary>
+    public async Task<string> BuildAsync(string image, string recipe, string version, Stream program, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        _active.TryAdd(id, 0);
+        try
+        {
+            return await _workspace.BuildImageAsync(id, image, recipe, version, program, ct);
+        }
+        finally
+        {
+            await RemoveAsync(id);
+            _active.TryRemove(id, out _);
+        }
+    }
+
+    public void Dispose() => _slots.Dispose();
+
+    private async Task<RunningJob> StartAsync(RunningJob job, Guid id, string recipeName, Stream archive, CancellationToken ct)
+    {
         try
         {
             await job.StartAsync(archive, ct);
@@ -108,8 +155,6 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             throw;
         }
     }
-
-    public void Dispose() => _slots.Dispose();
 
     private void RequireIsolation()
     {
@@ -220,7 +265,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
     private sealed record Isolation(string? Problem, string Engine, long CheckedAt);
 
-    internal sealed class RunningJob(JobRunner owner, Guid id, Recipe recipe) : IAsyncDisposable
+    internal sealed class RunningJob(JobRunner owner, Guid id, Recipe recipe, Func<string> chooseImage, CannedAnswer? canned = null) : IAsyncDisposable
     {
         private readonly string _container = Workspace.SandboxName(id);
         private string _image = string.Empty;
@@ -232,11 +277,11 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         public async Task StartAsync(Stream archive, CancellationToken ct)
         {
             var workspace = owner._workspace;
-            var credential = await ReadCredentialAsync(recipe, ct);
+            var credential = canned is null ? await ReadCredentialAsync(recipe, ct) : string.Empty;
             // A call to the engine is never given up halfway: what it creates after the cleanup would stay. The caller is asked between the calls.
             using var limited = new CancellationTokenSource(PrepareTimeout);
             var steady = limited.Token;
-            _image = await workspace.FindImageAsync(recipe.Image, steady);
+            _image = await workspace.FindImageAsync(chooseImage(), steady);
             string volume;
             try
             {
@@ -255,7 +300,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             {
                 network = await workspace.CreateNetworkAsync(id, steady);
                 await workspace.StartGatewayAsync(id, network,
-                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60), steady);
+                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60, canned), steady);
                 ct.ThrowIfCancellationRequested();
             }
 

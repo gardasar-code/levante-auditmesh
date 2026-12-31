@@ -50,6 +50,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
         var request = new AgentRequest
         {
             Id = Guid.CreateVersion7(),
+            RunId = task.Run.Id,
             Instructions = instructions,
             Evidence = evidence,
             OutputSchema = AgentAnswer.Schema<T>(),

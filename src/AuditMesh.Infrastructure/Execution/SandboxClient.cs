@@ -37,11 +37,16 @@ public sealed class SandboxClient(SandboxOptions options) : IDisposable
     }
 
     /// <summary>Stop reading or cancel to stop the job. The last event is always <see cref="SandboxEvent.Finished"/>.</summary>
+    /// <param name="id">Name of the job.</param>
+    /// <param name="recipe">Name of the recipe.</param>
+    /// <param name="files">Files for the sandbox.</param>
+    /// <param name="ct">Stops the job.</param>
+    /// <param name="series">Jobs with the same value use the same version of the program.</param>
     /// <exception cref="SandboxException">The job was refused or the connection broke.</exception>
-    public async IAsyncEnumerable<SandboxEvent> RunAsync(Guid id, string recipe, IReadOnlyCollection<InputFile> files, [EnumeratorCancellation] CancellationToken ct)
+    public async IAsyncEnumerable<SandboxEvent> RunAsync(Guid id, string recipe, IReadOnlyCollection<InputFile> files, [EnumeratorCancellation] CancellationToken ct, Guid? series = null)
     {
         await using var archive = await InputArchive.CreateAsync(files, ct);
-        using var request = await CreateAsync(HttpMethod.Put, $"v1/recipes/{Uri.EscapeDataString(recipe)}/jobs/{id}", ct);
+        using var request = await CreateAsync(HttpMethod.Put, $"v1/recipes/{Uri.EscapeDataString(recipe)}/jobs/{id}{(series is null ? "" : $"?series={series}")}", ct);
         request.Content = new StreamContent(archive) { Headers = { ContentType = new MediaTypeHeaderValue("application/x-tar") } };
         using var response = await SendAsync(request, ct);
         await RequireSuccessAsync(response, ct);

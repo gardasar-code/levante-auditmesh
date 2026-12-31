@@ -32,6 +32,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Claude Code:** an adapter for Claude Code 2.1.358 with the same rules (#24).
 - **Regression tests:** an agent can write a test for a confirmed defect, which runs without a network and is kept as evidence; off by default (#25).
 - **Budgets:** agents per profile and for the check, limits per run and provider that parallel calls cannot pass, a pause for all calls after a refusal (#26).
+- **Versions of agents:** the executor can install newer versions from signed packages after a rehearsal without a model, keeps the version of a run and can go back; off by default (#27).
 
 ### Security
 

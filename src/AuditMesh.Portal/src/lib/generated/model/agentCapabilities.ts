@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AgentRuntime } from './agentRuntime';
 
 export interface AgentCapabilities {
   /**
@@ -15,4 +16,5 @@ export interface AgentCapabilities {
   structuredOutput: boolean;
   /** The provider reports tokens. */
   usage: boolean;
+  runtime?: null | AgentRuntime;
 }
