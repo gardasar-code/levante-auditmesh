@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AuditMesh.Executor\AuditMesh.Executor.csproj" />
     <ProjectReference Include="..\..\src\AuditMesh.Host\AuditMesh.Host.csproj" />
+    <ProjectReference Include="..\Evaluation\Evaluation.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="xunit.v3" />

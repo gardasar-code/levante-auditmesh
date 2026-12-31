@@ -38,6 +38,7 @@ CI runs the same and a few more checks: [Continuous integration](docs/developmen
 | `src/AuditMesh.AppHost` | Development topology, not shipped |
 | `tests/Tests.Unit` | Fast tests without Docker |
 | `tests/Tests.Integration` | Real git, PostgreSQL and processes |
+| `tests/Evaluation` | Measures the quality of audits on the synthetic repositories ([guide](docs/development/evaluation.md)) |
 | `tests/Tests.Fixtures` | Synthetic repositories with known answers ([guide](docs/development/fixtures.md)) |
 | `tests/Tests.Aspire` | The whole topology from outside |
 | `tests/Tests.Deployment` | Installations made with `deploy/`: images, start, backup, upgrade |
