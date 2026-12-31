@@ -12,10 +12,16 @@ const timeoutMs = 20_000;
 
 /** Used by the generated client. Everything goes to the own origin; the session is in a cookie no script can read. */
 export async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.method && init.method !== 'GET') {
+    // The portal takes only JSON, also for a command without a body: a foreign form cannot send this header.
+    headers.set('content-type', 'application/json');
+  }
+
   let response: Response;
   try {
     const timeout = AbortSignal.timeout(timeoutMs);
-    response = await fetch(url, { ...init, signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+    response = await fetch(url, { ...init, headers, signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
   } catch (error) {
     if (init.signal?.aborted) {
       throw error;

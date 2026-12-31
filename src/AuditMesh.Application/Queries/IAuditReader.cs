@@ -7,8 +7,26 @@ namespace Levante.AuditMesh.Application.Queries;
 
 public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repository = null);
 
+/// <param name="Statuses">Null or empty: all.</param>
+/// <param name="Severities">Null or empty: all.</param>
+/// <param name="Repository">One of the repositories of the finding.</param>
+/// <param name="Rule">The exact rule.</param>
+/// <param name="Text">A part of the title or of the rule, in any case.</param>
+/// <param name="Sort">Order of the list.</param>
 public sealed record FindingFilter(
-    IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null);
+    IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null,
+    string? Text = null, FindingSort Sort = FindingSort.Newest)
+{
+    public const int MaxText = 100;
+}
+
+public enum FindingSort
+{
+    Newest,
+
+    /// <summary>The most severe first, then the newest.</summary>
+    Severity,
+}
 
 /// <param name="Finding">The current state.</param>
 /// <param name="Event">What the run changed. Null: it was only seen again.</param>
@@ -24,17 +42,22 @@ public interface IAuditReader
     Task<IReadOnlyList<AuditRun>> ListRunsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, RunFilter filter, PageRequest page, CancellationToken ct);
 
-    /// <summary>The newest first.</summary>
     Task<IReadOnlyList<Finding>> ListFindingsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyList<AuditTask>> ListTasksAsync(Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct);
+
+    /// <summary>The newest first. A wait of a task is an attempt too.</summary>
+    Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct);
 
     Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>What the budget of the run counts.</summary>
+    Task<(int Calls, long Tokens)> CountExecutionsAsync(Guid runId, CancellationToken ct);
 
     Task<IReadOnlyList<AgentExecution>> ListExecutionsAsync(Guid runId, CancellationToken ct);
 

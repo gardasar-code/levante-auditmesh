@@ -10,17 +10,17 @@ export const en = {
     line: 'line {{line}}', lines: 'lines {{from}}–{{to}}',
   },
   error: {
-    title: 'It did not work', offline: 'The portal gives no answer. Check the connection.', notFound: 'There is no such object, or you have no access to it.',
+    title: 'It did not work', stale: 'What you see below is from {{time}}.', offline: 'The portal gives no answer. Check the connection.', notFound: 'There is no such object, or you have no access to it.',
     forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', other: 'The request failed (code {{status}}).',
   },
   workspaces: { title: 'Workspaces', empty: 'No workspace is available to you. Ask the operator for access.', repositories_one: '{{count}} repository', repositories_other: '{{count}} repositories' },
   runs: {
-    title: 'Audits', empty: 'There are no audits yet.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
+    title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
     mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', open: 'Audit of {{time}}',
   },
   run: {
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
-    resume: 'Continue', keep: 'Keep running', finished: 'Finished', tabs: { overview: 'Overview', coverage: 'Coverage', graph: 'Links', usage: 'Usage' }, sections: 'Parts of the audit',
+    resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
     results: 'Results', confirmed: 'Confirmed statements', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings: 'Show the findings of the workspace',
     reports: 'Reports', reportMarkdown: 'Download Markdown', reportJson: 'Download JSON',
@@ -28,6 +28,10 @@ export const en = {
   runMessage: {
     queued: 'The audit waits for its turn.', running: 'The audit is running. The results are not complete yet.', deferred: 'The audit waits and continues by itself.', blocked: 'The audit needs an operator.',
     partial: 'The audit is finished, but not everything was checked.', succeeded: 'Everything planned was checked. This does not mean that the code has no defects.', failed: 'The audit failed. There is no result.', cancelled: 'The audit was stopped. The results are not complete.',
+  },
+  work: {
+    title: 'Steps', empty: 'No step fits this filter.', stage: 'Stage', task: 'Part', next: 'Next attempt', attempts: 'Attempts', open: 'Show', show: 'Show attempts: {{task}}', started: 'Started', duration: 'Duration', noEnd: 'No end recorded',
+    notStarted: 'It was not tried yet.', newest: 'Only the last {{count}} are shown.',
   },
   coverage: {
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'Files that were not analyzed', noGaps: 'Every file was a part of the analysis.',
@@ -37,16 +41,19 @@ export const en = {
     title: 'Links between repositories', empty: 'No links were found between the repositories of this audit.', pending: 'The links are known after the planning.', picture: 'Picture of the links. The table below has the same data.', consumer: 'Consumer', provider: 'Provider', contract: 'Contract', state: 'State', versions: 'Versions', note: 'Note',
     outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Use the table.',
   },
-  usage: { title: 'Calls of the agents', help: 'Only what the providers reported. The estimate is an upper bound for the limits and not usage.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', withoutUsage: 'Calls without numbers', estimate: 'Estimate for them', empty: 'No agent was called.' },
+  usage: {
+    budget: 'Budget of the audit', budgetHelp: 'The audit ends as partial when a limit is reached. Calls without a report count with their estimate. There are no prices.', agent: 'Agent', share: '{{used}} of {{limit}}', counted: 'Counted tokens',
+    title: 'Calls of the agents', help: 'Only what the providers reported. The estimate is an upper bound for the limits and not usage.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', withoutUsage: 'Calls without numbers', estimate: 'Estimate for them', empty: 'No agent was called.',
+  },
   findings: {
-    title: 'Findings', empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', active: 'Open and returned',
+    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', active: 'Open and returned',
   },
   finding: {
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
     recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol',
     test: 'Regression test', testFile: 'Download the test and its result',
     testOutcomes: { reproduced: 'Shows the defect', notReproduced: 'Did not show the defect', inconclusive: 'No result' },
-    history: 'History', version: 'Version {{version}}', system: 'by {{actor}}',
+    history: 'History', run: 'audit', runOf: 'Audit of version {{version}}', version: 'Version {{version}}', system: 'by {{actor}}',
     places: { statement: 'named by the analysis', evidence: 'read again by the independent check', contradiction: 'speaks against it' },
   },
   triage: {
@@ -57,6 +64,7 @@ export const en = {
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
     finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },
     context: { received: 'Received', unavailable: 'Unavailable', denied: 'Denied', skipped: 'Skipped' },
+    task: { pending: 'Waits', leased: 'Running', completed: 'Done', blocked: 'Blocked', failed: 'Failed', cancelled: 'Stopped' },
     unit: { planned: 'Not finished', checked: 'Checked', reused: 'Unchanged', deferred: 'Deferred', failed: 'Failed' },
     gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred' },
   },

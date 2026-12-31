@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { ListFindingsSeverityItem } from './listFindingsSeverityItem';
+import type { ListFindingsSort } from './listFindingsSort';
 import type { ListFindingsStatusItem } from './listFindingsStatusItem';
 
 export type ListFindingsParams = {
@@ -12,6 +13,10 @@ export type ListFindingsParams = {
   severity?: ListFindingsSeverityItem[];
   repository?: string;
   rule?: string;
+  /** A part of the title or the rule. */
+  text?: string;
+  /** newest by default. */
+  sort?: ListFindingsSort;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

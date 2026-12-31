@@ -34,6 +34,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Budgets:** agents per profile and for the check, limits per run and provider that parallel calls cannot pass, a pause for all calls after a refusal (#26).
 - **Versions of agents:** the executor can install newer versions from signed packages after a rehearsal without a model, keeps the version of a run and can go back; off by default (#27).
 - **Audits with real agents:** Codex and Claude Code can analyze and check once the installation enables them; a run survives a stop of the provider, the executor or the Host without duplicates (#28).
+- **Portal, operations:** steps with their attempts, the budget, a choice of the agent, filters of audits, search and order of findings, the age of the state when the connection is lost (#29).
 
 ### Security
 

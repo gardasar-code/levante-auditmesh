@@ -1,6 +1,8 @@
 'use client';
 
+import NextLink from 'next/link';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Stack from '@mui/material/Stack';
@@ -101,6 +103,11 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
               <Time value={item.at} />
               <span>{t('finding.system', { actor: item.actor })}</span>
               {item.reason ? <span>{item.reason}</span> : null}
+              {item.runId ? (
+                <Link component={NextLink} href={`/w/${workspace}/runs/${item.runId}`} aria-label={t('finding.runOf', { version: item.version })}>
+                  {t('finding.run')}
+                </Link>
+              ) : null}
             </ListItem>
           ))}
         </List>

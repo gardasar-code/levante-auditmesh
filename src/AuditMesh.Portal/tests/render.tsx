@@ -25,13 +25,18 @@ export interface Call {
   headers: Headers;
 }
 
-/** The API by "METHOD path". An unknown path is a 404, like in the real one. */
+/** The API by "METHOD path". An unknown path is a 404 and a command without the type of JSON a 415, like in the real one. */
 export function stubApi(answers: Record<string, Answer>): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const path = new URL(url, 'http://portal.test').pathname;
     const method = init.method ?? 'GET';
-    calls.push({ path: url, method, body: init.body ? JSON.parse(String(init.body)) : null, headers: new Headers(init.headers) });
+    const headers = new Headers(init.headers);
+    calls.push({ path: url, method, body: init.body ? JSON.parse(String(init.body)) : null, headers });
+    if (method !== 'GET' && headers.get('content-type') !== 'application/json') {
+      return new Response('{}', { status: 415 });
+    }
+
     const answer = answers[`${method} ${path}`] ?? { status: 404, body: { title: 'Not found' } };
     const { status = 200, body = {} } = typeof answer === 'function' ? await answer() : answer;
     return new Response(status === 204 ? null : JSON.stringify(body), { status });

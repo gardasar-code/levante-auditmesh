@@ -83,13 +83,13 @@ internal static class AuditTools
         queries.GetGraphAsync(access, Workspace(workspace), Id(run, "run"), Repository(changed), depth, ct);
 
     [McpServerTool(Name = "list_findings", Title = "List findings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns confirmed defects, the newest first, also those that are resolved or were judged by a person.")]
+    [Description("Returns confirmed defects, also those that are resolved or were judged by a person.")]
     public static Task<Page<FindingView>> ListFindingsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
         FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,
-        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        [Description("A part of the title or the rule.")] string? text = null, FindingSort sort = FindingSort.Newest, [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
         queries.ListFindingsAsync(
-            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule), PageRequest.Create(cursor, limit), ct);
+            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort), PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns a finding with cause, trigger, impact, the reasoning of the check, exact places and its history.")]

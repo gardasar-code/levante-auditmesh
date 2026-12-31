@@ -1144,6 +1144,112 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/tasks/{task}/attempts": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The newest first.",
+        "operationId": "listAttempts",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "task",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAttemptView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/units": {
       "get": {
         "tags": [
@@ -1692,7 +1798,6 @@
         "tags": [
           "Findings"
         ],
-        "summary": "The newest first.",
         "operationId": "listFindings",
         "parameters": [
           {
@@ -1749,6 +1854,26 @@
             "name": "rule",
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "description": "A part of the title or the rule.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "newest by default.",
+            "schema": {
+              "enum": [
+                "newest",
+                "severity"
+              ],
               "type": "string"
             }
           },
@@ -2248,6 +2373,55 @@
         },
         "additionalProperties": false
       },
+      "AttemptView": {
+        "required": [
+          "number",
+          "startedAt",
+          "finishedAt",
+          "outcome",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Grows with every attempt of the task.",
+            "format": "int64"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When a worker took the task.",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null while it works and when the worker disappeared.",
+            "format": "date-time"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The state of the task afterwards.",
+                "$ref": "#/components/schemas/AuditTaskStatus"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it did not end."
+          }
+        },
+        "additionalProperties": false
+      },
       "AuditTaskStatus": {
         "enum": [
           "pending",
@@ -2257,6 +2431,44 @@
           "blocked",
           "cancelled"
         ]
+      },
+      "BudgetView": {
+        "required": [
+          "agent",
+          "calls",
+          "maxCalls",
+          "countedTokens",
+          "maxTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "agent": {
+            "description": "Who analyzes, unless a profile has its own agent.",
+            "$ref": "#/components/schemas/AgentChoice"
+          },
+          "calls": {
+            "type": "integer",
+            "description": "Calls of agents, also failed ones.",
+            "format": "int32"
+          },
+          "maxCalls": {
+            "type": "integer",
+            "description": "Limit of the calls.",
+            "format": "int32"
+          },
+          "countedTokens": {
+            "type": "integer",
+            "description": "Reported tokens, and an upper estimate for calls without a report.",
+            "format": "int64"
+          },
+          "maxTokens": {
+            "type": "integer",
+            "description": "Limit of the tokens.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The budget the run started with and what it has used of it."
       },
       "Caller": {
         "required": [
@@ -3009,6 +3221,30 @@
         },
         "additionalProperties": false
       },
+      "PageOfAttemptView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttemptView"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfFindingView": {
         "required": [
           "items",
@@ -3410,7 +3646,8 @@
         "required": [
           "run",
           "snapshots",
-          "reports"
+          "reports",
+          "budget"
         ],
         "type": "object",
         "properties": {
@@ -3428,6 +3665,9 @@
             "items": {
               "$ref": "#/components/schemas/ReportView"
             }
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetView"
           }
         },
         "additionalProperties": false
@@ -4242,6 +4482,7 @@
         "required": [
           "id",
           "provider",
+          "agents",
           "repositories",
           "groups",
           "schedules"
@@ -4254,6 +4495,13 @@
           },
           "provider": {
             "type": "string"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentChoice"
+            },
+            "description": "What a request for a run can name. The first one is used when it names none."
           },
           "repositories": {
             "type": "array",

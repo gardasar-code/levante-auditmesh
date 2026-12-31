@@ -28,14 +28,34 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         rows = If(rows, filter.Severities is { Count: > 0 }, row => filter.Severities!.Contains(row.Severity));
         rows = If(rows, filter.Repository is not null, row => row.Repositories.Contains(filter.Repository!.Value));
         rows = If(rows, filter.Rule is not null, row => row.Rule == filter.Rule);
-        rows = If(rows, page.AfterId is not null, row => row.Id < page.AfterId);
-        return await rows.OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+        rows = If(rows, filter.Text is not null, row => EF.Functions.ILike(row.Title, Pattern(filter.Text!), "\\") || EF.Functions.ILike(row.Rule, Pattern(filter.Text!), "\\"));
+        if (filter.Sort == FindingSort.Newest)
+        {
+            rows = If(rows, page.AfterId is not null, row => row.Id < page.AfterId);
+            return await rows.OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+        }
+
+        if (page.AfterSeverity is var (severity, id))
+        {
+            var lower = Enum.GetValues<Severity>().Where(item => item < severity).ToList();
+            rows = rows.Where(row => lower.Contains(row.Severity) || (row.Severity == severity && row.Id < id));
+        }
+
+        // The names in the database have no useful order.
+        return await rows
+            .OrderByDescending(static row => row.Severity == Severity.Critical ? 4 : row.Severity == Severity.High ? 3 : row.Severity == Severity.Medium ? 2 : row.Severity == Severity.Low ? 1 : 0)
+            .ThenByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<AuditTask>> ListTasksAsync(Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct) => await If(
             If(database.Tasks.Where(row => row.RunId == runId), status is not null, row => row.Status == status),
             page.AfterId is not null, row => row.Id > page.AfterId)
         .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct) => await If(
+            database.Attempts.Where(row => row.TaskId == taskId && database.Tasks.Any(task => task.Id == taskId && task.RunId == runId)),
+            page.AfterNumber is not null, row => row.Fencing < page.AfterNumber)
+        .OrderByDescending(static row => row.Fencing).Take(page.Limit + 1).ToListAsync(ct);
 
 #pragma warning disable CA1309 // Runs in the database, in the same order as the sorting.
     public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct) => await If(
@@ -51,6 +71,13 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
     public async Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct) => await database.Candidates
         .Where(row => row.RunId == runId).GroupBy(static row => row.Status).Select(static group => new { group.Key, Count = group.Count() })
         .ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
+
+    public async Task<(int Calls, long Tokens)> CountExecutionsAsync(Guid runId, CancellationToken ct)
+    {
+        var sum = await database.Executions.Where(row => row.RunId == runId).GroupBy(static _ => 1)
+            .Select(static group => new { Calls = group.Count(), Tokens = group.Sum(static row => row.CountedTokens) }).SingleOrDefaultAsync(ct);
+        return (sum?.Calls ?? 0, sum?.Tokens ?? 0);
+    }
 
     public async Task<IReadOnlyList<AgentExecution>> ListExecutionsAsync(Guid runId, CancellationToken ct) =>
         await database.Executions.Where(row => row.RunId == runId).ToListAsync(ct);
@@ -73,6 +100,9 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         database.AddRange(reports);
         return database.SaveAsync(ct);
     }
+
+    /// <summary>The text of a person is never a pattern.</summary>
+    private static string Pattern(string text) => $"%{text.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("%", @"\%", StringComparison.Ordinal).Replace("_", @"\_", StringComparison.Ordinal)}%";
 
     private static IQueryable<T> If<T>(IQueryable<T> rows, bool condition, Expression<Func<T, bool>> filter) => condition ? rows.Where(filter) : rows;
 }
