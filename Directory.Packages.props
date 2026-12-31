@@ -17,6 +17,13 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
   </ItemGroup>
 
+  <!-- Infrastructure. -->
+  <ItemGroup>
+    <PackageVersion Include="Quartz" Version="4.11.0" />
+    <!-- Aspire asks for 18.1.0, which is vulnerable (GHSA-r5w3-c3gf-w53h). -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
   <!-- Host. -->
   <ItemGroup>
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
@@ -40,8 +47,6 @@
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
-    <!-- Transitive. 18.1.0 is vulnerable (GHSA-r5w3-c3gf-w53h). Remove when Aspire asks for a fixed version itself. -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- Tests. -->

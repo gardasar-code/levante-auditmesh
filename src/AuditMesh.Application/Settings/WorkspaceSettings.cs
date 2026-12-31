@@ -1,0 +1,130 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Graph;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Settings;
+
+/// <summary>
+/// Checked settings of one workspace with all defaults filled in. This form is stored and frozen in every run. It holds names of
+/// credentials, never their values, and is itself a valid part of a settings file.
+/// </summary>
+public sealed record WorkspaceSettings
+{
+    public required WorkspaceId Id { get; init; }
+
+    public required string Provider { get; init; }
+
+    public required LimitSettings Limits { get; init; }
+
+    public required IReadOnlyList<RepositorySettings> Repositories { get; init; }
+
+    public required IReadOnlyList<GroupSettings> Groups { get; init; }
+
+    public required IReadOnlyList<RelationshipSettings> Relationships { get; init; }
+
+    public required IReadOnlyList<ScheduleSettings> Schedules { get; init; }
+
+    public string ToJson() => JsonSerializer.Serialize(this, AuditMeshJson.Options);
+
+    public string Hash() => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this, AuditMeshJson.Options)));
+
+    public static WorkspaceSettings FromJson(string json) =>
+        JsonSerializer.Deserialize<WorkspaceSettings>(json, AuditMeshJson.Options)!;
+
+    /// <summary>A settings file with this workspace only.</summary>
+    public string Export() => JsonSerializer.Serialize(
+        new { schemaVersion = SettingsFile.SupportedVersion, workspaces = (WorkspaceSettings[])[this] }, AuditMeshJson.Options);
+}
+
+/// <summary>Upper limits of one run. What does not fit is reported as deferred.</summary>
+public sealed record LimitSettings
+{
+    /// <summary>Analysis units in one run.</summary>
+    public int MaxUnits { get; init; } = 40;
+
+    /// <summary>A larger file is not analyzed.</summary>
+    public int MaxFileBytes { get; init; } = 256 * 1024;
+
+    /// <summary>Source text of one unit.</summary>
+    public int MaxUnitBytes { get; init; } = 400 * 1024;
+
+    public int MaxFiles { get; init; } = 20_000;
+}
+
+public sealed record RepositorySettings
+{
+    public required RepositoryId Id { get; init; }
+
+    public required SourceSettings Source { get; init; }
+
+    public required string Branch { get; init; }
+
+    public required IReadOnlyList<string> Profiles { get; init; }
+
+    public required IReadOnlyList<string> Exclude { get; init; }
+
+    public required IReadOnlyList<string> Tags { get; init; }
+}
+
+public enum SourceKind
+{
+    /// <summary>A repository on the disk of the server. It is only read.</summary>
+    Local,
+
+    /// <summary>A git server.</summary>
+    Remote,
+}
+
+public sealed record SourceSettings
+{
+    public required SourceKind Kind { get; init; }
+
+    public string? Path { get; init; }
+
+    public string? Url { get; init; }
+
+    public SecretRef? CredentialsRef { get; init; }
+}
+
+public sealed record GroupSettings
+{
+    public required string Id { get; init; }
+
+    public required IReadOnlyList<RepositoryId> Members { get; init; }
+
+    public int MaxGraphDepth { get; init; } = 2;
+}
+
+/// <summary>A dependency the operator knows about. It limits the scope and does not prove that the contract is used.</summary>
+public sealed record RelationshipSettings
+{
+    public required RepositoryId Provider { get; init; }
+
+    public required RepositoryId Consumer { get; init; }
+
+    public required ContractType Type { get; init; }
+
+    /// <summary>For example the name of a package or a route.</summary>
+    public required string Contract { get; init; }
+}
+
+public sealed record ScheduleSettings
+{
+    public required string Id { get; init; }
+
+    /// <summary>Id of a group. Without it the schedule covers <see cref="Repositories"/>, or the whole workspace.</summary>
+    public string? Group { get; init; }
+
+    public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
+
+    public required RunMode Mode { get; init; }
+
+    /// <summary>Quartz format, with seconds.</summary>
+    public required string Cron { get; init; }
+
+    public string? TimeZone { get; init; }
+
+    public bool Enabled { get; init; } = true;
+}

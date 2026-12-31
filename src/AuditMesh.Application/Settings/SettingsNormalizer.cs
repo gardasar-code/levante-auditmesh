@@ -1,0 +1,245 @@
+using Levante.AuditMesh.Domain;
+
+namespace Levante.AuditMesh.Application.Settings;
+
+/// <summary>Fills in the defaults and checks everything one key alone cannot show.</summary>
+public sealed class SettingsNormalizer(IScheduleRules schedules)
+{
+    private const string DefaultBranch = "main";
+
+    private static readonly string[] DefaultExclude =
+        ["**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/.next/**"];
+
+    /// <summary>Providers that can really run today (ADR-006).</summary>
+    public static IReadOnlyList<string> Providers { get; } = ["fake"];
+
+    public SettingsResult Normalize(SettingsFile file)
+    {
+        var problems = new List<SettingsProblem>();
+        if (file.SchemaVersion != SettingsFile.SupportedVersion)
+        {
+            return new SettingsResult([], [new("schemaVersion", $"Only version {SettingsFile.SupportedVersion} is supported.")]);
+        }
+
+        if (file.Workspaces.Count == 0)
+        {
+            problems.Add(new("workspaces", "At least one workspace is required."));
+        }
+
+        Unique(file.Workspaces.Select(static item => item.Id.Value), "workspaces", problems);
+        var workspaces = file.Workspaces.Select((section, index) => Workspace(section, file.Defaults, $"workspaces[{index}]", problems)).ToList();
+        return problems.Count == 0 ? new SettingsResult(workspaces, []) : new SettingsResult([], problems);
+    }
+
+    private WorkspaceSettings Workspace(WorkspaceSection section, DefaultsSection file, string path, List<SettingsProblem> problems)
+    {
+        var defaults = section.Defaults;
+        var provider = section.Provider ?? defaults.Provider ?? file.Provider ?? Providers[0];
+        if (!Providers.Contains(provider))
+        {
+            problems.Add(new($"{path}.provider", $"Available providers: {string.Join(", ", Providers)}."));
+        }
+
+        foreach (var (name, value, max) in ((string, int, int)[])
+        [
+            ("maxUnits", section.Limits.MaxUnits, 1_000), ("maxFileBytes", section.Limits.MaxFileBytes, 4 * 1024 * 1024),
+            ("maxUnitBytes", section.Limits.MaxUnitBytes, 8 * 1024 * 1024), ("maxFiles", section.Limits.MaxFiles, 200_000),
+        ])
+        {
+            if (value < 1 || value > max)
+            {
+                problems.Add(new($"{path}.limits.{name}", $"Must be from 1 to {max}."));
+            }
+        }
+
+        if (section.Repositories.Count == 0)
+        {
+            problems.Add(new($"{path}.repositories", "At least one repository is required."));
+        }
+
+        var known = section.Repositories.Select(static item => item.Id).ToHashSet();
+        Unique(section.Repositories.Select(static item => item.Id.Value), $"{path}.repositories", problems);
+        var repositories = section.Repositories
+            .Select((item, index) => Repository(item, defaults, file, $"{path}.repositories[{index}]", problems)).ToList();
+        foreach (var same in repositories.GroupBy(static item => (item.Source.Path ?? item.Source.Url)?.TrimEnd('/')).Where(static same => same.Count() > 1))
+        {
+            problems.Add(new($"{path}.repositories", $"The same source is used twice: {string.Join(", ", same.Select(static item => item.Id))}."));
+        }
+
+        Unique(section.Groups.Select(static item => item.Id), $"{path}.groups", problems);
+        foreach (var (group, index) in section.Groups.Select(static (item, index) => (item, index)))
+        {
+            var place = $"{path}.groups[{index}]";
+            Identifier(group.Id, place, problems);
+            Known(group.Members, known, $"{place}.members", problems);
+            if (group.Members.Count == 0)
+            {
+                problems.Add(new($"{place}.members", "At least one repository is required."));
+            }
+
+            if (group.MaxGraphDepth is < 1 or > 5)
+            {
+                problems.Add(new($"{place}.maxGraphDepth", "Must be from 1 to 5."));
+            }
+        }
+
+        foreach (var (link, index) in section.Relationships.Select(static (item, index) => (item, index)))
+        {
+            var place = $"{path}.relationships[{index}]";
+            Known([link.Provider, link.Consumer], known, place, problems);
+            if (link.Provider == link.Consumer)
+            {
+                problems.Add(new(place, "The provider and the consumer must be different."));
+            }
+
+            if (link.Contract.Length is 0 or > 200)
+            {
+                problems.Add(new($"{place}.contract", "Must have 1 to 200 characters."));
+            }
+        }
+
+        if (section.Relationships.Distinct().Count() != section.Relationships.Count)
+        {
+            problems.Add(new($"{path}.relationships", "The same relationship is listed twice."));
+        }
+
+        Unique(section.Schedules.Select(static item => item.Id), $"{path}.schedules", problems);
+        return new WorkspaceSettings
+        {
+            Id = section.Id,
+            Provider = provider,
+            Limits = section.Limits,
+            Repositories = repositories,
+            Groups = section.Groups,
+            Relationships = section.Relationships,
+            Schedules = [.. section.Schedules.Select((item, index) =>
+                Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
+        };
+    }
+
+    private static RepositorySettings Repository(
+        RepositorySection section, DefaultsSection workspace, DefaultsSection file, string path, List<SettingsProblem> problems)
+    {
+        Source(section.Source, $"{path}.source", problems);
+        var branch = section.Branch ?? workspace.Branch ?? file.Branch ?? DefaultBranch;
+        if (!IsBranch(branch))
+        {
+            problems.Add(new($"{path}.branch", "Not a valid name of a branch."));
+        }
+
+        var profiles = section.Profiles ?? workspace.Profiles ?? file.Profiles ?? AuditProfiles.All;
+        if (profiles.Count == 0 || profiles.Except(AuditProfiles.All).Any())
+        {
+            problems.Add(new($"{path}.profiles", $"Use one or more of: {string.Join(", ", AuditProfiles.All)}."));
+        }
+
+        IReadOnlyList<string> exclude =
+            [.. DefaultExclude.Concat(file.Exclude ?? []).Concat(workspace.Exclude ?? []).Concat(section.Exclude ?? []).Distinct()];
+        if (exclude.Any(static pattern => pattern.Length is 0 or > 200 || pattern.StartsWith('/') || pattern.Contains("..", StringComparison.Ordinal)))
+        {
+            problems.Add(new($"{path}.exclude", "A pattern is relative to the root of the repository and has no '..'."));
+        }
+
+        return new RepositorySettings
+        {
+            Id = section.Id,
+            Source = section.Source,
+            Branch = branch,
+            Profiles = [.. profiles.Distinct()],
+            Exclude = exclude,
+            Tags = [.. section.Tags.Distinct()],
+        };
+    }
+
+    private static void Source(SourceSettings source, string path, List<SettingsProblem> problems)
+    {
+        if (source.Kind == SourceKind.Local)
+        {
+            if (source.Path is null || !source.Path.StartsWith('/') || source.Path.Split('/').Contains(".."))
+            {
+                problems.Add(new($"{path}.path", "A local source needs an absolute path without '..'."));
+            }
+
+            if (source.Url is not null || source.CredentialsRef is not null)
+            {
+                problems.Add(new(path, "A local source has only a path."));
+            }
+
+            return;
+        }
+
+        // The value is not repeated: a URL is a usual place for a forgotten token.
+        if (!Uri.TryCreate(source.Url, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "ssh"))
+        {
+            problems.Add(new($"{path}.url", "A remote source needs an https:// or ssh:// URL."));
+        }
+        else if (url.UserInfo.Contains(':', StringComparison.Ordinal) || (url.Scheme == "https" && url.UserInfo.Length > 0)
+            || url.Query.Length > 0 || url.Fragment.Length > 0)
+        {
+            problems.Add(new($"{path}.url", "The URL must not contain credentials or parameters. Use credentialsRef."));
+        }
+
+        if (source.Path is not null)
+        {
+            problems.Add(new(path, "A remote source has no path."));
+        }
+    }
+
+    private ScheduleSettings Schedule(
+        ScheduleSettings item, WorkspaceSection workspace, string timeZone, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        Identifier(item.Id, path, problems);
+        if (!schedules.IsValidCron(item.Cron))
+        {
+            problems.Add(new($"{path}.cron", "Not a Quartz expression. It has six or seven fields and starts with seconds: 0 0 4 * * ?"));
+        }
+
+        if (item.Group is not null && workspace.Groups.All(group => group.Id != item.Group))
+        {
+            problems.Add(new($"{path}.group", "There is no group with this id."));
+        }
+
+        if (item.Group is not null && item.Repositories.Count > 0)
+        {
+            problems.Add(new(path, "Use either group or repositories."));
+        }
+
+        Known(item.Repositories, known, $"{path}.repositories", problems);
+        var zone = item.TimeZone ?? timeZone;
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _))
+        {
+            problems.Add(new($"{path}.timeZone", "Unknown time zone. Use a name like Europe/Madrid."));
+        }
+
+        return item with { TimeZone = zone };
+    }
+
+    private static bool IsBranch(string name) => name.Length is > 0 and <= 200
+        && name.All(static symbol => char.IsAsciiLetterOrDigit(symbol) || symbol is '/' or '-' or '_' or '.' or '#')
+        && name[0] is not ('-' or '/' or '.') && !name.EndsWith('/') && !name.EndsWith(".lock", StringComparison.Ordinal)
+        && !name.Contains("..", StringComparison.Ordinal) && !name.Contains("//", StringComparison.Ordinal);
+
+    private static void Identifier(string id, string path, List<SettingsProblem> problems)
+    {
+        if (!WorkspaceId.TryParse(id, out _))
+        {
+            problems.Add(new($"{path}.id", "Use lowercase letters, digits and hyphens."));
+        }
+    }
+
+    private static void Known(IEnumerable<RepositoryId> ids, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        foreach (var id in ids.Where(id => !known.Contains(id)).Distinct())
+        {
+            problems.Add(new(path, $"There is no repository '{id}' in this workspace."));
+        }
+    }
+
+    private static void Unique(IEnumerable<string> ids, string path, List<SettingsProblem> problems)
+    {
+        foreach (var same in ids.GroupBy(static id => id).Where(static same => same.Count() > 1))
+        {
+            problems.Add(new(path, $"The id '{same.Key}' is used {same.Count()} times."));
+        }
+    }
+}

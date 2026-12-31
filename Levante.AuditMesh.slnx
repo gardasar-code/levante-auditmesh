@@ -4,6 +4,7 @@
     <Project Path="src/AuditMesh.Application/AuditMesh.Application.csproj" />
     <Project Path="src/AuditMesh.Domain/AuditMesh.Domain.csproj" />
     <Project Path="src/AuditMesh.Host/AuditMesh.Host.csproj" />
+    <Project Path="src/AuditMesh.Infrastructure/AuditMesh.Infrastructure.csproj" />
     <Project Path="src/AuditMesh.Persistence.Postgres/AuditMesh.Persistence.Postgres.csproj" />
     <Project Path="src/AuditMesh.ServiceDefaults/AuditMesh.ServiceDefaults.csproj" />
   </Folder>
