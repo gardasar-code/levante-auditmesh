@@ -1,11 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Domain.Access;
 
 namespace Levante.AuditMesh.Application.Commands;
 
 /// <summary>The only way to change state: authorization, idempotency and audit trail are the same for every channel.</summary>
-public sealed class CommandExecutor(ICommandJournal journal, TimeProvider time)
+public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, TimeProvider time)
 {
     private const int MaxKeyLength = 200;
 
@@ -38,23 +39,52 @@ public sealed class CommandExecutor(ICommandJournal journal, TimeProvider time)
 
         var key = new CommandKey(access.Actor, TCommand.Name, command.IdempotencyKey);
         var hash = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(command, AuditMeshJson.Options)));
-        return await journal.InTransactionAsync(
+        var (executed, waiting) = await journal.InTransactionAsync(
             key,
             async token =>
             {
                 if (await journal.FindAsync(key, token) is { } previous)
                 {
                     return previous.ContentHash == hash
-                        ? JsonSerializer.Deserialize<TResult>(previous.ResultJson, AuditMeshJson.Options)!
+                        ? (JsonSerializer.Deserialize<TResult>(previous.ResultJson, AuditMeshJson.Options)!, (ApprovalRequest?)null)
                         : throw new IdempotencyConflictException();
                 }
 
+                var (approval, isNew) = access.NeedsApproval(TCommand.Name) ? await gate.RequestAsync(key, hash, command, token) : (null, false);
+                if (approval is not null && approval.StatusAt(time.GetUtcNow()) != ApprovalStatus.Approved)
+                {
+                    if (isNew)
+                    {
+                        await journal.AddAuditAsync(Audit(AuditOutcome.Waiting), token);
+                    }
+
+                    return (default(TResult)!, approval);
+                }
+
                 var result = await handler(command, token);
+                if (approval is not null)
+                {
+                    await gate.UseAsync(approval, token);
+                }
+
                 await journal.AddAsync(new CommandRecord(key, hash, JsonSerializer.Serialize(result, AuditMeshJson.Options)), token);
                 await journal.AddAuditAsync(Audit(AuditOutcome.Accepted), token);
-                return result;
+                return (result, null);
             },
             ct);
+        if (waiting is null)
+        {
+            return executed;
+        }
+
+        // The request itself is saved by now.
+        if (waiting.Status != ApprovalStatus.Refused)
+        {
+            throw new ApprovalRequiredException(waiting.Id, waiting.Workspace, waiting.StatusAt(time.GetUtcNow()) == ApprovalStatus.Expired, waiting.ExpiresAt);
+        }
+
+        await journal.AddAuditAsync(Audit(AuditOutcome.Denied), ct);
+        throw new AccessForbiddenException("A person refused this request. Do not ask for the same again.");
 
         AuditEntry Audit(AuditOutcome outcome) => new()
         {

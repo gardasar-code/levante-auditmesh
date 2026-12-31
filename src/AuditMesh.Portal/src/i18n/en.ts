@@ -1,5 +1,5 @@
 export const en = {
-  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', approvals: 'Approvals', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
   signIn: {
     title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
     refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
@@ -93,6 +93,11 @@ export const en = {
     title: 'Decision', help: 'It is recorded with your name and does not change the code.', status: 'Decision', reason: 'Reason', reasonHelp: 'Write what the next reader has to know.', reasonRequired: 'Enter a reason.', until: 'Valid until', untilHelp: 'After this day the finding is open again.', submit: 'Save the decision', busy: 'Saving…', saved: 'The decision is saved.', choose: 'Choose a decision.',
     options: { acceptedRisk: 'Accept the risk', falsePositive: 'Not a defect', suppressed: 'Hide', open: 'Open again' },
   },
+  approvals: {
+    title: 'Approvals', help: 'Programs ask here before they change something. An approval is for exactly this request, once, within 15 minutes. The texts of a request come from the program: check them.', show: 'Show', waiting: 'Waiting for a decision', empty: 'Nothing waits for a decision.', none: 'No program has asked yet.',
+    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Valid until', state: 'State', decision: 'Decision', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}', refuseOf: 'Refuse: {{what}}, {{requester}}',
+    commands: { start: 'Start an audit', cancel: 'Cancel an audit', recheck: 'Check a finding again', triage: 'Decide about a finding' },
+  },
   recheck: {
     title: 'Check again', help: 'Starts a full audit of {{repositories}}. It looks at this finding again and uses the budget of an ordinary audit.', submit: 'Start the audit', busy: 'Starting…',
   },
@@ -143,7 +148,7 @@ export const en = {
     help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.',
   },
   access: {
-    principals: 'Who has access', help: 'Access is given and taken away in the settings of the installation. Tokens and their hashes are never shown.', name: 'Name', kind: 'Signs in with', kinds: { token: 'Token', oAuth: 'OAuth' }, role: 'Role', where: 'Where', expires: 'Expires', never: 'Never', tools: 'Writing tools of MCP',
+    principals: 'Who has access', help: 'Access is given and taken away in the settings of the installation. Tokens and their hashes are never shown.', name: 'Name', kind: 'Signs in with', kinds: { token: 'Token', oAuth: 'OAuth' }, role: 'Role', where: 'Where', expires: 'Expires', never: 'Never', tools: 'Writing tools of MCP', withApproval: '{{tool}} (with approval)',
     mcp: 'The MCP server of this installation', path: 'Path', writes: 'Writing tools', writesOn: 'allowed for those who have them in the list', writesOff: 'off for everybody', rate: 'Requests in a minute', size: 'Largest answer', authority: 'Authorization server',
   },
   status: {
@@ -151,7 +156,8 @@ export const en = {
     agent: { ready: 'Works', paused: 'Paused', unavailable: 'Does not work', off: 'Not enabled' },
     connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped' },
     approval: { none: 'Not approved', approved: 'Approved', changed: 'Changed since the approval', missing: 'Not offered any more', writes: 'Can change something: not possible' },
-    outcome: { accepted: 'Accepted', denied: 'Denied' },
+    outcome: { accepted: 'Accepted', denied: 'Denied', waiting: 'Waits for a person' },
+    request: { waiting: 'Waiting', approved: 'Approved', refused: 'Refused', used: 'Done', expired: 'Expired' },
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
     finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },
     coverage: { unknown: 'No audit to see', incomplete: 'Not complete', complete: 'Everything planned was checked' },

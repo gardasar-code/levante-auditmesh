@@ -33,3 +33,4 @@ a new one supersedes it.
 | [025](adr-025-releases.md) | A release is tried out completely before anything is published | Accepted |
 | [026](adr-026-publishing-issues.md) | A person approves the exact texts, an outbox writes them once | Accepted |
 | [027](adr-027-comparisons.md) | Comparisons use the same repositories on both sides | Accepted |
+| [028](adr-028-people-and-mcp-clients.md) | The yes of a person is given outside the client; what the MCP server offers | Accepted |

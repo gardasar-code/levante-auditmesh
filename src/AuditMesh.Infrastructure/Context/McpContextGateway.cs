@@ -49,6 +49,11 @@ public sealed class McpContextGateway(ContextOptions options) : IContextGateway
                     {
                         answer = await AskAsync(client, offered, server, question, limited.Token);
                     }
+                    catch (InvalidOperationException exception) when (exception.Message.Contains("input request", StringComparison.Ordinal))
+                    {
+                        // The library has no type of its own for it.
+                        answer = new ContextAnswer(ContextStatus.Denied, "The server asks for a person or a model. Nobody answers during an audit.");
+                    }
                     finally
                     {
                         AuditTelemetry.EndQuestion(activity, answer?.Status ?? ContextStatus.Unavailable, Stopwatch.GetElapsedTime(started));

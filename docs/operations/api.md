@@ -19,6 +19,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
+| `/approvals`, `/approvals/{id}/decision` | [Requests of programs](mcp.md#with-the-approval-of-a-person) that wait for a person |
 | `/trends` | The last `days` and the period before them, over repositories checked completely in both |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Calls and tokens; every call on its own |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | The audit and an earlier one over the repositories of both; the same as Markdown |

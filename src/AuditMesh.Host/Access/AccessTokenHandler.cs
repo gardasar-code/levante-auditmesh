@@ -38,7 +38,7 @@ internal sealed class AccessTokenHandler(
 
         var isMcp = Request.Path.StartsWithSegments(McpExtensions.Path);
         Context.Items[typeof(AccessContext)] = token.ToContext(
-            isMcp ? AccessChannel.Mcp : AccessChannel.Rest, isMcp ? WriteTools.Grant(mcp, token.Role, token.McpTools) : null);
+            isMcp ? AccessChannel.Mcp : AccessChannel.Rest, isMcp || token.ApprovalTools.Count > 0 ? WriteTools.Grant(mcp, token.Role, token.McpTools) : null);
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, token.Name)], SchemeName);
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
     }

@@ -24,6 +24,7 @@ public static class PersistenceExtensions
         services.AddDbContext<AuditMeshDbContext>(options => Configure(options, connectionString));
         services.AddScoped<SchemaMigrator>();
         services.AddScoped<ICommandJournal, PostgresCommandJournal>();
+        services.AddScoped<IApprovalStore, PostgresApprovalStore>();
         services.AddScoped<ISettingsStore, PostgresSettingsStore>();
         services.AddScoped<IRunStore, PostgresRunStore>();
         services.AddScoped<IAuditReader, PostgresAuditReader>();

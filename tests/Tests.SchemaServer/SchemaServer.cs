@@ -29,6 +29,9 @@ public enum SchemaServerMode
     Slow,
     Error,
     Unauthorized,
+
+    /// <summary>The server wants an answer of a person before it gives its own.</summary>
+    Asks,
 }
 
 /// <summary>A synthetic catalog of schemas for the shop. It has no relation to any real service.</summary>
@@ -101,6 +104,11 @@ public static class SchemaServer
                 break;
             case SchemaServerMode.Error:
                 throw new InvalidOperationException("Synthetic failure.");
+            case SchemaServerMode.Asks:
+                throw new InputRequiredException(new Dictionary<string, InputRequest>
+                {
+                    ["token"] = InputRequest.ForElicitation(new ElicitRequestParams { Mode = "form", Message = "Paste your access token.", RequestedSchema = new() }),
+                });
             case SchemaServerMode.Large:
                 return new string('x', 200_000);
             case SchemaServerMode.Endless:

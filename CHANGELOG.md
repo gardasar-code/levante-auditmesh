@@ -45,6 +45,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Pilot:** a [guide](docs/operations/pilot.md) and an automatic run of the whole way with synthetic code; an honest list of [what is not proven](docs/roadmap/mvp-readiness.md) (#37).
 - **Publishing:** a report in SARIF 2.1.0, a [plan of issues](docs/operations/publishing.md) that calls nobody, and an outbox that writes an approved issue once even when the answer is lost (#38).
 - **Portal, trends:** two equal periods and two audits compared over the repositories checked in both, groups and pages for large graphs, every call of an agent, saved filters, reports that say when they expire (#39).
+- **MCP, people and clients:** calls that wait for the approval of a person in the portal, completion of ids, a bridge for clients that start a program, a tested table of protocol revisions (#40).
 
 ### Security
 

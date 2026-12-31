@@ -20,6 +20,11 @@ public sealed record AccessContext
     /// <summary>Names of the commands this caller was given one by one. Null: the role alone decides.</summary>
     public IReadOnlySet<string>? AllowedCommands { get; init; }
 
+    /// <summary>Names of the commands a person has to approve one by one (ADR-028).</summary>
+    public IReadOnlySet<string>? ApprovedCommands { get; init; }
+
+    public bool NeedsApproval(string command) => ApprovedCommands?.Contains(command) ?? false;
+
     public bool MayRun(string command) => AllowedCommands?.Contains(command) ?? true;
 
     public bool CanSee(WorkspaceId workspace) =>

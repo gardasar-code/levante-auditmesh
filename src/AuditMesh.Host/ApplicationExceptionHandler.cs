@@ -19,6 +19,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             InvalidCommandException => StatusCodes.Status400BadRequest,
             IdempotencyConflictException => StatusCodes.Status409Conflict,
             VersionConflictException => StatusCodes.Status412PreconditionFailed,
+            ApprovalRequiredException => StatusCodes.Status409Conflict,
             AgentVersionException => StatusCodes.Status409Conflict,
             ExpiredArtifactException => StatusCodes.Status410Gone,
             DamagedArtifactException => StatusCodes.Status500InternalServerError,

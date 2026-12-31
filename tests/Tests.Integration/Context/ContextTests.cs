@@ -89,6 +89,7 @@ public sealed class ContextTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData(SchemaServerMode.Endless, ContextStatus.Denied, "The answer of the server is too large.")]
     [InlineData(SchemaServerMode.Slow, ContextStatus.Unavailable, "The server did not answer in time.")]
     [InlineData(SchemaServerMode.Error, ContextStatus.Unavailable, "The tool reported an error.")]
+    [InlineData(SchemaServerMode.Asks, ContextStatus.Denied, "The server asks for a person or a model. Nobody answers during an audit.")]
     [InlineData(SchemaServerMode.Unauthorized, ContextStatus.Unavailable, "The server did not accept the credential.")]
     public async Task Should_Report_A_Gap_When_The_Server_Misbehaves(SchemaServerMode mode, ContextStatus status, string reason)
     {

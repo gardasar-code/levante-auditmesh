@@ -31,6 +31,9 @@ public enum AuditOutcome
 {
     Accepted,
     Denied,
+
+    /// <summary>Nothing was done: a person has to approve it.</summary>
+    Waiting,
 }
 
 public sealed record AuditEntry

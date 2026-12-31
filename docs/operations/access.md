@@ -45,7 +45,8 @@ printf %s "$token" | openssl dgst -sha256 -r | cut -d' ' -f1   # goes into the c
 ```
 
 `Name` appears in the audit trail. `ExpiresAt` and `Repositories` are optional; without `Repositories` the whole workspace is
-available. `McpTools` lists the [tools that change something](mcp.md#tools-that-change-something) for a client of MCP.
+available. `McpTools` lists the [tools that change something](mcp.md#tools-that-change-something) for a client of MCP,
+`ApprovalTools` those of them that [wait for a person](mcp.md#with-the-approval-of-a-person).
 
 `Configuration__File` names a JSON file with such settings; it wins over environment variables.
 

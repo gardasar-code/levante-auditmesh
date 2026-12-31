@@ -35,7 +35,7 @@ export function AccessTab() {
                 { title: t('access.role'), cell: (item) => t(`role.${item.role}`) },
                 { title: t('access.where'), cell: (item) => item.grants.map(({ workspace, repositories }) => (repositories.length > 0 ? `${workspace}: ${repositories.join(', ')}` : workspace)).join('; ') },
                 { title: t('access.expires'), cell: (item) => (item.expiresAt ? <Time value={item.expiresAt} /> : t('access.never')) },
-                { title: t('access.tools'), cell: (item) => item.mcpTools.join(', ') || t('common.none') },
+                { title: t('access.tools'), cell: (item) => item.mcpTools.map((tool) => (item.approvalTools.includes(tool) ? t('access.withApproval', { tool }) : tool)).join(', ') || t('common.none') },
               ]}
             />
           </Section>

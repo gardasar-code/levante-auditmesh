@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +40,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton(time ?? TimeProvider.System)
-            .AddPostgresPersistence(connectionString);
+            .AddPostgresPersistence(connectionString)
+            .AddScoped<ApprovalGate>();
         configure?.Invoke(services);
         return services.BuildServiceProvider(validateScopes: true);
     }
@@ -55,6 +57,13 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var command = connection.CreateCommand();
         command.CommandText = $"CREATE DATABASE {name} TEMPLATE {template}";
         await command.ExecuteNonQueryAsync(ct);
-        return new NpgsqlConnectionStringBuilder(Server.GetConnectionString()) { Database = name, MaxPoolSize = 10 }.ConnectionString;
+        // The pool of a finished test must not hold its connections until the end of the run.
+        return new NpgsqlConnectionStringBuilder(Server.GetConnectionString())
+        {
+            Database = name,
+            MaxPoolSize = 10,
+            ConnectionIdleLifetime = 5,
+            ConnectionPruningInterval = 2,
+        }.ConnectionString;
     }
 }

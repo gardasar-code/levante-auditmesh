@@ -25,7 +25,7 @@ internal sealed record AccessView(IReadOnlyList<PrincipalView> Principals, McpSe
     private static PrincipalView Describe(AccessOptions.PrincipalOptions item, PrincipalKind kind, HashSet<WorkspaceId> known) => new(
         item.Name, kind, item.Role, item.ExpiresAt,
         [.. item.ToContext(AccessChannel.Rest, null).Grants.Where(grant => known.Contains(grant.Workspace)).Select(static grant => new GrantView(grant.Workspace, [.. grant.Repositories ?? new HashSet<RepositoryId>()]))],
-        item.McpTools);
+        item.McpTools, item.ApprovalTools);
 }
 
 internal enum PrincipalKind
@@ -40,7 +40,8 @@ internal enum PrincipalKind
 /// <param name="ExpiresAt">Null: never.</param>
 /// <param name="Grants">Where.</param>
 /// <param name="McpTools">Tools that change something. They work only when the server allows them and the role is enough.</param>
-internal sealed record PrincipalView(string Name, PrincipalKind Kind, Role Role, DateTimeOffset? ExpiresAt, IReadOnlyList<GrantView> Grants, IReadOnlyList<string> McpTools);
+/// <param name="ApprovalTools">Those of them that need a person for each call.</param>
+internal sealed record PrincipalView(string Name, PrincipalKind Kind, Role Role, DateTimeOffset? ExpiresAt, IReadOnlyList<GrantView> Grants, IReadOnlyList<string> McpTools, IReadOnlyList<string> ApprovalTools);
 
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Repositories">Empty: all.</param>

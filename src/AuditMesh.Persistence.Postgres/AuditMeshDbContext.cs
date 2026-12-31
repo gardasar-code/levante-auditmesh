@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
@@ -71,6 +72,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<Delivery> Deliveries => Set<Delivery>();
 
     public DbSet<ExternalIssue> ExternalIssues => Set<ExternalIssue>();
+
+    public DbSet<ApprovalRequest> Approvals => Set<ApprovalRequest>();
 
     internal DbSet<ExecutedCommand> Commands => Set<ExecutedCommand>();
 
@@ -256,6 +259,13 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
         });
 
+        modelBuilder.Entity<ApprovalRequest>(static entity =>
+        {
+            entity.ToTable("approvals");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => new { row.Requester, row.Command, row.IdempotencyKey }).IsUnique();
+            entity.Property(static row => row.Content).HasColumnType("jsonb");
+        });
         modelBuilder.Entity<ExecutedCommand>(static entity =>
         {
             entity.ToTable("commands").HasKey(static row => new { row.Actor, row.Command, row.IdempotencyKey });

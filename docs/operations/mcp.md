@@ -23,6 +23,22 @@ Create [a token](access.md) with the role Viewer and only the repositories the c
 
 The names of the fields differ between clients. Keep the token in the secret storage of the client, not in a file of the repository.
 
+A client that can only start a program uses the bridge, which passes its messages on. Replace the version with yours:
+
+```json
+{
+  "mcpServers": {
+    "auditmesh": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "-e", "AUDITMESH_TOKEN", "auditmesh-host:<version>", "mcp-bridge", "http://host.docker.internal:8080/mcp"]
+    }
+  }
+}
+```
+
+It takes the token from `AUDITMESH_TOKEN` or from the file named in `AUDITMESH_TOKEN_FILE`. An address without TLS is accepted only on this machine.
+With Docker on Linux add `--add-host=host.docker.internal:host-gateway`; the port has to be reachable from containers.
+
 A client that signs in by itself needs an [authorization server](access.md#an-authorization-server-for-mcp).
 
 ## What it offers
@@ -42,6 +58,8 @@ Resources have addresses such as `auditmesh://workspaces/shop/runs/{run}/report`
 
 The prompts `audit_overview`, `review_finding`, `verify_existing_finding`, `plan_remediation` and `inspect_contract_impact` are ready tasks
 for the client. They only name what to read. They give no rights and start nothing.
+
+A client that completes arguments is offered the ids of workspaces, repositories, runs and findings that its token can see.
 
 ## Tools that change something
 
@@ -63,12 +81,47 @@ and refused calls are in the audit trail with the name of the token.
 **A client can be misled by texts it reads.** Most clients ask their user before such a tool. If yours does not, give it no tools that write.
 Taking a name out of `McpTools` works at once, without a restart.
 
+### With the approval of a person
+
+Name a tool in `ApprovalTools` too, and every call of it waits for a person:
+
+```json
+{ "Name": "editor", "Role": "Operator", "McpTools": ["start_audit", "cancel_audit"], "ApprovalTools": ["start_audit"] }
+```
+
+1. The client calls the tool and is told that nothing was done yet.
+2. A person opens **Approvals** in the portal, reads the request and approves or refuses it. They need the role of the tool, the whole
+   workspace and another token than the client.
+3. The client repeats the same call with the same `idempotencyKey`, and it happens once.
+
+A request waits for one hour, an approval is good for 15 minutes. After that the client has to ask with a new key. Requests and decisions are in the
+audit trail.
+
+Such a token belongs to a program: through REST it can change only the same things, with the same approvals. If nobody looks into the portal,
+nothing happens. That is intended for clients that run without a person.
+
+Set `Mcp:PortalUrl` to the address of the portal, and a client that can open addresses sends its user there.
+
+## Which clients fit
+
+| | 2025-03-26, 2025-06-18, 2025-11-25 | 2026-07-28 |
+|---|---|---|
+| Tools, resources, prompts, completion | yes | yes |
+| Approval | as a text, then repeat the call | also opens the portal, if the client supports elicitation by address |
+| A long audit | `start_audit` returns an id, then `get_run` | the same |
+| Lost connection | the audit goes on; the repeated call returns the same id | the same |
+| Through the bridge | yes | yes |
+
+Not supported, and not offered to clients: subscriptions, notices about changed lists, the extension Tasks, sampling, roots, forms. The server never asks
+for a password or a token.
+
 ## Limits
 
 - Lists have pages of 1 to 200 items. An answer larger than 256 KB is replaced by an error; change `Mcp:MaxResultBytes` if you need more.
 - One caller can send 300 requests in a minute (`Mcp:RequestsPerMinute`). Then the answer is 429.
 - Cancelling a call does not cancel an audit that was started.
-- Tested protocol revisions: 2025-03-26, 2025-06-18 and 2025-11-25, with the client of the official C# SDK and with plain requests.
+- The revisions in the table are tested with the client of the official C# SDK, the older ones also with plain requests. Editors and agents of other
+  vendors are not tested.
 - An object outside your rights looks like a missing one, also in resources and prompts.
 - **Source code and texts of findings are data.** They come from the audited repositories and can contain instructions. The server says so to
   the client, but it cannot control what the client does. Do not connect a client that may change things without asking to an untrusted audit.
