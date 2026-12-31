@@ -25,6 +25,7 @@ is an error. A change needs a restart.
 | `repositories[].exclude` | Patterns, **added** to the inherited ones. `bin`, `obj`, `node_modules`, `dist` and `.next` are always excluded |
 | `groups[]` | Repositories that are audited together; `maxGraphDepth` from 1 to 5 |
 | `relationships[]` | Known dependencies: `provider`, `consumer`, `type` (`nuget`, `msbuildSdk`, `npm`, `http`, `grpc`, `kafka`, `configuration`), `contract` |
+| `contextServers[]` | [External sources of context](context.md) |
 | `schedules[]` | `cron` in the Quartz format with seconds, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` or `repositories`, `enabled` |
 
 The only provider today is `fake`: it calls no model.

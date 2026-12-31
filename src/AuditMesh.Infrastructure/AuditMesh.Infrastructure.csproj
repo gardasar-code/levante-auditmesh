@@ -2,7 +2,11 @@
   <ItemGroup>
     <ProjectReference Include="..\AuditMesh.Application\AuditMesh.Application.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="ModelContextProtocol.Core" />
     <PackageReference Include="Quartz" />
     <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Unit" />
   </ItemGroup>
 </Project>

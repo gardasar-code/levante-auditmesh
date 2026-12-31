@@ -16,6 +16,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs`, `/runs/{id}` | Аудиты; `POST /runs` запускает, `/cancel` и `/resume` управляют |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Работа прогона, что проверено и что нет |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
+| `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
 | `/runs/{id}/usage` | Вызовы и токены |
 | `/runs/{id}/report` | Отчёт, `format=json` или `format=markdown` |
 | `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `/triage` записывает решение |

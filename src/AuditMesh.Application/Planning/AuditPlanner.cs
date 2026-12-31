@@ -16,7 +16,10 @@ namespace Levante.AuditMesh.Application.Planning;
 public sealed record PlanSource(
     RepositoryInventory Inventory, RepositorySettings Settings, IReadOnlySet<string> Changed, IReadOnlySet<string> Checked);
 
-public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps, IReadOnlyList<GraphEdge> Edges);
+public sealed record AuditPlan(IReadOnlyList<AnalysisUnit> Units, IReadOnlyList<CoverageGap> Gaps, IReadOnlyList<GraphEdge> Edges)
+{
+    public IReadOnlyList<ContextCall> Context { get; init; } = [];
+}
 
 /// <summary>
 /// Cuts repositories into units of work. A pure function. There is no expected number of defects anywhere: an empty answer is as good

@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
@@ -25,7 +27,8 @@ public interface ICandidateStore
 public sealed record CandidateDetails(CandidateStatement Statement, IReadOnlyList<EvidenceAnchor> Anchors);
 
 /// <summary>Asks an agent about one unit. An answer without candidates is a complete result.</summary>
-public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, AgentRunner agents) : IStageHandler
+public sealed class AnalyzeHandler(
+    ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactFiles files, AgentRunner agents) : IStageHandler
 {
     public RunStage Stage => RunStage.Analyze;
 
@@ -58,7 +61,7 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
         var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
         var (batch, failure) = await agents.AskAsync(
-            task, settings.Provider, instructions, evidence.Render(unit.RelatedRepository is { } provider ? new { consumer = unit.Repository, provider } : null), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings.Provider, instructions, evidence.Render(await ReadStatementAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
         if (failure is not null)
         {
@@ -82,6 +85,36 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
                 await candidates.AddAsync(found, token);
                 await plans.SetUnitStatusAsync(run.Id, unit.Key, UnitStatus.Checked, null, token);
             });
+    }
+
+    /// <summary>
+    /// For a link: its sides and what external sources say about it. The verifier does not get these answers: a defect has to be proven
+    /// by the code alone.
+    /// </summary>
+    private async Task<object?> ReadStatementAsync(AuditRun run, AnalysisUnit unit, CancellationToken ct)
+    {
+        if (unit.RelatedRepository is not { } provider)
+        {
+            return null;
+        }
+
+        List<object> external = [];
+        foreach (var call in (await plans.ListContextAsync(run.Id, ct)).Where(call => call.Units.Contains(unit.Key)))
+        {
+            var text = call.Sha256 is { } sha256 ? await files.ReadAsync(run.Workspace, sha256, ct) ?? throw new DamagedArtifactException() : null;
+            external.Add(new
+            {
+                source = call.Server,
+                call.Capability,
+                call.ServerVersion,
+                arguments = JsonSerializer.Deserialize<JsonElement>(call.Arguments),
+                receivedAt = call.RequestedAt,
+                text = text is null ? null : Encoding.UTF8.GetString(text),
+                missing = text is null ? call.Reason : null,
+            });
+        }
+
+        return new { consumer = unit.Repository, provider, external };
     }
 
     /// <summary>One invented place is enough to throw the statement away. It is kept to measure the agent.</summary>

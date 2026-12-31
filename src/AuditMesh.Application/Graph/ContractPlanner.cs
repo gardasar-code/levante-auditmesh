@@ -21,8 +21,7 @@ public static class ContractPlanner
         Guid runId, LimitSettings limits, IReadOnlyList<PlanSource> sources, IReadOnlyList<GraphEdge> edges)
     {
         var groups = edges.Where(static edge => edge.IsCurrent)
-            // Calls written in one file are read together.
-            .GroupBy(static edge => (Consumer: edge.Consumer!.Value, Provider: edge.Provider!.Value, edge.Type, Name: edge.Type == ContractType.Http ? edge.ConsumerPlaces[0].Path : edge.Contract));
+            .GroupBy(static edge => (Consumer: edge.Consumer!.Value, Provider: edge.Provider!.Value, Key: UnitKey(edge)));
         foreach (var group in groups)
         {
             var consumer = sources.First(item => item.Settings.Id == group.Key.Consumer);
@@ -39,7 +38,7 @@ public static class ContractPlanner
                 new AnalysisUnit
                 {
                     RunId = runId,
-                    Key = $"{group.Key.Consumer}>{group.Key.Provider}/{group.Key.Type.ToString().ToLowerInvariant()}/{group.Key.Name}/{AuditProfiles.Contracts}",
+                    Key = group.Key.Key,
                     Repository = group.Key.Consumer,
                     Profile = AuditProfiles.Contracts,
                     ProfileVersion = ProfileCatalog.Contracts.Version,
@@ -55,6 +54,10 @@ public static class ContractPlanner
                 [.. Gap(runId, consumer, usedLeft), .. Gap(runId, provider, offeredLeft)]);
         }
     }
+
+    /// <summary>Key of the unit a current link belongs to. Calls written in one file are read together.</summary>
+    internal static string UnitKey(GraphEdge edge) =>
+        $"{edge.Consumer}>{edge.Provider}/{edge.Type.ToString().ToLowerInvariant()}/{(edge.Type == ContractType.Http ? edge.ConsumerPlaces[0].Path : edge.Contract)}/{AuditProfiles.Contracts}";
 
     /// <summary>The places of the use first, then the files around them.</summary>
     private static List<string> Consumers(ContractFacts consumer, ContractFacts provider, IReadOnlyList<GraphEdge> edges)
