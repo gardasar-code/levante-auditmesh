@@ -7,6 +7,9 @@ How work moves through GitHub, and which repository settings are really applied.
 
 A pull request that depends on an unmerged one targets that branch, and its description starts with `Stacked on #N`.
 
+History is linear in every branch: no merge commits. A branch takes changes of its base by rebase, and is then pushed with
+`--force-with-lease`. Local settings that prevent an accidental merge: `git config merge.ff only`, `git config pull.rebase true`.
+
 1. Review and merge from the bottom.
 2. After a merge, retarget the next pull request to `main` and rebase it: `git rebase --onto origin/main <old base>`. A rebase
    merge rewrites commits, so without this the same change appears twice.
@@ -14,13 +17,15 @@ A pull request that depends on an unmerged one targets that branch, and its desc
 
 ## Repository settings
 
-Observed through the GitHub API on 31 December 2026. "Proposed" is not applied: settings are changed by the owner only.
+Observed through the GitHub API on 31 December 2026. "Proposed" is not applied: settings are changed by the owner
+or on their direct request.
 
 | Setting | Observed | Proposed |
 |---|---|---|
 | Visibility, default branch | Public, `main` | No change |
-| Rulesets and branch protection of `main` | None | Ruleset below |
-| Merge methods | Merge, squash and rebase | Rebase only |
+| Ruleset "Linear history", all branches, no bypass | On | No change |
+| Other rules for `main` | None | Ruleset below |
+| Merge methods | Rebase only | No change |
 | Delete branch after merge | Off | On |
 | Tag protection for `v*` | None | Creation by the administrator only; no update or deletion |
 | Default workflow token | Read, cannot approve pull requests | No change |

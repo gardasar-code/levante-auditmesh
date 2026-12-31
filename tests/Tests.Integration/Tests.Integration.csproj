@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="..\..\src\AuditMesh.Application\AuditMesh.Application.csproj" />
+    <ProjectReference Include="..\..\src\AuditMesh.Host\AuditMesh.Host.csproj" />
     <ProjectReference Include="..\Tests.Fixtures\Tests.Fixtures.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>

@@ -13,6 +13,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 
 - **Local topology:** Aspire starts PostgreSQL, Host and portal with health checks and shared traces; an MCP endpoint at `/mcp` (#5).
 - **Access:** tokens stored as hashes, roles, workspace and repository scopes, the same for the API and MCP (#6).
+- **Database:** schema for runs, queue and findings, a separate migration step, readiness checks the schema version (#8).
 
 ### Security
 
