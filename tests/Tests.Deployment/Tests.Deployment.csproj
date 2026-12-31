@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Only its description is read. Nothing of it is started. -->
+    <ProjectReference Include="..\..\src\AuditMesh.AppHost\AuditMesh.AppHost.csproj" />
+    <ProjectReference Include="..\Tests.Fixtures\Tests.Fixtures.csproj" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

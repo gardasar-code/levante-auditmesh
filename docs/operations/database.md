@@ -13,6 +13,8 @@ export ConnectionStrings__auditmesh="Host=...;Database=auditmesh;Username=...;Pa
 dotnet Levante.AuditMesh.Host.dll migrate
 ```
 
+With `Database__PasswordFile` the password comes from a file and is left out of the connection string.
+
 The command can be repeated and exits with a code other than zero after a failure. While the schema is older or newer than the
 version needs, `/health/ready` answers 503 and `/health/live` stays 200.
 
@@ -22,6 +24,8 @@ version needs, `/health/ready` answers 503 and `/health/live` stays 200.
 A damaged file is reported and not shown. Files are kept for 180 days; their removal is not automatic yet.
 
 ## Backup
+
+In an installation with Compose use [`backup.sh`](deployment.md#backup). By hand:
 
 ```bash
 pg_dump -Fc auditmesh > auditmesh.backup

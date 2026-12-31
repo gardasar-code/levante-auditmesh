@@ -27,3 +27,4 @@ a new one supersedes it.
 | [019](adr-019-consent-to-real-agents.md) | A real agent needs the consent of the installation | Accepted |
 | [020](adr-020-writing-through-mcp.md) | Writing through MCP needs a grant for each tool; tokens of an authorization server | Accepted |
 | [021](adr-021-management-in-the-portal.md) | Every setting has one owner; the portal keeps schedules of operators and can only stop external servers | Accepted |
+| [022](adr-022-delivery-with-compose.md) | Delivery: three images, secrets in files, one service with the engine | Accepted |

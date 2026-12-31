@@ -47,6 +47,8 @@ printf %s "$token" | openssl dgst -sha256 -r | cut -d' ' -f1   # goes into the c
 `Name` appears in the audit trail. `ExpiresAt` and `Repositories` are optional; without `Repositories` the whole workspace is
 available. `McpTools` lists the [tools that change something](mcp.md#tools-that-change-something) for a client of MCP.
 
+`Configuration__File` names a JSON file with such settings; it wins over environment variables.
+
 The same settings work as environment variables: `Access__Tokens__0__Name`. A change of the file works at once, so to take access back
 remove the line. A change of environment variables needs a restart.
 

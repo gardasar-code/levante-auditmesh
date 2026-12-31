@@ -13,12 +13,15 @@ internal sealed partial record ExecutorOptions
     /// <summary>SHA-256 of the token of the Host.</summary>
     public string TokenSha256 { get; init; } = string.Empty;
 
+    /// <summary>Only for a private network of containers. The token and the source code travel without encryption.</summary>
+    public bool AllowNonLoopback { get; init; }
+
     public string DockerSocket { get; init; } = "/var/run/docker.sock";
 
     /// <summary>Another runtime of containers, for example runsc. Empty: the default one.</summary>
     public string? Runtime { get; init; }
 
-    /// <summary>The image of the executor itself, by digest.</summary>
+    /// <summary>The image of the executor itself, by digest. Inside a container it can be left out: the engine knows it.</summary>
     public string Image { get; init; } = string.Empty;
 
     public int MaxJobs { get; init; } = 2;

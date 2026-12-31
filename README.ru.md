@@ -16,10 +16,11 @@ Self-hosted платформа непрерывного AI-аудита исхо
 | Инженерные правила, порядок участия и политика безопасности | В репозитории |
 | Весь путь аудита: запуск вручную или по расписанию, фиксированные коммиты, план, анализ, независимая проверка, находки с историей, отчёт | Работает и проверен на синтетических репозиториях, **с ненастоящим агентом** |
 | Связи и контракты между репозиториями .NET и TypeScript, контекст из внешних MCP-серверов | Работают |
-| REST API, портал и MCP-сервер (только чтение) с одинаковыми правами | Работают |
+| REST API, портал и MCP-сервер с одинаковыми правами | Работают |
 | Настоящие модели | **По умолчанию выключены и с настоящей моделью ещё не проверялись.** Codex и Claude Code работают в песочнице и проверены с выдуманным провайдером. Ненастоящий агент знает несколько шаблонов и ничего не проверяет |
-| Изолированный запуск в одноразовых контейнерах | Работает и проверен враждебными программами, аудит им пока не пользуется |
-| Установка, уведомления, измеренное качество | Ещё не реализованы, см. [план](docs/roadmap/README.ru.md) |
+| Изолированный запуск в одноразовых контейнерах | Работает и проверен враждебными программами |
+| [Установка](docs/operations/deployment.ru.md) через Docker Compose, резервная копия, обновление | Работает. Образы не публикуются, вы собираете их сами |
+| Уведомления, измеренное качество | Ещё не реализованы, см. [план](docs/roadmap/README.ru.md) |
 
 Это первый сквозной срез, а не минимальный продукт. Он показывает, что части работают вместе, и ничего не говорит о качестве находок.
 
@@ -56,7 +57,7 @@ dotnet run --project src/AuditMesh.AppHost
 
 - [План](docs/roadmap/README.ru.md)
 - [Обзор архитектуры](docs/architecture/overview.md) и [решения](docs/adr/README.md) (на английском)
-- [Настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [регрессионные тесты](docs/operations/tests.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
+- [Установка](docs/operations/deployment.ru.md), [настройки](docs/operations/settings.ru.md), [находки](docs/operations/findings.ru.md), [связи между репозиториями](docs/operations/graph.ru.md), [API и отчёты](docs/operations/api.ru.md), [MCP-сервер](docs/operations/mcp.ru.md), [внешний контекст](docs/operations/context.ru.md), [портал](docs/operations/portal.ru.md), [исполнитель](docs/operations/executor.ru.md), [агенты](docs/operations/agents.ru.md), [регрессионные тесты](docs/operations/tests.ru.md), [доступ](docs/operations/access.ru.md), [база данных](docs/operations/database.ru.md) и [модель угроз](docs/security/threat-model.md) (на английском)
 - [Участие](CONTRIBUTING.ru.md), [Безопасность](SECURITY.ru.md), [Список изменений](CHANGELOG.ru.md)
 
 ## Лицензия

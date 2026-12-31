@@ -85,3 +85,9 @@ appsettings.*.local.json
 handoff-state.md
 next-env.d.ts
 *.tsbuildinfo
+
+# An installation prepared inside the repository
+/deploy/backups/
+/deploy/config/
+/deploy/secrets/
+/deploy/sources/
