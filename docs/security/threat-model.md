@@ -1,0 +1,96 @@
+# Threat model
+
+What AuditMesh protects, from whom and with what. The state of every measure is named: **done** is in the code and tested,
+**planned** has an issue. Decisions are in [ADR-007](../adr/adr-007-execution-sandbox.md),
+[ADR-008](../adr/adr-008-shared-access-and-contracts.md) and [ADR-009](../adr/adr-009-portal-and-identity.md).
+
+## What is protected
+
+1. Source code of the analyzed repositories and everything derived from it: findings, excerpts, graph.
+2. Credentials: git, model providers, external MCP servers, database.
+3. The machine AuditMesh runs on and the network around it.
+4. The truth of the result: a report must not hide what was not checked.
+5. The provider budget.
+
+## Who is not trusted
+
+- **The author of any text in an analyzed repository.** Code, comments, documentation, file names and commit messages can hold
+  instructions for a model.
+- **A model and its command-line agent.** The output is a candidate in a fixed schema, never a command.
+- **An external MCP server.** Its tool descriptions can change after the approval.
+- **A user of another workspace.**
+- **A web page open in the same browser** as the portal.
+
+The administrator of the machine and of the database is trusted. A compromised operating system is out of scope.
+
+## Threats and measures
+
+| Threat | Measure | State |
+|---|---|---|
+| A caller reads or changes another workspace | Every use case requires an access context; an object outside the scope looks missing | Contract done; every use case adds its own test |
+| One interface is weaker than another | One command executor for REST, portal and MCP; endpoints are closed unless opened explicitly | Done; parity test planned in #18 |
+| A stolen configuration file gives access | Access tokens are stored as SHA-256, other credentials only as `secret:name` references | Done |
+| A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Contract done, storage in #8 |
+| Nobody knows who did it | Audit trail of accepted and denied commands | Contract done, storage in #8 |
+| The local installation is reachable from the network | The Host refuses to listen outside loopback | Done |
+| DNS rebinding from a web page | List of allowed host names | Done |
+| Script injection takes the credential | The browser holds only an encrypted `HttpOnly` cookie | Planned in #19 |
+| Text in a repository steers the agent | Text is data: scope, tools, network and prompts come from the policy only | Planned in #14 and #22, fixtures in #7 |
+| The agent reads secrets or the host | A disposable container without them | Planned in #22 |
+| The agent sends source code out | Egress allowlist | Planned in #22 |
+| Building the analyzed code attacks the host | A container without credentials and network | Planned in #25 |
+| A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Planned in #10 and #11 |
+| A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#8, #16) |
+| An MCP server changes a tool after the approval | Stored digest, automatic suspension | Planned in #20 |
+| A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
+
+## Isolation
+
+Three workloads never share a process, a credential or a network:
+
+| Workload | Credential | Network |
+|---|---|---|
+| Git fetch | Read access to one repository | That git server |
+| Analysis | One provider account | That provider |
+| Tests | None | None |
+
+The Host has the database password and nothing from this table. Until the broker of #22 exists, only the fake provider can run:
+there is no setting that runs a real agent on the host.
+
+## Egress
+
+The Host itself connects to PostgreSQL and, if configured, to the telemetry collector. Everything else is off by default and
+becomes possible for one named destination at a time: a git server, a provider, an approved MCP server. The resolved address and
+every redirect are checked. Link-local, metadata and private ranges are blocked unless the host is approved explicitly.
+
+There is no telemetry to the authors of AuditMesh.
+
+## Access
+
+Roles, scopes and configuration are described in [Access](../operations/access.md). Rules for code:
+
+- A use case names the right it needs, never a role.
+- "Not found" and "outside your scope" are the same answer, also in counts and in graph edges.
+- The channel is recorded and never widens the access.
+- Authorization is checked before the idempotency record is read: a repeated request of a caller who lost the role is denied.
+
+## Redaction
+
+`Redactor` replaces private keys, credentials in URLs, `Authorization` headers, tokens of known services and values assigned to
+names such as `password` or `token`. It works in linear time.
+
+**It is the last line of defense.** An unusual credential passes, and an ordinary literal may be removed. For this reason:
+
+- logs, traces and metrics never contain source code, prompts, model output or tokens, redacted or not;
+- an excerpt is stored only where evidence needs it, and is limited in length;
+- the message of a validation error does not repeat the refused value.
+
+## Versions of contracts
+
+REST, MCP tools and the access configuration have a version each. `GET /api/v1/system` returns them. An unknown version of the
+configuration and an unknown key in it stop the start. JSON with an unknown member is refused.
+
+## Known gaps
+
+- Local mode has no TLS, no limit on sign-in attempts and no revocation without a restart. The token must be long and random.
+- No independent security audit has been performed.

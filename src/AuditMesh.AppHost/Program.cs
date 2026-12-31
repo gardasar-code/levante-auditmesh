@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Levante.AuditMesh.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -10,10 +13,22 @@ var database = builder.AddPostgres(ResourceNames.Postgres)
     .WithEnvironment("POSTGRES_DB", ResourceNames.Database)
     .AddDatabase(ResourceNames.Database);
 
+// Aspire generates it on every start and shows it in the dashboard. The Host gets only the hash.
+var accessToken = builder.AddParameter(ResourceNames.AccessToken, new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true);
+
 // REST and MCP live in one process (ADR-002).
 var host = builder.AddDotnetProject(ResourceNames.Host, "../AuditMesh.Host/AuditMesh.Host.csproj")
     .WithHttpHealthCheck("/health/ready")
     .WithReference(database)
+    .WithEnvironment("Access__Tokens__0__Name", "local-admin")
+    .WithEnvironment("Access__Tokens__0__Role", "Admin")
+    .WithEnvironment("Access__Tokens__0__Workspaces__0__Id", "demo")
+    .WithEnvironment(async context =>
+    {
+        var token = await accessToken.Resource.GetValueAsync(context.CancellationToken) ?? string.Empty;
+        context.EnvironmentVariables["Access__Tokens__0__Sha256"] =
+            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    })
     .WaitFor(database);
 
 builder.AddJavaScriptApp(ResourceNames.Portal, "../AuditMesh.Portal")
