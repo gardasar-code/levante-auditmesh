@@ -27,6 +27,7 @@ CI runs the same and a few more checks: [Continuous integration](docs/developmen
 |---|---|
 | `src/AuditMesh.Domain` | Rules without any infrastructure |
 | `src/AuditMesh.Application` | Use cases and ports |
+| `src/AuditMesh.Persistence.Postgres` | Schema, migrations and stores. New migration: `dotnet ef migrations add <Name> --project src/AuditMesh.Persistence.Postgres` |
 | `src/AuditMesh.Host` | Composition and thin adapters |
 | `src/AuditMesh.Portal` | Next.js portal: talks only to the REST API, from its server part |
 | `src/AuditMesh.ServiceDefaults` | Telemetry, health and outgoing HTTP of every .NET process |

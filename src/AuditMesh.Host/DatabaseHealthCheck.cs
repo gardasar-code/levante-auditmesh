@@ -1,10 +1,14 @@
+using System.Data.Common;
+using Levante.AuditMesh.Persistence.Postgres;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Npgsql;
 
 namespace Levante.AuditMesh.Host;
 
-/// <summary>The database answers a query. A missing connection string is a failure too: the process has nowhere to work.</summary>
-internal sealed class DatabaseHealthCheck(IConfiguration configuration, IServiceProvider services) : IHealthCheck
+/// <summary>
+/// The database answers and has the schema this version was built for. A missing connection string is a failure too: the process
+/// has nowhere to work.
+/// </summary>
+internal sealed class DatabaseHealthCheck(IConfiguration configuration, IServiceScopeFactory scopes) : IHealthCheck
 {
     public const string ConnectionName = "auditmesh";
 
@@ -17,11 +21,11 @@ internal sealed class DatabaseHealthCheck(IConfiguration configuration, IService
 
         try
         {
-            await using var command = services.GetRequiredService<NpgsqlDataSource>().CreateCommand("SELECT 1");
-            await command.ExecuteScalarAsync(cancellationToken);
-            return HealthCheckResult.Healthy();
+            await using var scope = scopes.CreateAsyncScope();
+            var problem = await scope.ServiceProvider.GetRequiredService<SchemaMigrator>().FindProblemAsync(cancellationToken);
+            return problem is null ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy(problem);
         }
-        catch (NpgsqlException exception)
+        catch (DbException exception)
         {
             return HealthCheckResult.Unhealthy("The database does not answer.", exception);
         }

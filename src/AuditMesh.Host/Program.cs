@@ -1,8 +1,10 @@
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
 using Levante.AuditMesh.Host.Mcp;
+using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.ServiceDefaults;
 using ModelContextProtocol.AspNetCore;
 
@@ -14,8 +16,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(static options => AuditMeshJson.Configure(options.SerializerOptions));
 
-builder.Services.AddNpgsqlDataSource(
+builder.Services.AddPostgresPersistence(
     builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty);
+builder.Services.AddScoped<CommandExecutor>();
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5));
 
@@ -24,6 +27,14 @@ builder.Services.AddMcpServer()
     .WithTools<ProductTools>(AuditMeshJson.Options);
 
 var app = builder.Build();
+
+// A separate step of an installation (ADR-004): changes the schema and exits.
+if (args is ["migrate"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<SchemaMigrator>().ApplyAsync(app.Lifetime.ApplicationStopping);
+    return;
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

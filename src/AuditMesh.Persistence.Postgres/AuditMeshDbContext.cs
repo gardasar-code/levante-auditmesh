@@ -1,0 +1,222 @@
+using System.Text;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace Levante.AuditMesh.Persistence.Postgres;
+
+/// <summary>Schema "auditmesh". The records are immutable, so nothing is tracked between two calls.</summary>
+public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> options) : DbContext(options)
+{
+    public const string Schema = "auditmesh";
+    public const string MigrationsTable = "migrations";
+
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+
+    public DbSet<Repository> Repositories => Set<Repository>();
+
+    public DbSet<Schedule> Schedules => Set<Schedule>();
+
+    public DbSet<AuditRun> Runs => Set<AuditRun>();
+
+    public DbSet<RunSnapshot> Snapshots => Set<RunSnapshot>();
+
+    public DbSet<AuditTask> Tasks => Set<AuditTask>();
+
+    public DbSet<TaskAttempt> Attempts => Set<TaskAttempt>();
+
+    public DbSet<Finding> Findings => Set<Finding>();
+
+    public DbSet<FindingAlias> FindingAliases => Set<FindingAlias>();
+
+    public DbSet<FindingOccurrence> FindingOccurrences => Set<FindingOccurrence>();
+
+    public DbSet<FindingEvent> FindingEvents => Set<FindingEvent>();
+
+    public DbSet<EvidenceArtifact> Artifacts => Set<EvidenceArtifact>();
+
+    internal DbSet<ExecutedCommand> Commands => Set<ExecutedCommand>();
+
+    internal DbSet<AuditLogRow> AuditLog => Set<AuditLogRow>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<WorkspaceId>().HaveConversion<TextConverter<WorkspaceId>>();
+        configurationBuilder.Properties<RepositoryId>().HaveConversion<TextConverter<RepositoryId>>();
+        configurationBuilder.Properties<CommitSha>().HaveConversion<TextConverter<CommitSha>>();
+        configurationBuilder.Properties<Enum>().HaveConversion<string>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.Entity<Workspace>(static entity =>
+        {
+            entity.ToTable("workspaces");
+            entity.Property(static row => row.Configuration).HasColumnType("jsonb");
+        });
+        modelBuilder.Entity<Repository>(static entity =>
+        {
+            entity.ToTable("repositories").HasKey(static row => new { row.Workspace, row.Id });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Schedule>(static entity =>
+        {
+            entity.ToTable("schedules").HasKey(static row => new { row.Workspace, row.Id });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(static row => row.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<AuditRun>(static entity =>
+        {
+            entity.ToTable("runs");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => new { row.Workspace, row.TriggerKey }).IsUnique();
+            entity.HasIndex(static row => new { row.Workspace, row.CreatedAt });
+            entity.Property(static row => row.Configuration).HasColumnType("jsonb");
+            entity.Property(static row => row.Version).IsConcurrencyToken();
+            RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
+        });
+        modelBuilder.Entity<RunSnapshot>(static entity =>
+        {
+            entity.ToTable("run_snapshots").HasKey(static row => new { row.RunId, row.Repository });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+        });
+        modelBuilder.Entity<AuditTask>(static entity =>
+        {
+            entity.ToTable("tasks", static table => table.HasCheckConstraint(
+                "ck_tasks_lease", "(status = 'Leased') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)"));
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.HasIndex(static row => new { row.RunId, row.Stage, row.Key }).IsUnique();
+            entity.HasIndex(static row => row.AvailableAt).HasFilter("status IN ('Pending', 'Leased')");
+            // The order of stages matters in queries.
+            entity.Property(static row => row.Stage).HasConversion<int>();
+            entity.Property(static row => row.Input).HasColumnType("jsonb");
+            entity.Property(static row => row.Result).HasColumnType("jsonb");
+        });
+        modelBuilder.Entity<TaskAttempt>(static entity =>
+        {
+            entity.ToTable("task_attempts").HasKey(static row => new { row.TaskId, row.Fencing });
+            entity.HasOne<AuditTask>().WithMany().HasForeignKey(static row => row.TaskId);
+        });
+
+        modelBuilder.Entity<Finding>(static entity =>
+        {
+            entity.ToTable("findings");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => new { row.Workspace, row.Fingerprint }).IsUnique();
+            entity.HasIndex(static row => new { row.Workspace, row.Status });
+            entity.Property(static row => row.Version).IsConcurrencyToken();
+            RepositoryList(entity.PrimitiveCollection(static row => row.Repositories));
+        });
+        modelBuilder.Entity<FindingAlias>(static entity =>
+        {
+            entity.ToTable("finding_aliases").HasKey(static row => new { row.Workspace, row.Fingerprint });
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+        });
+        modelBuilder.Entity<FindingOccurrence>(static entity =>
+        {
+            entity.ToTable("finding_occurrences").HasKey(static row => new { row.FindingId, row.RunId });
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.Property(static row => row.Details).HasColumnType("jsonb");
+        });
+        modelBuilder.Entity<FindingEvent>(static entity =>
+        {
+            entity.ToTable("finding_events").HasKey(static row => new { row.FindingId, row.Version });
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+        });
+        modelBuilder.Entity<EvidenceArtifact>(static entity =>
+        {
+            entity.ToTable("artifacts").HasKey(static row => new { row.Workspace, row.Sha256 });
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => row.ExpiresAt);
+        });
+
+        modelBuilder.Entity<ExecutedCommand>(static entity =>
+        {
+            entity.ToTable("commands").HasKey(static row => new { row.Actor, row.Command, row.IdempotencyKey });
+            entity.Property(static row => row.Result).HasColumnType("jsonb");
+        });
+        modelBuilder.Entity<AuditLogRow>(static entity =>
+        {
+            entity.ToTable("audit_log");
+            entity.Property(static row => row.Id).UseIdentityAlwaysColumn();
+            entity.HasIndex(static row => row.At);
+        });
+
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entity.GetProperties())
+            {
+                property.SetColumnName(SnakeCase(property.Name));
+            }
+        }
+    }
+
+    private static void RepositoryList(PrimitiveCollectionBuilder<IReadOnlyList<RepositoryId>> list) =>
+        list.ElementType().HasConversion<TextConverter<RepositoryId>>();
+
+    private static string SnakeCase(string name)
+    {
+        var result = new StringBuilder(name.Length + 4);
+        foreach (var symbol in name)
+        {
+            if (char.IsAsciiLetterUpper(symbol) && result.Length > 0)
+            {
+                result.Append('_');
+            }
+
+            result.Append(char.ToLowerInvariant(symbol));
+        }
+
+        return result.ToString();
+    }
+
+    private sealed class TextConverter<T>() : ValueConverter<T, string>(static id => id.Value, static text => Parse<T>(text))
+        where T : struct, ITextValue<T>;
+
+    private static T Parse<T>(string text)
+        where T : struct, ITextValue<T> => T.Parse(text);
+}
+
+/// <summary>A command that was executed and the answer it got.</summary>
+internal sealed record ExecutedCommand
+{
+    public required string Actor { get; init; }
+
+    public required string Command { get; init; }
+
+    public required string IdempotencyKey { get; init; }
+
+    public required string ContentHash { get; init; }
+
+    public required string Result { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+}
+
+internal sealed record AuditLogRow
+{
+    public long Id { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+
+    public required string Actor { get; init; }
+
+    public required AccessChannel Channel { get; init; }
+
+    public required string Command { get; init; }
+
+    public required string Subject { get; init; }
+
+    public required AuditOutcome Outcome { get; init; }
+}
