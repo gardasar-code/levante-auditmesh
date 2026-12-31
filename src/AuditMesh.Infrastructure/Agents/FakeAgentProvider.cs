@@ -38,7 +38,12 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             new CandidateBatch
             {
                 SchemaVersion = CandidateBatch.CurrentVersion,
-                Candidates = request.Instructions.Prompt == PromptCatalog.Reliability ? [.. documents.Where(static item => item.Subject).SelectMany(Analyze)] : [],
+                Candidates = request.Instructions.Prompt switch
+                {
+                    PromptCatalog.Reliability => [.. documents.Where(static item => item.Subject).SelectMany(Analyze)],
+                    AuditProfiles.Contracts => [.. AnalyzeContract(documents)],
+                    _ => [],
+                },
             },
             AuditMeshJson.Options));
         yield return new AgentEvent.Completed();
@@ -49,9 +54,14 @@ public sealed partial class FakeAgentProvider : IAgentProvider
     {
         using var json = JsonDocument.Parse(evidence);
         var statement = json.RootElement.GetProperty("statement");
+        if (statement.GetProperty("rule").GetString() == "contract.response-nullability")
+        {
+            return VerifyContract([.. statement.GetProperty("places").Deserialize<IReadOnlyList<EvidenceAnchor>>(AuditMeshJson.Options)!], documents);
+        }
+
         var place = statement.GetProperty("places")[0].Deserialize<EvidenceAnchor>(AuditMeshJson.Options)!;
         var document = documents.First(item => item.Repository == place.Repository && item.Path == place.Path);
-        var claim = new EvidenceClaim { Repository = place.Repository, Path = place.Path, Symbol = place.Symbol, StartLine = place.StartLine, EndLine = place.EndLine };
+        var claim = Claim(place);
         var lines = document.Text.Split('\n').Index().Skip(place.StartLine - 1).Take(place.EndLine - place.StartLine + 1).ToList();
         var guard = lines.Where(static line => line.Item.Contains("lock (", StringComparison.Ordinal)).Select(static line => line.Index + 1).FirstOrDefault(place.StartLine);
         var verdict = statement.GetProperty("rule").GetString() switch
@@ -61,7 +71,35 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             "reliability.stale-response" => lines.Exists(static line => AwaitedField().IsMatch(line.Item)) ? Verdict.Confirmed : Verdict.Refuted,
             _ => Verdict.Inconclusive,
         };
-        return new VerificationAnswer
+        return Answer(verdict, [claim], [claim with { StartLine = guard, EndLine = guard }]);
+    }
+
+    /// <summary>The provider can give null, and the consumer calls something on the value without a check.</summary>
+    private static VerificationAnswer VerifyContract(List<EvidenceAnchor> places, List<Document> documents)
+    {
+        var lines = places.ConvertAll(place => string.Join('\n', documents.First(item => item.Repository == place.Repository && item.Path == place.Path)
+            .Text.Split('\n')[(place.StartLine - 1)..place.EndLine]));
+        var provider = lines.FindIndex(static text => NullableProperty().IsMatch(text));
+        var consumer = places.FindIndex(static place => !place.Path.EndsWith(".cs", StringComparison.Ordinal));
+        var property = places.Find(static place => place.Path.EndsWith(".cs", StringComparison.Ordinal))?.Symbol?.Split('.')[^1];
+        if (consumer < 0 || property is null)
+        {
+            return Answer(Verdict.Inconclusive, [], []);
+        }
+
+        return provider >= 0 && IsUnguarded(lines[consumer], JsonNamingPolicy.CamelCase.ConvertName(property))
+            ? Answer(Verdict.Confirmed, [.. places.Select(Claim)], [])
+            : Answer(Verdict.Refuted, [], [Claim(places[provider < 0 ? places.FindIndex(static place => place.Path.EndsWith(".cs", StringComparison.Ordinal)) : consumer])]);
+    }
+
+    private static bool IsUnguarded(string text, string property) =>
+        text.Contains($".{property}.", StringComparison.Ordinal) && !text.Contains($".{property} ?", StringComparison.Ordinal);
+
+    private static EvidenceClaim Claim(EvidenceAnchor place) =>
+        new() { Repository = place.Repository, Path = place.Path, Symbol = place.Symbol, StartLine = place.StartLine, EndLine = place.EndLine };
+
+    private static VerificationAnswer Answer(Verdict verdict, IReadOnlyList<EvidenceClaim> evidence, IReadOnlyList<EvidenceClaim> contradictions) =>
+        new()
         {
             SchemaVersion = VerificationAnswer.CurrentVersion,
             Verdict = verdict,
@@ -73,10 +111,47 @@ public sealed partial class FakeAgentProvider : IAgentProvider
             },
             Severity = Severity.Medium,
             Confidence = Confidence.High,
-            Evidence = verdict == Verdict.Confirmed ? [claim] : [],
-            Contradictions = verdict == Verdict.Refuted ? [claim with { StartLine = guard, EndLine = guard }] : [],
+            Evidence = verdict == Verdict.Confirmed ? evidence : [],
+            Contradictions = verdict == Verdict.Refuted ? contradictions : [],
             Missing = verdict == Verdict.Inconclusive ? ["A person or another agent has to look at it."] : [],
         };
+
+    /// <summary>Every use of a field that can be null, guarded or not.</summary>
+    private static IEnumerable<CandidateStatement> AnalyzeContract(List<Document> documents)
+    {
+        foreach (var provider in documents.Where(static item => item.Subject && item.Path.EndsWith(".cs", StringComparison.Ordinal)))
+        {
+            foreach (Match declared in NullableProperty().Matches(provider.Text))
+            {
+                var name = JsonNamingPolicy.CamelCase.ConvertName(declared.Groups["member"].Value);
+                foreach (var consumer in documents.Where(item => item.Subject && item.Repository != provider.Repository && !item.Path.EndsWith(".cs", StringComparison.Ordinal)))
+                {
+                    var use = consumer.Text.IndexOf($".{name}.", StringComparison.Ordinal);
+                    if (use < 0 || Function().Matches(consumer.Text).LastOrDefault(match => match.Index < use) is not { } function)
+                    {
+                        continue;
+                    }
+
+                    var line = Line(consumer.Text, use);
+                    var statement = Statement(
+                        provider, "contract.response-nullability", "A field that can be null is used without a check", declared,
+                        "The provider lets the field be null, the consumer relies on a value.", "The consumer handles a missing value.",
+                        "A call on null ends with an error.", "An answer without the value.", "The user sees an error instead of the data.",
+                        "Looked for a check in the same function.");
+                    yield return statement with
+                    {
+                        Evidence =
+                        [
+                            .. statement.Evidence,
+                            new EvidenceClaim
+                            {
+                                Repository = consumer.Repository, Path = consumer.Path, Symbol = function.Groups["member"].Value, StartLine = line, EndLine = line,
+                            },
+                        ],
+                    };
+                }
+            }
+        }
     }
 
     private static IEnumerable<CandidateStatement> Analyze(Document document)
@@ -156,7 +231,13 @@ public sealed partial class FakeAgentProvider : IAgentProvider
     [GeneratedRegex(@"this\.\w+ = await ")]
     private static partial Regex AwaitedField();
 
-    [GeneratedRegex(@"\bclass\s+(\w+)")]
+    [GeneratedRegex(@"\bpublic\s+(?:required\s+)?\w+\?\s+(?<member>\w+)\s*\{\s*get;[^\n]*")]
+    private static partial Regex NullableProperty();
+
+    [GeneratedRegex(@"\bfunction\s+(?<member>\w+)")]
+    private static partial Regex Function();
+
+    [GeneratedRegex(@"\b(?:class|record)\s+(\w+)")]
     private static partial Regex Type();
 
     /// <summary>A method that keeps a field in a variable and writes the field from it.</summary>

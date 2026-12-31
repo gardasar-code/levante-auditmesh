@@ -149,7 +149,7 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
 
         bool IsCovered(RepositoryId repository)
         {
-            var related = units.Where(unit => unit.Repository == repository && unit.Profile == RuleCatalog.ProfileOf(finding.Rule)).ToList();
+            var related = units.Where(unit => unit.Covers(repository) && unit.Profile == RuleCatalog.ProfileOf(finding.Rule)).ToList();
             return related.Count > 0 && related.All(static unit => unit.Status is UnitStatus.Checked or UnitStatus.Reused);
         }
     }

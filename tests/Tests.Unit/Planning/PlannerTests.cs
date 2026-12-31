@@ -139,7 +139,8 @@ public sealed class PlannerTests
                     new HashSet<string>(),
                     known ?? []),
             ],
-            new Dictionary<RepositoryId, bool> { [Api] = incremental });
+            new Dictionary<RepositoryId, bool> { [Api] = incremental },
+            []);
 
     private static SourceEntry File(string path, long size = 1) => new(path, SourceEntryKind.File, "id", size);
 

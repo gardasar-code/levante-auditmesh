@@ -35,6 +35,11 @@ public sealed record AnalysisUnit
     /// <summary>Paths in the snapshot of the run.</summary>
     public required IReadOnlyList<string> Files { get; init; }
 
+    /// <summary>The provider, when the unit is a link between two repositories. <see cref="Repository"/> is the consumer then.</summary>
+    public RepositoryId? RelatedRepository { get; init; }
+
+    public IReadOnlyList<string> RelatedFiles { get; init; } = [];
+
     public required long Bytes { get; init; }
 
     /// <summary>Hash of the files and of the version of the profile. The same hash means the same question.</summary>
@@ -46,6 +51,11 @@ public sealed record AnalysisUnit
     public UnitStatus Status { get; init; } = UnitStatus.Planned;
 
     public string? Reason { get; init; }
+
+    public IReadOnlyList<string> FilesOf(RepositoryId repository) =>
+        repository == Repository ? Files : repository == RelatedRepository ? RelatedFiles : [];
+
+    public bool Covers(RepositoryId repository) => Repository == repository || RelatedRepository == repository;
 }
 
 public enum GapKind

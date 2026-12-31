@@ -34,12 +34,19 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
         var run = task.Run;
         var settings = WorkspaceSettings.FromJson(run.Configuration);
         var unit = await plans.FindUnitAsync(run.Id, task.Task.Key, ct) ?? throw new InvalidOperationException("The unit is not planned.");
-        var snapshot = (await runs.ListSnapshotsAsync(run.Id, ct)).First(item => item.Repository == unit.Repository);
+        var snapshots = (await runs.ListSnapshotsAsync(run.Id, ct)).Where(item => unit.Covers(item.Repository));
         EvidenceSet evidence;
         try
         {
-            evidence = new EvidenceSet(await EvidenceSet.ReadAsync(
-                sources, run.Workspace, settings.Repositories.First(item => item.Id == unit.Repository), snapshot, unit.Files, ct));
+            List<EvidenceDocument> documents = [];
+            foreach (var snapshot in snapshots)
+            {
+                documents.AddRange(await EvidenceSet.ReadAsync(
+                    sources, run.Workspace, settings.Repositories.First(item => item.Id == snapshot.Repository), snapshot,
+                    unit.FilesOf(snapshot.Repository), ct));
+            }
+
+            evidence = new EvidenceSet(documents);
         }
         catch (SourceException exception)
         {
@@ -48,17 +55,17 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
                 : new TaskOutcome.Blocked(exception.Message);
         }
 
-        var profile = ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
+        var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
         var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
         var (batch, failure) = await agents.AskAsync(
-            task, settings.Provider, instructions, evidence.Render(), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings.Provider, instructions, evidence.Render(unit.RelatedRepository is { } provider ? new { consumer = unit.Repository, provider } : null), CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
         if (failure is not null)
         {
             return failure;
         }
 
-        List<Candidate> found = [.. batch!.Candidates.Select(statement => Check(run.Id, unit.Key, statement, evidence))];
+        List<Candidate> found = [.. batch!.Candidates.Select(statement => Check(unit, statement, evidence))];
         return new TaskOutcome.Completed(
             JsonSerializer.Serialize(
                 new
@@ -78,15 +85,16 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
     }
 
     /// <summary>One invented place is enough to throw the statement away. It is kept to measure the agent.</summary>
-    private static Candidate Check(Guid runId, string unitKey, CandidateStatement statement, EvidenceSet evidence)
+    private static Candidate Check(AnalysisUnit unit, CandidateStatement statement, EvidenceSet evidence)
     {
         var checks = statement.Evidence.Select(evidence.Check).ToList();
-        var problem = checks.Select(static item => item.Problem).FirstOrDefault(static item => item is not null);
+        var problem = checks.Select(static item => item.Problem).FirstOrDefault(static item => item is not null)
+            ?? (unit.RelatedRepository is null || HasBothSides(statement.Evidence.Select(static item => item.Repository)) ? null : "Only one side of the contract is shown.");
         return new Candidate
         {
             Id = Guid.CreateVersion7(),
-            RunId = runId,
-            UnitKey = unitKey,
+            RunId = unit.RunId,
+            UnitKey = unit.Key,
             Rule = statement.Rule,
             Details = JsonSerializer.Serialize(
                 new CandidateDetails(Clean(statement), [.. checks.Select(static item => item.Anchor).OfType<EvidenceAnchor>()]), AuditMeshJson.Options),
@@ -94,6 +102,9 @@ public sealed class AnalyzeHandler(ISourceStore sources, IRunStore runs, IPlanSt
             Reason = problem,
         };
     }
+
+    /// <summary>A contract is broken between two repositories. One side alone shows nothing.</summary>
+    internal static bool HasBothSides(IEnumerable<RepositoryId> repositories) => repositories.Distinct().Skip(1).Any();
 
     private static CandidateStatement Clean(CandidateStatement statement) => statement with
     {

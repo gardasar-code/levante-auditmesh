@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231121103_Lifecycle";
+    public override string LastMigrationId => "20261231122028_Graph";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -382,6 +382,84 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("finding_occurrences", "auditmesh");
             });
 
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Graph.GraphEdge", b =>
+            {
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("Key")
+                    .HasColumnType("text")
+                    .HasColumnName("key");
+
+                b.Property<string>("Consumer")
+                    .HasColumnType("text")
+                    .HasColumnName("consumer");
+
+                b.Property<string>("ConsumerCommit")
+                    .HasColumnType("text")
+                    .HasColumnName("consumer_commit");
+
+                b.Property<string>("ConsumerPlaces")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("consumer_places");
+
+                b.Property<string>("ConsumerVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("consumer_version");
+
+                b.Property<string>("Contract")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("contract");
+
+                b.Property<string>("Note")
+                    .HasColumnType("text")
+                    .HasColumnName("note");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("origin");
+
+                b.Property<string>("Provider")
+                    .HasColumnType("text")
+                    .HasColumnName("provider");
+
+                b.Property<string>("ProviderCommit")
+                    .HasColumnType("text")
+                    .HasColumnName("provider_commit");
+
+                b.Property<string>("ProviderPlaces")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("provider_places");
+
+                b.Property<string>("ProviderVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("provider_version");
+
+                b.Property<string>("Strength")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("strength");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("type");
+
+                b.Property<string>("Version")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("version");
+
+                b.HasKey("RunId", "Key");
+
+                b.ToTable("graph_edges", "auditmesh");
+            });
+
         modelBuilder.Entity("Levante.AuditMesh.Domain.Runs.AnalysisUnit", b =>
             {
                 b.Property<Guid>("RunId")
@@ -418,6 +496,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Reason")
                     .HasColumnType("text")
                     .HasColumnName("reason");
+
+                b.PrimitiveCollection<string[]>("RelatedFiles")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("related_files");
+
+                b.Property<string>("RelatedRepository")
+                    .HasColumnType("text")
+                    .HasColumnName("related_repository");
 
                 b.Property<string>("Repository")
                     .IsRequired()
@@ -944,6 +1031,15 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Domain.Graph.GraphEdge", b =>
+            {
                 b.HasOne("Levante.AuditMesh.Domain.Runs.AuditRun", null)
                     .WithMany()
                     .HasForeignKey("RunId")
