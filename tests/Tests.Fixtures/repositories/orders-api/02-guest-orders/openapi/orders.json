@@ -1,0 +1,32 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Orders", "version": "2.0.0" },
+  "paths": {
+    "/api/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "required": ["id", "customerName", "total"],
+        "properties": {
+          "id": { "type": "integer" },
+          "customerName": { "type": ["string", "null"] },
+          "total": { "type": "number" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}
