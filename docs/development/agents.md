@@ -1,0 +1,36 @@
+# Prompts, answers and providers
+
+How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-agent-providers.md) and
+[ADR-011](../adr/adr-011-evidence-identity-retention.md).
+
+| Part | Where | Trusted |
+|---|---|---|
+| Instructions | `Application/Agents/Prompts/<id>.v<n>.md`, the focus of the profile, the allowed rules | Yes, only our own text |
+| Evidence | JSON with numbered lines of the unit and the documentation of its repository | No |
+| Answer | JSON after `CandidateBatch` | No |
+
+## Rules
+
+- **A prompt is never changed, it gets a new version.** A test keeps the hash of every published text. A new version makes the units of its
+  profile due again.
+- Nothing from a repository goes into the instructions, not even a path.
+- Values that look like credentials are removed from the evidence. The number of lines does not change.
+- An answer is refused as a whole when something is missing, unknown, repeated or too long. The message names the place, not the value.
+- A candidate is rejected when one of its places does not exist in the evidence of that call. Rejected ones are kept to measure agents.
+- An empty answer is a result. No prompt names an expected number of defects.
+- Every call is stored with the provider, its version and model as reported, versions of prompt, schema and profile, and hashes of what was sent.
+  The texts themselves are not stored.
+
+## Failures
+
+| Failure | Reaction |
+|---|---|
+| Quota, rate limit | The task waits and does not use up an attempt |
+| Account not accepted | The run is blocked until an operator resumes it |
+| No answer, timeout, malformed answer | Up to three attempts, then the unit is a gap |
+| The model declined | The unit is a gap |
+
+## The fake provider
+
+`fake` calls no model. It knows three patterns of code and also reports correct code, so that the check has something to refute. It is made
+for tests and for trying the product, **not for an audit**.

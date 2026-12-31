@@ -78,6 +78,8 @@ public sealed partial class FileClassifier(RepositorySettings repository, LimitS
             : file;
     }
 
+    public static SourceLanguage? LanguageOf(string path) => Languages.TryGetValue(Path.GetExtension(path), out var language) ? language : null;
+
     public static bool IsTest(string path) => Test().IsMatch(path);
 
     private static FileClass Excluded(string reason) => new(null, GapKind.Excluded, reason);

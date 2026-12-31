@@ -1,3 +1,4 @@
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Runs;
@@ -21,6 +22,8 @@ public static class PersistenceExtensions
         services.AddScoped<ISettingsStore, PostgresSettingsStore>();
         services.AddScoped<IRunStore, PostgresRunStore>();
         services.AddScoped<IPlanStore, PostgresPlanStore>();
+        services.AddScoped<IAgentExecutionStore, PostgresAgentStore>();
+        services.AddScoped<ICandidateStore, PostgresAgentStore>();
         services.AddScoped<IScheduleStore, PostgresScheduleStore>();
         services.AddScoped<ITaskQueue, PostgresTaskQueue>();
         services.AddSingleton<ITaskLease, PostgresTaskLease>();

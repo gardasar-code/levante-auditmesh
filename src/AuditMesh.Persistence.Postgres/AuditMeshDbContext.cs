@@ -2,6 +2,7 @@ using System.Text;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Domain.Workspaces;
@@ -34,6 +35,10 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<AnalysisUnit> Units => Set<AnalysisUnit>();
 
     public DbSet<CoverageGap> Gaps => Set<CoverageGap>();
+
+    public DbSet<AgentExecution> Executions => Set<AgentExecution>();
+
+    public DbSet<Candidate> Candidates => Set<Candidate>();
 
     public DbSet<Finding> Findings => Set<Finding>();
 
@@ -121,6 +126,18 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("coverage_gaps").HasKey(static row => new { row.RunId, row.Repository, row.Kind, row.Reason });
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+        });
+
+        modelBuilder.Entity<AgentExecution>(static entity =>
+        {
+            entity.ToTable("agent_executions");
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+        });
+        modelBuilder.Entity<Candidate>(static entity =>
+        {
+            entity.ToTable("candidates");
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.Property(static row => row.Details).HasColumnType("jsonb");
         });
 
         modelBuilder.Entity<Finding>(static entity =>

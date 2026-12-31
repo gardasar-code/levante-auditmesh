@@ -18,11 +18,13 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Queue and schedules:** durable queue with leases, retries, cancel, pause and resume; one run for one planned moment (#11).
 - **Sources:** read-only snapshots of local and remote git repositories with fixed commits and a baseline for incremental runs (#10).
 - **Planning:** inventory without running code, versioned profiles for C# and TypeScript, bounded units, a reason for everything that is not checked (#12).
+- **Agents:** provider contract, versioned prompts, strict answers with places checked in the snapshot, a fake provider without a model (#13).
 
 ### Security
 
 - **Local mode:** the Host refuses to listen outside the loopback interface and to start with an unknown setting (#6).
 - **Git:** isolated configuration without hooks and helpers, allowlists of directories and servers, no redirects (#10).
+- **Agents:** source text is sent only as data, without values that look like credentials (#13).
 
 ### Documentation
 

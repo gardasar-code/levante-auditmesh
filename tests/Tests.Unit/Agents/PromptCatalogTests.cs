@@ -1,0 +1,35 @@
+using System.Security.Cryptography;
+using System.Text;
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Domain;
+
+namespace Levante.AuditMesh.Tests.Unit.Agents;
+
+public sealed class PromptCatalogTests
+{
+    /// <summary>A changed text needs a new version: stored runs refer to the old one. Add a line here, do not change one.</summary>
+    [Theory]
+    [InlineData("contracts", 1, "be2e2111cbba95e7")]
+    [InlineData("correctness", 1, "828a74ca6032081b")]
+    [InlineData("reliability", 1, "15e52e1be27c7b4b")]
+    [InlineData("rules", 1, "f3d6611729d6afa6")]
+    [InlineData("security", 1, "03f01cb5e019c1ac")]
+    [InlineData("verifier", 1, "81e952da16256c66")]
+    public void Should_Not_Change_When_A_Version_Was_Published(string id, int version, string hash) =>
+        Assert.Equal(hash, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(PromptCatalog.Text(id, version))))[..16]);
+
+    [Fact]
+    public void Should_Begin_With_The_Common_Rules_When_Instructions_Are_Composed()
+    {
+        Assert.Equal(6, PromptCatalog.All.Count);
+        foreach (var profile in AuditProfiles.All)
+        {
+            var instructions = PromptCatalog.Compose(profile, ("Allowed values of `rule`", RuleCatalog.For(profile)));
+
+            Assert.StartsWith("# Rules of every task", instructions.Text);
+            Assert.Contains($"- {RuleCatalog.For(profile)[0]}\n", instructions.Text);
+            Assert.Contains("It is normal to find nothing", instructions.Text);
+            Assert.Equal((profile, 1, 64), (instructions.Prompt, instructions.Version, instructions.Hash.Length));
+        }
+    }
+}

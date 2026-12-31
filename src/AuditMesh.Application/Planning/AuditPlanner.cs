@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Runs;
@@ -126,7 +127,7 @@ public static class AuditPlanner
 
     private static string Hash(ProfileDefinition profile, List<SourceFile> files)
     {
-        var text = new StringBuilder($"unit/1\0{profile.Id}\0{profile.Language}\0{profile.Version}\0");
+        var text = new StringBuilder($"unit/1\0{profile.Id}\0{profile.Language}\0{profile.Version}\0{PromptCatalog.CurrentVersion(profile.Id)}\0");
         foreach (var file in files)
         {
             text.Append(file.Path).Append('\0').Append(file.ObjectId).Append('\0');

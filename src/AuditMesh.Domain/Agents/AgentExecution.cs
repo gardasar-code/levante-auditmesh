@@ -1,0 +1,75 @@
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Domain.Agents;
+
+public enum AgentFailureKind
+{
+    /// <summary>The program is missing or does not answer.</summary>
+    Unavailable,
+
+    /// <summary>The account is not accepted.</summary>
+    Authentication,
+
+    /// <summary>The account has no more calls until some moment.</summary>
+    Quota,
+
+    /// <summary>Too many calls at once.</summary>
+    RateLimit,
+
+    /// <summary>The model declined.</summary>
+    Refusal,
+    Timeout,
+
+    /// <summary>The answer does not follow the schema or is too large.</summary>
+    Malformed,
+    Cancelled,
+}
+
+/// <summary>Tokens as the provider reported them. Null means that it did not.</summary>
+public sealed record AgentUsage(long? InputTokens = null, long? CachedInputTokens = null, long? OutputTokens = null);
+
+/// <summary>One call of an agent, also a failed one: exactly what was asked, and who answered.</summary>
+public sealed record AgentExecution
+{
+    public required Guid Id { get; init; }
+
+    public required Guid RunId { get; init; }
+
+    public required RunStage Stage { get; init; }
+
+    /// <summary>Key of the task in the queue.</summary>
+    public required string TaskKey { get; init; }
+
+    public required string Provider { get; init; }
+
+    /// <summary>Reported by the provider, otherwise unknown.</summary>
+    public string? ProviderVersion { get; init; }
+
+    public string? Model { get; init; }
+
+    public required string Prompt { get; init; }
+
+    public required int PromptVersion { get; init; }
+
+    /// <summary>Hash of the complete instructions.</summary>
+    public required string InstructionsHash { get; init; }
+
+    /// <summary>Hash of the documents that were sent.</summary>
+    public required string EvidenceHash { get; init; }
+
+    public int? ProfileVersion { get; init; }
+
+    public required int SchemaVersion { get; init; }
+
+    public required DateTimeOffset StartedAt { get; init; }
+
+    public required DateTimeOffset FinishedAt { get; init; }
+
+    public AgentFailureKind? Failure { get; init; }
+
+    public long? InputTokens { get; init; }
+
+    public long? CachedInputTokens { get; init; }
+
+    public long? OutputTokens { get; init; }
+}

@@ -32,11 +32,15 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public Task<string> CreateEmptyAsync(CancellationToken ct) => CreateDatabaseAsync(Name(), "template0", ct);
 
-    public static ServiceProvider CreateServices(string connectionString, TimeProvider? time = null) => new ServiceCollection()
-        .AddLogging()
-        .AddSingleton(time ?? TimeProvider.System)
-        .AddPostgresPersistence(connectionString)
-        .BuildServiceProvider(validateScopes: true);
+    public static ServiceProvider CreateServices(string connectionString, TimeProvider? time = null, Action<IServiceCollection>? configure = null)
+    {
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(time ?? TimeProvider.System)
+            .AddPostgresPersistence(connectionString);
+        configure?.Invoke(services);
+        return services.BuildServiceProvider(validateScopes: true);
+    }
 
     public async ValueTask DisposeAsync() => await Server.DisposeAsync();
 
