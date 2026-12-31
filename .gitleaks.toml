@@ -1,2 +1,8 @@
 [extend]
 useDefault = true
+
+# An invented value from the first version of a redaction test. It is not in the code any more but stays in the history.
+[[allowlists]]
+description = "Invented value in SecretTests"
+regexTarget = "secret"
+regexes = ['^zxcv1234asdf$']
