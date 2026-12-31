@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,7 @@ public static class PersistenceExtensions
         services.AddDbContext<AuditMeshDbContext>(options => Configure(options, connectionString));
         services.AddScoped<SchemaMigrator>();
         services.AddScoped<ICommandJournal, PostgresCommandJournal>();
+        services.AddScoped<ISettingsStore, PostgresSettingsStore>();
         services.AddScoped<IRunStore, PostgresRunStore>();
         return services;
     }

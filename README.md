@@ -33,7 +33,7 @@ border between two repositories.
 
 - [Roadmap](docs/roadmap/README.md)
 - [Architecture overview](docs/architecture/overview.md) and [decisions](docs/adr/README.md)
-- [Access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
+- [Settings](docs/operations/settings.md), [access](docs/operations/access.md), [database](docs/operations/database.md) and [threat model](docs/security/threat-model.md)
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

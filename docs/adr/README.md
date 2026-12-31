@@ -18,3 +18,4 @@ a new one supersedes it.
 | [010](adr-010-aspire-and-compose.md) | Aspire for development, Compose for delivery | Accepted |
 | [011](adr-011-evidence-identity-retention.md) | Evidence, finding identity and retention | Accepted |
 | [012](adr-012-net-11.md) | .NET 11 as the target platform | Accepted |
+| [013](adr-013-infrastructure-project.md) | A project for untrusted input and processes | Accepted |

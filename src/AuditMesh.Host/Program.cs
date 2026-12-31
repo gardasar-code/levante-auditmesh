@@ -1,6 +1,7 @@
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
 using Levante.AuditMesh.Host.Mcp;
@@ -19,14 +20,28 @@ builder.Services.ConfigureHttpJsonOptions(static options => AuditMeshJson.Config
 builder.Services.AddPostgresPersistence(
     builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty);
 builder.Services.AddScoped<CommandExecutor>();
+SettingsLoader.Register(builder.Services);
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5));
+    .AddCheck<DatabaseHealthCheck>("database", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(5))
+    .AddCheck<SettingsLoader>("settings", tags: [ServiceDefaultsExtensions.ReadyTag]);
 
 builder.Services.AddMcpServer()
     .WithHttpTransport(static options => options.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<ProductTools>(AuditMeshJson.Options);
 
 var app = builder.Build();
+
+if (args is ["validate", var file])
+{
+    var result = app.Services.GetRequiredService<ISettingsReader>().Read(await File.ReadAllTextAsync(file));
+    foreach (var line in result.IsValid ? result.Workspaces.Select(static item => $"{item.Id}: valid, {item.Hash()}") : result.Problems.Select(static item => item.ToString()))
+    {
+        Console.WriteLine(line);
+    }
+
+    Environment.ExitCode = result.IsValid ? 0 : 1;
+    return;
+}
 
 // A separate step of an installation (ADR-004): changes the schema and exits.
 if (args is ["migrate"])
