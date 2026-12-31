@@ -83,3 +83,5 @@ appsettings.*.local.json
 .claude/worktrees/
 .claude/settings.local.json
 handoff-state.md
+next-env.d.ts
+*.tsbuildinfo
