@@ -1,7 +1,11 @@
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
 using Levante.AuditMesh.Persistence.Postgres;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -77,6 +81,31 @@ public sealed class SchemaTests(PostgresFixture postgres)
         // The connection string goes through the environment of "env", so it is not a secret here: the server lives for one test run.
         Task<CommandResult> RunMigrationAsync(string value) => Command.RunAsync(
             "env", Path.GetDirectoryName(dll)!, ct, "ConnectionStrings__auditmesh=" + value, "dotnet", dll, "migrate");
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Rows_Of_The_First_Version_When_The_Schema_Is_Upgraded()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var connection = await postgres.CreateEmptyAsync(ct);
+        await using var services = PostgresFixture.CreateServices(connection);
+        await using var scope = services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+        await database.GetService<IMigrator>().MigrateAsync(database.Database.GetMigrations().First(), ct);
+        await ExecuteAsync(connection, """
+            INSERT INTO auditmesh.workspaces VALUES ('shop', '{}', 'hash', now());
+            INSERT INTO auditmesh.schedules VALUES ('shop', 'nightly', '0 0 2 * * ?', 'UTC', true, true, 3);
+            INSERT INTO auditmesh.runs (id, workspace, repositories, mode, trigger, trigger_key, requested_by, configuration, configuration_hash, created_at, status, cancel_requested, version)
+            VALUES (gen_random_uuid(), 'shop', ARRAY['api'], 'Full', 'Manual', 'manual/1', 'tester', '{}', 'hash', now(), 'Succeeded', false, 1);
+            """, ct);
+
+        await MigrateAsync(services, ct);
+
+        var schedule = await database.Schedules.SingleAsync(ct);
+        Assert.True(schedule is { Paused: true, Active: true, Version: 3, Origin: ScheduleOrigin.Settings, Mode: RunMode.Full });
+        Assert.Equal(RunStatus.Succeeded, (await database.Runs.SingleAsync(ct)).Status);
+        // The settings file is stored again at the next start: the first version did not keep everything of it.
+        Assert.Empty((await database.Workspaces.SingleAsync(ct)).ConfigurationHash);
     }
 
     [Fact]

@@ -1,4 +1,8 @@
 // @vitest-environment node
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -49,6 +53,21 @@ test('a sealed token comes back only unchanged, in time and with the same key', 
   expect(open(seal('other'))).toBe('other');
   vi.stubEnv('PORTAL_SESSION_KEY', 'too-short');
   expect(() => seal('x')).toThrow('32 bytes');
+});
+
+test('the key can come from a file, and without a usable one the portal is not ready', async () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'auditmesh-')), 'session-key');
+  api.mockImplementation(() => Promise.resolve(new Response('Healthy')));
+  vi.stubEnv('PORTAL_SESSION_KEY', Buffer.alloc(32, 7).toString('base64'));
+  const sealed = seal('token');
+
+  vi.stubEnv('PORTAL_SESSION_KEY_FILE', file);
+  expect((await ready()).status).toBe(503);
+  writeFileSync(file, '');
+  expect((await ready()).status).toBe(503);
+  writeFileSync(file, `${Buffer.alloc(32, 7).toString('base64')}\n`);
+  expect(open(sealed)).toBe('token');
+  expect((await ready()).status).toBe(200);
 });
 
 test.each([

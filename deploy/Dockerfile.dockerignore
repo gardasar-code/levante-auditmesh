@@ -1,0 +1,15 @@
+# Everything is left out except what the images are built from.
+*
+!global.json
+!nuget.config
+!Directory.Build.props
+!Directory.Packages.props
+!.editorconfig
+!src
+**/bin
+**/obj
+**/node_modules
+**/.next
+**/test-results
+**/*.tsbuildinfo
+**/.env*

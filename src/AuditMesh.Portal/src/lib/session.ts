@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 export const sessionCookie = 'auditmesh-session';
 export const sessionSeconds = 8 * 60 * 60;
@@ -20,11 +21,12 @@ declare global {
 
 /** Without a configured key a restart signs everybody out. In development the module is loaded several times, the key is not. */
 function key(): Buffer {
-  const configured = process.env.PORTAL_SESSION_KEY;
-  if (configured) {
-    const value = Buffer.from(configured, 'base64');
+  const file = process.env.PORTAL_SESSION_KEY_FILE;
+  const configured = file ? readFileSync(file, 'utf8').trim() : process.env.PORTAL_SESSION_KEY;
+  if (file || configured) {
+    const value = Buffer.from(configured ?? '', 'base64');
     if (value.length !== 32) {
-      throw new Error('PORTAL_SESSION_KEY must be 32 bytes in base64.');
+      throw new Error('The session key must be 32 bytes in base64.');
     }
 
     return value;

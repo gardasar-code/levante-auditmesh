@@ -27,6 +27,11 @@ internal static class ExecutorProgram
         builder.AddServiceDefaults();
         // An unknown key stops the start: it can be a mistyped limit.
         var options = builder.Configuration.GetSection(ExecutorOptions.Section).Get<ExecutorOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new ExecutorOptions();
+        if (options.Image.Length == 0 && builder.Configuration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER"))
+        {
+            options = options with { Image = await FindOwnImageAsync(options) };
+        }
+
         var problems = options.Validate().ToList();
         if (problems.Count > 0)
         {
@@ -46,11 +51,13 @@ internal static class ExecutorProgram
         builder.Services.AddHostedService<Maintenance>();
         builder.Services.AddProblemDetails();
         builder.Services.AddHealthChecks().AddCheck<IsolationHealth>("isolation", tags: [ServiceDefaultsExtensions.ReadyTag]).AddCheck<UpdateHealth>("updates", tags: [ServiceDefaultsExtensions.ReadyTag]);
-        builder.WebHost.ConfigureKestrel(server => server.ConfigureEndpointDefaults(static endpoint =>
+        builder.WebHost.ConfigureKestrel(server => server.ConfigureEndpointDefaults(endpoint =>
         {
-            if (endpoint.IPEndPoint is { } address && !IPAddress.IsLoopback(address.Address))
+            if (!options.AllowNonLoopback && endpoint.IPEndPoint is { } address && !IPAddress.IsLoopback(address.Address))
             {
-                throw new InvalidOperationException($"The executor listens on the loopback interface only, not on {address}.");
+                throw new InvalidOperationException(
+                    $"The executor listens on the loopback interface only, not on {address}. "
+                    + $"Set {ExecutorOptions.Section}:{nameof(ExecutorOptions.AllowNonLoopback)} if only the Host can reach the port.");
             }
         }));
 
@@ -79,6 +86,21 @@ internal static class ExecutorProgram
         api.MapPut("/recipes/{name}/jobs/{id:guid}", RunJobAsync);
         await app.RunAsync();
         return 0;
+    }
+
+    /// <summary>The engine names a container after its identifier unless somebody chose another host name.</summary>
+    private static async Task<string> FindOwnImageAsync(ExecutorOptions options)
+    {
+        using var docker = new DockerEngine(options);
+        try
+        {
+            return (await docker.GetAsync($"containers/{Uri.EscapeDataString(Environment.MachineName)}/json", CancellationToken.None)).GetProperty("Image").GetString() ?? string.Empty;
+        }
+        catch (DockerException exception)
+        {
+            await Console.Error.WriteLineAsync($"{ExecutorOptions.Section}: The own image is not known. {exception.Message}");
+            return string.Empty;
+        }
     }
 
     /// <summary>The job lives as long as this request: a caller who goes away cancels it.</summary>

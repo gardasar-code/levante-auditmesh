@@ -1,0 +1,190 @@
+# An installation on one machine. Prepare it with init.sh, see docs/operations/deployment.md.
+# The services, their order and their health checks follow src/AuditMesh.AppHost; a test compares both.
+name: ${AUDITMESH_PROJECT:-auditmesh}
+
+x-container: &container
+  # A missing image is an error. It is never looked for in a public registry, where somebody else could own the name.
+  pull_policy: ${AUDITMESH_PULL_POLICY:-never}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-host: &host
+  <<: *container
+  image: ${AUDITMESH_REGISTRY:-}auditmesh-host:${AUDITMESH_VERSION:?Run init.sh first}
+  environment: &host-environment
+    ConnectionStrings__auditmesh: "Host=${AUDITMESH_DATABASE_HOST:-postgres};Port=${AUDITMESH_DATABASE_PORT:-5432};Database=${AUDITMESH_DATABASE_NAME:-auditmesh};Username=${AUDITMESH_DATABASE_USER:-auditmesh};${AUDITMESH_DATABASE_OPTIONS:-}"
+    Database__PasswordFile: /run/secrets/database-password
+
+services:
+  postgres:
+    <<: *container
+    # Off for a database of your own: remove "database" from COMPOSE_PROFILES.
+    profiles: [database]
+    image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+    pull_policy: missing
+    user: "70:70"
+    environment:
+      POSTGRES_DB: ${AUDITMESH_DATABASE_NAME:-auditmesh}
+      POSTGRES_USER: ${AUDITMESH_DATABASE_USER:-auditmesh}
+      POSTGRES_PASSWORD_FILE: /run/secrets/database-password
+      POSTGRES_INITDB_ARGS: --data-checksums
+    secrets: [database-password]
+    volumes: ["database:/var/lib/postgresql"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777", "/var/run/postgresql:rw,noexec,nosuid,nodev,size=1m,uid=70,gid=70,mode=0775"]
+    networks: [data]
+    shm_size: 256m
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --quiet --username \"$$POSTGRES_USER\" --dbname \"$$POSTGRES_DB\" --host 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 1m
+
+  # Changes the schema and exits. The Host only checks it (ADR-004).
+  migrations:
+    <<: *host
+    command: [migrate]
+    restart: "no"
+    secrets: [database-password]
+    networks: [data, front]
+    mem_limit: 512m
+    pids_limit: 128
+    depends_on:
+      postgres: { condition: service_healthy, required: false }
+
+  # REST and MCP.
+  host:
+    <<: *host
+    environment:
+      <<: *host-environment
+      AllowedHosts: "localhost;127.0.0.1;[::1];host;${AUDITMESH_API_HOSTS:-}"
+      Configuration__File: /config/host.json
+      Settings__File: /config/auditmesh.yaml
+      # Inside a network of containers. The port on the machine is published for the machine only.
+      Access__AllowNonLoopback: "true"
+      Sources__LocalRoots__0: /sources
+      Sources__CacheDirectory: /data/cache
+      Sources__SecretsDirectory: /run/credentials/sources
+      Context__SecretsDirectory: /run/credentials/context
+      Artifacts__Directory: /data/artifacts
+      Sandbox__TokenFile: /run/secrets/executor-token
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: auditmesh-host
+    # The group that may read the sources, when others may not.
+    group_add: ["${AUDITMESH_SOURCES_GROUP:-1654}"]
+    secrets: [database-password, executor-token]
+    volumes:
+      - ./config:/config:ro
+      - ./secrets/sources:/run/credentials/sources:ro
+      - ./secrets/context:/run/credentials/context:ro
+      - ${AUDITMESH_SOURCES:-./sources}:/sources:ro
+      - cache:/data/cache
+      - artifacts:/data/artifacts
+    networks: [data, front, jobs]
+    ports: ["${AUDITMESH_API_ADDRESS:-127.0.0.1:5380}:8080"]
+    mem_limit: ${AUDITMESH_HOST_MEMORY:-2g}
+    pids_limit: 512
+    stop_grace_period: 1m
+    depends_on:
+      postgres: { condition: service_healthy, required: false }
+      migrations: { condition: service_completed_successfully }
+    healthcheck: &http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 1m
+
+  portal:
+    <<: *container
+    image: ${AUDITMESH_REGISTRY:-}auditmesh-portal:${AUDITMESH_VERSION}
+    environment:
+      AUDITMESH_API_URL: http://host:8080
+      PORTAL_SESSION_KEY_FILE: /run/secrets/session-key
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: auditmesh-portal
+    secrets: [session-key]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777", "/portal/.next/cache:rw,noexec,nosuid,nodev,size=64m,uid=1000,gid=1000"]
+    networks: [front]
+    ports: ["${AUDITMESH_PORTAL_ADDRESS:-127.0.0.1:3000}:3000"]
+    mem_limit: 512m
+    pids_limit: 128
+    depends_on:
+      host: { condition: service_healthy }
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health/ready"]
+
+  # Runs agents and tests in containers of their own. The only service with the socket of the engine, which is close to full access
+  # to the machine. Off until "executor" is in COMPOSE_PROFILES.
+  executor:
+    <<: *container
+    profiles: [executor]
+    image: ${AUDITMESH_REGISTRY:-}auditmesh-executor:${AUDITMESH_VERSION}
+    environment:
+      AllowedHosts: "localhost;127.0.0.1;[::1];executor"
+      Configuration__File: /config/executor.json
+      Executor__Installation: ${AUDITMESH_PROJECT:-auditmesh}
+      # Only the Host is in the network with it.
+      Executor__AllowNonLoopback: "true"
+      Executor__StateDirectory: /data/state
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: auditmesh-executor
+    group_add: ["${AUDITMESH_DOCKER_GROUP:-0}"]
+    volumes:
+      - ./config:/config:ro
+      - ./secrets/agents:/run/credentials/agents:ro
+      - ${AUDITMESH_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - executor:/data/state
+    networks: [jobs]
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck: *http-health
+
+  # Reaches the database for backup.sh and restore.sh. Never started by "up".
+  tools:
+    <<: *container
+    profiles: [tools]
+    image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+    pull_policy: missing
+    restart: "no"
+    user: "70:70"
+    entrypoint: [sh, /tools/database.sh]
+    environment:
+      PGHOST: ${AUDITMESH_DATABASE_HOST:-postgres}
+      PGPORT: ${AUDITMESH_DATABASE_PORT:-5432}
+      PGDATABASE: ${AUDITMESH_DATABASE_NAME:-auditmesh}
+      PGUSER: ${AUDITMESH_DATABASE_USER:-auditmesh}
+      PGSSLMODE: ${AUDITMESH_DATABASE_SSLMODE:-prefer}
+      PGSSLROOTCERT: ${AUDITMESH_DATABASE_CA:-}
+    secrets: [database-password]
+    volumes:
+      - ./database.sh:/tools/database.sh:ro
+      - ./config:/config:ro
+    networks: [data, front]
+
+networks:
+  # The database has no way out and nobody else sees it.
+  data: { internal: true }
+  front: {}
+  jobs: {}
+
+volumes:
+  database:
+  cache:
+  artifacts:
+  executor:
+
+secrets:
+  database-password: { file: ./secrets/database-password }
+  session-key: { file: ./secrets/session-key }
+  executor-token: { file: ./secrets/executor-token }

@@ -26,7 +26,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
 
 builder.Services.AddAuditOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty;
+var connectionString = DatabaseConnection.Read(builder.Configuration);
 builder.Services.AddPostgresPersistence(connectionString);
 builder.Services.AddScoped<CommandExecutor>();
 builder.AddBackgroundWork(connectionString);
