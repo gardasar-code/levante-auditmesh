@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './navigation';
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { FindingScreen } from '@/components/findings/FindingScreen';
@@ -172,7 +172,7 @@ test('a viewer sees the runs and no start', async () => {
   stubApi({ [`GET ${w}/runs`]: { body: { items: [data.run(), data.run({ id: 'run-2', scheduleId: 'nightly', status: 'failed' })], nextCursor: 'next' } } });
   const user = show(<RunsScreen workspace="shop" />, { role: 'viewer' });
   expect(await screen.findByText('schedule nightly')).toBeInTheDocument();
-  expect(screen.getByText('Failed')).toBeInTheDocument();
+  expect(within(screen.getByRole('table')).getByText('Failed')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Start an audit' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Next page' }));
   expect(router.replace).toHaveBeenCalledWith('/w/shop/runs?cursor=next', { scroll: false });
@@ -236,6 +236,7 @@ test('a finding shows its places once each, and texts of an agent stay text', as
   expect(screen.getByRole('link', { name: 'Download the test and its result' })).toHaveAttribute('href', `${w}/artifacts/${'d'.repeat(64)}`);
   expect(document.querySelector('img')).toBeNull();
   expect(screen.queryByRole('heading', { name: 'Decision' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Audit of version 1' })).toHaveAttribute('href', '/w/shop/runs/run-1');
 });
 
 test('a decision needs a choice and a reason and names the version it was made for', async () => {
@@ -316,4 +317,118 @@ test('workspaces are listed, and their absence is explained', async () => {
   items = [];
   show(<WorkspacesScreen />);
   expect(await screen.findByText(/No workspace is available to you/)).toBeInTheDocument();
+});
+
+const step = (changes: object = {}) => ({ id: '1', stage: 'analyze', key: 'orders-api/src', status: 'failed', attempts: 2, availableAt: data.at, deferReason: null, error: 'The answer is not valid.', ...changes });
+
+test('every step tells how often it was tried and why it failed', async () => {
+  address.query = 'tab=work&task=failed';
+  const calls = runApi({}, {
+    [`GET ${w}/runs/run-1/tasks`]: { body: { items: [step(), step({ id: '2', key: 'orders-web/src', status: 'pending', error: null, deferReason: 'The provider is busy.' })], nextCursor: null } },
+    [`GET ${w}/runs/run-1/tasks/1/attempts`]: { body: { items: [{ number: 2, startedAt: data.at, finishedAt: '2026-01-05T09:01:05Z', outcome: 'failed', error: 'Out of time.' }, { number: 1, startedAt: data.at, finishedAt: null, outcome: null, error: null }], nextCursor: 'more' } },
+  });
+  const user = show(runScreen);
+
+  expect(await screen.findByText('The answer is not valid.')).toBeInTheDocument();
+  expect(screen.getByText('The provider is busy.')).toBeInTheDocument();
+  expect(calls.find((call) => call.path.includes('/tasks'))!.path).toContain('status=failed');
+  expect(calls.some((call) => call.path.includes('/attempts'))).toBe(false);
+  await user.click(screen.getByRole('button', { name: /Show attempts: .*orders-api\/src/ }));
+  const dialog = await screen.findByRole('dialog');
+  expect(await within(dialog).findByText('Out of time.')).toBeInTheDocument();
+  expect(within(dialog).getByText('0:01:05')).toBeInTheDocument();
+  expect(within(dialog).getByText('No end recorded')).toBeInTheDocument();
+  expect(within(dialog).getByText('Only the last 20 are shown.')).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await user.selectOptions(screen.getByLabelText('Status'), 'blocked');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=work&task=blocked', { scroll: false });
+});
+
+test('steps without attempts, and no steps at all, are explained', async () => {
+  address.query = 'tab=work';
+  let items = [step({ attempts: 0, status: 'pending', error: null })];
+  runApi({}, { [`GET ${w}/runs/run-1/tasks`]: () => ({ body: { items, nextCursor: null } }), [`GET ${w}/runs/run-1/tasks/1/attempts`]: empty });
+  const user = show(runScreen);
+  await user.click(await screen.findByRole('button', { name: /^Show attempts:/ }));
+  expect(await screen.findByText('It was not tried yet.')).toBeInTheDocument();
+  items = [];
+  show(runScreen);
+  expect(await screen.findByText('No step fits this filter.')).toBeInTheDocument();
+});
+
+test('a lost connection shows how old the state is, and the state comes back by itself', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    let lost = false;
+    let status: 'running' | 'partial' = 'running';
+    runApi({}, { [`GET ${w}/runs/run-1`]: () => (lost ? { status: 503, body: {} } : { body: data.details({ status, finishedAt: null }) }) });
+    show(runScreen);
+    expect(await screen.findByText(/audit is running/)).toBeInTheDocument();
+    lost = true;
+    await act(() => vi.advanceTimersByTimeAsync(2_500));
+    expect(await screen.findByText(/^What you see below is from/)).toBeInTheDocument();
+    expect(screen.getByText(/audit is running/)).toBeInTheDocument();
+    lost = false;
+    status = 'partial';
+    await act(() => vi.advanceTimersByTimeAsync(2_500));
+    expect(await screen.findByText(/not everything was checked/)).toBeInTheDocument();
+    expect(screen.queryByText(/^What you see below is from/)).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('the budget says how much of it is used', async () => {
+  address.query = 'tab=usage';
+  runApi({}, { [`GET ${w}/runs/run-1/usage`]: { body: [] } });
+  show(runScreen);
+  expect(await screen.findByText('3 of 200')).toBeInTheDocument();
+  expect(screen.getByText('48,000 of 2,000,000')).toBeInTheDocument();
+});
+
+test('another agent is a choice with a warning, and two clicks are one audit', async () => {
+  const calls = stubApi({ [`GET ${w}/runs`]: empty, [`GET ${w}`]: { body: data.workspace }, [`POST ${w}/runs`]: { status: 201, body: data.run() } });
+  const user = show(<RunsScreen workspace="shop" />);
+  await user.click(await screen.findByRole('button', { name: 'Start an audit' }));
+  const dialog = await screen.findByRole('dialog');
+  const agent = await within(dialog).findByLabelText('Agent');
+  expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  await user.selectOptions(agent, 'codex');
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('Parts of the source code are sent to the agent codex');
+  await user.dblClick(within(dialog).getByRole('button', { name: 'Start' }));
+
+  await waitFor(() => expect(router.push).toHaveBeenCalled());
+  const posts = calls.filter((call) => call.method === 'POST');
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({ body: { agent: { provider: 'codex' } } });
+});
+
+test('filters of the audits live in the address', async () => {
+  address.query = 'status=partial&repository=orders-api&cursor=old';
+  const calls = stubApi({ [`GET ${w}/runs`]: empty, [`GET ${w}`]: { body: data.workspace } });
+  const user = show(<RunsScreen workspace="shop" />);
+  expect(await screen.findByText('No audit fits these filters.')).toBeInTheDocument();
+  const query = new URL(calls.find((call) => call.path.includes('/runs'))!.path, 'http://x').searchParams;
+  expect([query.get('status'), query.get('repository'), query.get('cursor')]).toEqual(['partial', 'orders-api', 'old']);
+  await user.selectOptions(screen.getByLabelText('Status'), '');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?repository=orders-api', { scroll: false });
+  await user.selectOptions(await screen.findByLabelText('Repository'), 'orders-web');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?status=partial&repository=orders-web', { scroll: false });
+});
+
+test('findings are searched and sorted by the API, not by the page', async () => {
+  address.path = '/w/shop/findings';
+  address.query = 'text=null&sort=severity&cursor=old';
+  const calls = stubApi({ [`GET ${w}/findings`]: empty, [`GET ${w}`]: { body: data.workspace } });
+  const user = show(<FindingsScreen workspace="shop" />);
+  const field = await screen.findByRole('searchbox', { name: 'Title or rule' });
+  expect(field).toHaveValue('null');
+  const query = new URL(calls.find((call) => call.path.includes('/findings'))!.path, 'http://x').searchParams;
+  expect([query.get('text'), query.get('sort')]).toEqual(['null', 'severity']);
+  await user.clear(field);
+  await user.type(field, ' retry {Enter}');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/findings?text=retry&sort=severity', { scroll: false });
+  await user.selectOptions(screen.getByLabelText('Order'), 'newest');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/findings?text=null', { scroll: false });
 });

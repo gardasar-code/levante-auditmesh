@@ -33,10 +33,12 @@ import type {
   GetGraphParams,
   GetReportParams,
   GraphView,
+  ListAttemptsParams,
   ListFindingsParams,
   ListRunsParams,
   ListTasksParams,
   ListUnitsParams,
+  PageOfAttemptView,
   PageOfFindingView,
   PageOfRunView,
   PageOfTaskView,
@@ -1305,6 +1307,139 @@ export function useListTasks<TData = Awaited<ReturnType<typeof listTasks>>, TErr
 
 
 
+export const getListAttemptsUrl = (workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/runs/${id}/tasks/${task}/attempts?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/runs/${id}/tasks/${task}/attempts`
+}
+
+/**
+ * @summary The newest first.
+ */
+export const listAttempts = async (workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams, options?: Parameters<typeof request>[1]): Promise<PageOfAttemptView> => {
+
+  return request<PageOfAttemptView>(getListAttemptsUrl(workspace,id,task,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAttemptsQueryKey = (workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/tasks/${task}/attempts`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAttempts>>, ProblemDetails>;
+    }
+
+
+export const getListAttemptsQueryOptions = <TData = Awaited<ReturnType<typeof listAttempts>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAttemptsQueryKey(workspace,id,task,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAttempts>>> = ({ signal }) => listAttempts(workspace,id,task,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined && task !== null && task !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> }
+}
+
+export type ListAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof listAttempts>>>
+export type ListAttemptsQueryError = ProblemDetails
+
+
+/** @summary The newest first. */
+export function useListAttempts<TData = Awaited<ReturnType<typeof listAttempts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    task: string,
+    params: undefined |  ListAttemptsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAttempts>>,
+          TError,
+          Awaited<ReturnType<typeof listAttempts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> }
+/** @summary The newest first. */
+export function useListAttempts<TData = Awaited<ReturnType<typeof listAttempts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAttempts>>,
+          TError,
+          Awaited<ReturnType<typeof listAttempts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> }
+/** @summary The newest first. */
+export function useListAttempts<TData = Awaited<ReturnType<typeof listAttempts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> }
+/** @summary The newest first. */
+export function useListAttempts<TData = Awaited<ReturnType<typeof listAttempts>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    task: string,
+    params?: ListAttemptsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAttempts>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> } {
+
+  const queryOptions = getListAttemptsQueryOptions(workspace,id,task,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAttempts>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListUnitsUrl = (workspace: string,
     id: string,
     params?: ListUnitsParams,) => {
@@ -2020,9 +2155,6 @@ export const getListFindingsUrl = (workspace: string,
   return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/findings?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/findings`
 }
 
-/**
- * @summary The newest first.
- */
 export const listFindings = async (workspace: string,
     params?: ListFindingsParams, options?: Parameters<typeof request>[1]): Promise<PageOfFindingView> => {
 
@@ -2071,7 +2203,6 @@ export type ListFindingsQueryResult = NonNullable<Awaited<ReturnType<typeof list
 export type ListFindingsQueryError = ProblemDetails
 
 
-/** @summary The newest first. */
 export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>, TError = ProblemDetails>(
  workspace: string,
     params: undefined |  ListFindingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFindings>>, TError, TData>> & Pick<
@@ -2083,7 +2214,6 @@ export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFindings>>, TError> }
-/** @summary The newest first. */
 export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>, TError = ProblemDetails>(
  workspace: string,
     params?: ListFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFindings>>, TError, TData>> & Pick<
@@ -2095,13 +2225,11 @@ export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFindings>>, TError> }
-/** @summary The newest first. */
 export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>, TError = ProblemDetails>(
  workspace: string,
     params?: ListFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFindings>>, TError, TData>>, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFindings>>, TError> }
-/** @summary The newest first. */
 export function useListFindings<TData = Awaited<ReturnType<typeof listFindings>>, TError = ProblemDetails>(
  workspace: string,
     params?: ListFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFindings>>, TError, TData>>, request?: SecondParameter<typeof request>}

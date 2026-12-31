@@ -9,13 +9,15 @@ import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
+import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
-import { useListRuns } from '@/lib/generated/api';
+import { useGetWorkspace, useListRuns } from '@/lib/generated/api';
+import { RunStatus } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
 import { isFinal } from '@/lib/runs';
 
@@ -24,9 +26,12 @@ import { StartRunDialog } from './StartRunDialog';
 export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const { t, i18n } = useTranslation();
   const caller = useCaller();
-  const { params } = useQueryParams();
+  const { params, change } = useQueryParams();
+  const settings = useGetWorkspace(workspace);
+  const status = Object.values(RunStatus).find((item) => item === params.get('status'));
+  const repository = params.get('repository') ?? '';
   const [starting, setStarting] = useState(false);
-  const runs = useListRuns(workspace, { cursor: params.get('cursor') ?? undefined, limit: 25 }, {
+  const runs = useListRuns(workspace, { status, repository: repository || undefined, cursor: params.get('cursor') ?? undefined, limit: 25 }, {
     query: { refetchInterval: (query) => (query.state.data?.items.some((run) => !isFinal(run.status)) ? 3_000 : 30_000) },
   });
 
@@ -40,11 +45,27 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
           </Button>
         ) : null}
       </Stack>
+      <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
+        <Filter
+          id="status"
+          label={t('runs.status')}
+          value={status ?? ''}
+          onChange={(value) => change({ status: value, cursor: null })}
+          options={[['', t('common.all')], ...Object.values(RunStatus).map((item) => [item, t(`status.run.${item}`)] as const)]}
+        />
+        <Filter
+          id="repository"
+          label={t('run.repository')}
+          value={repository}
+          onChange={(value) => change({ repository: value, cursor: null })}
+          options={[['', t('common.all')], ...(settings.data?.repositories ?? []).map((item) => [item.id, item.id] as const)]}
+        />
+      </Stack>
       <QueryState query={runs}>
         {(page) => (
           <>
             {page.items.length === 0 ? (
-              <Typography>{t('runs.empty')}</Typography>
+              <Typography>{status || repository ? t('runs.emptyFilter') : t('runs.empty')}</Typography>
             ) : (
               <DataTable
                 label={t('runs.title')}

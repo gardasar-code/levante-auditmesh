@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Reproduction;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
@@ -19,6 +20,9 @@ public sealed record WorkspaceView
     public required WorkspaceId Id { get; init; }
 
     public required string Provider { get; init; }
+
+    /// <summary>What a request for a run can name. The first one is used when it names none.</summary>
+    public required IReadOnlyList<AgentChoice> Agents { get; init; }
 
     public required IReadOnlyList<RepositoryView> Repositories { get; init; }
 
@@ -82,7 +86,15 @@ public sealed record RunView
     };
 }
 
-public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports);
+public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports, BudgetView Budget);
+
+/// <summary>The budget the run started with and what it has used of it.</summary>
+/// <param name="Agent">Who analyzes, unless a profile has its own agent.</param>
+/// <param name="Calls">Calls of agents, also failed ones.</param>
+/// <param name="MaxCalls">Limit of the calls.</param>
+/// <param name="CountedTokens">Reported tokens, and an upper estimate for calls without a report.</param>
+/// <param name="MaxTokens">Limit of the tokens.</param>
+public sealed record BudgetView(AgentChoice Agent, int Calls, int MaxCalls, long CountedTokens, long MaxTokens);
 
 /// <param name="Repository">The repository.</param>
 /// <param name="Ref">Branch.</param>
@@ -97,6 +109,13 @@ public sealed record SnapshotView(RepositoryId Repository, string Ref, CommitSha
 public sealed record ReportView(ReportFormat Format, string Sha256);
 
 public sealed record TaskView(Guid Id, RunStage Stage, string Key, AuditTaskStatus Status, int Attempts, DateTimeOffset AvailableAt, string? DeferReason, string? Error);
+
+/// <param name="Number">Grows with every attempt of the task.</param>
+/// <param name="StartedAt">When a worker took the task.</param>
+/// <param name="FinishedAt">Null while it works and when the worker disappeared.</param>
+/// <param name="Outcome">The state of the task afterwards.</param>
+/// <param name="Error">Why it did not end.</param>
+public sealed record AttemptView(long Number, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, AuditTaskStatus? Outcome, string? Error);
 
 public sealed record UnitView(
     string Key, RepositoryId Repository, RepositoryId? RelatedRepository, string Profile, int ProfileVersion, int Files, long Bytes, int Risk, UnitStatus Status, string? Reason);

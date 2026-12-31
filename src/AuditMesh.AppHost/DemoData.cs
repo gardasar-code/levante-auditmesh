@@ -68,6 +68,9 @@ internal sealed class DemoData : IDisposable
                 source: { kind: local, path: '{{Path.Combine(Sources, "orders-worker")}}' }
             relationships:
               - { provider: orders-api, consumer: orders-web, type: http, contract: orders }
+            agents:
+              # Not enabled in this installation. An audit with it shows what a blocked audit looks like.
+              alternatives: [{ provider: codex }]
             schedules:
               - { id: nightly, cron: '{{cron}}', mode: incremental, repositories: [orders-api, orders-web, orders-worker] }
             contextServers:

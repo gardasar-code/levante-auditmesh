@@ -6,6 +6,50 @@ test.describe.configure({ mode: 'serial' });
 
 const contractFinding = /null|optional/i;
 
+test('an operator continues a blocked audit and stops it', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, tokens.admin);
+  await page.goto('/w/demo/runs');
+  await page.getByRole('button', { name: 'Start an audit' }).click();
+  const dialog = page.getByRole('dialog');
+  // This agent is a choice of the workspace, but the installation does not enable it.
+  await dialog.getByLabel('Agent').selectOption('codex');
+  await expect(dialog.getByRole('alert')).toContainText('codex');
+  await look(page, 'start-agent');
+  await dialog.getByRole('button', { name: 'Start', exact: true }).dblclick();
+
+  await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
+  const blocked = page.getByText('The audit needs an operator.');
+  await expect(blocked).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("The provider 'codex' is not enabled in this installation.").first()).toBeVisible();
+  await look(page, 'blocked');
+
+  await page.getByRole('tab', { name: 'Steps' }).click();
+  await page.getByLabel('Status').selectOption('blocked');
+  await page.getByRole('button', { name: /^Show attempts:/ }).first().click();
+  await expect(page.getByRole('dialog').getByRole('heading')).toContainText('Attempts');
+  await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+  await look(page, 'attempts');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Nothing has changed in the installation, so the audit comes back to the same state.
+  const resumed = page.waitForResponse((response) => response.url().endsWith('/resume'));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  expect((await resumed).ok()).toBe(true);
+  await expect(blocked).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole('button', { name: 'Stop the audit' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByText('The audit was stopped. The results are not complete.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Stop the audit' })).toHaveCount(0);
+
+  // Two clicks have started one audit.
+  await page.goto('/w/demo/runs?status=cancelled');
+  await expect(page.getByRole('table').getByRole('link')).toHaveCount(1);
+});
+
 test('an operator starts an audit, follows it, reads the evidence and decides', async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.goto('/sign-in');
@@ -27,7 +71,7 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(page.getByText(/^Independent check/)).toBeVisible();
   await look(page, 'run');
 
-  for (const tab of ['Coverage', 'Links', 'Usage']) {
+  for (const tab of ['Steps', 'Coverage', 'Links', 'Usage']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tabpanel', { name: tab }).getByRole('heading').first()).toBeVisible();
     await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
@@ -42,6 +86,13 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await page.getByRole('navigation').getByRole('link', { name: 'Findings' }).click();
   await expect(page.getByRole('table')).toBeVisible();
   await look(page, 'findings');
+  await page.getByLabel('Order').selectOption('severity');
+  await page.getByRole('searchbox').fill('no such title');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('searchbox').fill('');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('table')).toBeVisible();
   await page.getByRole('link', { name: contractFinding }).first().click();
 
   // Both ends of the contract, each with its commit and lines.
@@ -92,6 +143,22 @@ test('a viewer reads everything and changes nothing', async ({ page }) => {
   expect(status).toBe(403);
 });
 
+test('files need a session with the right workspace', async ({ page, request }) => {
+  await signIn(page, tokens.viewer);
+  const { finding, run } = await page.evaluate(async () => {
+    const items = async (path: string) => ((await (await fetch(`/api/v1/workspaces/demo/${path}`)).json()) as { items: { id: string; status: string }[] }).items;
+    return { finding: (await items('findings'))[0]!.id, run: (await items('runs')).find((item) => ['partial', 'succeeded'].includes(item.status))!.id };
+  });
+  const files = [`findings/${finding}/evidence`, `runs/${run}/report?format=json`];
+  for (const file of files) {
+    const status = (workspace: string) => page.evaluate(async (path) => (await fetch(path)).status, `/api/v1/workspaces/${workspace}/${file}`);
+    expect(await status('demo'), file).toBe(200);
+    expect(await status('other'), file).toBe(404);
+    // This client has no cookie of the page.
+    expect((await request.get(`/api/v1/workspaces/demo/${file}`)).status(), file).toBe(401);
+  }
+});
+
 test('errors are said as they are', async ({ page, request }) => {
   await page.goto('/w/demo/runs');
   await expect(page).toHaveURL(/\/sign-in/);
@@ -116,7 +183,7 @@ test('every screen fits, in both themes and languages', async ({ page }) => {
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { runs: '/w/demo/runs', run: `${run}`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

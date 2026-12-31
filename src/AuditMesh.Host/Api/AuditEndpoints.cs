@@ -98,6 +98,11 @@ internal static class AuditEndpoints
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>
                 queries.ListTasksAsync(access, workspace, id, status?.Value, PageRequest.Create(cursor, limit), ct))
             .WithName("listTasks");
+        runs.MapGet("/{id:guid}/tasks/{task:guid}/attempts", static (
+                WorkspaceId workspace, Guid id, Guid task, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListAttemptsAsync(access, workspace, id, task, PageRequest.Create(cursor, limit), ct))
+            .WithName("listAttempts").WithSummary("The newest first.");
         runs.MapGet("/{id:guid}/units", static (
                 WorkspaceId workspace, Guid id, Choice<UnitStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>
@@ -124,9 +129,9 @@ internal static class AuditEndpoints
     {
         findings.MapGet("/", static (
                 WorkspaceId workspace, Choice<FindingStatus>[]? status, Choice<Severity>[]? severity, RepositoryId? repository, string? rule,
-                [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, CancellationToken ct) =>
-                queries.ListFindingsAsync(access, workspace, new FindingFilter(status?.Select(static item => item.Value).ToList(), severity?.Select(static item => item.Value).ToList(), repository, rule), PageRequest.Create(cursor, limit), ct))
-            .WithName("listFindings").WithSummary("The newest first.");
+                [Description("A part of the title or the rule.")] string? text, [Description("newest by default.")] Choice<FindingSort>? sort, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListFindingsAsync(access, workspace, new FindingFilter(status?.Select(static item => item.Value).ToList(), severity?.Select(static item => item.Value).ToList(), repository, rule, text, sort?.Value ?? FindingSort.Newest), PageRequest.Create(cursor, limit), ct))
+            .WithName("listFindings");
         findings.MapGet("/{id:guid}", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetFindingAsync(access, workspace, id, ct))
             .WithName("getFinding");
         findings.MapGet("/{id:guid}/evidence", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetEvidenceAsync(access, workspace, id, ct))

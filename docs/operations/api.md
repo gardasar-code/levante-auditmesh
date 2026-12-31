@@ -12,14 +12,15 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 
 | Path under `/api/v1/workspaces/{workspace}` | What it gives |
 |---|---|
-| `/` | Repositories, groups, schedules |
+| `/` | Repositories, groups, schedules, agents to choose from |
 | `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/cancel` and `/resume` control it |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not |
+| `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
 | `/runs/{id}/usage` | Calls and tokens |
 | `/runs/{id}/report` | The report, `format=json` or `format=markdown` |
-| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `/triage` records a decision |
+| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
 | `/schedules/{id}/pause` | Pauses and continues a schedule |
 

@@ -4,19 +4,21 @@ import type { ReactNode } from 'react';
 import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from './ErrorMessage';
+import { formatClock } from './Time';
 
 interface Props<T> {
-  query: Pick<UseQueryResult<T, unknown>, 'data' | 'error' | 'refetch'>;
+  query: Pick<UseQueryResult<T, unknown>, 'data' | 'error' | 'refetch' | 'dataUpdatedAt'>;
   children: (data: T) => ReactNode;
 }
 
 /** Old data stays visible when a later request fails, together with the error: it must not look current. */
 export function QueryState<T>({ query, children }: Readonly<Props<T>>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const error = query.error ? (
     <ErrorMessage
       error={query.error}
@@ -41,6 +43,7 @@ export function QueryState<T>({ query, children }: Readonly<Props<T>>) {
   return (
     <>
       {error}
+      {error ? <Typography color="textSecondary">{t('error.stale', { time: formatClock(query.dataUpdatedAt, i18n.language) })}</Typography> : null}
       {children(query.data)}
     </>
   );

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
@@ -21,20 +22,22 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from '@/components/design/ErrorMessage';
+import { Filter } from '@/components/design/Filter';
 import { QueryState } from '@/components/design/QueryState';
 import { startRun, useGetWorkspace } from '@/lib/generated/api';
-import { RunMode } from '@/lib/generated/model';
+import { RunMode, type AgentChoice } from '@/lib/generated/model';
 
 export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: string; onClose: () => void }>) {
   const { t } = useTranslation();
   const router = useRouter();
   const settings = useGetWorkspace(workspace);
   const [mode, setMode] = useState<RunMode>(RunMode.full);
+  const [agent, setAgent] = useState(0);
   const [left, setLeft] = useState<readonly string[]>([]);
   // One key for one choice: a repeated request does not start a second audit, a changed one is a new request.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const start = useMutation({
-    mutationFn: (repositories: string[]) => startRun(workspace, { mode, repositories }, { headers: { 'Idempotency-Key': key } }),
+    mutationFn: ({ repositories, choice }: { repositories: string[]; choice?: AgentChoice }) => startRun(workspace, { mode, repositories, agent: choice }, { headers: { 'Idempotency-Key': key } }),
     onSuccess: (run) => router.push(`/w/${workspace}/runs/${run.id}`),
   });
   const busy = start.isPending || start.isSuccess;
@@ -43,7 +46,8 @@ export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: str
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="start-title">
       <DialogTitle id="start-title">{t('runs.startTitle')}</DialogTitle>
       <QueryState query={settings}>
-        {({ repositories }) => {
+        {({ repositories, agents }) => {
+          const chosenAgent = agents[agent]!;
           const chosen = repositories.map((item) => item.id).filter((id) => !left.includes(id));
           return (
             <>
@@ -62,6 +66,20 @@ export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: str
                       ))}
                     </RadioGroup>
                   </FormControl>
+                  {agents.length > 1 ? (
+                    <Filter
+                      id="agent"
+                      label={t('runs.agent')}
+                      disabled={busy}
+                      value={String(agent)}
+                      options={agents.map((item, index) => [String(index), item.model ? `${item.provider}, ${item.model}` : item.provider] as const)}
+                      onChange={(value) => {
+                        setAgent(Number(value));
+                        setKey(crypto.randomUUID());
+                      }}
+                    />
+                  ) : null}
+                  {chosenAgent.provider === 'fake' ? null : <Alert severity="warning">{t('runs.leaves', { provider: chosenAgent.provider })}</Alert>}
                   <FormControl component="fieldset" disabled={busy} error={chosen.length === 0}>
                     <FormLabel component="legend">{t('runs.repositories')}</FormLabel>
                     <FormGroup>
@@ -84,7 +102,7 @@ export function StartRunDialog({ workspace, onClose }: Readonly<{ workspace: str
                 <Button onClick={onClose} disabled={busy}>
                   {t('common.cancel')}
                 </Button>
-                <Button variant="contained" loading={busy} loadingPosition="start" disabled={chosen.length === 0} onClick={() => start.mutate(chosen)}>
+                <Button variant="contained" loading={busy} loadingPosition="start" disabled={chosen.length === 0} onClick={() => start.mutate({ repositories: chosen, choice: agent === 0 ? undefined : chosenAgent })}>
                   {busy ? t('runs.busy') : t('runs.submit')}
                 </Button>
               </DialogActions>
