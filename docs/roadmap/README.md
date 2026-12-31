@@ -14,8 +14,10 @@ short overview. The order follows dependencies and promises no dates.
 | [P1 — Integrations and quality](https://github.com/gardasar-code/levante-auditmesh/milestone/5) | #38–46 | SARIF, issue publishing, webhooks, deeper semantic analysis | #46 |
 | [P2 — Scale and controlled fixes](https://github.com/gardasar-code/levante-auditmesh/milestone/6) | #47–51 | Workers, more runtimes, approved fix proposals | #51 |
 
+What is proven for the MVP and what is not: [Is the MVP ready?](mvp-readiness.md)
+
 ## Risks
 
 - Isolation of real agents is not proven until P0-C. Before that only fake agents run.
-- A passing synthetic slice shows that the pipeline works, not that models find defects. Quality is measured in #35.
+- A passing synthetic slice shows that the pipeline works, not that models find defects. The [evaluation](../development/evaluation.md) can measure it, but no real agent was allowed yet.
 - Command-line agents change their output format. Adapters rely on contract tests per version (#23, #24).
