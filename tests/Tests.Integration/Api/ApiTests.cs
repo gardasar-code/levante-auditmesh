@@ -104,13 +104,83 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Should_Refuse_When_A_List_Is_Asked_Out_Of_Bounds()
     {
         using var client = _host.Client("viewer");
-        foreach (var query in (string[])["?limit=0", "?limit=201", "?limit=many", "?cursor=%25%25", "?cursor=bm90LWFuLWlk", "?status=unheard", "?status=1", "?repository=../etc"])
+        foreach (var query in (string[])["?limit=0", "?limit=201", "?limit=many", "?cursor=%25%25", "?cursor=bm90LWFuLWlk", "?status=unheard", "?status=1", "?repository=../etc", "?text=", $"?text={new string('a', 101)}", "?sort=risk", "?sort=severity&cursor=bm90LWFuLWlk"])
         {
             using var response = await client.GetAsync(Findings + query, Ct);
 
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, query);
             Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         }
+    }
+
+    [Fact]
+    public async Task Should_Find_And_Sort_When_A_Person_Looks_For_A_Finding()
+    {
+        await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+        var all = (await GetAsync<Page<FindingView>>(client, Findings)).Items;
+        var ids = all.Select(static item => item.Id).ToList();
+        Assert.True(ids.Count >= 3);
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var rows = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>().Findings;
+            var (newest, middle, oldest) = (ids[0], ids[1], ids[^1]);
+            await rows.Where(row => row.Id == newest).ExecuteUpdateAsync(static row => row.SetProperty(static item => item.Severity, Severity.Low).SetProperty(static item => item.Title, "100% of A_B"), Ct);
+            await rows.Where(row => row.Id == middle).ExecuteUpdateAsync(static row => row.SetProperty(static item => item.Severity, Severity.High), Ct);
+            await rows.Where(row => row.Id == oldest).ExecuteUpdateAsync(static row => row.SetProperty(static item => item.Severity, Severity.Critical), Ct);
+        }
+
+        var sorted = (await GetAsync<Page<FindingView>>(client, $"{Findings}?sort=severity")).Items;
+        Assert.Equal([ids[^1], ids[1], .. ids[2..^1], ids[0]], sorted.Select(static item => item.Id));
+        List<Guid> seen = [];
+        string? cursor = null;
+        do
+        {
+            var page = await GetAsync<Page<FindingView>>(client, $"{Findings}?sort=severity&limit=1&cursor={cursor}");
+            seen.AddRange(page.Items.Select(static item => item.Id));
+            cursor = page.NextCursor;
+        }
+        while (cursor is not null);
+        Assert.Equal(sorted.Select(static item => item.Id), seen);
+
+        Assert.Equal([ids[0]], await FindAsync("100% OF a_b"));
+        // Signs with a meaning in a pattern are only signs.
+        Assert.Empty(await FindAsync("100_"));
+        Assert.Empty(await FindAsync("A%B"));
+        Assert.Empty(await FindAsync("\\"));
+        Assert.Equal(all.Where(static item => item.Rule.Contains("contract", StringComparison.Ordinal)).Select(static item => item.Id), await FindAsync("Contract."));
+
+        async Task<IEnumerable<Guid>> FindAsync(string text) =>
+            (await GetAsync<Page<FindingView>>(client, $"{Findings}?text={Uri.EscapeDataString(text)}")).Items.Select(static item => item.Id);
+    }
+
+    [Fact]
+    public async Task Should_Show_Attempts_And_The_Budget_When_A_Run_Is_Read()
+    {
+        var id = await _host.RunAsync(Ct);
+        var other = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+        var task = (await GetAsync<Page<TaskView>>(client, $"{Runs}/{id}/tasks")).Items[0];
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+            database.Add(new TaskAttempt { TaskId = task.Id, Fencing = 7, Worker = "worker-with-a-private-name", StartedAt = TestData.Now, FinishedAt = TestData.Now.AddSeconds(2), Outcome = AuditTaskStatus.Pending, Error = "The provider does not answer." });
+            await database.SaveChangesAsync(Ct);
+        }
+
+        var path = $"{Runs}/{id}/tasks/{task.Id}/attempts";
+        var attempts = (await GetAsync<Page<AttemptView>>(client, path)).Items;
+        Assert.Equal([new AttemptView(7, TestData.Now, TestData.Now.AddSeconds(2), AuditTaskStatus.Pending, "The provider does not answer."), attempts[^1]], attempts);
+        Assert.Equal((1, AuditTaskStatus.Completed), (attempts[^1].Number, attempts[^1].Outcome));
+        Assert.DoesNotContain("private-name", await client.GetStringAsync(path, Ct), StringComparison.Ordinal);
+        var first = await GetAsync<Page<AttemptView>>(client, $"{path}?limit=1");
+        Assert.Equal(1, Assert.Single((await GetAsync<Page<AttemptView>>(client, $"{path}?limit=1&cursor={first.NextCursor}")).Items).Number);
+        // The task belongs to another run.
+        Assert.Empty((await GetAsync<Page<AttemptView>>(client, $"{Runs}/{other}/tasks/{task.Id}/attempts")).Items);
+
+        var budget = (await GetAsync<RunDetails>(client, $"{Runs}/{id}")).Budget;
+        var calls = (await GetAsync<List<UsageView>>(client, $"{Runs}/{id}/usage")).Sum(static item => item.Calls);
+        Assert.Equal(("fake", calls, 300, 0, 3_000_000), (budget.Agent.Provider, budget.Calls, budget.MaxCalls, budget.CountedTokens, budget.MaxTokens));
     }
 
     [Fact]
@@ -194,7 +264,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         using var viewer = _host.Client("viewer");
         var contract = (await GetAsync<Page<FindingView>>(viewer, $"{Findings}?repository=orders-web&rule=contract.response-nullability")).Items.Single();
         var report = (await GetAsync<RunDetails>(viewer, $"{Runs}/{id}")).Reports[0].Sha256;
-        string[] hidden = [$"{Runs}/{id}", $"{Runs}/{id}/report", $"{Runs}/{id}/tasks", $"{Findings}/{contract.Id}", $"/api/v1/workspaces/shop/artifacts/{report}", $"{Findings}?repository=orders-web"];
+        string[] hidden = [$"{Runs}/{id}", $"{Runs}/{id}/report", $"{Runs}/{id}/tasks", $"{Runs}/{id}/tasks/{id}/attempts", $"{Findings}/{contract.Id}", $"/api/v1/workspaces/shop/artifacts/{report}", $"{Findings}?repository=orders-web"];
 
         foreach (var name in (string[])["api-only", "stranger"])
         {

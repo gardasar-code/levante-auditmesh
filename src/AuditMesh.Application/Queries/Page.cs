@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Domain.Findings;
 
 namespace Levante.AuditMesh.Application.Queries;
 
@@ -24,6 +26,17 @@ public sealed record PageRequest
 
     /// <summary>Position in a list ordered by an id.</summary>
     public Guid? AfterId => After is null ? null : Guid.TryParse(After, out var id) ? id : throw InvalidCursor();
+
+    /// <summary>Position in a list ordered by a number.</summary>
+    public long? AfterNumber => After is null ? null : long.TryParse(After, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : throw InvalidCursor();
+
+    /// <summary>Position in a list ordered by severity and id.</summary>
+    public (Severity Severity, Guid Id)? AfterSeverity => After?.Split('/') switch
+    {
+        null => null,
+        [var name, var text] when Enum.TryParse<Severity>(name, out var severity) && Enum.IsDefined(severity) && Guid.TryParse(text, out var id) => (severity, id),
+        _ => throw InvalidCursor(),
+    };
 
     /// <summary>Throws for a limit out of bounds. A silently smaller page would look like the end of the list.</summary>
     public static PageRequest Create(string? cursor, int? limit)

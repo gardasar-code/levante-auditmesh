@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
@@ -51,6 +52,7 @@ public sealed class AuditQueries(
         {
             Id = workspace,
             Provider = current.Provider,
+            Agents = [new AgentChoice { Provider = current.Provider, Model = current.Model }, .. current.Agents.Alternatives],
             Repositories = [.. current.Repositories.Where(item => access.CanSee(workspace, item.Id)).Select(static item => new RepositoryView(item.Id, item.Branch, item.Profiles, item.Tags))],
             Groups = [.. current.Groups.Where(group => group.Members.All(id => access.CanSee(workspace, id))).Select(static group => new GroupView(group.Id, group.Members))],
             Schedules =
@@ -71,10 +73,13 @@ public sealed class AuditQueries(
     public async Task<RunDetails> GetRunAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
     {
         var run = await FindRunAsync(access, workspace, id, ct);
+        var frozen = WorkspaceSettings.FromJson(run.Configuration);
+        var (calls, tokens) = await reader.CountExecutionsAsync(id, ct);
         return new RunDetails(
             RunView.From(run),
             [.. (await runs.ListSnapshotsAsync(id, ct)).Select(SnapshotView.From)],
-            [.. (await reader.ListReportsAsync(id, ct)).Select(static item => new ReportView(item.Format, item.Sha256))]);
+            [.. (await reader.ListReportsAsync(id, ct)).Select(static item => new ReportView(item.Format, item.Sha256))],
+            new BudgetView(new AgentChoice { Provider = frozen.Provider, Model = frozen.Model }, calls, frozen.Limits.MaxCalls, tokens, frozen.Limits.MaxTokens));
     }
 
     public async Task<Page<TaskView>> ListTasksAsync(
@@ -83,6 +88,13 @@ public sealed class AuditQueries(
         await FindRunAsync(access, workspace, runId, ct);
         return page.Cut(await reader.ListTasksAsync(runId, status, page, ct), static task => task.Id.ToString())
             .Select(static task => new TaskView(task.Id, task.Stage, task.Key, task.Status, task.Attempts, task.AvailableAt, task.DeferReason, task.Error));
+    }
+
+    public async Task<Page<AttemptView>> ListAttemptsAsync(AccessContext access, WorkspaceId workspace, Guid runId, Guid taskId, PageRequest page, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return page.Cut(await reader.ListAttemptsAsync(runId, taskId, page, ct), static item => item.Fencing.ToString(CultureInfo.InvariantCulture))
+            .Select(static item => new AttemptView(item.Fencing, item.StartedAt, item.FinishedAt, item.Outcome, item.Error));
     }
 
     public async Task<Page<UnitView>> ListUnitsAsync(
@@ -137,8 +149,14 @@ public sealed class AuditQueries(
         AccessContext access, WorkspaceId workspace, FindingFilter filter, PageRequest page, CancellationToken ct)
     {
         access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
+        if (filter.Text is { } text && (string.IsNullOrWhiteSpace(text) || text.Length > FindingFilter.MaxText || text.Any(char.IsControl)))
+        {
+            throw new Commands.InvalidCommandException($"The text to look for has 1 to {FindingFilter.MaxText} characters.");
+        }
+
         return page.Cut(
-            await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static item => item.Id.ToString()).Select(FindingView.From);
+            await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct),
+            item => filter.Sort == FindingSort.Severity ? $"{item.Severity}/{item.Id}" : item.Id.ToString()).Select(FindingView.From);
     }
 
     public async Task<FindingDetails> GetFindingAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)

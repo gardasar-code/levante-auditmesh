@@ -19,17 +19,27 @@ next request.
 
 A hidden button is only a convenience: the API checks the rights.
 
+## Starting an audit
+
+Choose the repositories, a full audit or changes only, and the agent if the workspace offers [more than one](agents.md). A warning says when
+source code leaves the installation. An agent that is not enabled leaves the audit blocked: "Continue" tries it again, "Stop the audit" ends
+it for good. Two clicks or a repeated request start one audit.
+
 ## Reading the screens
 
 - **Partial** means that something planned has no result. The tab "Coverage" lists it, together with files that were not analyzed and
   external sources that did not answer.
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
+- **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
+- **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.
 - **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
 - Texts of a finding are written by an agent. They are shown as plain text and are not translated.
+- The page asks for the state every two seconds while an audit runs. When the connection is lost, it keeps the last state, says from when it
+  is, and goes on by itself.
 - A decision made for an old state is refused. The page then shows the new state.
 
-Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
+Findings can be searched by title and rule and sorted by severity. Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
 
 ## Settings
 

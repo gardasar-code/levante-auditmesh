@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AgentChoice } from './agentChoice';
 import type { GroupView } from './groupView';
 import type { RepositoryView } from './repositoryView';
 import type { ScheduleView } from './scheduleView';
@@ -12,6 +13,8 @@ export interface WorkspaceView {
   /** Id of a workspace: the border of isolation for everything AuditMesh stores. */
   id: string;
   provider: string;
+  /** What a request for a run can name. The first one is used when it names none. */
+  agents: AgentChoice[];
   repositories: RepositoryView[];
   groups: GroupView[];
   /** Empty for a caller who is limited to some repositories. */

@@ -1,22 +1,22 @@
 'use client';
 
 import NextLink from 'next/link';
-import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
+import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
-import NativeSelect from '@mui/material/NativeSelect';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
+import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetWorkspace, useListFindings } from '@/lib/generated/api';
-import { FindingStatus, Severity, type ListFindingsParams } from '@/lib/generated/model';
+import { ListFindingsSort, FindingStatus, Severity, type ListFindingsParams } from '@/lib/generated/model';
 
 const active: FindingStatus[] = ['open', 'regressed'];
 
@@ -27,11 +27,15 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const status = params.get('status') ?? 'active';
   const severity = params.get('severity') ?? '';
   const repository = params.get('repository') ?? '';
+  const text = params.get('text') ?? '';
+  const sort = params.get('sort') === 'severity' ? ListFindingsSort.severity : ListFindingsSort.newest;
   const known = Object.values(FindingStatus).find((item) => item === status);
   const filter: ListFindingsParams = {
     status: known ? [known] : status === 'all' ? undefined : active,
     severity: Object.values(Severity).filter((item) => item === severity),
     repository: repository || undefined,
+    text: text || undefined,
+    sort: sort === ListFindingsSort.newest ? undefined : sort,
     cursor: params.get('cursor') ?? undefined,
     limit: 25,
   };
@@ -62,6 +66,31 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
           onChange={(value) => change({ repository: value, cursor: null })}
           options={[['', t('common.all')], ...(settings.data?.repositories ?? []).map((item) => [item.id, item.id] as const)]}
         />
+        <Filter
+          id="sort"
+          label={t('findings.sort')}
+          value={sort}
+          onChange={(value) => change({ sort: value === ListFindingsSort.newest ? null : value, cursor: null })}
+          options={Object.values(ListFindingsSort).map((item) => [item, t(`findings.sorts.${item}`)] as const)}
+        />
+        <Stack
+          component="form"
+          role="search"
+          direction="row"
+          spacing={2}
+          sx={{ alignItems: 'end' }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = new FormData(event.currentTarget).get('text');
+            change({ text: typeof value === 'string' ? value.trim() : null, cursor: null });
+          }}
+        >
+          {/* The key starts the field again when the address changes, for example by the link in the menu. */}
+          <TextField key={text} name="text" type="search" variant="standard" label={t('findings.text')} defaultValue={text} slotProps={{ htmlInput: { maxLength: 100 }, inputLabel: { shrink: true } }} />
+          <Button type="submit" size="small">
+            {t('findings.search')}
+          </Button>
+        </Stack>
       </Stack>
       <QueryState query={findings}>
         {(page) => (
@@ -94,30 +123,5 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
         )}
       </QueryState>
     </Stack>
-  );
-}
-
-interface FilterProps {
-  id: string;
-  label: string;
-  value: string;
-  options: readonly (readonly [string, string])[];
-  onChange: (value: string) => void;
-}
-
-function Filter({ id, label, value, options, onChange }: Readonly<FilterProps>) {
-  return (
-    <FormControl variant="standard" sx={{ minWidth: 180 }}>
-      <InputLabel htmlFor={id} shrink>
-        {label}
-      </InputLabel>
-      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </NativeSelect>
-    </FormControl>
   );
 }

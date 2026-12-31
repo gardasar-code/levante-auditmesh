@@ -12,14 +12,15 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 
 | Путь внутри `/api/v1/workspaces/{workspace}` | Что даёт |
 |---|---|
-| `/` | Репозитории, группы, расписания |
+| `/` | Репозитории, группы, расписания, агенты на выбор |
 | `/runs`, `/runs/{id}` | Аудиты; `POST /runs` запускает, `/cancel` и `/resume` управляют |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Работа прогона, что проверено и что нет |
+| `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
 | `/runs/{id}/usage` | Вызовы и токены |
 | `/runs/{id}/report` | Отчёт, `format=json` или `format=markdown` |
-| `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `/triage` записывает решение |
+| `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми; `/triage` записывает решение |
 | `/artifacts/{sha256}` | Файл доказательств или отчёт по хешу |
 | `/schedules/{id}/pause` | Приостанавливает и продолжает расписание |
 

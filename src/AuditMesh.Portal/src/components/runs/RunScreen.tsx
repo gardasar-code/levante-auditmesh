@@ -15,9 +15,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from '@/components/design/ErrorMessage';
+import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
-import { Time } from '@/components/design/Time';
+import { duration, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
 import { cancelRun, resumeRun, useGetRun } from '@/lib/generated/api';
@@ -29,8 +30,9 @@ import { CoverageTab } from './CoverageTab';
 import { GraphTab } from './GraphTab';
 import { OverviewTab } from './OverviewTab';
 import { UsageTab } from './UsageTab';
+import { WorkTab } from './WorkTab';
 
-const tabs = ['overview', 'coverage', 'graph', 'usage'] as const;
+const tabs = ['overview', 'work', 'coverage', 'graph', 'usage'] as const;
 const pollMs = 2_000;
 
 const messages: Record<RunStatus, 'info' | 'warning' | 'error' | 'success'> = {
@@ -50,17 +52,18 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         const shared = { workspace, run: details.run, live };
         return (
           <Stack spacing={4}>
-            <Header workspace={workspace} run={details.run} />
-            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value })} variant="scrollable" aria-label={t('run.sections')}>
+            <Header workspace={workspace} run={details.run} seenAt={query.dataUpdatedAt} />
+            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
               ))}
             </Tabs>
             <div role="tabpanel" id="run-panel" aria-labelledby={`tab-${tab}`}>
               {tab === 'overview' ? <OverviewTab {...shared} details={details} /> : null}
+              {tab === 'work' ? <WorkTab {...shared} /> : null}
               {tab === 'coverage' ? <CoverageTab {...shared} /> : null}
               {tab === 'graph' ? <GraphTab {...shared} /> : null}
-              {tab === 'usage' ? <UsageTab {...shared} /> : null}
+              {tab === 'usage' ? <UsageTab {...shared} budget={details.budget} /> : null}
             </div>
           </Stack>
         );
@@ -69,7 +72,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
   );
 }
 
-function Header({ workspace, run }: Readonly<{ workspace: string; run: RunView }>) {
+function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: RunView; seenAt: number }>) {
   const { t } = useTranslation();
   const caller = useCaller();
   const client = useQueryClient();
@@ -111,6 +114,16 @@ function Header({ workspace, run }: Readonly<{ workspace: string; run: RunView }
         {run.statusReason ? <Typography lang="en">{run.statusReason}</Typography> : null}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
       </Alert>
+      <Facts
+        items={[
+          [t('runs.by'), run.scheduleId ? t('runs.schedule', { id: run.scheduleId }) : run.requestedBy],
+          [t('runs.repositories'), run.repositories.join(', ')],
+          [t('run.started'), run.startedAt ? <Time key="started" value={run.startedAt} /> : t('run.notStarted')],
+          ...(run.finishedAt ? [[t('run.finished'), <Time key="finished" value={run.finishedAt} />] as const] : []),
+          // The time of the last answer, so a lost connection does not look like progress.
+          ...(run.startedAt ? [[t('run.elapsed'), duration(run.startedAt, run.finishedAt, seenAt)] as const] : []),
+        ]}
+      />
       {act.error ? <ErrorMessage error={act.error} /> : null}
       <Dialog open={asking} onClose={() => setAsking(false)} aria-labelledby="cancel-title">
         <DialogTitle id="cancel-title">{t('run.cancelTitle')}</DialogTitle>

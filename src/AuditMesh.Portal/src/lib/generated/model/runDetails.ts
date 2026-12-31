@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { BudgetView } from './budgetView';
 import type { ReportView } from './reportView';
 import type { RunView } from './runView';
 import type { SnapshotView } from './snapshotView';
@@ -12,4 +13,5 @@ export interface RunDetails {
   run: RunView;
   snapshots: SnapshotView[];
   reports: ReportView[];
+  budget: BudgetView;
 }

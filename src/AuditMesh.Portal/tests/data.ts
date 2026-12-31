@@ -13,6 +13,7 @@ export const run = (changes: Partial<RunView> = {}): RunView => ({
 export const details = (changes: Partial<RunView> = {}): RunDetails => ({
   run: run(changes),
   snapshots: [{ repository: 'orders-api', ref: 'main', commit, baseline: null, fullReason: 'The history was rewritten.' }],
+  budget: { agent: { provider: 'fake', model: null }, calls: 3, maxCalls: 200, countedTokens: 48000, maxTokens: 2000000 },
   reports: [{ format: 'markdown', sha256: 'b'.repeat(64), bytes: 10 } as unknown as RunDetails['reports'][number]],
 });
 
@@ -55,6 +56,6 @@ export const evidence: EvidenceFile = {
 };
 
 export const workspace: WorkspaceView = {
-  id: 'shop', provider: 'fake', groups: [], schedules: [],
+  id: 'shop', provider: 'fake', agents: [{ provider: 'fake', model: null }, { provider: 'codex', model: null }], groups: [], schedules: [],
   repositories: ['orders-api', 'orders-web'].map((id) => ({ id, branch: 'main', profiles: [], tags: [] })),
 };
