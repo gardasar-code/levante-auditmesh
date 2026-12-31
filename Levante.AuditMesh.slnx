@@ -1,11 +1,14 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/AuditMesh.AppHost/AuditMesh.AppHost.csproj" />
     <Project Path="src/AuditMesh.Application/AuditMesh.Application.csproj" />
     <Project Path="src/AuditMesh.Domain/AuditMesh.Domain.csproj" />
     <Project Path="src/AuditMesh.Host/AuditMesh.Host.csproj" />
+    <Project Path="src/AuditMesh.ServiceDefaults/AuditMesh.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Aspire/Tests.Aspire.csproj" />
     <Project Path="tests/Tests.Unit/Tests.Unit.csproj" />
   </Folder>
   <Folder Name="/- solution items -/">

@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/AuditMesh.AppHost/AuditMesh.AppHost.csproj"
+  }
+}
