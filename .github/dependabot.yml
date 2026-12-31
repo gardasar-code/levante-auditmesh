@@ -29,6 +29,24 @@ updates:
       build-and-tests:
         patterns: [MinVer, xunit.*, NSubstitute, Testcontainers*]
 
+  - package-ecosystem: npm
+    directory: /src/AuditMesh.Portal
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+    ignore:
+      # typescript-eslint does not accept TypeScript 7 yet (ADR-003).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      next-and-react:
+        patterns: [next, eslint-config-next, react, react-dom, "@types/react*"]
+      opentelemetry:
+        patterns: ["@opentelemetry/*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

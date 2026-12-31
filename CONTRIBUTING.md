@@ -2,13 +2,21 @@
 
 # Contributing
 
-You need the .NET SDK from [`global.json`](global.json).
+You need the .NET SDK from [`global.json`](global.json), Node.js 26 and, for the whole topology, Docker.
 
 ```bash
 dotnet restore Levante.AuditMesh.slnx
 dotnet build Levante.AuditMesh.slnx -c Release
 dotnet test --solution Levante.AuditMesh.Tests.slnf -c Release   # fast, no Docker
+dotnet test --project tests/Tests.Aspire -c Release               # the whole topology, needs Docker
 dotnet format Levante.AuditMesh.slnx --verify-no-changes
+```
+
+Run everything locally with PostgreSQL, Host and portal. The console prints the address of the Aspire dashboard with the logs,
+traces and addresses of the services:
+
+```bash
+dotnet run --project src/AuditMesh.AppHost
 ```
 
 The reasons behind the rules are in [ADR-001](docs/adr/adr-001-engineering-conventions.md).
