@@ -45,5 +45,5 @@ portal only on the same computer.
 ## Development
 
 `dotnet run --project src/AuditMesh.AppHost` starts everything with three synthetic repositories in the workspace `demo`. The tokens
-`access-token` (administrator) and `viewer-token` are parameters in the dashboard. The agent is a [fake](settings.md): it calls no model
+`access-token` (administrator) and `viewer-token` are parameters in the dashboard. An external source of context is synthetic too. The agent is a [fake](settings.md): it calls no model
 and knows only a few patterns.

@@ -55,9 +55,16 @@ public static class SchemaServer
                 static (string name) => $"Consumers of {name} have to accept null for the customer since version 2.0.0.",
                 new McpServerResourceCreateOptions { UriTemplate = "schemas://contracts/{name}/notes", Name = "notes", Description = "Notes about a contract.", MimeType = "text/plain" })]);
         var app = builder.Build();
+        // While it is held, no answer leaves the server: a test can act in the middle of a question.
+        var gate = Released();
         app.Use(async (context, next) =>
         {
             credentials?.Enqueue(context.Request.Headers.Authorization);
+            if (context.Request.Path == "/mcp")
+            {
+                await gate.Task.WaitAsync(context.RequestAborted);
+            }
+
             switch (mode)
             {
                 case SchemaServerMode.Redirect:
@@ -72,8 +79,17 @@ public static class SchemaServer
             }
         });
         app.MapGet("/health", static () => "ok");
+        app.MapPost("/hold", () => { gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); });
+        app.MapPost("/release", () => { gate.TrySetResult(); });
         app.MapMcp("/mcp");
         return app;
+
+        static TaskCompletionSource Released()
+        {
+            var source = new TaskCompletionSource();
+            source.SetResult();
+            return source;
+        }
     }
 
     private static async Task<string> ReadAsync(string contract, SchemaServerMode mode, CancellationToken ct)
