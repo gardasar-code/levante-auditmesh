@@ -57,6 +57,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
 
     public DbSet<EvidenceArtifact> Artifacts => Set<EvidenceArtifact>();
 
+    public DbSet<RunReportFile> Reports => Set<RunReportFile>();
+
     internal DbSet<ExecutedCommand> Commands => Set<ExecutedCommand>();
 
     internal DbSet<AuditLogRow> AuditLog => Set<AuditLogRow>();
@@ -146,6 +148,12 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
                     static json => JsonSerializer.Deserialize<IReadOnlyList<GraphPlace>>(json, AuditMeshJson.Options)!,
                     new ValueComparer<IReadOnlyList<GraphPlace>>(static (left, right) => left!.SequenceEqual(right!), static list => list.Count, static list => list));
             }
+        });
+
+        modelBuilder.Entity<RunReportFile>(static entity =>
+        {
+            entity.ToTable("run_reports").HasKey(static row => new { row.RunId, row.Format });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
         });
 
         modelBuilder.Entity<AgentExecution>(static entity =>

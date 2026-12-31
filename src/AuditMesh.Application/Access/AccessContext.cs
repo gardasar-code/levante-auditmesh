@@ -23,6 +23,15 @@ public sealed record AccessContext
     public bool CanSee(WorkspaceId workspace, RepositoryId repository) =>
         Role.Allows(AccessRight.Read) && Grants.Any(grant => grant.Workspace == workspace && grant.Covers(repository));
 
+    /// <returns>Null when the caller sees the whole workspace.</returns>
+    public IReadOnlySet<RepositoryId>? VisibleRepositories(WorkspaceId workspace)
+    {
+        var grants = Grants.Where(grant => grant.Workspace == workspace).ToList();
+        return CanSee(workspace) && grants.Exists(static grant => grant.Repositories is null)
+            ? null
+            : grants.Where(_ => CanSee(workspace)).SelectMany(static grant => grant.Repositories ?? new HashSet<RepositoryId>()).ToHashSet();
+    }
+
     /// <summary>Checks an action on a workspace and on every repository it touches.</summary>
     public void Demand(AccessRight right, WorkspaceId workspace, params IEnumerable<RepositoryId> repositories)
     {

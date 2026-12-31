@@ -1,0 +1,95 @@
+using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Graph;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Reports;
+
+/// <summary>
+/// The result of one run, version 1. It is written once and does not change with later decisions. It says what was not checked in the
+/// same place as what was found: without it an empty list would look like a promise.
+/// </summary>
+public sealed record RunReport
+{
+    public const int CurrentVersion = 1;
+    public const string JsonMediaType = "application/vnd.auditmesh.report+json";
+    public const string MarkdownMediaType = "text/markdown";
+
+    public required int SchemaVersion { get; init; }
+
+    /// <summary>Version of AuditMesh.</summary>
+    public required string ProductVersion { get; init; }
+
+    public required Guid RunId { get; init; }
+
+    public required WorkspaceId Workspace { get; init; }
+
+    public required RunMode Mode { get; init; }
+
+    public required RunTrigger Trigger { get; init; }
+
+    public required string RequestedBy { get; init; }
+
+    /// <summary>Hash of the settings the run used.</summary>
+    public required string ConfigurationHash { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    public required DateTimeOffset GeneratedAt { get; init; }
+
+    /// <summary>Null when everything planned was checked. It does not mean that there are no defects.</summary>
+    public required string? Incomplete { get; init; }
+
+    public required IReadOnlyList<SnapshotView> Snapshots { get; init; }
+
+    /// <summary>The most severe first.</summary>
+    public required IReadOnlyList<ReportFinding> Findings { get; init; }
+
+    public required CoverageView Coverage { get; init; }
+
+    public required LinkCounts Links { get; init; }
+
+    public required IReadOnlyList<UsageView> Usage { get; init; }
+
+    /// <summary>Evidence files the report refers to.</summary>
+    public required IReadOnlyList<ReportArtifact> Artifacts { get; init; }
+}
+
+public enum FindingChange
+{
+    /// <summary>Confirmed for the first time.</summary>
+    New,
+
+    /// <summary>Confirmed again.</summary>
+    Known,
+    Regressed,
+    Resolved,
+
+    /// <summary>An accepted risk or a suppression has ended.</summary>
+    Reopened,
+}
+
+public sealed record ReportFinding(FindingChange Change, FindingView Finding, StatementView Statement);
+
+/// <param name="Current">Links that were analyzed.</param>
+/// <param name="ConsumerOlder">The consumer is pinned to an older package.</param>
+/// <param name="Weak">Only the route fits.</param>
+/// <param name="Unknown">A side or the version is not known.</param>
+public sealed record LinkCounts(int Current, int ConsumerOlder, int Weak, int Unknown)
+{
+    public static LinkCounts From(IReadOnlyList<GraphEdge> edges)
+    {
+        var links = edges.Where(static edge => edge.Consumer is not null).ToList();
+        var current = links.Count(static edge => edge.IsCurrent);
+        var older = links.Count(static edge => edge.Strength == EdgeStrength.Strong && edge.Version == VersionState.ConsumerOlder);
+        var weak = links.Count(static edge => edge.Strength == EdgeStrength.Weak);
+        return new LinkCounts(current, older, weak, links.Count - current - older - weak);
+    }
+}
+
+/// <param name="Sha256">Address of the file and the hash of its content.</param>
+/// <param name="MediaType">Kind of the content.</param>
+/// <param name="Size">In bytes.</param>
+/// <param name="ExpiresAt">When it can be deleted.</param>
+public sealed record ReportArtifact(string Sha256, string MediaType, long Size, DateTimeOffset ExpiresAt);

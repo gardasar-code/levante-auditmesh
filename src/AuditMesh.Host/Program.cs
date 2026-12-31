@@ -1,9 +1,10 @@
+using System.Text.Json.Serialization;
 using Levante.AuditMesh.Application;
-using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Host;
 using Levante.AuditMesh.Host.Access;
+using Levante.AuditMesh.Host.Api;
 using Levante.AuditMesh.Host.Background;
 using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Persistence.Postgres;
@@ -16,7 +17,13 @@ builder.AddServiceDefaults("Npgsql");
 builder.AddAccess();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
-builder.Services.ConfigureHttpJsonOptions(static options => AuditMeshJson.Configure(options.SerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(static options =>
+{
+    AuditMeshJson.Configure(options.SerializerOptions);
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+
+builder.Services.AddAuditOpenApi();
 
 var connectionString = builder.Configuration.GetConnectionString(DatabaseHealthCheck.ConnectionName) ?? string.Empty;
 builder.Services.AddPostgresPersistence(connectionString);
@@ -59,8 +66,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthEndpoints();
-app.MapGet("/api/v1/system", static () => ProductInfo.Current).AllowAnonymous();
-app.MapGet("/api/v1/me", static (AccessContext access) => Caller.From(access));
+app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
+app.MapAuditApi();
 app.MapMcp("/mcp").RequireAuthorization();
 
 await app.RunAsync();

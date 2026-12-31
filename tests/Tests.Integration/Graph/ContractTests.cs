@@ -104,7 +104,7 @@ public sealed class ContractTests(PostgresFixture postgres) : IAsyncLifetime
         await Assert.ThrowsAsync<ObjectNotFoundException>(() => ReadAsync([Api], Web));
         await Assert.ThrowsAsync<ObjectNotFoundException>(() => ReadAsync([RepositoryId.Parse("other")], null));
 
-        Task<GraphView> ReadAsync(IReadOnlyList<RepositoryId>? repositories, RepositoryId? changed) => _pipeline.DoAsync<GraphReader, GraphView>(
+        Task<RunGraph> ReadAsync(IReadOnlyList<RepositoryId>? repositories, RepositoryId? changed) => _pipeline.DoAsync<GraphReader, RunGraph>(
             (reader, ct) => reader.ReadAsync(
                 new AccessContext
                 {

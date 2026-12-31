@@ -3,6 +3,7 @@ using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public static class PersistenceExtensions
         services.AddScoped<ICommandJournal, PostgresCommandJournal>();
         services.AddScoped<ISettingsStore, PostgresSettingsStore>();
         services.AddScoped<IRunStore, PostgresRunStore>();
+        services.AddScoped<IAuditReader, PostgresAuditReader>();
         services.AddScoped<IPlanStore, PostgresPlanStore>();
         services.AddScoped<IAgentExecutionStore, PostgresAgentStore>();
         services.AddScoped<ICandidateStore, PostgresAgentStore>();

@@ -1,0 +1,292 @@
+using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Graph;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Queries;
+
+// The public contract of version 1, the same for REST and MCP. Paths and addresses of sources, settings and texts of errors from
+// outside are not a part of it.
+
+public sealed record WorkspaceSummary(WorkspaceId Id, int Repositories);
+
+public sealed record WorkspaceView
+{
+    public required WorkspaceId Id { get; init; }
+
+    public required string Provider { get; init; }
+
+    public required IReadOnlyList<RepositoryView> Repositories { get; init; }
+
+    public required IReadOnlyList<GroupView> Groups { get; init; }
+
+    /// <summary>Empty for a caller who is limited to some repositories.</summary>
+    public required IReadOnlyList<ScheduleView> Schedules { get; init; }
+}
+
+public sealed record RepositoryView(RepositoryId Id, string Branch, IReadOnlyList<string> Profiles, IReadOnlyList<string> Tags);
+
+public sealed record GroupView(string Id, IReadOnlyList<RepositoryId> Members);
+
+public sealed record ScheduleView(
+    string Id, string Cron, string TimeZone, RunMode Mode, string? Group, IReadOnlyList<RepositoryId> Repositories, bool Active, bool Paused, long Version);
+
+public sealed record RunView
+{
+    public required Guid Id { get; init; }
+
+    public required WorkspaceId Workspace { get; init; }
+
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
+    public required RunMode Mode { get; init; }
+
+    public required RunTrigger Trigger { get; init; }
+
+    public required string? ScheduleId { get; init; }
+
+    public required string RequestedBy { get; init; }
+
+    public required RunStatus Status { get; init; }
+
+    /// <summary>Why it waits, failed or is not complete.</summary>
+    public required string? StatusReason { get; init; }
+
+    public required bool CancelRequested { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    public required DateTimeOffset? StartedAt { get; init; }
+
+    public required DateTimeOffset? FinishedAt { get; init; }
+
+    public static RunView From(AuditRun run) => new()
+    {
+        Id = run.Id,
+        Workspace = run.Workspace,
+        Repositories = run.Repositories,
+        Mode = run.Mode,
+        Trigger = run.Trigger,
+        ScheduleId = run.ScheduleId,
+        RequestedBy = run.RequestedBy,
+        Status = run.Status,
+        StatusReason = run.StatusReason,
+        CancelRequested = run.CancelRequested,
+        CreatedAt = run.CreatedAt,
+        StartedAt = run.StartedAt,
+        FinishedAt = run.FinishedAt,
+    };
+}
+
+public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports);
+
+/// <param name="Repository">The repository.</param>
+/// <param name="Ref">Branch.</param>
+/// <param name="Commit">The commit that was looked at.</param>
+/// <param name="Baseline">The commit an incremental run is compared with.</param>
+/// <param name="FullReason">Why everything is checked although an incremental run was asked for.</param>
+public sealed record SnapshotView(RepositoryId Repository, string Ref, CommitSha Commit, CommitSha? Baseline, string? FullReason)
+{
+    public static SnapshotView From(RunSnapshot row) => new(row.Repository, row.Ref, row.Commit, row.Baseline, row.FullReason);
+}
+
+public sealed record ReportView(ReportFormat Format, string Sha256);
+
+public sealed record TaskView(Guid Id, RunStage Stage, string Key, AuditTaskStatus Status, int Attempts, DateTimeOffset AvailableAt, string? DeferReason, string? Error);
+
+public sealed record UnitView(
+    string Key, RepositoryId Repository, RepositoryId? RelatedRepository, string Profile, int ProfileVersion, int Files, long Bytes, int Risk, UnitStatus Status, string? Reason);
+
+/// <summary>What was looked at and what was not.</summary>
+public sealed record CoverageView
+{
+    public required UnitCounts Units { get; init; }
+
+    public required CandidateCounts Candidates { get; init; }
+
+    public required IReadOnlyList<GapView> Gaps { get; init; }
+}
+
+public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferred, int Failed);
+
+/// <summary>Statements of the agents by the result of their check. Only confirmed ones become findings.</summary>
+public sealed record CandidateCounts(int Pending, int Rejected, int Confirmed, int Refuted, int Inconclusive, int Gone);
+
+public sealed record GapView(RepositoryId Repository, GapKind Kind, string Reason, int Files, IReadOnlyList<string> Examples);
+
+/// <summary>Calls of one model in one stage. A number of tokens is null when the provider did not report it for any of the calls.</summary>
+public sealed record UsageView
+{
+    public required string Provider { get; init; }
+
+    public required string? Model { get; init; }
+
+    public required RunStage Stage { get; init; }
+
+    public required int Calls { get; init; }
+
+    public required int FailedCalls { get; init; }
+
+    /// <summary>The sums below do not contain these calls.</summary>
+    public required int CallsWithoutUsage { get; init; }
+
+    public required long? InputTokens { get; init; }
+
+    public required long? CachedInputTokens { get; init; }
+
+    public required long? OutputTokens { get; init; }
+
+    public required double Seconds { get; init; }
+}
+
+public sealed record FindingView
+{
+    public required Guid Id { get; init; }
+
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
+    public required string Rule { get; init; }
+
+    public required string Title { get; init; }
+
+    public required Severity Severity { get; init; }
+
+    public required Confidence Confidence { get; init; }
+
+    public required FindingStatus Status { get; init; }
+
+    public required DateTimeOffset FirstObservedAt { get; init; }
+
+    public required DateTimeOffset LastObservedAt { get; init; }
+
+    public required DateTimeOffset LastVerifiedAt { get; init; }
+
+    public required DateTimeOffset? ExpiresAt { get; init; }
+
+    /// <summary>Has to be sent back with a decision.</summary>
+    public required long Version { get; init; }
+
+    public static FindingView From(Finding row) => new()
+    {
+        Id = row.Id,
+        Repositories = row.Repositories,
+        Rule = row.Rule,
+        Title = row.Title,
+        Severity = row.Severity,
+        Confidence = row.Confidence,
+        Status = row.Status,
+        FirstObservedAt = row.FirstObservedAt,
+        LastObservedAt = row.LastObservedAt,
+        LastVerifiedAt = row.LastVerifiedAt,
+        ExpiresAt = row.ExpiresAt,
+        Version = row.Version,
+    };
+}
+
+/// <summary>What the last run that confirmed the finding saw.</summary>
+public sealed record StatementView
+{
+    public required string RootCause { get; init; }
+
+    public required string Expected { get; init; }
+
+    public required string Observed { get; init; }
+
+    public required string Trigger { get; init; }
+
+    public required string Impact { get; init; }
+
+    public required IReadOnlyList<string> Assumptions { get; init; }
+
+    public required IReadOnlyList<string> CounterEvidence { get; init; }
+
+    public required string? RecommendedVerification { get; init; }
+
+    /// <summary>Reasoning of the independent check.</summary>
+    public required string Check { get; init; }
+
+    public required IReadOnlyList<EvidenceAnchor> Places { get; init; }
+
+    /// <summary>SHA-256 of the evidence file, readable as an artifact.</summary>
+    public required string Artifact { get; init; }
+
+    public static StatementView From(Findings.OccurrenceDetails details) => new()
+    {
+        RootCause = details.Statement.RootCause,
+        Expected = details.Statement.Expected,
+        Observed = details.Statement.Observed,
+        Trigger = details.Statement.Trigger,
+        Impact = details.Statement.Impact,
+        Assumptions = details.Statement.Assumptions,
+        CounterEvidence = details.Statement.CounterEvidence,
+        RecommendedVerification = details.Statement.RecommendedVerification,
+        Check = details.Verification.Reasoning,
+        Places = details.Anchors,
+        Artifact = details.Artifact,
+    };
+}
+
+public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt);
+
+public sealed record FindingDetails(FindingView Finding, StatementView Statement, IReadOnlyList<FindingEventView> History);
+
+public sealed record LinkView
+{
+    public required RepositoryId? Consumer { get; init; }
+
+    public required RepositoryId? Provider { get; init; }
+
+    public required ContractType Type { get; init; }
+
+    public required string Contract { get; init; }
+
+    public required EdgeOrigin Origin { get; init; }
+
+    public required EdgeStrength Strength { get; init; }
+
+    public required VersionState Version { get; init; }
+
+    public required string? ConsumerVersion { get; init; }
+
+    public required string? ProviderVersion { get; init; }
+
+    public required CommitSha? ConsumerCommit { get; init; }
+
+    public required CommitSha? ProviderCommit { get; init; }
+
+    public required IReadOnlyList<GraphPlace> ConsumerPlaces { get; init; }
+
+    public required IReadOnlyList<GraphPlace> ProviderPlaces { get; init; }
+
+    public required string? Note { get; init; }
+
+    public static LinkView From(GraphEdge row) => new()
+    {
+        Consumer = row.Consumer,
+        Provider = row.Provider,
+        Type = row.Type,
+        Contract = row.Contract,
+        Origin = row.Origin,
+        Strength = row.Strength,
+        Version = row.Version,
+        ConsumerVersion = row.ConsumerVersion,
+        ProviderVersion = row.ProviderVersion,
+        ConsumerCommit = row.ConsumerCommit,
+        ProviderCommit = row.ProviderCommit,
+        ConsumerPlaces = row.ConsumerPlaces,
+        ProviderPlaces = row.ProviderPlaces,
+        Note = row.Note,
+    };
+}
+
+public sealed record GraphView(IReadOnlyList<LinkView> Links, IReadOnlyList<IReadOnlyList<RepositoryId>> Cycles, IReadOnlyList<ImpactView> Impact);
+
+/// <param name="Repository">A consumer, direct or indirect.</param>
+/// <param name="Distance">Number of links to the asked repository.</param>
+public sealed record ImpactView(RepositoryId Repository, int Distance);
+
+/// <param name="Id">Name used in the settings.</param>
+/// <param name="Available">It can be called now.</param>
+/// <param name="Capabilities">Null when it is not available.</param>
+public sealed record ProviderView(string Id, bool Available, AgentCapabilities? Capabilities);

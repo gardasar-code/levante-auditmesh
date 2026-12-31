@@ -1,17 +1,127 @@
+using System.Text;
+using System.Text.Json;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Runs;
 
-/// <summary>Ends a run and says whether everything was looked at.</summary>
-public sealed class ReportHandler(IPlanStore plans) : IStageHandler
+/// <summary>Ends a run: writes the report and says whether everything was looked at.</summary>
+public sealed class ReportHandler(
+    IRunStore runs, IPlanStore plans, IFindingStore findings, IAuditReader reader, IArtifactStore artifacts, ArtifactService storage, TimeProvider time) : IStageHandler
 {
     public RunStage Stage => RunStage.Report;
 
     public async Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct)
     {
-        var units = (await plans.ListUnitsAsync(task.Run.Id, ct)).Count(static unit => unit.Status is UnitStatus.Deferred or UnitStatus.Failed);
-        var files = (await plans.ListGapsAsync(task.Run.Id, ct)).Where(static gap => gap.Kind == GapKind.Deferred).Sum(static gap => gap.Files);
-        return new TaskOutcome.Completed(Gap: units + files == 0 ? null : $"Not checked: {units} unit(s) and {files} more file(s).");
+        var run = task.Run;
+        var coverage = await AuditQueries.ReadCoverageAsync(reader, plans, run.Id, ct);
+        var gap = FindGap(coverage, await reader.ListTasksAsync(run.Id, AuditTaskStatus.Failed, PageRequest.Create(null, PageRequest.MaxLimit), ct));
+        var report = new RunReport
+        {
+            SchemaVersion = RunReport.CurrentVersion,
+            ProductVersion = ProductInfo.Current.Version,
+            RunId = run.Id,
+            Workspace = run.Workspace,
+            Mode = run.Mode,
+            Trigger = run.Trigger,
+            RequestedBy = run.RequestedBy,
+            ConfigurationHash = run.ConfigurationHash,
+            CreatedAt = run.CreatedAt,
+            GeneratedAt = time.GetUtcNow(),
+            Incomplete = gap,
+            Snapshots = [.. (await runs.ListSnapshotsAsync(run.Id, ct)).Select(SnapshotView.From)],
+            Findings = await ReadFindingsAsync(run.Id, ct),
+            Coverage = coverage,
+            Links = LinkCounts.From(await plans.ListEdgesAsync(run.Id, ct)),
+            Usage = AuditQueries.Summarize(await reader.ListExecutionsAsync(run.Id, ct)),
+            Artifacts = [],
+        };
+        report = report with { Artifacts = await ReadManifestAsync(run.Workspace, report.Findings, ct) };
+        EvidenceArtifact[] files =
+        [
+            await SaveAsync(RunReport.JsonMediaType, JsonSerializer.SerializeToUtf8Bytes(report, AuditMeshJson.Options)),
+            await SaveAsync(RunReport.MarkdownMediaType, Encoding.UTF8.GetBytes(MarkdownReport.Write(report))),
+        ];
+        return new TaskOutcome.Completed(
+            Gap: gap,
+            Commit: async token =>
+            {
+                foreach (var file in files)
+                {
+                    await artifacts.AddAsync(file, token);
+                }
+
+                await reader.AddReportsAsync(
+                    [
+                        new RunReportFile { RunId = run.Id, Format = ReportFormat.Json, Sha256 = files[0].Sha256 },
+                        new RunReportFile { RunId = run.Id, Format = ReportFormat.Markdown, Sha256 = files[1].Sha256 },
+                    ],
+                    token);
+            });
+
+        // The texts retell the source, so a report is protected like it.
+        Task<EvidenceArtifact> SaveAsync(string mediaType, byte[] content) =>
+            storage.SaveAsync(run.Workspace, run.Repositories, mediaType, Sensitivity.Source, content, ct);
+    }
+
+    private static string? FindGap(CoverageView coverage, IReadOnlyList<AuditTask> failed)
+    {
+        var units = coverage.Units.Deferred + coverage.Units.Failed + coverage.Units.Planned;
+        var files = coverage.Gaps.Where(static gap => gap.Kind == GapKind.Deferred).Sum(static gap => gap.Files);
+        List<string> parts = [];
+        if (units + files > 0)
+        {
+            parts.Add($"Not checked: {units} unit(s) and {files} more file(s).");
+        }
+
+        // A failed analysis is already a failed unit. An honest "undecided" is an answer and not a gap.
+        if (failed.Count(static task => task.Stage == RunStage.Verify) is var checks and > 0)
+        {
+            parts.Add($"Checks without an answer: {checks}{(failed.Count > PageRequest.MaxLimit ? " or more" : string.Empty)}.");
+        }
+
+        return parts.Count == 0 ? null : string.Join(' ', parts);
+    }
+
+    private async Task<IReadOnlyList<ReportFinding>> ReadFindingsAsync(Guid runId, CancellationToken ct)
+    {
+        List<ReportFinding> found = [];
+        foreach (var (finding, change) in await reader.ListRunFindingsAsync(runId, ct))
+        {
+            found.Add(new ReportFinding(
+                change switch
+                {
+                    null => FindingChange.Known,
+                    { Version: 1 } => FindingChange.New,
+                    { Status: FindingStatus.Resolved } => FindingChange.Resolved,
+                    { Status: FindingStatus.Regressed } => FindingChange.Regressed,
+                    _ => FindingChange.Reopened,
+                },
+                FindingView.From(finding),
+                StatementView.From(await findings.GetLastDetailsAsync(finding.Id, ct))));
+        }
+
+        return [.. found.OrderByDescending(static item => item.Finding.Severity).ThenBy(static item => item.Finding.Id)];
+    }
+
+    private async Task<IReadOnlyList<ReportArtifact>> ReadManifestAsync(WorkspaceId workspace, IReadOnlyList<ReportFinding> found, CancellationToken ct)
+    {
+        List<ReportArtifact> manifest = [];
+        foreach (var sha256 in found.Select(static item => item.Statement.Artifact).Distinct().Order(StringComparer.Ordinal))
+        {
+            // Evidence of a finding that was only resolved now can be older than its retention.
+            if (await artifacts.FindAsync(workspace, sha256, ct) is { } file)
+            {
+                manifest.Add(new ReportArtifact(file.Sha256, file.MediaType, file.Size, file.ExpiresAt));
+            }
+        }
+
+        return manifest;
     }
 }

@@ -4,6 +4,7 @@
     <ProjectReference Include="..\AuditMesh.Infrastructure\AuditMesh.Infrastructure.csproj" />
     <ProjectReference Include="..\AuditMesh.Persistence.Postgres\AuditMesh.Persistence.Postgres.csproj" />
     <ProjectReference Include="..\AuditMesh.ServiceDefaults\AuditMesh.ServiceDefaults.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
   <ItemGroup>

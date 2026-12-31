@@ -5,4 +5,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Agents/Prompts/*.md" LogicalName="Prompts.%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Unit" />
+  </ItemGroup>
 </Project>

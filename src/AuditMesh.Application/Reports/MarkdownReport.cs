@@ -1,0 +1,140 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using Levante.AuditMesh.Application.Queries;
+
+namespace Levante.AuditMesh.Application.Reports;
+
+/// <summary>
+/// The report for people. Titles, texts and paths come from agents and repositories. They are written so that they cannot become a link,
+/// a picture, HTML, a heading or a mention of somebody.
+/// </summary>
+public static partial class MarkdownReport
+{
+    public static string Write(RunReport report)
+    {
+        var text = new StringBuilder();
+        Line($"# Audit of {Escape(report.Workspace.Value)}");
+        Line();
+        Line($"Run `{report.RunId}`, {Name(report.Mode)}, requested by {Escape(report.RequestedBy)}, {Time(report.GeneratedAt)}.");
+        Line();
+        Line(report.Incomplete is null
+            ? "Everything planned was checked. This does not mean that the code has no defects."
+            : $"**Not complete.** {Escape(report.Incomplete)}");
+        Line();
+        Line("| Repository | Branch | Commit |");
+        Line("|---|---|---|");
+        foreach (var item in report.Snapshots)
+        {
+            Line($"| {Escape(item.Repository.Value)} | {Escape(item.Ref)} | `{item.Commit}` |");
+        }
+
+        Line();
+        Line($"## Findings: {report.Findings.Count}");
+        Line();
+        if (report.Findings.Count == 0)
+        {
+            Line("Nothing was confirmed or changed.");
+            Line();
+        }
+
+        foreach (var (change, finding, statement) in report.Findings)
+        {
+            Line($"### {Name(finding.Severity)}: {Escape(finding.Title)}");
+            Line();
+            Line($"`{finding.Rule}`, {Name(change)}, confidence {Name(finding.Confidence)}, id `{finding.Id}`");
+            Line();
+            foreach (var place in statement.Places)
+            {
+                Line($"- {Code($"{place.Repository}: {place.Path}:{place.StartLine}-{place.EndLine}")} at `{place.Commit.Value[..12]}`");
+            }
+
+            Line($"- **Cause:** {Escape(statement.RootCause)}");
+            Line($"- **Trigger:** {Escape(statement.Trigger)}");
+            Line($"- **Expected:** {Escape(statement.Expected)}");
+            Line($"- **Observed:** {Escape(statement.Observed)}");
+            Line($"- **Impact:** {Escape(statement.Impact)}");
+            Line($"- **Check:** {Escape(statement.Check)}");
+            Line($"- **Evidence:** `{statement.Artifact}`");
+            Line();
+        }
+
+        WriteCoverage(report);
+        WriteUsage(report.Usage);
+        Line("## Evidence files");
+        Line();
+        Line("| SHA-256 | Bytes | Kept until |");
+        Line("|---|---|---|");
+        foreach (var item in report.Artifacts)
+        {
+            Line($"| `{item.Sha256}` | {item.Size} | {Time(item.ExpiresAt)} |");
+        }
+
+        return text.ToString();
+
+        void WriteCoverage(RunReport source)
+        {
+            var (units, candidates) = (source.Coverage.Units, source.Coverage.Candidates);
+            Line("## Coverage");
+            Line();
+            Line($"- Units: {units.Checked} checked, {units.Reused} unchanged since an earlier check, {units.Deferred} deferred, {units.Failed} failed");
+            Line($"- Statements of the agents: {candidates.Confirmed} confirmed, {candidates.Refuted} refuted, {candidates.Inconclusive} undecided, {candidates.Rejected} without real evidence");
+            Line($"- Links between repositories: {source.Links.Current} current, {source.Links.ConsumerOlder} with an older package, {source.Links.Weak} weak, {source.Links.Unknown} unknown");
+            Line();
+            Line("| Not analyzed | Reason | Files |");
+            Line("|---|---|---|");
+            foreach (var gap in source.Coverage.Gaps)
+            {
+                Line($"| {Escape(gap.Repository.Value)}, {Name(gap.Kind)} | {Escape(gap.Reason)} | {gap.Files} |");
+            }
+
+            Line();
+        }
+
+        void WriteUsage(IReadOnlyList<UsageView> usage)
+        {
+            Line("## Usage");
+            Line();
+            Line("As reported by the providers. What they did not report is unknown.");
+            Line();
+            Line("| Provider | Model | Stage | Calls | Failed | Input tokens | Output tokens |");
+            Line("|---|---|---|---|---|---|---|");
+            foreach (var item in usage)
+            {
+                Line($"| {Escape(item.Provider)} | {Escape(item.Model ?? "unknown")} | {Name(item.Stage)} | {item.Calls} | {item.FailedCalls} | {Tokens(item.InputTokens)} | {Tokens(item.OutputTokens)} |");
+            }
+
+            Line();
+
+            static string Tokens(long? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
+        }
+
+        void Line(string line = "") => text.Append(line).Append('\n');
+    }
+
+    public static string Escape(string text) => Special().Replace(
+        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
+        static match => match.Value switch
+        {
+            "<" => "&lt;",
+            ">" => "&gt;",
+            "&" => "&amp;",
+            // Addresses and mentions become links without any brackets.
+            "@" => "&#64;",
+            "://" => "&#58;//",
+            "www." => "www&#46;",
+            var symbol => "\\" + symbol,
+        });
+
+    private static string Code(string text) => $"`{string.Concat(text.Select(static symbol => symbol == '`' || char.IsControl(symbol) ? '?' : symbol))}`";
+
+    private static string Name(Enum value) => Words().Replace(value.ToString(), " $0").TrimStart().ToLowerInvariant();
+
+    private static string Time(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
+
+    [GeneratedRegex(@"://|www\.|[\\`*_{}\[\]()#+\-!|~<>&@]", RegexOptions.IgnoreCase)]
+    private static partial Regex Special();
+
+    [GeneratedRegex("[A-Z]")]
+    private static partial Regex Words();
+}
