@@ -36,6 +36,8 @@ public sealed record WorkspaceSettings
 
     public IReadOnlyList<ContextServerSettings> ContextServers { get; init; } = [];
 
+    public IReadOnlyList<AlertSourceSettings> AlertSources { get; init; } = [];
+
     public IReadOnlyList<PublishTargetSettings> PublishTargets { get; init; } = [];
 
     public IReadOnlyList<WebhookSettings> Webhooks { get; init; } = [];
@@ -236,6 +238,19 @@ public sealed record ContextCapabilitySettings
 
     [JsonIgnore]
     public string Name => Tool ?? Resource!;
+}
+
+/// <summary>Somebody who uploads results of static analysis tools (ADR-032). They are hints for the agents and prove nothing.</summary>
+public sealed record AlertSourceSettings
+{
+    public required string Id { get; init; }
+
+    public bool Enabled { get; init; }
+
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
+    /// <summary>Approved tools, by the name of the driver in the file. Results of others are refused.</summary>
+    public required IReadOnlyList<string> Tools { get; init; }
 }
 
 public enum PublishKind

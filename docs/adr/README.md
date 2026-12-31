@@ -37,3 +37,4 @@ a new one supersedes it.
 | [029](adr-029-facts-of-compilers.md) | Facts of compilers help an agent and prove nothing | Accepted |
 | [030](adr-030-webhooks-and-notifications.md) | An event reports a commit, a message reports a state | Accepted |
 | [031](adr-031-issue-trackers.md) | Trackers get what was approved, and their answers are not trusted | Accepted |
+| [032](adr-032-static-analysis-alerts.md) | Alerts of other tools are hints for the current code | Accepted |

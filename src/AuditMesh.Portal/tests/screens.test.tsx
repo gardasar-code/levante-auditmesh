@@ -34,6 +34,7 @@ const runApi = (changes: Parameters<typeof data.details>[0] = {}, more: Record<s
   [`GET ${w}/runs/run-1/tasks`]: { body: { items: [{ id: '1', stage: 'analyze', key: 'a', status: 'failed', attempts: 3, availableAt: data.at, deferReason: null, error: 'x' }], nextCursor: null } },
   [`GET ${w}/runs/run-1/coverage`]: { body: data.coverage() },
   [`GET ${w}/runs/run-1/context`]: { body: [] },
+  [`GET ${w}/runs/run-1/alerts`]: { body: [] },
   [`GET ${w}/runs/run-1/units`]: empty,
   ...more,
 });
@@ -93,6 +94,7 @@ test('gaps, units without a result and silent sources are listed', async () => {
     [`GET ${w}/runs/run-1/coverage`]: { body: data.coverage({ deferred: 1 }) },
     [`GET ${w}/runs/run-1/units`]: { body: { items: [{ key: 'orders-api/src', status: 'deferred', reason: 'The limit is reached.' }], nextCursor: 'more' } },
     [`GET ${w}/runs/run-1/context`]: { body: [{ server: 'schema', capability: 'get', arguments: { subject: 'orders' }, status: 'unavailable', reason: 'No answer in time.' }] },
+    [`GET ${w}/runs/run-1/alerts`]: { body: [{ repository: 'orders-api', source: 'ci', tool: 'lint', toolVersion: '3', commit: 'a'.repeat(40), current: 12, matched: 5, stale: 7, outside: 0, duplicates: 0, reason: null }] },
   });
   show(runScreen);
 
@@ -100,6 +102,7 @@ test('gaps, units without a result and silent sources are listed', async () => {
   expect(screen.getAllByText('Only the first 50 are shown.').length).toBeGreaterThan(0);
   expect(await screen.findByText('No parser for this language.')).toBeInTheDocument();
   expect(await screen.findByText('Unavailable')).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: 'orders-api lint 3 ci aaaaaaaaaaaa 12 5 7 0' })).toBeInTheDocument();
 });
 
 test('full coverage says it in words', async () => {

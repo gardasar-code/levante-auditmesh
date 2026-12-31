@@ -9,7 +9,7 @@ import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
-import { useGetContext, useGetCoverage, useListUnits } from '@/lib/generated/api';
+import { useGetContext, useGetCoverage, useGetRunAlerts, useListUnits } from '@/lib/generated/api';
 import type { UnitStatus } from '@/lib/generated/model';
 
 import type { TabProps } from './tab';
@@ -20,6 +20,8 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
   const { t } = useTranslation();
   const coverage = useGetCoverage(workspace, run.id, { query: { refetchInterval: live, queryKey: ['coverage', workspace, run.id, run.status] } });
   const context = useGetContext(workspace, run.id, { query: { refetchInterval: live, queryKey: ['context', workspace, run.id, run.status] } });
+
+  const alerts = useGetRunAlerts(workspace, run.id, { query: { refetchInterval: live, queryKey: ['alerts', workspace, run.id, run.status] } });
 
   return (
     <Stack spacing={8}>
@@ -83,6 +85,31 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
                   { title: t('coverage.question'), cell: (call) => Object.values(call.arguments).join(', ') },
                   { title: t('coverage.result'), cell: (call) => <StatusChip kind="context" value={call.status} /> },
                   { title: t('coverage.reason'), cell: (call) => <span lang="en">{call.reason}</span> },
+                ]}
+              />
+            )}
+          </QueryState>
+        </Section>
+      )}
+      {alerts.data?.length === 0 ? null : (
+        <Section title={t('coverage.alerts')}>
+          <Typography color="textSecondary">{t('coverage.alertsHelp')}</Typography>
+          <QueryState query={alerts}>
+            {(uses) => (
+              <DataTable
+                label={t('coverage.alerts')}
+                rows={uses}
+                rowKey={(use) => `${use.repository} ${use.source} ${use.tool}`}
+                columns={[
+                  { title: t('run.repository'), cell: (use) => use.repository },
+                  { title: t('coverage.tool'), cell: (use) => `${use.tool} ${use.toolVersion ?? ''}`.trim() },
+                  { title: t('coverage.source'), cell: (use) => use.source },
+                  { title: t('coverage.alertCommit'), cell: (use) => (use.commit ? <code>{use.commit.slice(0, 12)}</code> : null) },
+                  { title: t('coverage.alertsUsed'), numeric: true, cell: (use) => use.current },
+                  { title: t('coverage.alertsMatched'), numeric: true, cell: (use) => use.matched },
+                  { title: t('coverage.alertsStale'), numeric: true, cell: (use) => use.stale },
+                  { title: t('coverage.alertsOutside'), numeric: true, cell: (use) => use.outside },
+                  { title: t('coverage.reason'), cell: (use) => <span lang="en">{use.reason}</span> },
                 ]}
               />
             )}

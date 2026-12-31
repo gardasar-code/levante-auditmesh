@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Alerts;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
@@ -199,6 +200,55 @@ public sealed record ContextView
         RequestedAt = call.RequestedAt,
         DurationMs = call.DurationMs,
         Artifact = call.Sha256,
+    };
+}
+
+/// <summary>What a run did with the results of one static analysis tool.</summary>
+public sealed record AlertUseView
+{
+    public required RepositoryId Repository { get; init; }
+
+    public required string Source { get; init; }
+
+    public required string Tool { get; init; }
+
+    public required string? ToolVersion { get; init; }
+
+    /// <summary>The commit the tool has looked at. Null: nothing was uploaded.</summary>
+    public required CommitSha? Commit { get; init; }
+
+    /// <summary>Alerts the agents saw.</summary>
+    public required int Current { get; init; }
+
+    /// <summary>Their file has changed since.</summary>
+    public required int Stale { get; init; }
+
+    /// <summary>In files that are not analyzed.</summary>
+    public required int Outside { get; init; }
+
+    /// <summary>Said by another source too.</summary>
+    public required int Duplicates { get; init; }
+
+    /// <summary>
+    /// Current ones at the place of a finding of the run. The others are neither confirmed nor refuted. Null until the run has ended.
+    /// </summary>
+    public required int? Matched { get; init; }
+
+    public required string? Reason { get; init; }
+
+    internal static AlertUseView From(AlertUse use) => new()
+    {
+        Repository = use.Repository,
+        Source = use.Source,
+        Tool = use.Tool,
+        ToolVersion = use.ToolVersion,
+        Commit = use.Commit,
+        Current = use.Current,
+        Stale = use.Stale,
+        Outside = use.Outside,
+        Duplicates = use.Duplicates,
+        Matched = use.Matched,
+        Reason = use.Reason,
     };
 }
 

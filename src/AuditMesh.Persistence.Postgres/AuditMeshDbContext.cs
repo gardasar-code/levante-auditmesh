@@ -7,6 +7,7 @@ using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Alerts;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Publishing;
@@ -48,6 +49,10 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<ContextCall> ContextCalls => Set<ContextCall>();
 
     public DbSet<CodeFactsReference> CodeFacts => Set<CodeFactsReference>();
+
+    public DbSet<AlertImport> AlertImports => Set<AlertImport>();
+
+    public DbSet<AlertUse> AlertUses => Set<AlertUse>();
 
     public DbSet<GraphEdge> Edges => Set<GraphEdge>();
 
@@ -191,6 +196,18 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.ToTable("code_facts").HasKey(static row => new { row.RunId, row.Repository, row.Language, row.Module });
             entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
             entity.HasIndex(static row => new { row.Workspace, row.Repository, row.InputHash });
+        });
+
+        modelBuilder.Entity<AlertImport>(static entity =>
+        {
+            entity.ToTable("alert_imports");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(static row => new { row.Workspace, row.Repository, row.Source, row.Tool });
+        });
+        modelBuilder.Entity<AlertUse>(static entity =>
+        {
+            entity.ToTable("alert_uses").HasKey(static row => new { row.RunId, row.Repository, row.Source, row.Tool });
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
         });
 
         modelBuilder.Entity<RunReportFile>(static entity =>

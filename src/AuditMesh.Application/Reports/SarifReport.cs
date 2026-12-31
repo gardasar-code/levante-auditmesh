@@ -14,6 +14,7 @@ public static class SarifReport
 {
     /// <summary>Version of the mapping. It grows when a reader would understand the same finding differently.</summary>
     public const int MappingVersion = 1;
+    public const string ToolName = "Levante.AuditMesh";
     public const string MediaType = "application/sarif+json";
 
     /// <summary>Stays the same as long as AuditMesh treats the defect as one finding.</summary>
@@ -38,7 +39,7 @@ public static class SarifReport
             {
                 ["driver"] = new JsonObject
                 {
-                    ["name"] = "Levante.AuditMesh",
+                    ["name"] = ToolName,
                     ["version"] = report.ProductVersion,
                     ["informationUri"] = "https://github.com/gardasar-code/levante-auditmesh",
                     ["rules"] = Array(rules.Select(static rule => new JsonObject { ["id"] = rule })),

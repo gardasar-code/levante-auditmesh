@@ -59,6 +59,9 @@ internal sealed class AuditPipeline : IAsyncDisposable
 
     public string Repository(string name) => _temporary.Combine("sources", name);
 
+    /// <summary>Id of a commit of the fixture by its name.</summary>
+    public string Commit(string repository, string name) => _commits[repository][name];
+
     /// <summary>Moves the branch to a commit of the fixture. Later commits are not lost.</summary>
     public Task MoveAsync(string repository, string commit, CancellationToken ct) =>
         SyntheticRepository.GitAsync(Repository(repository), ct, "reset", "--quiet", "--hard", _commits[repository][commit]);

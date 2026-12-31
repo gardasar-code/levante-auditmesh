@@ -162,7 +162,8 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
         path = _ids.Aggregate(path, static (text, item) => text.Replace($"{{{item.Key}}}", item.Value, StringComparison.Ordinal));
         Assert.DoesNotContain('{', path);
         // Everything an endpoint can ask for, so that the answer is about the access and not about a missing value.
-        path += pattern.EndsWith("/preview", StringComparison.Ordinal) ? "?cron=0%200%202%20*%20*%20%3F&timeZone=Etc%2FUTC" : method == "DELETE" ? "?expectedVersion=1" : string.Empty;
+        path += pattern.EndsWith("/preview", StringComparison.Ordinal) ? "?cron=0%200%202%20*%20*%20%3F&timeZone=Etc%2FUTC" : method == "DELETE" ? "?expectedVersion=1"
+            : method == "POST" && pattern.EndsWith("/alerts", StringComparison.Ordinal) ? $"?source=ci&repository=orders-web&commit={new string('a', 40)}" : string.Empty;
         object? body = method is "GET" or "DELETE" ? null : pattern[(pattern.LastIndexOf('/') + 1)..] switch
         {
             "runs" => new { mode = "full", repositories = (string[])["orders-web"] },

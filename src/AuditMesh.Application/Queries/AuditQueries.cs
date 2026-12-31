@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Graph;
@@ -24,7 +25,7 @@ namespace Levante.AuditMesh.Application.Queries;
 /// </summary>
 public sealed class AuditQueries(
     IAuditReader reader, IRunStore runs, IPlanStore plans, IFindingStore findings, ISettingsStore settings, IScheduleStore schedules, GraphReader graph,
-    ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents,
+    IAlertStore alerts, ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents,
     IScheduleRules rules, TimeProvider time)
 {
     private const int NextMoments = 3;
@@ -130,6 +131,12 @@ public sealed class AuditQueries(
     {
         await FindRunAsync(access, workspace, runId, ct);
         return [.. (await plans.ListContextAsync(runId, ct)).Select(ContextView.From)];
+    }
+
+    public async Task<IReadOnlyList<AlertUseView>> GetAlertsAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return [.. (await alerts.ListUsesAsync(runId, ct)).Select(AlertUseView.From)];
     }
 
     public async Task<IReadOnlyList<UsageView>> GetUsageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)

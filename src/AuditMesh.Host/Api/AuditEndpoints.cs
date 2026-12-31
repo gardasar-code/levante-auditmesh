@@ -61,6 +61,7 @@ internal static class AuditEndpoints
         ManagementEndpoints.MapWorkspace(workspace);
         PublicationEndpoints.Map(workspace);
         ApprovalEndpoints.Map(workspace);
+        AlertEndpoints.Map(workspace);
         workspace.MapPost("/schedules/{schedule}/pause", static (
                 WorkspaceId workspace, string schedule, PauseScheduleRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, RunCommands commands, CancellationToken ct) =>
@@ -131,6 +132,8 @@ internal static class AuditEndpoints
             .WithName("getCoverage");
         runs.MapGet("/{id:guid}/context", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetContextAsync(access, workspace, id, ct))
             .WithName("getContext").WithSummary("Questions to external sources and where the answers came from.");
+        runs.MapGet("/{id:guid}/alerts", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetAlertsAsync(access, workspace, id, ct))
+            .WithName("getRunAlerts").WithSummary("What the audit did with the results of static analysis tools.");
         runs.MapGet("/{id:guid}/usage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetUsageAsync(access, workspace, id, ct))
             .WithName("getUsage").WithSummary("Calls and tokens as the providers reported them.");
         runs.MapGet("/{id:guid}/executions", static (

@@ -61,6 +61,9 @@ public sealed record RunReport
     /// <summary>What external sources were asked. Their answers prove nothing.</summary>
     public required IReadOnlyList<ContextView> Context { get; init; }
 
+    /// <summary>Results of static analysis tools. They are hints for the agents and prove nothing.</summary>
+    public IReadOnlyList<AlertUseView> Alerts { get; init; } = [];
+
     /// <summary>Evidence files the report refers to.</summary>
     public required IReadOnlyList<ReportArtifact> Artifacts { get; init; }
 }
@@ -79,7 +82,11 @@ public enum FindingChange
     Reopened,
 }
 
-public sealed record ReportFinding(FindingChange Change, FindingView Finding, StatementView Statement);
+public sealed record ReportFinding(FindingChange Change, FindingView Finding, StatementView Statement)
+{
+    /// <summary>Tool and rule of alerts at the same place. The finding does not rest on them.</summary>
+    public IReadOnlyList<string> Alerts { get; init; } = [];
+}
 
 /// <param name="Current">Links that were analyzed.</param>
 /// <param name="ConsumerOlder">The consumer is pinned to an older package.</param>

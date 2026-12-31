@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AlertUseView } from './alertUseView';
 import type { ContextView } from './contextView';
 import type { CoverageView } from './coverageView';
 import type { LinkCounts } from './linkCounts';
@@ -51,6 +52,8 @@ export interface RunReport {
   usage: UsageView[];
   /** What external sources were asked. Their answers prove nothing. */
   context: ContextView[];
+  /** Results of static analysis tools. They are hints for the agents and prove nothing. */
+  alerts?: AlertUseView[];
   /** Evidence files the report refers to. */
   artifacts: ReportArtifact[];
 }

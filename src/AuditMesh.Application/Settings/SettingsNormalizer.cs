@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Context;
+using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Domain;
 
 namespace Levante.AuditMesh.Application.Settings;
@@ -126,6 +127,12 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Context(server, $"{path}.contextServers[{index}]", problems);
         }
 
+        Unique(section.AlertSources.Select(static item => item.Id), $"{path}.alertSources", problems);
+        foreach (var (source, index) in section.AlertSources.Select(static (item, index) => (item, index)))
+        {
+            Alerts(source, known, $"{path}.alertSources[{index}]", problems);
+        }
+
         Unique(section.PublishTargets.Select(static item => item.Id), $"{path}.publishTargets", problems);
         foreach (var (target, index) in section.PublishTargets.Select(static (item, index) => (item, index)))
         {
@@ -157,6 +164,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             Schedules = [.. section.Schedules.Select((item, index) =>
                 Schedule(item, section, defaults.TimeZone ?? file.TimeZone ?? "UTC", known, $"{path}.schedules[{index}]", problems))],
             ContextServers = section.ContextServers,
+            AlertSources = section.AlertSources,
             PublishTargets = section.PublishTargets,
             Webhooks = section.Webhooks,
             Notifications = section.Notifications,
@@ -219,6 +227,26 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             {
                 problems.Add(new($"{place}.arguments", $"Known placeholders: {string.Join(", ", ContextArguments.Placeholders.Select(static name => $"{{{name}}}"))}."));
             }
+        }
+    }
+
+    private static void Alerts(AlertSourceSettings source, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
+    {
+        Identifier(source.Id, path, problems);
+        Known(source.Repositories, known, $"{path}.repositories", problems);
+        if (source.Repositories.Count == 0)
+        {
+            problems.Add(new($"{path}.repositories", "At least one repository is required."));
+        }
+
+        if (source.Tools.Count is 0 or > 20 || source.Tools.Distinct().Count() != source.Tools.Count || source.Tools.Any(static tool => tool.Length > 100 || PlainText.Clean(tool) != tool || tool.Length == 0))
+        {
+            problems.Add(new($"{path}.tools", "1 to 20 different names of tools are needed, as they are written in the file of the tool."));
+        }
+
+        if (source.Tools.Contains(SarifReport.ToolName))
+        {
+            problems.Add(new($"{path}.tools", "The own results of AuditMesh are not a source."));
         }
     }
 

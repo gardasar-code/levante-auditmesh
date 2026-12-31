@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Context;
@@ -34,6 +35,7 @@ public static class PersistenceExtensions
         services.AddScoped<IHistoryReader, PostgresHistoryReader>();
         services.AddScoped<IPlanStore, PostgresPlanStore>();
         services.AddScoped<ICodeFactsStore, PostgresCodeFactsStore>();
+        services.AddScoped<IAlertStore, PostgresAlertStore>();
         services.AddScoped<IAgentCallStore, PostgresAgentStore>();
         services.AddScoped<ICandidateStore, PostgresAgentStore>();
         services.AddScoped<IArtifactStore, PostgresArtifactStore>();

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Alerts;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Context;
 using Levante.AuditMesh.Application.Findings;
@@ -37,7 +38,8 @@ public interface IPlanStore
 
 /// <summary>Describes the snapshots and decides what is analyzed. No model takes part.</summary>
 public sealed class PlanHandler(
-    ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, CodeIndexer indexer, ICodeFactsStore facts, IArtifactStore artifacts) : IStageHandler
+    ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, CodeIndexer indexer, ICodeFactsStore facts,
+    AlertSelector selector, IAlertStore alerts, IArtifactStore artifacts) : IStageHandler
 {
     public RunStage Stage => RunStage.Plan;
 
@@ -49,6 +51,7 @@ public sealed class PlanHandler(
         List<PlanSource> plan = [];
         List<GraphSource> graph = [];
         List<CodeIndex> indexes = [];
+        List<SelectedAlerts> selected = [];
         Dictionary<RepositoryId, bool> incremental = [];
         try
         {
@@ -59,13 +62,11 @@ public sealed class PlanHandler(
                     ? (await sources.ListChangesAsync(run.Workspace, repository, baseline, snapshot.Commit, ct)).ToHashSet(StringComparer.Ordinal)
                     : new HashSet<string>();
                 incremental[repository.Id] = snapshot.Baseline is not null;
-                plan.Add(new PlanSource(
-                    await reader.ReadAsync(run.Workspace, repository, settings.Limits, snapshot.Commit, ct),
-                    repository,
-                    changed,
-                    await plans.ListCheckedAsync(run.Workspace, repository.Id, ct)));
-                graph.Add(new GraphSource(snapshot, plan[^1].Inventory.Contracts));
-                indexes.Add(await indexer.IndexAsync(run, repository, plan[^1].Inventory, ct));
+                var inventory = await reader.ReadAsync(run.Workspace, repository, settings.Limits, snapshot.Commit, ct);
+                selected.Add(await selector.SelectAsync(run, settings, repository, snapshot.Commit, inventory, ct));
+                plan.Add(new PlanSource(inventory, repository, changed, await plans.ListCheckedAsync(run.Workspace, repository.Id, ct)) { Alerts = selected[^1].Alerts });
+                graph.Add(new GraphSource(snapshot, inventory.Contracts));
+                indexes.Add(await indexer.IndexAsync(run, repository, inventory, ct));
             }
         }
         catch (SourceException exception)
@@ -101,12 +102,13 @@ public sealed class PlanHandler(
             ],
             Commit: async token =>
             {
-                foreach (var artifact in context.Artifacts.Concat(indexes.SelectMany(static index => index.Artifacts)))
+                foreach (var artifact in context.Artifacts.Concat(indexes.SelectMany(static index => index.Artifacts)).Concat(selected.SelectMany(static item => item.Artifacts)))
                 {
                     await artifacts.AddAsync(artifact, token);
                 }
 
                 await facts.AddAsync([.. indexes.SelectMany(static index => index.References)], token);
+                await alerts.AddUsesAsync([.. selected.SelectMany(static item => item.Uses)], token);
                 await plans.AddAsync(created with { Context = context.Calls, Gaps = [.. created.Gaps, .. indexes.SelectMany(static index => index.Gaps)] }, token);
             });
     }

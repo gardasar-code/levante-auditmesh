@@ -39,7 +39,7 @@ internal static class OpenApiExtensions
             {
                 schema.Items = new OpenApiSchema { Type = JsonSchemaType.String };
             }
-            else if ((FindChoices(type) ?? FindChoices(context.ParameterDescription?.ParameterDescriptor.ParameterType)) is { } choices)
+            else if ((FindChoices(type) ?? FindChoices(context.ParameterDescription?.ParameterDescriptor?.ParameterType)) is { } choices)
             {
                 (schema.Type, schema.Properties, schema.AdditionalPropertiesAllowed, schema.Description) = (JsonSchemaType.String, null, true, null);
                 schema.Enum = [.. choices.Select(static name => (JsonNode)JsonNamingPolicy.CamelCase.ConvertName(name))];
