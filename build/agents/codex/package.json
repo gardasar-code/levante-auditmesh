@@ -1,0 +1,8 @@
+{
+  "name": "auditmesh-agent-codex",
+  "private": true,
+  "description": "Pins the version of the agent. The lock file pins its content.",
+  "dependencies": {
+    "@openai/codex": "0.180.0"
+  }
+}

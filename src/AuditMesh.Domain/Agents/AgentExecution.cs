@@ -7,6 +7,9 @@ public enum AgentFailureKind
     /// <summary>The program is missing or does not answer.</summary>
     Unavailable,
 
+    /// <summary>The executor cannot run the agent in isolation. Nothing else may run it.</summary>
+    NotIsolated,
+
     /// <summary>The account is not accepted.</summary>
     Authentication,
 
@@ -25,7 +28,7 @@ public enum AgentFailureKind
     Cancelled,
 }
 
-/// <summary>Tokens as the provider reported them. Null means that it did not.</summary>
+/// <summary>Tokens as the provider reported them. Null means that it did not. The input includes its cached part.</summary>
 public sealed record AgentUsage(long? InputTokens = null, long? CachedInputTokens = null, long? OutputTokens = null);
 
 /// <summary>One call of an agent, also a failed one: exactly what was asked, and who answered.</summary>

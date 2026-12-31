@@ -6,7 +6,8 @@ using Levante.AuditMesh.Sandbox;
 namespace Levante.AuditMesh.Tests.Integration.Execution;
 
 /// <summary>Hostile programs in a real sandbox. Every recipe is a shell script that tries something and says what happened.</summary>
-public sealed class SandboxTests(ExecutorImage image) : IClassFixture<ExecutorImage>
+[Collection<ExecutorCollection>]
+public sealed class SandboxTests(ExecutorImage image)
 {
     private const string Credential = "synthetic-provider-credential";
 

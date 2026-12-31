@@ -31,6 +31,7 @@ public sealed class AgentRunnerTests
 
     [Theory]
     [InlineData(AgentFailureKind.Unavailable, typeof(TaskOutcome.Retry))]
+    [InlineData(AgentFailureKind.NotIsolated, typeof(TaskOutcome.Blocked))]
     [InlineData(AgentFailureKind.Authentication, typeof(TaskOutcome.Blocked))]
     [InlineData(AgentFailureKind.Quota, typeof(TaskOutcome.Deferred))]
     [InlineData(AgentFailureKind.RateLimit, typeof(TaskOutcome.Deferred))]
