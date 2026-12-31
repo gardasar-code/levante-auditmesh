@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Reproduction;
@@ -78,6 +79,9 @@ public sealed record RunView
 
     public required DateTimeOffset? FinishedAt { get; init; }
 
+    /// <summary>The trace of the audit in the telemetry of the installation. Null when it was not recorded.</summary>
+    public required string? TraceId { get; init; }
+
     public static RunView From(AuditRun run) => new()
     {
         Id = run.Id,
@@ -93,6 +97,7 @@ public sealed record RunView
         CreatedAt = run.CreatedAt,
         StartedAt = run.StartedAt,
         FinishedAt = run.FinishedAt,
+        TraceId = ActivityContext.TryParse(run.TraceParent, null, out var trace) && trace.TraceFlags.HasFlag(ActivityTraceFlags.Recorded) ? trace.TraceId.ToHexString() : null,
     };
 }
 

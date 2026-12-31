@@ -39,6 +39,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **MCP for clients that act:** four tools that change something, off by default and granted one by one to a token; sign-in through an authorization server; a limit of requests; access is taken back without a restart; a finding can be checked again from MCP, the API and the portal (#30).
 - **Portal, management:** schedules with a preview of the next moments, versions and use of agents, external servers that can be stopped at once, the state of the system, the audit trail and who has access (#32).
 - **Installation:** Docker Compose with images of your own build, secrets in files, a built-in or an external PostgreSQL, scripts for the first start, backup and restore; an [upgrade and the way back](docs/operations/deployment.md) are tested (#33).
+- **[Monitoring](docs/operations/monitoring.md):** one trace for every audit, metrics, nine alerts in the portal, the API, the log and as a metric; expired evidence is removed (#34).
 
 ### Security
 

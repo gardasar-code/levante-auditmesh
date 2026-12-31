@@ -14,7 +14,7 @@ using Levante.AuditMesh.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddServiceDefaults("Npgsql");
+builder.AddServiceDefaults("Npgsql", AuditTelemetry.Name);
 builder.AddAccess();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();

@@ -112,6 +112,10 @@ backup made before the upgrade with `--replace`, start. Audits and decisions mad
 
 A new major version of PostgreSQL needs a backup before and a restore after it, into a new volume.
 
+## Watch it
+
+[Monitoring](monitoring.md): alerts, metrics, traces, retention and what to do when a secret got out.
+
 ## Remove
 
 `docker compose down` keeps the data. `docker compose down --volumes` deletes the database, the evidence and the mirrors.

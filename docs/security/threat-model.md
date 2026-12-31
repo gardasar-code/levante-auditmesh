@@ -27,7 +27,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 
 | Threat | Measure | State |
 |---|---|---|
-| A caller reads or changes another workspace | Every use case requires an access context; an object outside the scope looks missing | Contract done; every use case adds its own test |
+| A caller reads or changes another workspace | Every use case requires an access context; an object outside the scope looks missing | Done; a test asks every endpoint and tool for hidden objects (#34) |
 | One interface is weaker than another | One command executor for REST, portal and MCP; endpoints are closed unless opened explicitly | Done; a test compares MCP with REST |
 | A stolen configuration file gives access | Access tokens are stored as SHA-256, other credentials only as `secret:name` references | Done |
 | A repeated or outdated request changes state twice | Idempotency key with a content hash, expected version | Done |
@@ -48,11 +48,12 @@ The administrator of the machine and of the database is trusted. A compromised o
 | Parallel calls or a broken provider use up the account | A reservation before every call, limits, a pause for everybody ([ADR-017](../adr/adr-017-budgets-and-circuit-breaker.md)) | Done (#26) |
 | An approved external server turns hostile between two deployments | An administrator stops it at once, also for running audits; the portal cannot approve anything ([ADR-021](../adr/adr-021-management-in-the-portal.md)) | Done (#32) |
 | A repository attacks git or the parser | Hooks, filters, external protocols and symbolic links are off; limits on size and time | Done (#10, #12) |
-| A credential from the source gets into a report | [Redaction](#redaction) | Function done, applied where text is stored (#15, #16) |
+| A credential from the source gets into a report | [Redaction](#redaction) | Done; a test looks for planted secrets in the database, files, logs, traces and metrics (#34) |
 | A client of MCP is talked into spending the budget or hiding a finding | Writing is off; a grant for each tool and token, taken back at once ([ADR-020](../adr/adr-020-writing-through-mcp.md)) | Done (#30). Whether a client asks its user is outside our control |
 | A token for another service opens MCP | Exact audience, issuer, signature and time; the subject has to be in the settings; only `/mcp` | Done (#30) |
 | An MCP server changes a tool after the approval | Approval by digest, a changed tool is not called ([ADR-014](../adr/adr-014-approval-of-external-context.md)) | Done |
 | An MCP server leads into the internal network | Allowed hosts, check of the resolved address, no redirects | Done |
+| Telemetry carries source code or credentials out | Only identifiers, closed lists and numbers; no trace headers to external servers ([ADR-023](../adr/adr-023-observability-and-retention.md)) | Done (#34) |
 | An answer of an MCP server steers the agent or proves a false finding | It is data, the verifier does not get it, a finding needs lines of code | Done |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
 
@@ -115,4 +116,5 @@ configuration and an unknown key in it stop the start. JSON with an unknown memb
 - Agents belong to the installation: an administrator of any workspace can change their versions and see their total use. Teams that do not
   trust each other need separate installations (ADR-021).
 - A command that was allowed and then failed is not in the audit trail.
+- Reading is not in the audit trail, only commands and refused attempts are.
 - No independent security audit has been performed.

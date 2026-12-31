@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Executor;
@@ -12,6 +14,13 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan PrepareTimeout = TimeSpan.FromMinutes(2);
+
+    /// <summary>Name of the metrics.</summary>
+    public const string Telemetry = "Levante.AuditMesh.Executor";
+
+    private static readonly Meter Meter = new(Telemetry);
+    private static readonly Histogram<double> Jobs = Meter.CreateHistogram<double>("auditmesh.sandbox.job.duration", "s", "Jobs by recipe and outcome.");
+    private static readonly Gauge<int> Isolated = Meter.CreateGauge<int>("auditmesh.sandbox.isolated", description: "1 while the isolation is confirmed and jobs are accepted.");
 
     private readonly DockerEngine _docker = docker;
     private readonly Workspace _workspace = workspace;
@@ -90,7 +99,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             throw new JobRefusedException(Refusal.Duplicate, "A job with this identifier is running.");
         }
 
-        return await StartAsync(new RunningJob(this, id, recipe, () => runtimes.Choose(recipeName, series)), id, recipeName, archive, ct);
+        return await StartAsync(new RunningJob(this, id, recipeName, recipe, () => runtimes.Choose(recipeName, series)), id, recipeName, archive, ct);
     }
 
     /// <summary>Runs an image that is not in use yet, in the same sandbox as every job. An invented provider answers.</summary>
@@ -104,7 +113,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         await using var archive = await InputArchive.CreateAsync(AgentProgram.Question.Select(static item => new InputFile(item.Path, Encoding.UTF8.GetBytes(item.Text))), ct);
         await _slots.WaitAsync(ct);
         _active.TryAdd(id, 0);
-        await using var job = await StartAsync(new RunningJob(this, id, recipe, () => image, canned), id, recipeName, archive, ct);
+        await using var job = await StartAsync(new RunningJob(this, id, recipeName, recipe, () => image, canned), id, recipeName, archive, ct);
         List<string> lines = [];
         await foreach (var item in job.ReadAsync(ct))
         {
@@ -171,6 +180,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             LogIsolation(problem ?? "confirmed");
         }
 
+        Isolated.Record(problem is null ? 1 : 0);
         _isolation = new Isolation(problem, refusal, engine ?? string.Empty, clock.GetTimestamp());
     }
 
@@ -265,7 +275,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
 
     private sealed record Isolation(string? Problem, Refusal Refusal, string Engine, long CheckedAt);
 
-    internal sealed class RunningJob(JobRunner owner, Guid id, Recipe recipe, Func<string> chooseImage, CannedAnswer? canned = null) : IAsyncDisposable
+    internal sealed class RunningJob(JobRunner owner, Guid id, string name, Recipe recipe, Func<string> chooseImage, CannedAnswer? canned = null) : IAsyncDisposable
     {
         /// <summary>The exit code after SIGKILL.</summary>
         private const int Killed = 137;
@@ -380,6 +390,10 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             if (_startedAt != 0)
             {
                 owner.LogEnded(id, _outcome);
+                // The span of the request lasts as long as the job.
+                var outcome = JsonNamingPolicy.SnakeCaseLower.ConvertName(_outcome?.ToString() ?? "Cancelled");
+                Activity.Current?.SetTag("auditmesh.job.id", id).SetTag("auditmesh.recipe", name).SetTag("auditmesh.outcome", outcome);
+                Jobs.Record(Stopwatch.GetElapsedTime(_startedAt).TotalSeconds, new("recipe", name), new("outcome", outcome));
             }
         }
 

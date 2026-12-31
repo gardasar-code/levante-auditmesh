@@ -48,11 +48,13 @@ public static class ServiceDefaultsExtensions
         });
 
         var telemetry = builder.Services.AddOpenTelemetry()
-            .WithMetrics(static metrics => metrics
+            .WithMetrics(metrics => metrics
+                .AddMeter(activitySources)
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation())
             .WithTracing(tracing => tracing
+                .SetSampler(new ParentBasedSampler(new WorkSampler(builder.Configuration.GetValue("OTEL_TRACES_SAMPLER_ARG", 1.0))))
                 .AddSource(activitySources)
                 // Probes come every few seconds and would hide everything else.
                 .AddAspNetCoreInstrumentation(static options =>

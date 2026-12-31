@@ -4349,6 +4349,26 @@
         "additionalProperties": false,
         "description": "What was looked at and what was not."
       },
+      "DependencyState": {
+        "required": [
+          "pausedAgents",
+          "failingServers"
+        ],
+        "type": "object",
+        "properties": {
+          "pausedAgents": {
+            "type": "integer",
+            "description": "Providers whose calls are held back.",
+            "format": "int32"
+          },
+          "failingServers": {
+            "type": "integer",
+            "description": "External servers that were asked in the last day and never answered.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "EdgeOrigin": {
         "enum": [
           "declared",
@@ -6063,7 +6083,8 @@
           "cancelRequested",
           "createdAt",
           "startedAt",
-          "finishedAt"
+          "finishedAt",
+          "traceId"
         ],
         "type": "object",
         "properties": {
@@ -6126,6 +6147,13 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "traceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The trace of the audit in the telemetry of the installation. Null when it was not recorded."
           }
         },
         "additionalProperties": false
@@ -6551,7 +6579,8 @@
         "required": [
           "artifacts",
           "bytes",
-          "freeBytes"
+          "freeBytes",
+          "overdue"
         ],
         "type": "object",
         "properties": {
@@ -6572,6 +6601,11 @@
             ],
             "description": "Free space where they are. Null: not known.",
             "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "description": "Files that should have been removed more than two days ago.",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -6594,13 +6628,29 @@
         },
         "additionalProperties": false
       },
+      "SystemAlert": {
+        "enum": [
+          "schemaWrong",
+          "queueStopped",
+          "queueSlow",
+          "schedulerLate",
+          "runsBlocked",
+          "agentPaused",
+          "serverFailing",
+          "lowSpace",
+          "retentionLate"
+        ],
+        "description": "A closed list: it is a label of a metric and a key of a text in the portal and in the documentation."
+      },
       "SystemView": {
         "required": [
           "at",
           "schema",
           "queue",
           "scheduler",
-          "storage"
+          "storage",
+          "dependencies",
+          "alerts"
         ],
         "type": "object",
         "properties": {
@@ -6619,6 +6669,16 @@
           },
           "storage": {
             "$ref": "#/components/schemas/StorageState"
+          },
+          "dependencies": {
+            "$ref": "#/components/schemas/DependencyState"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemAlert"
+            },
+            "description": "What needs a person now."
           }
         },
         "additionalProperties": false,

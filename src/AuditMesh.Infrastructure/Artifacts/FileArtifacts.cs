@@ -15,7 +15,7 @@ public sealed class FileArtifacts(ArtifactOptions options) : IArtifactFiles
     {
         var file = Locate(workspace, sha256);
         // A damaged file is written again.
-        if (File.Exists(file) && new FileInfo(file).Length == content.Length)
+        if (File.Exists(file) && new FileInfo(file).Length == content.Length && TryTouch(file))
         {
             return;
         }
@@ -33,6 +33,30 @@ public sealed class FileArtifacts(ArtifactOptions options) : IArtifactFiles
         return File.Exists(file) ? await File.ReadAllBytesAsync(file, ct) : null;
     }
 
+    public bool Remove(WorkspaceId workspace, string sha256, DateTimeOffset writtenBefore)
+    {
+        var file = Locate(workspace, sha256);
+        // First out of the way: whoever saves the content from now on writes a new file.
+        var aside = $"{file}.{Guid.NewGuid():N}";
+        try
+        {
+            File.Move(file, aside);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return true;
+        }
+
+        if (File.GetLastWriteTimeUtc(aside) >= writtenBefore.UtcDateTime)
+        {
+            File.Move(aside, file, overwrite: true);
+            return false;
+        }
+
+        File.Delete(aside);
+        return true;
+    }
+
     public long? MeasureFreeSpace()
     {
         try
@@ -42,6 +66,20 @@ public sealed class FileArtifacts(ArtifactOptions options) : IArtifactFiles
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Tells <see cref="Remove"/> that the content is in use again.</summary>
+    private static bool TryTouch(string file)
+    {
+        try
+        {
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
         }
     }
 

@@ -15,4 +15,6 @@ export interface StorageState {
      * @nullable
      */
   freeBytes: number | null;
+  /** Files that should have been removed more than two days ago. */
+  overdue: number;
 }

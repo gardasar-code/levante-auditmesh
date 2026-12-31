@@ -137,4 +137,7 @@ public sealed record EvidenceArtifact
     public required DateTimeOffset CreatedAt { get; init; }
 
     public required DateTimeOffset ExpiresAt { get; init; }
+
+    /// <summary>When the file was removed because its time was over.</summary>
+    public DateTimeOffset? RemovedAt { get; init; }
 }

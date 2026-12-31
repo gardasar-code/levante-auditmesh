@@ -247,7 +247,7 @@ test('a workspace without servers says it', async () => {
 const state: SystemView = {
   at: data.at, schema: { current: true, last: '20260101_Initial', applied: 3 },
   queue: { waiting: 1200, later: 0, running: 1, lost: 0, oldestWaitingAt: data.at, blockedRuns: 0, deferredRuns: 0 },
-  scheduler: { triggers: 1, nextAt: data.at, late: false }, storage: { artifacts: 5, bytes: 1_500_000, freeBytes: 2e9 },
+  scheduler: { triggers: 1, nextAt: data.at, late: false }, storage: { artifacts: 5, bytes: 1_500_000, freeBytes: 2e9, overdue: 0 }, dependencies: { pausedAgents: 0, failingServers: 0 }, alerts: [],
 };
 
 test('the state is a set of numbers', async () => {
@@ -262,11 +262,12 @@ test('the state is a set of numbers', async () => {
 
 test('a lost worker, a silent scheduler and a wrong schema are said in words', async () => {
   address.query = 'tab=state';
-  stubApi({ 'GET /api/v1/system/state': { body: { ...state, schema: { current: false, last: null, applied: 0 }, queue: { ...state.queue, lost: 2, oldestWaitingAt: null }, scheduler: { triggers: 0, nextAt: null, late: true }, storage: { ...state.storage, freeBytes: null } } } });
+  stubApi({ 'GET /api/v1/system/state': { body: { ...state, schema: { current: false, last: null, applied: 0 }, queue: { ...state.queue, lost: 2, oldestWaitingAt: null }, scheduler: { triggers: 0, nextAt: null, late: true }, storage: { ...state.storage, freeBytes: null }, alerts: ['schemaWrong', 'schedulerLate', 'agentPaused'] } } });
   show(<SystemScreen workspace="shop" />);
   expect(await screen.findByText(/A worker does not answer/)).toBeInTheDocument();
   expect(screen.getByText(/A planned moment has passed/)).toBeInTheDocument();
   expect(screen.getByText(/does not fit this version/)).toBeInTheDocument();
+  expect(screen.getByText(/Calls of an agent are held back/)).toBeInTheDocument();
   expect(screen.getAllByText('unknown')).toHaveLength(2);
 });
 
