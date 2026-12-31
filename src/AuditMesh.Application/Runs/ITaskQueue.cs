@@ -1,0 +1,79 @@
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
+
+namespace Levante.AuditMesh.Application.Runs;
+
+/// <param name="Stage">Stage the task belongs to.</param>
+/// <param name="Key">Unique within the stage. Adding the same task again does nothing.</param>
+/// <param name="Input">JSON for the handler.</param>
+public sealed record NewTask(RunStage Stage, string Key = NewTask.Whole, string Input = "{}")
+{
+    /// <summary>The stage has one task for the whole run.</summary>
+    public const string Whole = "all";
+}
+
+public sealed record ClaimedTask(AuditTask Task, AuditRun Run);
+
+public enum LeaseState
+{
+    Held,
+
+    /// <summary>Another worker has the task. The result must be thrown away.</summary>
+    Lost,
+
+    /// <summary>The run is being cancelled.</summary>
+    CancelRequested,
+}
+
+/// <summary>How an execution ended.</summary>
+public abstract record TaskOutcome
+{
+    /// <param name="Result">JSON, kept with the task.</param>
+    /// <param name="Next">Tasks found by this one.</param>
+    /// <param name="Gap">Why the run cannot be called complete.</param>
+    /// <param name="Commit">Writes the data of the task in the transaction that completes it.</param>
+    public sealed record Completed(
+        string Result = "{}", IReadOnlyList<NewTask>? Next = null, string? Gap = null, Func<CancellationToken, Task>? Commit = null) : TaskOutcome;
+
+    /// <summary>Tried again after a pause until the attempts are used up.</summary>
+    public sealed record Retry(string Error, TimeSpan Delay) : TaskOutcome;
+
+    public sealed record Failed(string Error) : TaskOutcome;
+
+    /// <summary>Needs an operator.</summary>
+    public sealed record Blocked(string Error) : TaskOutcome;
+
+    /// <summary>Continues by itself at a known moment. It does not use up an attempt.</summary>
+    public sealed record Deferred(string Error, DateTimeOffset Until) : TaskOutcome;
+
+    public sealed record Cancelled : TaskOutcome;
+}
+
+/// <summary>The durable queue (ADR-004). A task is executed at least once.</summary>
+public interface ITaskQueue
+{
+    Task AddAsync(Guid runId, IReadOnlyList<NewTask> tasks, CancellationToken ct);
+
+    /// <summary>
+    /// Takes the next task. Runs of one workspace that share a repository do not run together, and not more than
+    /// <paramref name="agentLimit"/> tasks use an agent.
+    /// </summary>
+    Task<ClaimedTask?> ClaimAsync(string worker, TimeSpan lease, int agentLimit, CancellationToken ct);
+
+    /// <summary>Returns false when the task was lost in the meantime. Nothing is written then.</summary>
+    Task<bool> FinishAsync(AuditTask task, TaskOutcome outcome, CancellationToken ct);
+
+    Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct);
+
+    Task<AuditRun> ResumeRunAsync(Guid runId, CancellationToken ct);
+}
+
+public interface IScheduleStore
+{
+    Task<Schedule?> FindAsync(WorkspaceId workspace, string id, CancellationToken ct);
+
+    Task<IReadOnlyList<Schedule>> ListAsync(CancellationToken ct);
+
+    Task UpdateAsync(Schedule schedule, CancellationToken ct);
+}

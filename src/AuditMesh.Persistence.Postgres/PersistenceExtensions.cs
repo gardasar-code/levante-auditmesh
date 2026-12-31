@@ -19,6 +19,9 @@ public static class PersistenceExtensions
         services.AddScoped<ICommandJournal, PostgresCommandJournal>();
         services.AddScoped<ISettingsStore, PostgresSettingsStore>();
         services.AddScoped<IRunStore, PostgresRunStore>();
+        services.AddScoped<IScheduleStore, PostgresScheduleStore>();
+        services.AddScoped<ITaskQueue, PostgresTaskQueue>();
+        services.AddSingleton<ITaskLease, PostgresTaskLease>();
         return services;
     }
 

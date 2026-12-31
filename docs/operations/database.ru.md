@@ -2,7 +2,7 @@
 
 # База данных
 
-AuditMesh хранит состояние в одной базе PostgreSQL 18, в схеме `auditmesh`.
+AuditMesh хранит состояние в одной базе PostgreSQL 18, в схеме `auditmesh`. Таблицы планировщика лежат в схеме `quartz`.
 
 ## Схема
 

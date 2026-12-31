@@ -44,6 +44,9 @@ public sealed record AuditTask
 
     public required DateTimeOffset AvailableAt { get; init; }
 
+    /// <summary>Why the task waits for <see cref="AvailableAt"/>, for example a quota. Null for an ordinary retry.</summary>
+    public string? DeferReason { get; init; }
+
     public string? LeaseOwner { get; init; }
 
     public DateTimeOffset? LeaseExpiresAt { get; init; }

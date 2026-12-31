@@ -2,7 +2,7 @@
 
 # Database
 
-AuditMesh keeps its state in one PostgreSQL 18 database, in the schema `auditmesh`.
+AuditMesh keeps its state in one PostgreSQL 18 database, in the schema `auditmesh`. The tables of the scheduler are in the schema `quartz`.
 
 ## Schema
 
