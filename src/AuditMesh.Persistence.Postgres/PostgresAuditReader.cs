@@ -81,6 +81,17 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
     public async Task<IReadOnlyList<RunReportFile>> ListReportsAsync(Guid runId, CancellationToken ct) =>
         await database.Reports.Where(row => row.RunId == runId).OrderBy(static row => row.Format).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ReportView>> ListReportStatesAsync(AuditRun run, CancellationToken ct) => await (
+        from report in database.Reports
+        join file in database.Artifacts on report.Sha256 equals file.Sha256
+        where report.RunId == run.Id && file.Workspace == run.Workspace
+        orderby report.Format
+        select new ReportView(report.Format, report.Sha256, file.ExpiresAt, file.RemovedAt != null)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<AgentExecution>> ListExecutionsAsync(Guid runId, bool failed, PageRequest page, CancellationToken ct) => await database.Executions
+        .Where(row => row.RunId == runId).If(failed, static row => row.Failure != null).If(page.AfterId is not null, row => row.Id > page.AfterId)
+        .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+
     public Task AddReportsAsync(IReadOnlyList<RunReportFile> reports, CancellationToken ct)
     {
         database.AddRange(reports);

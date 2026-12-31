@@ -32,6 +32,17 @@ has exactly as many items. A person with rights for some repositories gets numbe
 - An audit of the links alone does not make a repository look checked.
 - Repositories are added and removed in the [settings](settings.md), not here.
 
+## Trends
+
+Two periods of equal length are compared, the last one and the one before it.
+
+- The numbers are about repositories with a **complete audit in both periods**. The message says how many those are. If there are none, nothing
+  is compared: a repository that was added or not checked would look like a change of the code.
+- **State of the repositories** keeps apart what was checked completely, only in part, earlier than the period, and never.
+- **Open findings over both periods** covers all repositories you see. The line is dashed while one of them had never been checked completely.
+  The table under it has the same numbers.
+- Nothing is counted by person. The numbers say nothing about the work of anybody.
+
 ## Starting an audit
 
 Choose the repositories, a full audit or changes only, and the agent if the workspace offers [more than one](agents.md). A warning says when
@@ -49,12 +60,19 @@ it for good. Two clicks or a repeated request start one audit.
 - **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
 - **Links** can be filtered by repository, direction, type and state. "Show" names the commit and the lines of both sides. "What a change
   can reach" lists consumers, also indirect ones: a hint where to look, not a defect.
+- **Large graphs** have no picture. Choose a **group** of connected repositories or one repository. Long tables have pages, and every button
+  works with the keyboard.
+- **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed.
+- **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, and links that were added,
+  removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.
+- **Reports** are files with a [retention](monitoring.md). When they are gone, the page says so; numbers and comparisons stay.
 - Texts of a finding are written by an agent. They are shown as plain text and are not translated.
 - The page asks for the state every two seconds while an audit runs. When the connection is lost, it keeps the last state, says from when it
   is, and goes on by itself.
 - A decision made for an old state is refused. The page then shows the new state.
 
 Findings can be searched by title and rule and sorted by severity. Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
+A filter of findings or audits can be saved under a name. It stays in this browser, up to 20 for each list.
 
 ## Schedules
 

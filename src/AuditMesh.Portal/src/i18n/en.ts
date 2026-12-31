@@ -1,5 +1,5 @@
 export const en = {
-  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
   signIn: {
     title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
     refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
@@ -14,6 +14,25 @@ export const en = {
     forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', other: 'The request failed (code {{status}}).',
   },
   workspaces: { title: 'Workspaces', empty: 'No workspace is available to you. Ask the operator for access.', repositories_one: '{{count}} repository', repositories_other: '{{count}} repositories' },
+  pages: { previous: 'Previous page', shown: '{{from}}–{{to}} of {{total}}', of: 'Pages: {{table}}' },
+  saved: {
+    title: 'Saved filters', none: 'None chosen', save: 'Save this filter', delete: 'Delete this filter', name: 'Name', help: 'It stays in this browser and only for you. To share a view, send the address of the page. The same name replaces the earlier filter.',
+    full: 'There are {{count}} filters already. Delete one first.', failed: 'The browser did not keep it.',
+  },
+  trends: {
+    title: 'Trends', length: 'Length of a period', periods: 'Two equal periods', compared: 'Repositories with a complete audit in both periods: {{count}} of {{total}}.', basis: 'Both columns are about these repositories only. The numbers describe code and not people.',
+    nothing: 'No repository was checked completely in both periods, so a comparison would mislead.', measure: 'What', before: 'Before, from {{from}}', now: 'Now, from {{from}}', difference: 'Difference',
+    measures: { open: 'Open at the end', new: 'New', resolved: 'Resolved', regressed: 'Returned' }, course: 'Open findings over both periods',
+    courseHelp: 'All repositories you see. The line is dashed while some of them had never been checked completely: their defects are missing in the number.', openAt: 'Open: {{count}}', checkedAt: 'Checked recently: {{fresh}} of {{total}}',
+    at: 'Moment', open: 'Open', severe: 'Of them critical or high', fresh: 'Checked within one period', stale: 'Checked earlier', unknown: 'Never checked completely', repositories: 'State of the repositories', previous: 'Period before', current: 'Last period',
+    states: { none: 'Never checked completely', stale: 'No audit in the period, known from an earlier one', partial: 'Checked only in part', complete: 'Checked completely' },
+  },
+  compare: {
+    title: 'Comparison with an earlier audit', help: 'Only what both audits looked at is compared.', pending: 'An audit can be compared after it has ended.', none: 'There is no earlier audit of the same repositories.', base: 'Earlier audit', both: 'Both audits', first: 'Earlier', second: 'This one', units: 'Units with a result',
+    partial: 'One of the audits did not check everything. That can hide a new defect as well as a repaired one.', leftOut: 'Not compared, because only one of the audits has them: {{list}}.', findings: 'Findings that changed', findingsHelp: 'Decisions of people and other audits between the two count too.', noFindings: 'No finding changed.', unknownThen: 'Not known yet',
+    links: 'Links that changed', linkCounts: 'Added: {{added}}, removed: {{removed}}, changed: {{changed}}, the same: {{same}}.', linksLeftOut: 'Links that cannot be compared, because the audits have different repositories: {{count}}.', change: 'Change', kinds: { added: 'Added', removed: 'Removed', changed: 'Changed' },
+    noGraph: 'One of the audits ended before it had read the links.',
+  },
   overview: {
     title: 'Overview', period: 'Period', periods: { 7: '7 days', 30: '30 days', 90: '90 days', 365: '365 days' },
     complete: 'Repositories whose last audit checked everything planned: {{done}} of {{total}}.', gaps: 'The numbers say nothing about what was not checked.', noProof: 'This does not mean that the code has no defects.', showRepositories: 'Show the repositories',
@@ -31,10 +50,10 @@ export const en = {
   },
   run: {
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
-    resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage' }, sections: 'Parts of the audit',
+    resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
     results: 'Results', confirmed: 'Confirmed statements', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings: 'Show the findings of the workspace',
-    reports: 'Reports', reportMarkdown: 'Download Markdown', reportJson: 'Download JSON', reportSarif: 'Download SARIF',
+    reports: 'Reports', reportMarkdown: 'Download Markdown', reportFiles: { markdown: 'Download Markdown', json: 'Download JSON', sarif: 'Download SARIF' }, reportsRemoved: 'The report files were removed when their retention ended. The numbers of the audit stay.', reportsKept: 'The files are kept at least until',
   },
   runMessage: {
     queued: 'The audit waits for its turn.', running: 'The audit is running. The results are not complete yet.', deferred: 'The audit waits and continues by itself.', blocked: 'The audit needs an operator.',
@@ -52,11 +71,12 @@ export const en = {
     title: 'Links between repositories', empty: 'No links were found between the repositories of this audit.', pending: 'The links are known after the planning.', picture: 'Picture of the links. The table below has the same data.', consumer: 'Consumer', provider: 'Provider', contract: 'Contract', state: 'State', versions: 'Versions', note: 'Note',
     type: 'Type', direction: 'Direction', both: 'Both', uses: 'What it uses', usedBy: 'Who uses it', shown: '{{shown}} of {{total}} links', evidence: 'Evidence', show: 'Show', showLink: 'Show {{contract}}, {{consumer}}', origin: 'Known from', origins: { declared: 'the settings', static: 'the source code', declaredAndStatic: 'the settings and the source code' },
     version: 'Version', places: 'Places', noPlaces: 'No line in the source is known.', impact: 'What a change can reach', impactHelp: 'Repositories that use the changed one, also through others. It is a hint where to look and not a defect. A link that is not known can hide more.', changed: 'Changed repository', choose: 'Choose…', noImpact: 'No known consumer in this audit.', distance: 'Distance, 1 is direct',
-    outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Use the table.',
+    outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Choose a group or a repository, or use the table.', cluster: 'Group', clusterOf: '{{first}} and {{more}} more',
   },
   usage: {
     budget: 'Budget of the audit', budgetHelp: 'The audit ends as partial when a limit is reached. Calls without a report count with their estimate. There are no prices.', agent: 'Agent', share: '{{used}} of {{limit}}', counted: 'Counted tokens',
     title: 'Calls of the agents', help: 'Only what the providers reported. The estimate is an upper bound for the limits and not usage.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', withoutUsage: 'Calls without numbers', estimate: 'Estimate for them', empty: 'No agent was called.',
+    each: 'Each call', show: 'Show', onlyFailed: 'Only without an answer', noneFailed: 'Every call has an answer.', prompt: 'Prompt', answered: 'Answered',
   },
   findings: {
     title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', active: 'Open and returned',

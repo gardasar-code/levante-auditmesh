@@ -19,7 +19,9 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
-| `/runs/{id}/usage` | Вызовы и токены |
+| `/trends` | Последние `days` дней и период перед ними по репозиториям, проверенным полностью в обоих |
+| `/runs/{id}/usage`, `/runs/{id}/executions` | Вызовы и токены; каждый вызов отдельно |
+| `/runs/{id}/comparison/{baseRun}`, `…/report` | Аудит и более ранний по общим репозиториям; то же в Markdown |
 | `/runs/{id}/report` | Отчёт, `format=json`, `markdown` или `sarif` |
 | `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми; `/triage` записывает решение, `/recheck` запускает полный аудит её репозиториев |
 | `/artifacts/{sha256}` | Файл доказательств или отчёт по хешу |

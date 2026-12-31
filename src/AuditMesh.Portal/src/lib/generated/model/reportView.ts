@@ -7,6 +7,12 @@
 import type { ReportFormat } from './reportFormat';
 
 export interface ReportView {
+  /** Format of the file. */
   format: ReportFormat;
+  /** Its address. */
   sha256: string;
+  /** Until when it is kept at least. */
+  expiresAt: string;
+  /** Its time is over and the file is gone. The numbers of the audit stay. */
+  removed: boolean;
 }

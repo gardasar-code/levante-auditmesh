@@ -71,6 +71,16 @@ public interface IAuditReader
 
     Task<IReadOnlyList<RunReportFile>> ListReportsAsync(Guid runId, CancellationToken ct);
 
+    /// <summary>The same reports with what became of their files.</summary>
+    Task<IReadOnlyList<ReportView>> ListReportStatesAsync(AuditRun run, CancellationToken ct);
+
+    /// <summary>The oldest first.</summary>
+    /// <param name="runId">The audit.</param>
+    /// <param name="failed">Only calls without a usable answer.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="ct">Cancellation.</param>
+    Task<IReadOnlyList<AgentExecution>> ListExecutionsAsync(Guid runId, bool failed, PageRequest page, CancellationToken ct);
+
     Task AddReportsAsync(IReadOnlyList<RunReportFile> reports, CancellationToken ct);
 
     /// <summary>The last run of every schedule.</summary>

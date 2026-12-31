@@ -44,6 +44,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Dry run of a release:** images with their digests, SBOM, a scan for known vulnerabilities and an installation from exactly these files; [nothing is published yet](docs/operations/releases.md) (#36).
 - **Pilot:** a [guide](docs/operations/pilot.md) and an automatic run of the whole way with synthetic code; an honest list of [what is not proven](docs/roadmap/mvp-readiness.md) (#37).
 - **Publishing:** a report in SARIF 2.1.0, a [plan of issues](docs/operations/publishing.md) that calls nobody, and an outbox that writes an approved issue once even when the answer is lost (#38).
+- **Portal, trends:** two equal periods and two audits compared over the repositories checked in both, groups and pages for large graphs, every call of an agent, saved filters, reports that say when they expire (#39).
 
 ### Security
 

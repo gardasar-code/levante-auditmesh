@@ -121,7 +121,11 @@ public sealed record SnapshotView(RepositoryId Repository, string Ref, CommitSha
     public static SnapshotView From(RunSnapshot row) => new(row.Repository, row.Ref, row.Commit, row.Baseline, row.FullReason);
 }
 
-public sealed record ReportView(ReportFormat Format, string Sha256);
+/// <param name="Format">Format of the file.</param>
+/// <param name="Sha256">Its address.</param>
+/// <param name="ExpiresAt">Until when it is kept at least.</param>
+/// <param name="Removed">Its time is over and the file is gone. The numbers of the audit stay.</param>
+public sealed record ReportView(ReportFormat Format, string Sha256, DateTimeOffset ExpiresAt, bool Removed);
 
 public sealed record TaskView(Guid Id, RunStage Stage, string Key, AuditTaskStatus Status, int Attempts, DateTimeOffset AvailableAt, string? DeferReason, string? Error);
 
@@ -200,6 +204,54 @@ public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferr
 public sealed record CandidateCounts(int Pending, int Rejected, int Confirmed, int Refuted, int Inconclusive, int Gone);
 
 public sealed record GapView(RepositoryId Repository, GapKind Kind, string Reason, int Files, IReadOnlyList<string> Examples);
+
+/// <summary>One call of an agent.</summary>
+public sealed record ExecutionView
+{
+    public required Guid Id { get; init; }
+
+    public required RunStage Stage { get; init; }
+
+    /// <summary>Key of the task the call belongs to.</summary>
+    public required string Task { get; init; }
+
+    public required string Provider { get; init; }
+
+    /// <summary>The model that answered, otherwise the one that was asked for. Null: nobody named one.</summary>
+    public required string? Model { get; init; }
+
+    public required string Prompt { get; init; }
+
+    public required int PromptVersion { get; init; }
+
+    public required DateTimeOffset StartedAt { get; init; }
+
+    /// <summary>Null while it runs and when the worker disappeared.</summary>
+    public required DateTimeOffset? FinishedAt { get; init; }
+
+    public required AgentFailureKind? Failure { get; init; }
+
+    /// <summary>Null: the provider did not report it.</summary>
+    public required long? InputTokens { get; init; }
+
+    public required long? OutputTokens { get; init; }
+
+    public static ExecutionView From(AgentExecution row) => new()
+    {
+        Id = row.Id,
+        Stage = row.Stage,
+        Task = row.TaskKey,
+        Provider = row.Provider,
+        Model = row.Model ?? row.RequestedModel,
+        Prompt = row.Prompt,
+        PromptVersion = row.PromptVersion,
+        StartedAt = row.StartedAt,
+        FinishedAt = row.FinishedAt,
+        Failure = row.Failure,
+        InputTokens = row.InputTokens,
+        OutputTokens = row.OutputTokens,
+    };
+}
 
 /// <summary>Calls of one model in one stage. A number of tokens is null when the provider did not report it for any of the calls.</summary>
 public sealed record UsageView

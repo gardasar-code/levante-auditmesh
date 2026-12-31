@@ -40,10 +40,12 @@ import type {
   GetGraphParams,
   GetOverviewParams,
   GetReportParams,
+  GetTrendsParams,
   GraphView,
   IssueLinkView,
   ListAttemptsParams,
   ListAuditTrailParams,
+  ListExecutionsParams,
   ListFindingsParams,
   ListPublicationsParams,
   ListRunsParams,
@@ -51,6 +53,7 @@ import type {
   ListUnitsParams,
   OverviewView,
   PageOfAttemptView,
+  PageOfExecutionView,
   PageOfFindingView,
   PageOfPublicationSummary,
   PageOfRunView,
@@ -68,6 +71,7 @@ import type {
   PublicationView,
   PublishTargetView,
   RepositoryState,
+  RunComparison,
   RunDetails,
   RunReference,
   RunReport,
@@ -78,6 +82,7 @@ import type {
   StartRunRequest,
   SuspendConnectionRequest,
   SystemView,
+  TrendsView,
   TriageRequest,
   UpdateProviderRequest,
   UsageView,
@@ -1167,6 +1172,123 @@ export function useGetOverview<TData = Awaited<ReturnType<typeof getOverview>>, 
   const queryOptions = getGetOverviewQueryOptions(workspace,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOverview>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTrendsUrl = (workspace: string,
+    params?: GetTrendsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/trends?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/trends`
+}
+
+/**
+ * @summary The last period and the one before it, over the repositories that were checked completely in both.
+ */
+export const getTrends = async (workspace: string,
+    params?: GetTrendsParams, options?: Parameters<typeof request>[1]): Promise<TrendsView> => {
+
+  return request<TrendsView>(getGetTrendsUrl(workspace,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTrendsQueryKey = (workspace: string,
+    params?: GetTrendsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/trends`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getTrends>>, ProblemDetails>;
+    }
+
+
+export const getGetTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTrends>>, TError = ProblemDetails>(workspace: string,
+    params?: GetTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTrendsQueryKey(workspace,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrends>>> = ({ signal }) => getTrends(workspace,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> }
+}
+
+export type GetTrendsQueryResult = NonNullable<Awaited<ReturnType<typeof getTrends>>>
+export type GetTrendsQueryError = ProblemDetails
+
+
+/** @summary The last period and the one before it, over the repositories that were checked completely in both. */
+export function useGetTrends<TData = Awaited<ReturnType<typeof getTrends>>, TError = ProblemDetails>(
+ workspace: string,
+    params: undefined |  GetTrendsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getTrends>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> }
+/** @summary The last period and the one before it, over the repositories that were checked completely in both. */
+export function useGetTrends<TData = Awaited<ReturnType<typeof getTrends>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getTrends>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> }
+/** @summary The last period and the one before it, over the repositories that were checked completely in both. */
+export function useGetTrends<TData = Awaited<ReturnType<typeof getTrends>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> }
+/** @summary The last period and the one before it, over the repositories that were checked completely in both. */
+export function useGetTrends<TData = Awaited<ReturnType<typeof getTrends>>, TError = ProblemDetails>(
+ workspace: string,
+    params?: GetTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTrends>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> } {
+
+  const queryOptions = getGetTrendsQueryOptions(workspace,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTrends>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3862,6 +3984,367 @@ export function useGetUsage<TData = Awaited<ReturnType<typeof getUsage>>, TError
   const queryOptions = getGetUsageQueryOptions(workspace,id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUsage>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListExecutionsUrl = (workspace: string,
+    id: string,
+    params?: ListExecutionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/runs/${id}/executions?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/runs/${id}/executions`
+}
+
+/**
+ * @summary Calls of agents, the oldest first.
+ */
+export const listExecutions = async (workspace: string,
+    id: string,
+    params?: ListExecutionsParams, options?: Parameters<typeof request>[1]): Promise<PageOfExecutionView> => {
+
+  return request<PageOfExecutionView>(getListExecutionsUrl(workspace,id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExecutionsQueryKey = (workspace: string,
+    id: string,
+    params?: ListExecutionsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/executions`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExecutions>>, ProblemDetails>;
+    }
+
+
+export const getListExecutionsQueryOptions = <TData = Awaited<ReturnType<typeof listExecutions>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    params?: ListExecutionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExecutionsQueryKey(workspace,id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExecutions>>> = ({ signal }) => listExecutions(workspace,id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> }
+}
+
+export type ListExecutionsQueryResult = NonNullable<Awaited<ReturnType<typeof listExecutions>>>
+export type ListExecutionsQueryError = ProblemDetails
+
+
+/** @summary Calls of agents, the oldest first. */
+export function useListExecutions<TData = Awaited<ReturnType<typeof listExecutions>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params: undefined |  ListExecutionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutions>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> }
+/** @summary Calls of agents, the oldest first. */
+export function useListExecutions<TData = Awaited<ReturnType<typeof listExecutions>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListExecutionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExecutions>>,
+          TError,
+          Awaited<ReturnType<typeof listExecutions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> }
+/** @summary Calls of agents, the oldest first. */
+export function useListExecutions<TData = Awaited<ReturnType<typeof listExecutions>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListExecutionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> }
+/** @summary Calls of agents, the oldest first. */
+export function useListExecutions<TData = Awaited<ReturnType<typeof listExecutions>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListExecutionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExecutions>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> } {
+
+  const queryOptions = getListExecutionsQueryOptions(workspace,id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCompareRunsUrl = (workspace: string,
+    id: string,
+    baseRun: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/comparison/${baseRun}`
+}
+
+/**
+ * @summary The audit and an earlier one, only over the repositories of both.
+ */
+export const compareRuns = async (workspace: string,
+    id: string,
+    baseRun: string, options?: Parameters<typeof request>[1]): Promise<RunComparison> => {
+
+  return request<RunComparison>(getCompareRunsUrl(workspace,id,baseRun),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompareRunsQueryKey = (workspace: string,
+    id: string,
+    baseRun: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/comparison/${baseRun}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof compareRuns>>, ProblemDetails>;
+    }
+
+
+export const getCompareRunsQueryOptions = <TData = Awaited<ReturnType<typeof compareRuns>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCompareRunsQueryKey(workspace,id,baseRun);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof compareRuns>>> = ({ signal }) => compareRuns(workspace,id,baseRun, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined && baseRun !== null && baseRun !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> }
+}
+
+export type CompareRunsQueryResult = NonNullable<Awaited<ReturnType<typeof compareRuns>>>
+export type CompareRunsQueryError = ProblemDetails
+
+
+/** @summary The audit and an earlier one, only over the repositories of both. */
+export function useCompareRuns<TData = Awaited<ReturnType<typeof compareRuns>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareRuns>>,
+          TError,
+          Awaited<ReturnType<typeof compareRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> }
+/** @summary The audit and an earlier one, only over the repositories of both. */
+export function useCompareRuns<TData = Awaited<ReturnType<typeof compareRuns>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareRuns>>,
+          TError,
+          Awaited<ReturnType<typeof compareRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> }
+/** @summary The audit and an earlier one, only over the repositories of both. */
+export function useCompareRuns<TData = Awaited<ReturnType<typeof compareRuns>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> }
+/** @summary The audit and an earlier one, only over the repositories of both. */
+export function useCompareRuns<TData = Awaited<ReturnType<typeof compareRuns>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareRuns>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> } {
+
+  const queryOptions = getCompareRunsQueryOptions(workspace,id,baseRun,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof compareRuns>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetComparisonReportUrl = (workspace: string,
+    id: string,
+    baseRun: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/comparison/${baseRun}/report`
+}
+
+/**
+ * @summary The same as Markdown.
+ */
+export const getComparisonReport = async (workspace: string,
+    id: string,
+    baseRun: string, options?: Parameters<typeof request>[1]): Promise<string> => {
+
+  return request<string>(getGetComparisonReportUrl(workspace,id,baseRun),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetComparisonReportQueryKey = (workspace: string,
+    id: string,
+    baseRun: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/comparison/${baseRun}/report`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getComparisonReport>>, ProblemDetails>;
+    }
+
+
+export const getGetComparisonReportQueryOptions = <TData = Awaited<ReturnType<typeof getComparisonReport>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetComparisonReportQueryKey(workspace,id,baseRun);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getComparisonReport>>> = ({ signal }) => getComparisonReport(workspace,id,baseRun, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined && baseRun !== null && baseRun !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> }
+}
+
+export type GetComparisonReportQueryResult = NonNullable<Awaited<ReturnType<typeof getComparisonReport>>>
+export type GetComparisonReportQueryError = ProblemDetails
+
+
+/** @summary The same as Markdown. */
+export function useGetComparisonReport<TData = Awaited<ReturnType<typeof getComparisonReport>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getComparisonReport>>,
+          TError,
+          Awaited<ReturnType<typeof getComparisonReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> }
+/** @summary The same as Markdown. */
+export function useGetComparisonReport<TData = Awaited<ReturnType<typeof getComparisonReport>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getComparisonReport>>,
+          TError,
+          Awaited<ReturnType<typeof getComparisonReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> }
+/** @summary The same as Markdown. */
+export function useGetComparisonReport<TData = Awaited<ReturnType<typeof getComparisonReport>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> }
+/** @summary The same as Markdown. */
+export function useGetComparisonReport<TData = Awaited<ReturnType<typeof getComparisonReport>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    baseRun: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComparisonReport>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> } {
+
+  const queryOptions = getGetComparisonReportQueryOptions(workspace,id,baseRun,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getComparisonReport>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
