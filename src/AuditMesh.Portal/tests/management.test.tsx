@@ -248,6 +248,7 @@ test('a workspace without servers says it', async () => {
 const state: SystemView = {
   at: data.at, schema: { current: true, last: '20260101_Initial', applied: 3 },
   queue: { waiting: 1200, later: 0, running: 1, lost: 0, oldestWaitingAt: data.at, blockedRuns: 0, deferredRuns: 0 },
+  workers: [],
   scheduler: { triggers: 1, nextAt: data.at, late: false }, storage: { artifacts: 5, bytes: 1_500_000, freeBytes: 2e9, overdue: 0 }, dependencies: { pausedAgents: 0, failingServers: 0, stuckDeliveries: 0 }, alerts: [],
 };
 
@@ -271,6 +272,18 @@ test('a lost worker, a silent scheduler and a wrong schema are said in words', a
   expect(screen.getByText(/Calls of an agent are held back/)).toBeInTheDocument();
   expect(screen.getByText(/could not be sent/)).toBeInTheDocument();
   expect(screen.getAllByText('unknown')).toHaveLength(2);
+});
+
+test('every process says whether it takes work', async () => {
+  address.query = 'tab=state';
+  const process = { version: '1.2.0', slots: 2, seenAt: data.at, problem: null, agrees: true };
+  stubApi({ 'GET /api/v1/system/state': { body: { ...state, workers: [{ ...process, name: 'a/1' }, { ...process, name: 'b/1', agrees: false }, { ...process, name: 'c/1', problem: 'storageDifferent' }], alerts: ['workerRefused', 'workersDiffer'] } } });
+  show(<SystemScreen workspace="shop" />);
+  expect(await screen.findByRole('row', { name: /a\/1 1\.2\.0 2 .* Takes work$/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /b\/1 .* differs from the newest process/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /c\/1 .* does not see the evidence files/ })).toBeInTheDocument();
+  expect(screen.getByText(/runs but takes no work/)).toBeInTheDocument();
+  expect(screen.getByText(/different versions or different common limits/)).toBeInTheDocument();
 });
 
 test('refused commands can be found', async () => {

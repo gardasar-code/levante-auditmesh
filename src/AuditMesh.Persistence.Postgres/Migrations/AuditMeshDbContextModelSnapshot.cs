@@ -16,7 +16,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231213032_ContractComparisons";
+    public override string LastMigrationId => "20261231220731_ScaleOut";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,49 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Levante.AuditMesh.Application.Workers.WorkerProcess", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Limits")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("limits");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<string>("Problem")
+                    .HasColumnType("text")
+                    .HasColumnName("problem");
+
+                b.Property<DateTimeOffset>("SeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("seen_at");
+
+                b.Property<int>("Slots")
+                    .HasColumnType("integer")
+                    .HasColumnName("slots");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("Version")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("version");
+
+                b.HasKey("Id");
+
+                b.ToTable("workers", "auditmesh");
+            });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Access.ApprovalRequest", b =>
             {
@@ -1744,6 +1787,24 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Actor", "Command", "IdempotencyKey");
 
                 b.ToTable("commands", "auditmesh");
+            });
+
+        modelBuilder.Entity("Levante.AuditMesh.Persistence.Postgres.InstallationStorage", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("Mark")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mark");
+
+                b.HasKey("Id");
+
+                b.ToTable("storage", "auditmesh", t =>
+                    {
+                        t.HasCheckConstraint("ck_storage_only", "id = 1");
+                    });
             });
 
         modelBuilder.Entity("Levante.AuditMesh.Domain.Access.ApprovalRequest", b =>

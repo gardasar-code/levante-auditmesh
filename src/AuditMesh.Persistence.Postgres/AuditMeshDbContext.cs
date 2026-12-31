@@ -4,6 +4,7 @@ using System.Text.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Agents;
@@ -39,6 +40,10 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<RunSnapshot> Snapshots => Set<RunSnapshot>();
 
     public DbSet<AuditTask> Tasks => Set<AuditTask>();
+
+    public DbSet<WorkerProcess> Workers => Set<WorkerProcess>();
+
+    public DbSet<InstallationStorage> Storage => Set<InstallationStorage>();
 
     public DbSet<TaskAttempt> Attempts => Set<TaskAttempt>();
 
@@ -157,6 +162,13 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("task_attempts").HasKey(static row => new { row.TaskId, row.Fencing });
             entity.HasOne<AuditTask>().WithMany().HasForeignKey(static row => row.TaskId);
+        });
+
+        modelBuilder.Entity<WorkerProcess>(static entity => entity.ToTable("workers"));
+        modelBuilder.Entity<InstallationStorage>(static entity =>
+        {
+            entity.ToTable("storage", static table => table.HasCheckConstraint("ck_storage_only", "id = 1"));
+            entity.Property(static row => row.Id).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<AnalysisUnit>(static entity =>

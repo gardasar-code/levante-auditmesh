@@ -26,7 +26,7 @@ public sealed class QueueTests(PostgresFixture postgres) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _connection = await postgres.CreateMigratedAsync(TestContext.Current.CancellationToken);
-        _services = PostgresFixture.CreateServices(_connection, _time);
+        _services = PostgresFixture.CreateServices(_connection, _time, static services => services.AddSingleton(new QueueOptions()));
         await DoAsync<ISettingsStore, bool>((store, ct) => store.ApplyAsync(Settings(), ct));
     }
 
@@ -78,7 +78,7 @@ public sealed class QueueTests(PostgresFixture postgres) : IAsyncLifetime
         // Another process: the queue is in the database only.
         await using var restarted = PostgresFixture.CreateServices(_connection, _time);
         await using var scope = restarted.CreateAsyncScope();
-        var taken = await scope.ServiceProvider.GetRequiredService<ITaskQueue>().ClaimAsync("second", Lease, 2, TestContext.Current.CancellationToken);
+        var taken = await scope.ServiceProvider.GetRequiredService<ITaskQueue>().ClaimAsync("second", Lease, new ClaimLimits(2), TestContext.Current.CancellationToken);
 
         Assert.Equal((lost.Task.Id, 2L), (taken!.Task.Id, taken.Task.Fencing));
         Assert.Equal(LeaseState.Lost, await RenewAsync(lost));
@@ -262,7 +262,7 @@ public sealed class QueueTests(PostgresFixture postgres) : IAsyncLifetime
         (commands, ct) => commands.StartAsync(
             access, new StartRun { IdempotencyKey = key, Workspace = TestData.Shop, Mode = RunMode.Full, Repositories = repositories }, ct))).Id;
 
-    private Task<ClaimedTask?> ClaimAsync(string worker = "worker") => DoAsync<ITaskQueue, ClaimedTask?>((queue, ct) => queue.ClaimAsync(worker, Lease, 2, ct));
+    private Task<ClaimedTask?> ClaimAsync(string worker = "worker") => DoAsync<ITaskQueue, ClaimedTask?>((queue, ct) => queue.ClaimAsync(worker, Lease, new ClaimLimits(2), ct));
 
     private Task<bool> FinishAsync(ClaimedTask claimed, TaskOutcome outcome) => DoAsync<ITaskQueue, bool>((queue, ct) => queue.FinishAsync(claimed.Task, outcome, ct));
 

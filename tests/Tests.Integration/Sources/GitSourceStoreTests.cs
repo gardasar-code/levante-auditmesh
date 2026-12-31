@@ -84,6 +84,21 @@ public sealed class GitSourceStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Read_The_Exact_Commit_When_Another_Process_Acquired_It()
+    {
+        var first = Store();
+        var revision = await first.AcquireAsync(TestData.Shop, Local(), Ct);
+        var expected = await first.ListAsync(TestData.Shop, Local(), revision.Commit, Ct);
+        // The branch does not lead to the commit any more.
+        await SyntheticRepository.GitAsync(Source, Ct, "reset", "--quiet", "--hard", _commits.Values.First());
+
+        var second = Store("cache-of-another-process", []);
+        var lists = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => second.ListAsync(TestData.Shop, Local(), revision.Commit, Ct)));
+
+        Assert.All(lists, list => Assert.Equal(expected, list));
+    }
+
+    [Fact]
     [UnsupportedOSPlatform("windows")]
     public async Task Should_Run_Nothing_When_The_Source_Has_A_Hostile_Configuration()
     {
@@ -232,9 +247,11 @@ public sealed class GitSourceStoreTests : IAsyncLifetime
         Assert.False(exception.Retryable);
     }
 
-    private GitSourceStore Store(params string[] hosts) => new(new SourceOptions
+    private GitSourceStore Store(params string[] hosts) => Store("cache", hosts);
+
+    private GitSourceStore Store(string cache, string[] hosts) => new(new SourceOptions
     {
-        CacheDirectory = _temporary.Combine("cache"),
+        CacheDirectory = _temporary.Combine(cache),
         LocalRoots = [_temporary.Combine("sources")],
         AllowedHosts = hosts,
         SecretsDirectory = _temporary.Combine("secrets"),

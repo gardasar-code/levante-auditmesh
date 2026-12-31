@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Workers;
 
 namespace Levante.AuditMesh.Tests.Unit;
 
@@ -12,6 +13,7 @@ public sealed class SystemAlertsTests
         Schema = new SchemaState(true, "Last", 3),
         Queue = new QueueState(0, 0, 0, 0, null, 0, 0),
         Scheduler = new SchedulerState(1, Now.AddHours(1), false),
+        Workers = [],
         Storage = new StorageState(1, 1, SystemAlerts.MinFreeBytes, 0),
         Dependencies = new DependencyState(0, 0, 0),
         Alerts = [],
@@ -25,6 +27,9 @@ public sealed class SystemAlertsTests
         { [SystemAlert.QueueStopped], Waiting(running: 0, minutes: 6) },
         { [], Waiting(running: 2, minutes: 119) },
         { [SystemAlert.QueueSlow], Waiting(running: 2, minutes: 121) },
+        { [], Quiet with { Workers = [Worker(null, agrees: true), Worker(null, agrees: true)] } },
+        { [SystemAlert.WorkerRefused], Quiet with { Workers = [Worker(null, agrees: true), Worker(WorkerProblem.StorageDifferent, agrees: true)] } },
+        { [SystemAlert.WorkersDiffer], Quiet with { Workers = [Worker(null, agrees: true), Worker(null, agrees: false)] } },
         { [SystemAlert.SchedulerLate], Quiet with { Scheduler = new SchedulerState(1, Now, true) } },
         { [SystemAlert.RunsBlocked], Quiet with { Queue = Quiet.Queue with { BlockedRuns = 1 } } },
         { [], Quiet with { Queue = Quiet.Queue with { DeferredRuns = 3, Later = 3 } } },
@@ -37,6 +42,8 @@ public sealed class SystemAlertsTests
     [MemberData(nameof(States))]
     public void Should_Call_A_Person_When_The_Installation_Does_Not_Go_On_By_Itself(SystemAlert[] expected, SystemView state) =>
         Assert.Equal(expected, SystemAlerts.Find(state));
+
+    private static WorkerView Worker(WorkerProblem? problem, bool agrees) => new("machine/1", "1.0.0", 2, Now, problem, agrees);
 
     private static SystemView Waiting(int running, int minutes) => Quiet with { Queue = new QueueState(1, 0, running, 0, Now.AddMinutes(-minutes), 0, 0) };
 }

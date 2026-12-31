@@ -55,6 +55,11 @@ internal sealed class PostgresPublicationStore(AuditMeshDbContext database, Time
         async token =>
         {
             await database.LockAsync("publications/claim", token);
+            if (!await database.IsCurrentAsync(token))
+            {
+                return null;
+            }
+
             var now = time.GetUtcNow();
             var found = await database.Deliveries
                 .Where(row => (row.Status == DeliveryStatus.Pending && row.AvailableAt <= now) || (row.Status == DeliveryStatus.Sending && row.LeaseExpiresAt <= now))

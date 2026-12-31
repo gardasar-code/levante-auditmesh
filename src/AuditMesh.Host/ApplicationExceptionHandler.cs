@@ -17,6 +17,7 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             ObjectNotFoundException => StatusCodes.Status404NotFound,
             AccessForbiddenException => StatusCodes.Status403Forbidden,
             InvalidCommandException => StatusCodes.Status400BadRequest,
+            QueueFullException => StatusCodes.Status429TooManyRequests,
             IdempotencyConflictException => StatusCodes.Status409Conflict,
             VersionConflictException => StatusCodes.Status412PreconditionFailed,
             ApprovalRequiredException => StatusCodes.Status409Conflict,

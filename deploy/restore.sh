@@ -9,8 +9,8 @@ cd "$(dirname "$0")"
   echo "The backup is damaged or not complete." >&2
   exit 1
 }
-if [[ -n "$(docker compose ps --quiet --status running host)" ]]; then
-  echo "The Host is running. Stop it first: docker compose stop host portal" >&2
+if [[ -n "$(docker compose --profile "*" ps --quiet --status running host worker)" ]]; then
+  echo "The Host is running. Stop it first: docker compose stop host worker portal" >&2
   exit 1
 fi
 

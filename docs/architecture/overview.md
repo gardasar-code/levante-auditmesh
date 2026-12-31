@@ -49,7 +49,7 @@ Domain does not know about ASP.NET Core, EF Core, MCP or any command-line agent.
 |---|---|---|---|
 | Browser → portal | User actions | Portal checks session and origin | Session cookie |
 | Portal, MCP client → Host | Use case calls | Use case checks role and scope | Access token or OIDC token |
-| Host → PostgreSQL | State | Database role of the application | Database password, Host only |
+| Host → PostgreSQL | State | Database role of the application | Database password, Host and its workers only |
 | Host → executor | Name of a recipe and files as bytes | Executor: the recipe is in its own settings | Service token |
 | Executor → sandboxes | Read-only copy of the files, recipe | Executor | None. A gateway next to the sandbox has the one of the provider |
 | Analyzed repository → everything | Text | Nobody: it is data only | None |

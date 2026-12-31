@@ -10,6 +10,7 @@ using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Infrastructure;
 using Levante.AuditMesh.Infrastructure.Artifacts;
@@ -26,10 +27,13 @@ internal static class BackgroundExtensions
 {
     private const string TablePrefix = "quartz.qrtz_";
 
-    public static void AddBackgroundWork(this WebApplicationBuilder builder, string connectionString)
+    public static void AddBackgroundWork(this WebApplicationBuilder builder, string connectionString, HostRole role)
     {
         SettingsLoader.Register(builder.Services);
+        builder.Services.AddSingleton(role);
         builder.Services.AddSingleton<StartupGate>();
+        builder.Services.AddScoped<WorkerAdmission>();
+        builder.Services.AddSingleton<WorkerService>();
         builder.Services.AddScoped<RunCommands>();
         builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
@@ -47,7 +51,7 @@ internal static class BackgroundExtensions
         builder.Services.AddAuditPipeline(
             builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
-            builder.Configuration.GetSection("Queue").Get<QueueOptions>() ?? new QueueOptions(),
+            ReadQueue(builder.Configuration, role),
             builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions(),
             builder.Configuration.GetSection("Sandbox").Get<SandboxOptions>() ?? new SandboxOptions(),
             ReadLimits(builder.Configuration),
@@ -61,11 +65,16 @@ internal static class BackgroundExtensions
         }
 
         builder.Services.AddQuartz(quartz => Configure(quartz, connectionString));
+        builder.Services.AddHostedService(static services => services.GetRequiredService<WorkerService>());
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
         builder.Services.AddHostedService<PublicationWorker>();
         builder.Services.AddHostedService<NotificationWorker>();
-        builder.Services.AddSingleton<SystemWatch>().AddHostedService(static services => services.GetRequiredService<SystemWatch>());
+        if (!role.IsWorker)
+        {
+            // Numbers of the whole installation: one process is enough to publish them.
+            builder.Services.AddSingleton<SystemWatch>().AddHostedService(static services => services.GetRequiredService<SystemWatch>());
+        }
     }
 
     /// <summary>A mistyped limit would be no limit, so it stops the start.</summary>
@@ -73,6 +82,19 @@ internal static class BackgroundExtensions
     {
         var options = configuration.GetSection("Agents").Get<AgentOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new AgentOptions();
         var problems = options.Validate().Concat(options.Limits.Keys.Concat(options.Enabled).Except(SettingsNormalizer.Providers).Select(static name => $"Agents: there is no provider '{name}'.")).ToList();
+        return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
+    }
+
+    /// <summary>A mistyped limit would be no limit, so it stops the start.</summary>
+    private static QueueOptions ReadQueue(ConfigurationManager configuration, HostRole role)
+    {
+        var options = configuration.GetSection("Queue").Get<QueueOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new QueueOptions();
+        var problems = options.Validate().ToList();
+        if (role.IsWorker && options.Workers == 0)
+        {
+            problems.Add("Queue:Workers: a worker without tasks does nothing.");
+        }
+
         return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }
 
@@ -113,6 +135,8 @@ internal static class BackgroundExtensions
         store.UsePostgres(connectionString);
         store.UseSystemTextJsonSerializer();
         store.ConfigureStore(static options => options.TablePrefix = TablePrefix);
+        // Always, also for one process: a second one can come at any time, and a mixture of both kinds is not allowed.
+        store.UseClustering();
         if (provision)
         {
             store.ProvisionSchema();

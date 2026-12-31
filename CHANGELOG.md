@@ -52,6 +52,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Results of static analysis tools:** a pipeline uploads [SARIF](docs/operations/alerts.md) of an approved tool, and agents get the alerts about unchanged files as hints; a finding still needs evidence and an independent check, and refused uploads stay visible (#44).
 - **Changes of contracts:** AuditMesh finds gRPC services and Kafka topics in the code and [compares descriptions](docs/operations/graph.md) in OpenAPI, AsyncAPI, Avro, JSON Schema and Protobuf with the earlier commit and with the copy of the consumer; what cannot be decided is named and never counts as compatible (#45).
 - **Limits of the integrations:** one page says [what each integration does and where it ends](docs/operations/integrations.md), another [what is proven for them](docs/roadmap/p1-readiness.md). None was tried against a real service yet (#46).
+- **Several processes:** [workers](docs/operations/scaling.md) take work next to the Host, with common limits, fair turns between workspaces and at most 100 waiting audits for each. A process with another schema, other files or a wrong clock takes nothing (#47).
 
 ### Security
 

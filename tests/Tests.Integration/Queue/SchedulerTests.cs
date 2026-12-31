@@ -39,11 +39,13 @@ public sealed class SchedulerTests(PostgresFixture postgres)
         var missed = DateTimeOffset.UtcNow.AddHours(-3);
         await ScalarAsync<object>(connection, $"UPDATE quartz.qrtz_triggers SET next_fire_time = {missed.UtcTicks} RETURNING next_fire_time", ct);
 
+        // Two processes, and both have a scheduler.
         await using (var host = CreateHost(connection))
+        await using (var second = CreateHost(connection))
         {
-            _ = host.Server;
+            await Task.WhenAll(Task.Run(() => host.Server, ct), Task.Run(() => second.Server, ct));
             await WaitAsync(() => runs.AnyAsync(ct), ct);
-            await Task.Delay(TimeSpan.FromSeconds(1), ct);
+            await Task.Delay(TimeSpan.FromSeconds(3), ct);
         }
 
         var run = Assert.Single(await runs.ToListAsync(ct));

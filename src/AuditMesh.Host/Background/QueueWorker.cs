@@ -4,13 +4,13 @@ namespace Levante.AuditMesh.Host.Background;
 
 /// <summary>Takes tasks from the queue. Every task has its own scope and database connection.</summary>
 internal sealed partial class QueueWorker(
-    IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, ILogger<QueueWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, WorkerService process, ILogger<QueueWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await gate.WaitAsync(stoppingToken);
         await Task.WhenAll(Enumerable.Range(1, options.Workers).Select(number =>
-            RunAsync($"{Environment.MachineName}/{Environment.ProcessId}/{number}", stoppingToken)));
+            RunAsync($"{WorkerService.Name}/{number}", stoppingToken)));
     }
 
     private async Task RunAsync(string worker, CancellationToken ct)
@@ -21,7 +21,7 @@ internal sealed partial class QueueWorker(
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                if (await scope.ServiceProvider.GetRequiredService<QueueProcessor>().ProcessNextAsync(worker, ct) is { } done)
+                if (process.MayWork && await scope.ServiceProvider.GetRequiredService<QueueProcessor>().ProcessNextAsync(worker, ct) is { } done)
                 {
                     busy = true;
                     LogDone(done.Task.Run.Id, done.Task.Task.Stage.ToString(), done.Task.Task.Attempts, done.Outcome?.GetType().Name ?? "Lost");

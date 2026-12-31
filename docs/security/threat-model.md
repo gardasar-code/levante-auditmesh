@@ -65,6 +65,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | A stranger spends the budget or runs code with a pull request | Copies of the project are ignored; tests never run for a proposed change; it cannot change findings | Done (#42) |
 | A message tells a chat about defects, or leads into the internal network | Numbers and ids only; allowed hosts, check of the resolved address, no redirects | Done (#42) |
 | A failed check looks like "no problems" | Coverage is a part of the result; partial and failed runs do not resolve findings | Status rules done, reports in #16 |
+| A further process loses or doubles results: another version, other files, a wrong clock, a lost connection | It takes work only after a check of all three, the schema is checked in every claim, and fencing refuses late results. A worker offers no API ([ADR-034](../adr/adr-034-scale-out.md)) | Done in #47 |
 
 ## Isolation
 

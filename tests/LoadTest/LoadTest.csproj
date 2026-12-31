@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AuditMesh.Host\AuditMesh.Host.csproj" />
+    <ProjectReference Include="..\Tests.Fixtures\Tests.Fixtures.csproj" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.AuditMesh.Tests.Integration" />
+  </ItemGroup>
+</Project>

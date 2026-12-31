@@ -21,6 +21,48 @@ x-host: &host
     ConnectionStrings__auditmesh: "Host=${AUDITMESH_DATABASE_HOST:-postgres};Port=${AUDITMESH_DATABASE_PORT:-5432};Database=${AUDITMESH_DATABASE_NAME:-auditmesh};Username=${AUDITMESH_DATABASE_USER:-auditmesh};${AUDITMESH_DATABASE_OPTIONS:-}"
     Database__PasswordFile: /run/secrets/database-password
 
+# Everything that takes work: the Host and further workers need the same.
+x-work: &work
+  <<: *host
+  environment: &work-environment
+    <<: *host-environment
+    Configuration__File: /config/host.json
+    # Inside a network of containers. The port on the machine is published for the machine only.
+    Access__AllowNonLoopback: "true"
+    Sources__LocalRoots__0: /sources
+    Sources__CacheDirectory: /data/cache
+    Sources__SecretsDirectory: /run/credentials/sources
+    Context__SecretsDirectory: /run/credentials/context
+    Integrations__SecretsDirectory: /run/credentials/integrations
+    Artifacts__Directory: /data/artifacts
+    Sandbox__TokenFile: /run/secrets/executor-token
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
+    OTEL_SERVICE_NAME: auditmesh-host
+  # The group that may read the sources, when others may not.
+  group_add: ["${AUDITMESH_SOURCES_GROUP:-1654}"]
+  secrets: [database-password, executor-token]
+  volumes:
+    - ./config:/config:ro
+    - ./secrets/sources:/run/credentials/sources:ro
+    - ./secrets/context:/run/credentials/context:ro
+    - ./secrets/integrations:/run/credentials/integrations:ro
+    - ${AUDITMESH_SOURCES:-./sources}:/sources:ro
+    - cache:/data/cache
+    - artifacts:/data/artifacts
+  networks: [data, front, jobs]
+  mem_limit: ${AUDITMESH_HOST_MEMORY:-2g}
+  pids_limit: 512
+  stop_grace_period: 1m
+  depends_on:
+    postgres: { condition: service_healthy, required: false }
+    migrations: { condition: service_completed_successfully }
+  healthcheck: &http-health
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+    interval: 10s
+    timeout: 10s
+    retries: 6
+    start_period: 1m
+
 services:
   postgres:
     <<: *container
@@ -61,50 +103,22 @@ services:
     depends_on:
       postgres: { condition: service_healthy, required: false }
 
-  # REST and MCP.
+  # REST and MCP. It takes work too.
   host:
-    <<: *host
+    <<: *work
     environment:
-      <<: *host-environment
+      <<: *work-environment
       AllowedHosts: "localhost;127.0.0.1;[::1];host;${AUDITMESH_API_HOSTS:-}"
-      Configuration__File: /config/host.json
       Settings__File: /config/auditmesh.yaml
-      # Inside a network of containers. The port on the machine is published for the machine only.
-      Access__AllowNonLoopback: "true"
-      Sources__LocalRoots__0: /sources
-      Sources__CacheDirectory: /data/cache
-      Sources__SecretsDirectory: /run/credentials/sources
-      Context__SecretsDirectory: /run/credentials/context
-      Integrations__SecretsDirectory: /run/credentials/integrations
-      Artifacts__Directory: /data/artifacts
-      Sandbox__TokenFile: /run/secrets/executor-token
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${AUDITMESH_OTLP_ENDPOINT:-}
-      OTEL_SERVICE_NAME: auditmesh-host
-    # The group that may read the sources, when others may not.
-    group_add: ["${AUDITMESH_SOURCES_GROUP:-1654}"]
-    secrets: [database-password, executor-token]
-    volumes:
-      - ./config:/config:ro
-      - ./secrets/sources:/run/credentials/sources:ro
-      - ./secrets/context:/run/credentials/context:ro
-      - ./secrets/integrations:/run/credentials/integrations:ro
-      - ${AUDITMESH_SOURCES:-./sources}:/sources:ro
-      - cache:/data/cache
-      - artifacts:/data/artifacts
-    networks: [data, front, jobs]
     ports: ["${AUDITMESH_API_ADDRESS:-127.0.0.1:5380}:8080"]
-    mem_limit: ${AUDITMESH_HOST_MEMORY:-2g}
-    pids_limit: 512
-    stop_grace_period: 1m
-    depends_on:
-      postgres: { condition: service_healthy, required: false }
-      migrations: { condition: service_completed_successfully }
-    healthcheck: &http-health
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
-      interval: 10s
-      timeout: 10s
-      retries: 6
-      start_period: 1m
+
+  # Further processes that only take work. Off until "workers" is in COMPOSE_PROFILES.
+  worker:
+    <<: *work
+    profiles: [workers]
+    command: [worker]
+    deploy:
+      replicas: ${AUDITMESH_WORKERS:-1}
 
   portal:
     <<: *container

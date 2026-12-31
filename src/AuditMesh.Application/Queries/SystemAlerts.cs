@@ -12,6 +12,12 @@ public enum SystemAlert
     /// <summary>Work is done, but the first task waits too long.</summary>
     QueueSlow,
 
+    /// <summary>A process runs and may not take work.</summary>
+    WorkerRefused,
+
+    /// <summary>Processes have different versions or different common limits.</summary>
+    WorkersDiffer,
+
     /// <summary>A planned moment passed without a start.</summary>
     SchedulerLate,
 
@@ -50,6 +56,8 @@ public static class SystemAlerts
             (SystemAlert.SchemaWrong, !view.Schema.Current),
             (SystemAlert.QueueStopped, waiting > StoppedAfter && view.Queue.Running == 0),
             (SystemAlert.QueueSlow, waiting > SlowAfter && view.Queue.Running > 0),
+            (SystemAlert.WorkerRefused, view.Workers.Any(static item => item.Problem is not null)),
+            (SystemAlert.WorkersDiffer, view.Workers.Any(static item => !item.Agrees)),
             (SystemAlert.SchedulerLate, view.Scheduler.Late),
             (SystemAlert.RunsBlocked, view.Queue.BlockedRuns > 0),
             (SystemAlert.AgentPaused, view.Dependencies.PausedAgents > 0),

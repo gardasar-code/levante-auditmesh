@@ -9,7 +9,7 @@ namespace Levante.AuditMesh.Tests.Deployment;
 public sealed class ComposeTests
 {
     /// <summary>Services that exist only in one of the descriptions, and why.</summary>
-    private static readonly string[] OnlyInCompose = ["executor", "tools"];
+    private static readonly string[] OnlyInCompose = ["executor", "tools", "worker"];
     private static readonly string[] OnlyInAspire = [ResourceNames.Schemas];
 
     /// <summary>Aspire adds resources of its own, for example to build a project. Ours have a constant.</summary>
@@ -63,11 +63,15 @@ public sealed class ComposeTests
             }
         }
 
-        Assert.All((string[])["host", "portal", "postgres", "executor"], name => Assert.True(services[name]!["mem_limit"] is not null && services[name]!["pids_limit"] is not null));
+        Assert.All((string[])["host", "worker", "portal", "postgres", "executor"], name => Assert.True(services[name]!["mem_limit"] is not null && services[name]!["pids_limit"] is not null));
         Assert.Equal(["data"], Networks("postgres"));
         Assert.Equal(["front"], Networks("portal"));
         Assert.Equal(["jobs"], Networks("executor"));
-        Assert.Equal(["executor", "host"], services.Select(static item => item.Key).Where(name => Networks(name).Contains("jobs")).Order(StringComparer.Ordinal));
+        Assert.Equal(["executor", "host", "worker"], services.Select(static item => item.Key).Where(name => Networks(name).Contains("jobs")).Order(StringComparer.Ordinal));
+
+        // It answers nobody, so nobody can reach it from outside, and it changes no settings.
+        Assert.Null(services["worker"]!["ports"]);
+        Assert.Null(services["worker"]!["environment"]!["Settings__File"]);
 
         IEnumerable<string> Networks(string name) => services[name]!["networks"]!.AsObject().Select(static item => item.Key);
     }

@@ -88,7 +88,7 @@ filled again.
 Restore into the same installation, or into a new one after `init.sh`:
 
 ```bash
-docker compose stop host portal
+docker compose stop host worker portal
 ./restore.sh /safe/place/20270101T020000Z --replace    # without --replace only into an empty database
 docker compose up --detach --wait
 ```
@@ -107,10 +107,14 @@ docker compose up --detach --wait
 The schema is changed first, by the service `migrations`. Meanwhile the old Host still runs and reports that it is not ready. If the migration
 fails, the new Host does not start: `docker compose logs migrations`.
 
-**Back to the old version:** the schema cannot go back. Stop `host` and `portal`, set the old version in `.env`, restore the
+**Back to the old version:** the schema cannot go back. Stop `host`, `worker` and `portal`, set the old version in `.env`, restore the
 backup made before the upgrade with `--replace`, start. Audits and decisions made in between are lost.
 
 A new major version of PostgreSQL needs a backup before and a restore after it, into a new volume.
+
+## More machines or processes
+
+[Several processes](scaling.md): workers, limits and what they have to share.
 
 ## Watch it
 

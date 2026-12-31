@@ -10,15 +10,18 @@ import type { SchedulerState } from './schedulerState';
 import type { SchemaState } from './schemaState';
 import type { StorageState } from './storageState';
 import type { SystemAlert } from './systemAlert';
+import type { WorkerView } from './workerView';
 
 /**
- * State of the installation in numbers, without names, texts of errors and addresses.
+ * State of the installation in numbers, without texts of errors and addresses. Of the names only those of its processes.
  */
 export interface SystemView {
   at: string;
   schema: SchemaState;
   queue: QueueState;
   scheduler: SchedulerState;
+  /** Processes that were seen in the last minutes. */
+  workers: WorkerView[];
   storage: StorageState;
   dependencies: DependencyState;
   /** What needs a person now. */

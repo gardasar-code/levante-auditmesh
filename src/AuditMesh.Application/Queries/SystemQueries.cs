@@ -2,6 +2,7 @@ using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Findings;
@@ -9,7 +10,7 @@ using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Queries;
 
-/// <summary>State of the installation in numbers, without names, texts of errors and addresses.</summary>
+/// <summary>State of the installation in numbers, without texts of errors and addresses. Of the names only those of its processes.</summary>
 public sealed record SystemView
 {
     public required DateTimeOffset At { get; init; }
@@ -19,6 +20,9 @@ public sealed record SystemView
     public required QueueState Queue { get; init; }
 
     public required SchedulerState Scheduler { get; init; }
+
+    /// <summary>Processes that were seen in the last minutes.</summary>
+    public required IReadOnlyList<WorkerView> Workers { get; init; }
 
     public required StorageState Storage { get; init; }
 
@@ -41,6 +45,14 @@ public sealed record SchemaState(bool Current, string? Last, int Applied);
 /// <param name="BlockedRuns">Audits that need an operator.</param>
 /// <param name="DeferredRuns">Audits that go on by themselves.</param>
 public sealed record QueueState(int Waiting, int Later, int Running, int Lost, DateTimeOffset? OldestWaitingAt, int BlockedRuns, int DeferredRuns);
+
+/// <param name="Name">Machine and number of the process.</param>
+/// <param name="Version">Version of the program.</param>
+/// <param name="Slots">Tasks at the same time.</param>
+/// <param name="SeenAt">When it said last that it works.</param>
+/// <param name="Problem">Why it takes no work.</param>
+/// <param name="Agrees">It has the same version and the same common limits as the process that was started last.</param>
+public sealed record WorkerView(string Name, string Version, int Slots, DateTimeOffset SeenAt, WorkerProblem? Problem, bool Agrees);
 
 /// <param name="Triggers">Schedules that are active and not paused.</param>
 /// <param name="NextAt">The next planned moment.</param>
@@ -89,8 +101,11 @@ public interface ISystemReader
 }
 
 /// <summary>Reads the state for the installation itself: metrics, alerts and, after a check of the access, the portal.</summary>
-public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retention, IArtifactFiles files, TimeProvider time)
+public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retention, IArtifactFiles files, IWorkerStore workers, TimeProvider time)
 {
+    /// <summary>Three times the pause between two reports, and a little more.</summary>
+    private static readonly TimeSpan WorkerSilence = TimeSpan.FromMinutes(1);
+
     /// <summary>The scheduler looks for changes every few seconds.</summary>
     private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(1);
 
@@ -102,10 +117,15 @@ public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retentio
         var (triggers, next) = await reader.GetTriggersAsync(ct);
         var (count, bytes) = await reader.MeasureArtifactsAsync(ct);
         var overdue = await retention.ListExpiredAsync(now - TimeSpan.FromDays(2), MaxOverdue, ct);
+        var schema = await reader.GetSchemaAsync(ct);
+        // An older schema may not have the table yet.
+        IReadOnlyList<WorkerProcess> living = schema.Current ? await workers.ListAsync(now - WorkerSilence, ct) : [];
+        var newest = living.MaxBy(static item => item.StartedAt);
         var view = new SystemView
         {
             At = now,
-            Schema = await reader.GetSchemaAsync(ct),
+            Schema = schema,
+            Workers = [.. living.Select(item => new WorkerView(item.Name, item.Version, item.Slots, item.SeenAt, item.Problem, (item.Version, item.Limits) == (newest!.Version, newest.Limits)))],
             Queue = await reader.GetQueueAsync(now, ct),
             Scheduler = new SchedulerState(triggers, next, next < now - Tolerance),
             Storage = new StorageState(count, bytes, files.MeasureFreeSpace(), overdue.Count),

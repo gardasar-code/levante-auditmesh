@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/lib/request';
 
-const known: Record<number, 'offline' | 'forbidden' | 'notFound' | 'conflict' | 'gone'> = { 0: 'offline', 403: 'forbidden', 404: 'notFound', 409: 'conflict', 410: 'gone', 412: 'conflict' };
+const known: Record<number, 'offline' | 'forbidden' | 'notFound' | 'conflict' | 'gone' | 'busy'> = { 0: 'offline', 403: 'forbidden', 404: 'notFound', 409: 'conflict', 410: 'gone', 412: 'conflict', 429: 'busy' };
 
 /** @param refused What a conflict means here, when it is not somebody else's change. The reason of the API follows. */
 export function ErrorMessage({ error, action, refused }: Readonly<{ error: unknown; action?: ReactNode; refused?: string }>) {
