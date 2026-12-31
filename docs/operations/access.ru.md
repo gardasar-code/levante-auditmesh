@@ -68,5 +68,5 @@ curl -H "Authorization: Bearer $token" http://localhost:5380/api/v1/me
 
 ## Разработка
 
-При каждом запуске Aspire создаёт новый токен администратора для рабочего пространства `demo`. Это параметр `access-token` в
-панели Aspire.
+При каждом запуске Aspire создаёт новые токены для рабочего пространства `demo`. Это параметры `access-token` (администратор) и
+`viewer-token` в панели Aspire.

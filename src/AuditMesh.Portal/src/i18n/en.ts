@@ -1,0 +1,69 @@
+export const en = {
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', runs: 'Audits', findings: 'Findings', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  signIn: {
+    title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
+    refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
+    apiVersion: 'API version: {{version}}', apiDown: 'The API is not available.', required: 'Enter the token.',
+  },
+  common: {
+    loading: 'Loading…', retry: 'Try again', cancel: 'Cancel', close: 'Close', none: 'None', unknown: 'unknown', copy: 'Copy', copied: 'Copied', next: 'Next page', first: 'First page', all: 'All',
+    line: 'line {{line}}', lines: 'lines {{from}}–{{to}}',
+  },
+  error: {
+    title: 'It did not work', offline: 'The portal gives no answer. Check the connection.', notFound: 'There is no such object, or you have no access to it.',
+    forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', other: 'The request failed (code {{status}}).',
+  },
+  workspaces: { title: 'Workspaces', empty: 'No workspace is available to you. Ask the operator for access.', repositories_one: '{{count}} repository', repositories_other: '{{count}} repositories' },
+  runs: {
+    title: 'Audits', empty: 'There are no audits yet.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
+    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', open: 'Audit of {{time}}',
+  },
+  run: {
+    title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
+    resume: 'Continue', keep: 'Keep running', finished: 'Finished', tabs: { overview: 'Overview', coverage: 'Coverage', graph: 'Links', usage: 'Usage' }, sections: 'Parts of the audit',
+    progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
+    results: 'Results', confirmed: 'Confirmed statements', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings: 'Show the findings of the workspace',
+    reports: 'Reports', reportMarkdown: 'Download Markdown', reportJson: 'Download JSON',
+  },
+  runMessage: {
+    queued: 'The audit waits for its turn.', running: 'The audit is running. The results are not complete yet.', deferred: 'The audit waits and continues by itself.', blocked: 'The audit needs an operator.',
+    partial: 'The audit is finished, but not everything was checked.', succeeded: 'Everything planned was checked. This does not mean that the code has no defects.', failed: 'The audit failed. There is no result.', cancelled: 'The audit was stopped. The results are not complete.',
+  },
+  coverage: {
+    units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'Files that were not analyzed', noGaps: 'Every file was a part of the analysis.',
+    reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', more: 'Only the first {{count}} are shown.',
+  },
+  graph: {
+    title: 'Links between repositories', empty: 'No links were found between the repositories of this audit.', pending: 'The links are known after the planning.', picture: 'Picture of the links. The table below has the same data.', consumer: 'Consumer', provider: 'Provider', contract: 'Contract', state: 'State', versions: 'Versions', note: 'Note',
+    outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Use the table.',
+  },
+  usage: { title: 'Calls of the agents', help: 'Only what the providers reported. Nothing is estimated. Calls without numbers are not in the sums.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', withoutUsage: 'Calls without numbers', empty: 'No agent was called.' },
+  findings: {
+    title: 'Findings', empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', active: 'Open and returned',
+  },
+  finding: {
+    rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
+    recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', history: 'History', version: 'Version {{version}}', system: 'by {{actor}}',
+    places: { statement: 'named by the analysis', evidence: 'read again by the independent check', contradiction: 'speaks against it' },
+  },
+  triage: {
+    title: 'Decision', help: 'It is recorded with your name and does not change the code.', status: 'Decision', reason: 'Reason', reasonHelp: 'Write what the next reader has to know.', reasonRequired: 'Enter a reason.', until: 'Valid until', untilHelp: 'After this day the finding is open again.', submit: 'Save the decision', busy: 'Saving…', saved: 'The decision is saved.', choose: 'Choose a decision.',
+    options: { acceptedRisk: 'Accept the risk', falsePositive: 'Not a defect', suppressed: 'Hide', open: 'Open again' },
+  },
+  status: {
+    run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
+    finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },
+    context: { received: 'Received', unavailable: 'Unavailable', denied: 'Denied', skipped: 'Skipped' },
+    unit: { planned: 'Not finished', checked: 'Checked', reused: 'Unchanged', deferred: 'Deferred', failed: 'Failed' },
+    gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred' },
+  },
+  severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
+  confidence: { low: 'Low', medium: 'Medium', high: 'High' },
+  mode: { full: 'Full', incremental: 'Changes only', crossRepository: 'Links between repositories' },
+  role: { viewer: 'Viewer', reviewer: 'Reviewer', operator: 'Operator', admin: 'Administrator' },
+  stage: { acquire: 'Reading the sources', plan: 'Planning', analyze: 'Analysis', verify: 'Independent check', reconcile: 'Comparing with known findings', report: 'Report' },
+  link: { current: 'Current', consumerOlder: 'Older package', weak: 'Only the route fits', unknown: 'Not known' },
+};
+
+type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
+export type Dictionary = Shape<typeof en>;

@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  reactCompiler: true,
   output: 'standalone',
   poweredByHeader: false,
   // Next.js would write its own AGENTS.md. Instructions for agents are in the root of the repository.

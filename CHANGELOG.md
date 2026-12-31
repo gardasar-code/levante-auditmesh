@@ -25,12 +25,14 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **API and reports:** REST with paging, idempotent commands and an OpenAPI document; a JSON and a Markdown report of every run with hashes of the evidence (#17).
 - **MCP server:** read-only tools, resources and prompts over the same queries and rights as REST, with bounded answers (#18).
 - **External context:** questions about contracts to approved MCP servers, pinned by a digest; a missing answer makes a run partial (#20).
+- **Portal:** starting and following audits, coverage, links, evidence from both sides and decisions, in English and Russian (#19).
 
 ### Security
 
 - **Local mode:** the Host refuses to listen outside the loopback interface and to start with an unknown setting (#6).
 - **Git:** isolated configuration without hooks and helpers, allowlists of directories and servers, no redirects (#10).
 - **Agents:** source text is sent only as data, without values that look like credentials (#13).
+- **Portal:** the access token stays in an encrypted cookie that scripts cannot read; strict content security policy (#19).
 
 ### Documentation
 

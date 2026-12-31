@@ -1,0 +1,31 @@
+'use client';
+
+import Chip, { type ChipProps } from '@mui/material/Chip';
+import { useTranslation } from 'react-i18next';
+
+import type { ContextStatus, FindingStatus, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
+
+type Color = ChipProps['color'];
+
+const colors = {
+  run: { queued: 'default', running: 'info', deferred: 'default', blocked: 'warning', partial: 'warning', succeeded: 'success', failed: 'error', cancelled: 'default' } satisfies Record<RunStatus, Color>,
+  finding: { open: 'warning', regressed: 'error', resolved: 'success', acceptedRisk: 'default', falsePositive: 'default', suppressed: 'default' } satisfies Record<FindingStatus, Color>,
+  unit: { planned: 'default', checked: 'success', reused: 'success', deferred: 'warning', failed: 'error' } satisfies Record<UnitStatus, Color>,
+  context: { received: 'success', unavailable: 'warning', denied: 'error', skipped: 'warning' } satisfies Record<ContextStatus, Color>,
+};
+
+const severityColors: Record<Severity, Color> = { info: 'default', low: 'default', medium: 'warning', high: 'error', critical: 'error' };
+
+type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'context'; value: ContextStatus };
+
+/** The word says everything. The colour only helps to find it. */
+export function StatusChip(props: Readonly<Props>) {
+  const { t } = useTranslation();
+  const color = (colors[props.kind] as Record<string, Color>)[props.value];
+  return <Chip size="small" variant="outlined" color={color} label={t(`status.${props.kind}.${props.value}` as 'status.run.queued')} />;
+}
+
+export function SeverityChip({ value }: Readonly<{ value: Severity }>) {
+  const { t } = useTranslation();
+  return <Chip size="small" variant="outlined" color={severityColors[value]} label={t(`severity.${value}`)} />;
+}

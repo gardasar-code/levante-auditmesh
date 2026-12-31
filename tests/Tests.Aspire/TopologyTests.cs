@@ -12,6 +12,9 @@ public sealed class TopologyTests(TopologyFixture topology)
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>Before a restart Aspire waits until the database is healthy again, and it looks only every 30 seconds.</summary>
+    private static readonly TimeSpan RestartTimeout = TimeSpan.FromSeconds(90);
+
     [Theory]
     [InlineData(ResourceNames.Host)]
     [InlineData(ResourceNames.Portal)]
@@ -52,7 +55,7 @@ public sealed class TopologyTests(TopologyFixture topology)
                 TransportMode = HttpTransportMode.StreamableHttp,
                 AdditionalHeaders = new Dictionary<string, string>
                 {
-                    ["Authorization"] = $"Bearer {await topology.GetAccessTokenAsync(ct)}",
+                    ["Authorization"] = $"Bearer {await topology.GetTokenAsync(ResourceNames.AccessToken, ct)}",
                 },
             }),
             cancellationToken: ct);
@@ -67,7 +70,7 @@ public sealed class TopologyTests(TopologyFixture topology)
     [Fact]
     public async Task Should_Stay_Live_But_Not_Ready_When_The_Database_Stops()
     {
-        using var timeout = StartTimeout();
+        using var timeout = StartTimeout(RestartTimeout);
         using var client = topology.App.CreateHttpClient(ResourceNames.Host, "http");
 
         try
@@ -84,6 +87,9 @@ public sealed class TopologyTests(TopologyFixture topology)
             // The development topology has no volume, so the new container is empty.
             await ExecuteAsync(ResourceNames.Migrations, "start", timeout.Token);
             await WaitForReadyAsync(client, HttpStatusCode.OK, timeout.Token);
+            // The settings of the workspaces are written to the database at the start of the Host.
+            await ExecuteAsync(ResourceNames.Host, "restart", timeout.Token);
+            await WaitForReadyAsync(client, HttpStatusCode.OK, timeout.Token);
         }
     }
 
@@ -95,16 +101,29 @@ public sealed class TopologyTests(TopologyFixture topology)
 
     private static async Task WaitForReadyAsync(HttpClient client, HttpStatusCode expected, CancellationToken ct)
     {
-        while ((await client.GetAsync("/health/ready", ct)).StatusCode != expected)
+        while (await ReadAsync() != expected)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
         }
+
+        async Task<HttpStatusCode?> ReadAsync()
+        {
+            try
+            {
+                return (await client.GetAsync("/health/ready", ct)).StatusCode;
+            }
+            catch (HttpRequestException)
+            {
+                // The Host is being restarted.
+                return null;
+            }
+        }
     }
 
-    private static CancellationTokenSource StartTimeout()
+    private static CancellationTokenSource StartTimeout(TimeSpan? limit = null)
     {
         var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        source.CancelAfter(Timeout);
+        source.CancelAfter(limit ?? Timeout);
         return source;
     }
 }

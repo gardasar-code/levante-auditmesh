@@ -1,0 +1,127 @@
+'use client';
+
+import { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
+import { ErrorMessage } from '@/components/design/ErrorMessage';
+import { QueryState } from '@/components/design/QueryState';
+import { StatusChip } from '@/components/design/StatusChip';
+import { Time } from '@/components/design/Time';
+import { useQueryParams } from '@/components/design/useQueryParams';
+import { useCaller } from '@/components/shell/CallerContext';
+import { cancelRun, resumeRun, useGetRun } from '@/lib/generated/api';
+import type { RunStatus, RunView } from '@/lib/generated/model';
+import { canManageRuns } from '@/lib/rights';
+import { canCancel, canResume, isFinal } from '@/lib/runs';
+
+import { CoverageTab } from './CoverageTab';
+import { GraphTab } from './GraphTab';
+import { OverviewTab } from './OverviewTab';
+import { UsageTab } from './UsageTab';
+
+const tabs = ['overview', 'coverage', 'graph', 'usage'] as const;
+const pollMs = 2_000;
+
+const messages: Record<RunStatus, 'info' | 'warning' | 'error' | 'success'> = {
+  queued: 'info', running: 'info', deferred: 'info', blocked: 'warning', partial: 'warning', succeeded: 'success', failed: 'error', cancelled: 'warning',
+};
+
+export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; run: string }>) {
+  const { t } = useTranslation();
+  const { params, change } = useQueryParams();
+  const query = useGetRun(workspace, id, { query: { refetchInterval: (state) => (state.state.data && isFinal(state.state.data.run.status) ? false : pollMs) } });
+  const tab = tabs.find((item) => item === params.get('tab')) ?? 'overview';
+
+  return (
+    <QueryState query={query}>
+      {(details) => {
+        const live: number | false = isFinal(details.run.status) ? false : pollMs;
+        const shared = { workspace, run: details.run, live };
+        return (
+          <Stack spacing={4}>
+            <Header workspace={workspace} run={details.run} />
+            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value })} variant="scrollable" aria-label={t('run.sections')}>
+              {tabs.map((item) => (
+                <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
+              ))}
+            </Tabs>
+            <div role="tabpanel" id="run-panel" aria-labelledby={`tab-${tab}`}>
+              {tab === 'overview' ? <OverviewTab {...shared} details={details} /> : null}
+              {tab === 'coverage' ? <CoverageTab {...shared} /> : null}
+              {tab === 'graph' ? <GraphTab {...shared} /> : null}
+              {tab === 'usage' ? <UsageTab {...shared} /> : null}
+            </div>
+          </Stack>
+        );
+      }}
+    </QueryState>
+  );
+}
+
+function Header({ workspace, run }: Readonly<{ workspace: string; run: RunView }>) {
+  const { t } = useTranslation();
+  const caller = useCaller();
+  const client = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const act = useMutation({
+    mutationFn: (action: typeof cancelRun) => action(workspace, run.id, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
+    onSettled: async () => {
+      setAsking(false);
+      await client.invalidateQueries();
+    },
+  });
+
+  return (
+    <Stack spacing={3}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+        <Typography variant="h1">{t('run.title')}</Typography>
+        <StatusChip kind="run" value={run.status} />
+        <Typography color="textSecondary">
+          <Time value={run.createdAt} />, {t(`mode.${run.mode}`)}
+        </Typography>
+        {canManageRuns(caller.role) && !run.cancelRequested ? (
+          <Stack direction="row" spacing={2} sx={{ marginInlineStart: 'auto' }}>
+            {canResume(run.status) ? (
+              <Button variant="contained" loading={act.isPending} onClick={() => act.mutate(resumeRun)}>
+                {t('run.resume')}
+              </Button>
+            ) : null}
+            {canCancel(run.status) ? (
+              <Button color="error" variant="outlined" onClick={() => setAsking(true)}>
+                {t('run.cancel')}
+              </Button>
+            ) : null}
+          </Stack>
+        ) : null}
+      </Stack>
+      <Alert severity={messages[run.status]} role="status">
+        {t(`runMessage.${run.status}`)}
+        {/* The reason is a text of the API and is not translated. */}
+        {run.statusReason ? <Typography lang="en">{run.statusReason}</Typography> : null}
+        {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
+      </Alert>
+      {act.error ? <ErrorMessage error={act.error} /> : null}
+      <Dialog open={asking} onClose={() => setAsking(false)} aria-labelledby="cancel-title">
+        <DialogTitle id="cancel-title">{t('run.cancelTitle')}</DialogTitle>
+        <DialogContent>{t('run.cancelText')}</DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAsking(false)}>{t('run.keep')}</Button>
+          <Button color="error" loading={act.isPending} onClick={() => act.mutate(cancelRun)}>
+            {act.isPending ? t('run.cancelling') : t('run.confirmCancel')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Stack>
+  );
+}

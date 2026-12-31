@@ -68,5 +68,5 @@ publish the port as `127.0.0.1:5380:8080` and set `Access__AllowNonLoopback=true
 
 ## Development
 
-Aspire creates a new administrator token for the workspace `demo` on every start. It is the parameter `access-token` in the
-dashboard.
+Aspire creates new tokens for the workspace `demo` on every start. They are the parameters `access-token` (administrator) and
+`viewer-token` in the dashboard.

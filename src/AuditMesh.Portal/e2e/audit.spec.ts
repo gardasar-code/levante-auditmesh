@@ -1,0 +1,136 @@
+import { expect } from '@playwright/test';
+
+import { look, signIn, test, tokens } from './portal';
+
+test.describe.configure({ mode: 'serial' });
+
+const contractFinding = /null|optional/i;
+
+test('an operator starts an audit, follows it, reads the evidence and decides', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.goto('/sign-in');
+  await look(page, 'sign-in');
+  await signIn(page, tokens.admin);
+  await look(page, 'workspaces');
+
+  await page.getByRole('link', { name: /demo/ }).click();
+  await page.getByRole('button', { name: 'Start an audit' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('checkbox', { name: 'orders-api' })).toBeChecked();
+  await look(page, 'start');
+  await dialog.getByRole('button', { name: 'Start', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
+  const status = page.getByRole('status').filter({ hasText: /audit|Everything planned/ });
+  await expect(status).toContainText(/audit waits|audit is running/);
+  await expect(status).toContainText(/finished, but not everything|Everything planned was checked/, { timeout: 90_000 });
+  await expect(page.getByText(/^Independent check/)).toBeVisible();
+  await look(page, 'run');
+
+  for (const tab of ['Coverage', 'Links', 'Usage']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.getByRole('tabpanel', { name: tab }).getByRole('heading').first()).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+    await look(page, tab.toLowerCase());
+  }
+
+  const report = page.waitForEvent('download');
+  await page.getByRole('tab', { name: 'Overview' }).click();
+  await page.getByRole('link', { name: 'Download Markdown' }).click();
+  expect((await report).suggestedFilename()).toMatch(/\.md$/);
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Findings' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await look(page, 'findings');
+  await page.getByRole('link', { name: contractFinding }).first().click();
+
+  // Both ends of the contract, each with its commit and lines.
+  const places = page.getByRole('article');
+  await expect(places).toHaveCount(2);
+  await expect(places.filter({ hasText: 'orders-api' })).toContainText(/[0-9a-f]{40}/);
+  await expect(places.filter({ hasText: 'orders-web' })).toContainText(/[0-9a-f]{40}/);
+  await look(page, 'finding');
+
+  await page.getByRole('button', { name: 'Save the decision' }).click();
+  await expect(page.getByText('Enter a reason.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Accept the risk' }).check();
+  await page.getByLabel('Reason').fill('The synthetic consumer is replaced next month.');
+  await page.getByRole('button', { name: 'Save the decision' }).click();
+  await expect(page.getByText('The synthetic consumer is replaced next month.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Risk accepted').first()).toBeVisible();
+  await expect(page.getByText('by local-admin')).toBeVisible();
+
+  // The credential is nowhere a script could take it.
+  const seen = await page.evaluate(() => JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }, document.documentElement.outerHTML]));
+  expect(seen).not.toContain(tokens.admin);
+  const cookie = (await context.cookies()).find((item) => item.name === 'auditmesh-session');
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
+  expect(cookie?.value).not.toContain(tokens.admin);
+});
+
+test('a viewer reads everything and changes nothing', async ({ page }) => {
+  await signIn(page, tokens.viewer);
+  await page.goto('/w/demo/runs');
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start an audit' })).toHaveCount(0);
+
+  await page.goto('/w/demo/findings?status=all');
+  await page.getByRole('link', { name: contractFinding }).first().click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Decision' })).toHaveCount(0);
+
+  // The hidden button is a courtesy. The API refuses.
+  const status = await page.evaluate(async () => {
+    const response = await fetch('/api/v1/workspaces/demo/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'idempotency-key': 'viewer' },
+      body: JSON.stringify({ mode: 'full', repositories: ['orders-api'] }),
+    });
+    return response.status;
+  });
+  expect(status).toBe(403);
+});
+
+test('errors are said as they are', async ({ page, request }) => {
+  await page.goto('/w/demo/runs');
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.getByLabel('Access token').fill('wrong');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('The token is not accepted.')).toBeVisible();
+
+  await signIn(page, tokens.viewer);
+  await page.goto('/w/demo/runs/01900000-0000-7000-8000-000000000000');
+  await expect(page.getByText('There is no such object, or you have no access to it.')).toBeVisible();
+  await page.goto('/w/other/findings');
+  await expect(page.getByText('There is no such object, or you have no access to it.').first()).toBeVisible();
+
+  const foreign = await request.post('/api/v1/workspaces/demo/runs', { headers: { origin: 'https://foreign.invalid', 'sec-fetch-site': 'cross-site' }, data: {} });
+  expect(foreign.status()).toBe(403);
+});
+
+test('every screen fits, in both themes and languages', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, tokens.viewer);
+  await page.goto('/w/demo/findings?status=all');
+  const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
+  await page.goto('/w/demo/runs');
+  const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
+  const screens = { runs: '/w/demo/runs', run: `${run}`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+
+  for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    for (const [name, path] of Object.entries(screens)) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+      await look(page, `${name}-${width}-${colorScheme}`);
+    }
+  }
+
+  await page.getByLabel('Language').selectOption('ru');
+  await expect(page.getByRole('heading', { name: 'Доказательства' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await look(page, 'finding-ru');
+});

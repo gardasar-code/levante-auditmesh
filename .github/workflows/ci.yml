@@ -90,6 +90,9 @@ jobs:
       - run: npm audit --audit-level=low
       - run: npm run typecheck
       - run: npm run lint
+      # The client is generated from the OpenAPI document of the Host.
+      - run: npm run api && git add --intent-to-add src/lib/generated && git diff --exit-code -- src/lib/generated
+      - run: npm test
       - run: npm run build
 
   integration:
@@ -111,7 +114,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: src/AuditMesh.Portal/package.json
-      - run: npm ci
+      - run: npm ci && npx playwright install --with-deps chromium
         working-directory: src/AuditMesh.Portal
       - run: dotnet restore Levante.AuditMesh.slnx --locked-mode
       - run: dotnet build Levante.AuditMesh.slnx -c Release --no-restore
