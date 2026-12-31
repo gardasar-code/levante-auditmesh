@@ -6,6 +6,8 @@ on:
   # No branch filter: stacked pull requests target other feature branches.
   pull_request:
   workflow_dispatch:
+  # A release runs all checks again.
+  workflow_call:
 
 # Permissions are granted only per job and kept to the minimum.
 permissions: {}
