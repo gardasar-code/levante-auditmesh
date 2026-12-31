@@ -19,7 +19,9 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
-| `/runs/{id}/usage` | Calls and tokens |
+| `/trends` | The last `days` and the period before them, over repositories checked completely in both |
+| `/runs/{id}/usage`, `/runs/{id}/executions` | Calls and tokens; every call on its own |
+| `/runs/{id}/comparison/{baseRun}`, `…/report` | The audit and an earlier one over the repositories of both; the same as Markdown |
 | `/runs/{id}/report` | The report, `format=json`, `markdown` or `sarif` |
 | `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |

@@ -11,6 +11,7 @@ import { Section } from '@/components/design/Section';
 import { useGetUsage } from '@/lib/generated/api';
 import type { BudgetView } from '@/lib/generated/model';
 
+import { CallsSection } from './CallsSection';
 import type { TabProps } from './tab';
 
 export function UsageTab({ workspace, run, live, budget }: Readonly<TabProps & { budget: BudgetView }>) {
@@ -60,6 +61,7 @@ export function UsageTab({ workspace, run, live, budget }: Readonly<TabProps & {
           }
         </QueryState>
       </Section>
+      <CallsSection workspace={workspace} run={run} live={live} />
     </Stack>
   );
 }

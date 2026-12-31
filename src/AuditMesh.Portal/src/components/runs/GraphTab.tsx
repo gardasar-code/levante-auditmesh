@@ -6,14 +6,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
-import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
+import { PagedTable } from '@/components/design/PagedTable';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetGraph } from '@/lib/generated/api';
 import type { LinkView } from '@/lib/generated/model';
-import { filterLinks, layout, linkState, linkStates, maxPictureNodes } from '@/lib/graph';
+import { clusters, filterLinks, layout, linkState, linkStates, maxPictureNodes } from '@/lib/graph';
 import { isFinal } from '@/lib/runs';
 
 import { GraphPicture } from './GraphPicture';
@@ -44,22 +44,33 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
               return <Typography>{isFinal(run.status) ? t('graph.empty') : t('graph.pending')}</Typography>;
             }
 
-            const shown = filterLinks(all, { repository, side, type, state });
+            const groups = clusters(all);
+            const cluster = groups.find(([first]) => first === params.get('cluster'));
+            const shown = filterLinks(all, { repository, side, type, state, cluster });
             const nodes = layout(shown).nodes.length;
             return (
               <Stack spacing={4}>
                 <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
-                  <Filter id="repository" label={t('run.repository')} value={repository ?? ''} onChange={(value) => change({ repository: value, side: value ? (side ?? null) : null })} options={[['', t('common.all')], ...run.repositories.map((item) => [item, item] as const)]} />
+                  <Filter id="repository" label={t('run.repository')} value={repository ?? ''} onChange={(value) => change({ repository: value, side: value ? (side ?? null) : null, page: null })} options={[['', t('common.all')], ...run.repositories.map((item) => [item, item] as const)]} />
                   <Filter
                     id="side"
                     label={t('graph.direction')}
                     disabled={!repository}
                     value={(repository && side) ?? ''}
-                    onChange={(value) => change({ side: value })}
+                    onChange={(value) => change({ side: value, page: null })}
                     options={[['', t('graph.both')], ['consumer', t('graph.uses')], ['provider', t('graph.usedBy')]]}
                   />
-                  <Filter id="type" label={t('graph.type')} value={type ?? ''} onChange={(value) => change({ type: value })} options={[['', t('common.all')], ...types.map((item) => [item, t(`contract.${item}`)] as const)]} />
-                  <Filter id="link" label={t('graph.state')} value={state ?? ''} onChange={(value) => change({ link: value })} options={[['', t('common.all')], ...linkStates.map((item) => [item, t(`link.${item}`)] as const)]} />
+                  <Filter id="type" label={t('graph.type')} value={type ?? ''} onChange={(value) => change({ type: value, page: null })} options={[['', t('common.all')], ...types.map((item) => [item, t(`contract.${item}`)] as const)]} />
+                  <Filter id="link" label={t('graph.state')} value={state ?? ''} onChange={(value) => change({ link: value, page: null })} options={[['', t('common.all')], ...linkStates.map((item) => [item, t(`link.${item}`)] as const)]} />
+                  {groups.length > 1 ? (
+                    <Filter
+                      id="cluster"
+                      label={t('graph.cluster')}
+                      value={cluster?.[0] ?? ''}
+                      onChange={(value) => change({ cluster: value, page: null })}
+                      options={[['', t('common.all')], ...groups.map((ids) => [ids[0]!, t('graph.clusterOf', { first: ids[0], more: ids.length - 1 })] as const)]}
+                    />
+                  ) : null}
                 </Stack>
                 <Typography role="status" color="textSecondary">
                   {t('graph.shown', { shown: shown.length, total: all.length })}
@@ -71,7 +82,8 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
                   </Typography>
                 ) : null}
                 {shown.length === 0 ? null : (
-                  <DataTable
+                  <PagedTable
+                    name="page"
                     label={t('graph.title')}
                     rows={shown}
                     rowKey={(link) => `${link.consumer} ${link.provider} ${link.type} ${link.contract}`}

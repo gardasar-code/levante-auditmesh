@@ -13,6 +13,7 @@ import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { readSince, Since } from '@/components/design/Since';
+import { SavedFilters } from '@/components/design/SavedFilters';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -76,6 +77,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
           onChange={(value) => change({ sort: value === ListFindingsSort.newest ? null : value, cursor: null })}
           options={Object.values(ListFindingsSort).map((item) => [item, t(`findings.sorts.${item}`)] as const)}
         />
+        <SavedFilters workspace={workspace} screen="findings" />
         <Since name="newSince" />
         <Since name="changedSince" />
         <Stack

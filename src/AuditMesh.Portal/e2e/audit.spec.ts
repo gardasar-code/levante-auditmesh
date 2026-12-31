@@ -82,6 +82,15 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
     await look(page, tab.toLowerCase());
   }
 
+  // The stopped audit of the first test is an earlier one.
+  await page.getByRole('tab', { name: 'Comparison' }).click();
+  await page.getByLabel('Earlier audit', { exact: true }).selectOption({ index: 1 });
+  await expect(page.getByRole('region', { name: 'Both audits' }).first()).toBeVisible();
+  await look(page, 'comparison');
+  const comparison = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download Markdown' }).click();
+  expect((await comparison).suggestedFilename()).toMatch(/^comparison-.*\.md$/);
+
   const report = page.waitForEvent('download');
   await page.getByRole('tab', { name: 'Overview' }).click();
   await page.getByRole('link', { name: 'Download Markdown' }).click();
@@ -92,6 +101,12 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await look(page, 'findings');
   await page.getByLabel('Order').selectOption('severity');
   await expect(page).toHaveURL(/sort=severity/);
+  await page.getByRole('button', { name: 'Save this filter' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Severe first');
+  await look(page, 'filter-save');
+  await page.keyboard.press('Enter');
+  await page.reload();
+  await expect(page.getByLabel('Saved filters')).toHaveValue('Severe first');
   await page.getByRole('searchbox').fill('no such title');
   await page.keyboard.press('Enter');
   // The field starts again when the address changes, so the next text has to wait for the answer.
@@ -281,7 +296,7 @@ test('every screen fits, in both themes and languages', async ({ page }) => {
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', trends: '/w/demo/trends', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, usage: `${run}?tab=usage`, compare: `${run}?tab=compare`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

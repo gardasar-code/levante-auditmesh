@@ -1,4 +1,4 @@
-import type { Caller, CoverageView, EvidenceFile, FindingDetails, LinkView, OverviewView, RepositoryState, RunDetails, RunView, WorkspaceView } from '@/lib/generated/model';
+import type { Caller, CoverageView, EvidenceFile, FindingDetails, LinkView, OverviewView, RepositoryState, RunComparison, RunDetails, RunView, TrendsView, WorkspaceView } from '@/lib/generated/model';
 
 export const at = '2026-01-05T09:00:00Z';
 const commit = 'a'.repeat(40);
@@ -14,7 +14,7 @@ export const details = (changes: Partial<RunView> = {}): RunDetails => ({
   run: run(changes),
   snapshots: [{ repository: 'orders-api', ref: 'main', commit, baseline: null, fullReason: 'The history was rewritten.' }],
   budget: { agent: { provider: 'fake', model: null }, calls: 3, maxCalls: 200, countedTokens: 48000, maxTokens: 2000000 },
-  reports: [{ format: 'markdown', sha256: 'b'.repeat(64), bytes: 10 } as unknown as RunDetails['reports'][number]],
+  reports: (['json', 'markdown'] as const).map((format) => ({ format, sha256: 'b'.repeat(64), expiresAt: at, removed: false })),
 });
 
 export const coverage = (units: Partial<CoverageView['units']> = {}): CoverageView => ({
@@ -81,3 +81,24 @@ export const repositories: RepositoryState[] = [
   },
   { id: 'orders-web', branch: 'main', profiles: [], tags: [], coverage: 'unknown', openFindings: 0, lastComplete: null, last: null },
 ];
+
+export const trends = (changes: Partial<TrendsView> = {}): TrendsView => ({
+  compared: ['orders-api'],
+  previous: { from: '2026-01-05T09:00:00Z', to: '2026-02-04T09:00:00Z', open: 5, new: 2, resolved: 0, regressed: 0 },
+  current: { from: '2026-02-04T09:00:00Z', to: '2026-03-06T09:00:00Z', open: 3, new: 1, resolved: 3, regressed: 0 },
+  repositories: [{ repository: 'orders-api', previous: 'complete', current: 'complete' }, { repository: 'orders-web', previous: 'partial', current: 'stale' }],
+  points: [
+    { at: '2026-01-05T09:00:00Z', open: 0, severe: 0, fresh: 0, stale: 0, unknown: 2 },
+    { at: '2026-02-04T09:00:00Z', open: 5, severe: 1, fresh: 1, stale: 0, unknown: 1 },
+    { at: '2026-03-06T09:00:00Z', open: 7, severe: 2, fresh: 1, stale: 1, unknown: 0 },
+  ],
+  ...changes,
+});
+
+export const comparison = (changes: Partial<RunComparison> = {}): RunComparison => ({
+  base: run({ id: 'run-0' }), run: run(), repositories: [{ repository: 'orders-api', baseCommit: commit, commit: null }], onlyInBase: ['orders-web'], onlyInRun: [],
+  baseUnits: units, units, baseOpen: 4, open: 3,
+  findings: [{ finding: finding().finding, before: null, after: 'open' }, { finding: finding({ id: 'finding-2', title: 'Another one' }).finding, before: 'open', after: 'resolved' }],
+  links: { added: [link()], removed: [link({ contract: 'GET /old' })], changed: [{ before: link({ contract: 'Orders', type: 'nuget', consumerVersion: '1.0.0' }), after: link({ contract: 'Orders', type: 'nuget', consumerVersion: '2.0.0' }) }], same: 9, notCompared: 2 },
+  ...changes,
+});

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Artifacts;
@@ -49,6 +50,11 @@ internal static class AuditEndpoints
                 WorkspaceId workspace, [Description("Length of the period, 1 to 365, 30 by default.")] int? days, AccessContext access, OverviewQueries queries, CancellationToken ct) =>
                 queries.GetAsync(access, workspace, days, ct))
             .WithName("getOverview").WithTags("Workspaces").WithSummary("The state of the workspace in numbers. A list with the same filter has as many items.");
+        workspace.MapGet("/trends", static (
+                WorkspaceId workspace, [Description("Length of one period, 1 to 365, 30 by default.")] int? days, RepositoryId? repository,
+                AccessContext access, HistoryQueries queries, CancellationToken ct) =>
+                queries.GetTrendsAsync(access, workspace, days, repository, ct))
+            .WithName("getTrends").WithTags("Workspaces").WithSummary("The last period and the one before it, over the repositories that were checked completely in both.");
         workspace.MapGet("/repositories", static (WorkspaceId workspace, AccessContext access, OverviewQueries queries, CancellationToken ct) =>
                 queries.ListRepositoriesAsync(access, workspace, ct))
             .WithName("listRepositories").WithTags("Workspaces").WithSummary("Repositories with their last audit and their open findings.");
@@ -126,6 +132,21 @@ internal static class AuditEndpoints
             .WithName("getContext").WithSummary("Questions to external sources and where the answers came from.");
         runs.MapGet("/{id:guid}/usage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetUsageAsync(access, workspace, id, ct))
             .WithName("getUsage").WithSummary("Calls and tokens as the providers reported them.");
+        runs.MapGet("/{id:guid}/executions", static (
+                WorkspaceId workspace, Guid id, [Description("Only calls without a usable answer.")] bool? failed, [Description(CursorText)] string? cursor,
+                [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.ListExecutionsAsync(access, workspace, id, failed ?? false, PageRequest.Create(cursor, limit), ct))
+            .WithName("listExecutions").WithSummary("Calls of agents, the oldest first.");
+        runs.MapGet("/{id:guid}/comparison/{baseRun:guid}", static (
+                WorkspaceId workspace, Guid id, Guid baseRun, AccessContext access, HistoryQueries queries, CancellationToken ct) =>
+                queries.CompareAsync(access, workspace, id, baseRun, ct))
+            .WithName("compareRuns").WithSummary("The audit and an earlier one, only over the repositories of both.");
+        runs.MapGet("/{id:guid}/comparison/{baseRun:guid}/report", static async (
+                WorkspaceId workspace, Guid id, Guid baseRun, AccessContext access, HistoryQueries queries, CancellationToken ct) =>
+                TypedResults.File(
+                    Encoding.UTF8.GetBytes(Application.Reports.ComparisonReport.Write(await queries.CompareAsync(access, workspace, id, baseRun, ct))),
+                    Application.Reports.RunReport.MarkdownMediaType, $"comparison-{baseRun}-{id}.md"))
+            .WithName("getComparisonReport").WithSummary("The same as Markdown.").Produces<string>(StatusCodes.Status200OK, Application.Reports.RunReport.MarkdownMediaType);
         runs.MapGet("/{id:guid}/graph", static (
                 WorkspaceId workspace, Guid id, [Description("Asks which consumers a change of this repository can reach.")] RepositoryId? changed,
                 [Description("1 to 5, 2 by default.")] int? depth, AccessContext access, AuditQueries queries, CancellationToken ct) =>

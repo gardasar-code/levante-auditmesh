@@ -155,9 +155,9 @@ public static partial class MarkdownReport
 
     private static string Code(string text) => $"`{string.Concat(text.Select(static symbol => symbol == '`' || char.IsControl(symbol) ? '?' : symbol))}`";
 
-    private static string Name(Enum value) => Words().Replace(value.ToString(), " $0").TrimStart().ToLowerInvariant();
+    internal static string Name(Enum value) => Words().Replace(value.ToString(), " $0").TrimStart().ToLowerInvariant();
 
-    private static string Time(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
+    internal static string Time(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
     [GeneratedRegex(@"://|www\.|[\\`*_{}\[\]()#+\-!|~<>&@]", RegexOptions.IgnoreCase)]
     private static partial Regex Special();
