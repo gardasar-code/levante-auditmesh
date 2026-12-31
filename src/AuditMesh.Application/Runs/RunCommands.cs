@@ -147,6 +147,10 @@ public sealed class RunCommands(
         },
         ct);
 
+    /// <summary>A part of the command that asks for a patch.</summary>
+    internal Task<RunReference> AddRepairAsync(AccessContext access, WorkspaceSettings workspace, RepositoryId repository, Guid patchId, CancellationToken ct) =>
+        AddAsync(access, workspace, [repository], RunMode.Full, $"repair/{patchId}", scheduleId: null, commit: null, ct, patchId);
+
     /// <summary>Called by the scheduler. The planned moment is the identity: a repeated event gives the same run.</summary>
     public async Task<RunReference?> StartScheduledAsync(WorkspaceId workspace, string scheduleId, DateTimeOffset planned, CancellationToken ct)
     {
@@ -212,7 +216,7 @@ public sealed class RunCommands(
 
     private async Task<RunReference> AddAsync(
         AccessContext access, WorkspaceSettings workspace, IReadOnlyList<RepositoryId> repositories, RunMode mode, string key, string? scheduleId,
-        ReportedCommit? commit, CancellationToken ct)
+        ReportedCommit? commit, CancellationToken ct, Guid? repair = null)
     {
         var now = time.GetUtcNow();
         var requested = new AuditRun
@@ -228,6 +232,7 @@ public sealed class RunCommands(
             PinnedCommit = commit?.Commit,
             PinnedRef = commit?.Ref,
             Proposal = commit?.Proposal,
+            Repair = repair,
             Configuration = workspace.ToJson(),
             ConfigurationHash = workspace.Hash(),
             CreatedAt = now,

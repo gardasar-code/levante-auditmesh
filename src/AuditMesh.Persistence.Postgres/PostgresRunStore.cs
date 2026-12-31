@@ -56,7 +56,7 @@ internal sealed class PostgresRunStore(AuditMeshDbContext database) : IRunStore
 
     public async Task<CommitSha?> FindLastCommitAsync(WorkspaceId workspace, RepositoryId repository, string branch, CancellationToken ct) =>
         (await database.Runs
-            .Where(run => run.Workspace == workspace && (run.Status == RunStatus.Succeeded || run.Status == RunStatus.Partial))
+            .Where(run => run.Workspace == workspace && run.Repair == null && (run.Status == RunStatus.Succeeded || run.Status == RunStatus.Partial))
             .Join(
                 database.Snapshots.Where(row => row.Repository == repository && row.Ref == branch),
                 static run => run.Id,

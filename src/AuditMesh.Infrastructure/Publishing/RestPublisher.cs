@@ -1,39 +1,21 @@
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Settings;
-using Levante.AuditMesh.Infrastructure.Integrations;
 
 namespace Levante.AuditMesh.Infrastructure.Publishing;
 
 /// <summary>
 /// What GitHub and GitLab have in common (ADR-031). An answer is data: only a few fields are read, and none of its texts gets into a message.
 /// </summary>
-internal abstract class RestPublisher(OutgoingHttp http, ISecretStore secrets) : IIssuePublisher
+internal abstract class RestPublisher(ProjectClient client) : IIssuePublisher
 {
-    /// <summary>A page of issues with the longest texts fits.</summary>
-    private const int MaxResponseBytes = 32 * 1024 * 1024;
-
     protected const int PageSize = 100;
 
     /// <summary>The newest come first, so a repeated attempt finds its issue on the first page. The others only help after a lost database.</summary>
     private const int MaxPages = 20;
 
-    private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        RespectNullableAnnotations = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     public abstract PublishKind Kind { get; }
 
-    protected abstract string DefaultUrl { get; }
-
-    public string Describe(PublishTargetSettings target) => $"{Kind}:{new Uri(target.ApiUrl ?? DefaultUrl).Authority}/{target.Project}".ToLowerInvariant();
+    public string Describe(PublishTargetSettings target) => ProjectClient.Describe(target);
 
     public async Task<PublishedIssue?> FindAsync(PublishTargetSettings target, Guid findingId, CancellationToken ct)
     {
@@ -100,43 +82,7 @@ internal abstract class RestPublisher(OutgoingHttp http, ISecretStore secrets) :
 
     protected abstract Task<PublishedIssue> WriteAsync(PublishTargetSettings target, PublishedIssue current, IssueContent content, CancellationToken ct);
 
-    protected abstract void Authorize(HttpRequestHeaders headers, string token);
-
-    protected async Task<T> SendAsync<T>(PublishTargetSettings target, HttpMethod method, string path, object? body, CancellationToken ct)
-    {
-        var reference = target.CredentialsRef!.Value;
-        if (await secrets.FindAsync(reference, ct) is not { Length: > 0 } token || token.Any(static symbol => char.IsWhiteSpace(symbol) || char.IsControl(symbol)))
-        {
-            throw new PublishException(PublishFailure.Refused, $"The credential '{reference.Name}' is not available on the server, or it is not one line.");
-        }
-
-        using var request = new HttpRequestMessage(method, $"{(target.ApiUrl ?? DefaultUrl).TrimEnd('/')}/{path}") { Content = body is null ? null : JsonContent.Create(body, options: Format) };
-        request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Levante.AuditMesh", null));
-        Authorize(request.Headers, token);
-        using var response = await http.SendAsync(request, ct);
-        try
-        {
-            await response.Content.LoadIntoBufferAsync(MaxResponseBytes, ct);
-            return await response.Content.ReadFromJsonAsync<T>(Format, ct) ?? throw new JsonException();
-        }
-        catch (HttpRequestException exception) when (exception.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
-        {
-            throw new PublishException(PublishFailure.Refused, "The answer of the server is too large.");
-        }
-        catch (HttpRequestException)
-        {
-            throw new PublishException(PublishFailure.Unavailable, "The server broke off its answer.");
-        }
-        catch (Exception exception) when (exception is JsonException or NotSupportedException)
-        {
-            throw new PublishException(PublishFailure.Refused, "The answer is not the one of this kind of tracker. Check the address.");
-        }
-    }
-
-    /// <summary>The address is shown to people as a link.</summary>
-    protected static string CheckUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out var address) && address is { Scheme: "https" or "http", UserInfo: "" }
-        ? address.AbsoluteUri
-        : throw new PublishException(PublishFailure.Refused, "The tracker answered with an address that is not a link.");
+    protected Task<T> SendAsync<T>(PublishTargetSettings target, HttpMethod method, string path, object? body, CancellationToken ct) => client.SendAsync<T>(target, method, path, body, ct);
 
     /// <returns>The tracker left out at least one label. It does so without an error when a right is missing.</returns>
     protected static bool AreLabelsMissing(IssueContent content, IEnumerable<string> labels) => content.Labels.Except(labels, StringComparer.OrdinalIgnoreCase).Any();

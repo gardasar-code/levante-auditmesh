@@ -15,6 +15,7 @@ public sealed class PromptCatalogTests
     [InlineData("correctness", 1, "828a74ca6032081b")]
     [InlineData("regression-test", 1, "691803a18774d2a7")]
     [InlineData("reliability", 1, "15e52e1be27c7b4b")]
+    [InlineData("repair", 1, "e4ca79159e6559f6")]
     [InlineData("rules", 1, "f3d6611729d6afa6")]
     [InlineData("rules", 2, "ca7114e06520f4e3")]
     [InlineData("rules", 3, "016f4ee24af2d02d")]
@@ -26,7 +27,7 @@ public sealed class PromptCatalogTests
     [Fact]
     public void Should_Begin_With_The_Common_Rules_When_Instructions_Are_Composed()
     {
-        Assert.Equal(11, PromptCatalog.All.Count);
+        Assert.Equal(12, PromptCatalog.All.Count);
         foreach (var profile in AuditProfiles.All)
         {
             var instructions = PromptCatalog.Compose(profile, ("Allowed values of `rule`", RuleCatalog.For(profile)));

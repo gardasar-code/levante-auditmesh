@@ -125,6 +125,48 @@ public sealed record RepositorySettings
 
     /// <summary>Null: code of the repository is never executed.</summary>
     public TestSettings? Tests { get; init; }
+
+    /// <summary>Null: nobody writes repairs for the repository.</summary>
+    public RepairSettings? Repair { get; init; }
+}
+
+/// <summary>Allows an operator to ask an agent for a repair of a finding (ADR-036).</summary>
+public sealed record RepairSettings
+{
+    /// <summary>Null: a repair can only be read and downloaded.</summary>
+    public RepairPublishSettings? Publish { get; init; }
+}
+
+/// <summary>Where an approved repair becomes a branch with a pull or merge request. Nothing is ever merged.</summary>
+public sealed record RepairPublishSettings : IProjectAddress
+{
+    public required PublishKind Kind { get; init; }
+
+    public string? ApiUrl { get; init; }
+
+    public string? Project { get; init; }
+
+    /// <summary>Token of an account that may write branches and requests, and nothing else.</summary>
+    public SecretRef? CredentialsRef { get; init; }
+
+    public bool AllowPublic { get; init; }
+}
+
+/// <summary>A project on a git server and the credential for it.</summary>
+public interface IProjectAddress
+{
+    PublishKind Kind { get; }
+
+    /// <summary>Address of the API, for a server of your own. Null: the public one.</summary>
+    string? ApiUrl { get; }
+
+    /// <summary>Full name, for example <c>group/orders</c>.</summary>
+    string? Project { get; }
+
+    SecretRef? CredentialsRef { get; }
+
+    /// <summary>The project may be one that everybody can read.</summary>
+    bool AllowPublic { get; }
 }
 
 /// <summary>Allows to show confirmed defects with a test. The recipe is described at the executor.</summary>
@@ -262,7 +304,7 @@ public enum PublishKind
 }
 
 /// <summary>An issue tracker for findings. Nothing is written there without an approval of the exact texts.</summary>
-public sealed record PublishTargetSettings
+public sealed record PublishTargetSettings : IProjectAddress
 {
     public required string Id { get; init; }
 

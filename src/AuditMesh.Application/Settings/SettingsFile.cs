@@ -77,4 +77,6 @@ public sealed record RepositorySection
     public IReadOnlyList<string> Tags { get; init; } = [];
 
     public TestSettings? Tests { get; init; }
+
+    public RepairSettings? Repair { get; init; }
 }

@@ -111,10 +111,12 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
         ) : null}
       </Stack>
       <Alert severity={messages[run.status]} role="status">
-        {t(`runMessage.${run.status}`)}
+        {/* "Everything was checked" would be wrong for a run that checks nothing. */}
+        {run.repair !== null && run.status === 'succeeded' ? null : t(`runMessage.${run.status}`)}
         {/* The reason is a text of the API and is not translated. */}
         {run.statusReason ? <Typography lang="en">{run.statusReason}</Typography> : null}
         {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}
+        {run.repair === null ? null : <Typography>{t('run.repair')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
       </Alert>
       <Facts

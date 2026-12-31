@@ -64,6 +64,8 @@ internal sealed class DemoData : IDisposable
                 source: { kind: local, path: '{{Path.Combine(Sources, "orders-api")}}' }
               - id: orders-web
                 source: { kind: local, path: '{{Path.Combine(Sources, "orders-web")}}' }
+                # Keeps the branch in memory. Without an executor no test runs, so a repair can be read and not published.
+                repair: { publish: { kind: fake } }
               - id: orders-worker
                 source: { kind: local, path: '{{Path.Combine(Sources, "orders-worker")}}' }
             relationships:

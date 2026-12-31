@@ -18,6 +18,9 @@ public enum PublishFailure
 
     /// <summary>The server does not accept the text.</summary>
     Invalid,
+
+    /// <summary>The target is not in the state the approval was given for. Nothing was written.</summary>
+    Outdated,
 }
 
 /// <summary>The message is our own and never repeats an answer of the server.</summary>

@@ -1,25 +1,13 @@
 using System.Globalization;
-using System.Net.Http.Headers;
 using System.Text.Json;
-using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Settings;
-using Levante.AuditMesh.Infrastructure.Integrations;
 
 namespace Levante.AuditMesh.Infrastructure.Publishing;
 
-internal sealed class GitHubPublisher(OutgoingHttp http, ISecretStore secrets) : RestPublisher(http, secrets)
+internal sealed class GitHubPublisher(ProjectClient client) : RestPublisher(client)
 {
     public override PublishKind Kind => PublishKind.GitHub;
-
-    protected override string DefaultUrl => "https://api.github.com";
-
-    protected override void Authorize(HttpRequestHeaders headers, string token)
-    {
-        headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        headers.Add("X-GitHub-Api-Version", "2022-11-28");
-    }
 
     protected override async Task<TrackerAccount> GetAuthorAsync(PublishTargetSettings target, CancellationToken ct)
     {
@@ -75,7 +63,7 @@ internal sealed class GitHubPublisher(OutgoingHttp http, ISecretStore secrets) :
 
     private static string PathOf(PublishTargetSettings target, string id) => $"repos/{target.Project}/issues/{Uri.EscapeDataString(id)}";
 
-    private static PublishedIssue Show(Issue issue) => new(issue.Number.ToString(CultureInfo.InvariantCulture), CheckUrl(issue.HtmlUrl), issue.State == "closed");
+    private static PublishedIssue Show(Issue issue) => new(issue.Number.ToString(CultureInfo.InvariantCulture), ProjectClient.CheckUrl(issue.HtmlUrl), issue.State == "closed");
 
     /// <summary>A label is an object or only a name.</summary>
     private static IEnumerable<string> NamesOf(IReadOnlyList<JsonElement>? labels) => (labels ?? []).Select(static label => label.ValueKind switch

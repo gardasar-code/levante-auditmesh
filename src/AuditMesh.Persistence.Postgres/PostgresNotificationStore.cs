@@ -42,7 +42,7 @@ internal sealed class PostgresNotificationStore(AuditMeshDbContext database, Tim
         var repositories = scope.Target.Repositories;
         return await database.Runs
             // A blocked audit has not finished. It is worth a message whenever it was started.
-            .Where(row => row.Workspace == scope.Workspace && statuses.Contains(row.Status) && (row.FinishedAt == null || row.FinishedAt >= scope.Since))
+            .Where(row => row.Workspace == scope.Workspace && row.Repair == null && statuses.Contains(row.Status) && (row.FinishedAt == null || row.FinishedAt >= scope.Since))
             .If(repositories.Count > 0, row => row.Repositories.All(id => repositories.Contains(id)))
             .Where(row => !told.Any(item => item.SubjectId == row.Id && item.SubjectVersion == row.Version))
             .OrderBy(static row => row.Id).Take(MaxNew).ToListAsync(ct);

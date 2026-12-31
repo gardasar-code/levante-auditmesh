@@ -11,6 +11,9 @@ public enum AccessRight
     /// <summary>Sends texts about findings to a system outside.</summary>
     Publish,
 
+    /// <summary>Writes a repair into a branch of a repository.</summary>
+    Remediate,
+
     /// <summary>Providers, connections, configuration and policy.</summary>
     Administer,
 }

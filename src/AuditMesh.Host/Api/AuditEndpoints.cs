@@ -60,6 +60,7 @@ internal static class AuditEndpoints
             .WithName("listRepositories").WithTags("Workspaces").WithSummary("Repositories with their last audit and their open findings.");
         ManagementEndpoints.MapWorkspace(workspace);
         PublicationEndpoints.Map(workspace);
+        PatchEndpoints.Map(workspace);
         ApprovalEndpoints.Map(workspace);
         AlertEndpoints.Map(workspace);
         workspace.MapPost("/schedules/{schedule}/pause", static (

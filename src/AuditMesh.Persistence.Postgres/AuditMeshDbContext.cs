@@ -12,6 +12,7 @@ using Levante.AuditMesh.Domain.Alerts;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Publishing;
+using Levante.AuditMesh.Domain.Repairs;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Domain.Workspaces;
 using Microsoft.EntityFrameworkCore;
@@ -82,6 +83,8 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
     public DbSet<Publication> Publications => Set<Publication>();
 
     public DbSet<Delivery> Deliveries => Set<Delivery>();
+
+    public DbSet<Patch> Patches => Set<Patch>();
 
     public DbSet<ExternalIssue> ExternalIssues => Set<ExternalIssue>();
 
@@ -304,6 +307,16 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
         {
             entity.ToTable("external_issues").HasKey(static row => new { row.Workspace, row.Destination, row.FindingId });
             entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+        });
+
+        modelBuilder.Entity<Patch>(static entity =>
+        {
+            entity.ToTable("patches");
+            entity.HasOne<Workspace>().WithMany().HasForeignKey(static row => row.Workspace).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Finding>().WithMany().HasForeignKey(static row => row.FindingId);
+            entity.HasOne<AuditRun>().WithMany().HasForeignKey(static row => row.RunId);
+            entity.HasIndex(static row => row.AvailableAt).HasFilter("status IN ('Approved', 'Withdrawing')");
+            entity.Ignore(static row => row.Branch);
         });
 
         modelBuilder.Entity<Notification>(static entity =>

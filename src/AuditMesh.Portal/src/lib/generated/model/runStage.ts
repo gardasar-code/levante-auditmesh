@@ -18,4 +18,5 @@ export const RunStage = {
   verify: 'verify',
   reconcile: 'reconcile',
   report: 'report',
+  repair: 'repair',
 } as const;

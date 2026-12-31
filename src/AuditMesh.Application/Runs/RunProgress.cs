@@ -53,7 +53,7 @@ public static class RunProgress
 
         var next = tasks.Max(static task => task.Stage) switch
         {
-            RunStage.Acquire => RunStage.Plan,
+            RunStage.Acquire => run.Repair is null ? RunStage.Plan : RunStage.Repair,
             RunStage.Plan or RunStage.Analyze or RunStage.Verify => RunStage.Reconcile,
             RunStage.Reconcile => RunStage.Report,
             _ => (RunStage?)null,

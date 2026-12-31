@@ -14,7 +14,7 @@ Every request to the API and to MCP needs an access token. Only `/health/live`, 
 | `Viewer` | Read |
 | `Reviewer` | The same, and triage findings |
 | `Operator` | The same, and start and cancel runs, change schedules |
-| `Admin` | The same, and manage external sources of the workspace, approve [issues](publishing.md); versions of agents, state and audit trail of the whole installation |
+| `Admin` | The same, and manage external sources of the workspace, approve [issues](publishing.md) and [repairs](repairs.md); versions of agents, state and audit trail of the whole installation |
 
 A role works only in the listed workspaces. A grant can be limited to some repositories; such a caller cannot change the workspace
 as a whole. An object outside the grant is answered with "not found".

@@ -1,19 +1,12 @@
 using System.Globalization;
-using System.Net.Http.Headers;
-using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Settings;
-using Levante.AuditMesh.Infrastructure.Integrations;
 
 namespace Levante.AuditMesh.Infrastructure.Publishing;
 
-internal sealed class GitLabPublisher(OutgoingHttp http, ISecretStore secrets) : RestPublisher(http, secrets)
+internal sealed class GitLabPublisher(ProjectClient client) : RestPublisher(client)
 {
     public override PublishKind Kind => PublishKind.GitLab;
-
-    protected override string DefaultUrl => "https://gitlab.com/api/v4";
-
-    protected override void Authorize(HttpRequestHeaders headers, string token) => headers.Add("PRIVATE-TOKEN", token);
 
     protected override async Task<TrackerAccount> GetAuthorAsync(PublishTargetSettings target, CancellationToken ct)
     {
@@ -53,7 +46,7 @@ internal sealed class GitLabPublisher(OutgoingHttp http, ISecretStore secrets) :
 
     private static string PathOf(PublishTargetSettings target, string id) => $"{PathOf(target)}/issues/{Uri.EscapeDataString(id)}";
 
-    private static PublishedIssue Show(Issue issue) => new(issue.Iid.ToString(CultureInfo.InvariantCulture), CheckUrl(issue.WebUrl), issue.State == "closed");
+    private static PublishedIssue Show(Issue issue) => new(issue.Iid.ToString(CultureInfo.InvariantCulture), ProjectClient.CheckUrl(issue.WebUrl), issue.State == "closed");
 
     private static PublishedIssue Show(Issue issue, IssueContent content) => Show(issue) with { LabelsMissing = AreLabelsMissing(content, issue.Labels ?? []) };
 

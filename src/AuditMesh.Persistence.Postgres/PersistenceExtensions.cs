@@ -8,6 +8,7 @@ using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
@@ -43,6 +44,7 @@ public static class PersistenceExtensions
         services.AddScoped<IRetentionStore, PostgresArtifactStore>();
         services.AddScoped<IFindingStore, PostgresFindingStore>();
         services.AddScoped<IPublicationStore, PostgresPublicationStore>();
+        services.AddScoped<IPatchStore, PostgresPatchStore>();
         services.AddScoped<INotificationStore, PostgresNotificationStore>();
         services.AddScoped<IScheduleStore, PostgresScheduleStore>();
         services.AddScoped<IConnectionStore, PostgresConnectionStore>();

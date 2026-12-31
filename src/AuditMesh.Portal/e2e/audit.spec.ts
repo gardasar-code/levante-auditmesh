@@ -150,6 +150,25 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(page.getByText('Risk accepted').first()).toBeVisible();
   await expect(page.getByText('by local-admin')).toBeVisible();
 
+  // A repair is written and shown. No test has run, so nobody can publish it.
+  await page.getByRole('navigation').getByRole('link', { name: 'Findings' }).click();
+  await page.getByRole('searchbox').fill('reliability.stale-response');
+  await page.keyboard.press('Enter');
+  await page.getByRole('table').getByRole('row').nth(1).getByRole('link').first().click();
+  await page.getByRole('button', { name: 'Ask for a repair' }).click();
+  const repair = page.getByRole('region', { name: 'Repair' }).getByRole('article');
+  await expect(repair.getByText('Ready to read')).toBeVisible({ timeout: 60_000 });
+  await look(page, 'repair');
+  await repair.getByRole('button', { name: 'Show the change' }).click();
+  await expect(page.getByRole('region', { name: 'Changed lines' })).toContainText('const current = ++this.last;');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Allow and publish' })).toHaveCount(0);
+  await look(page, 'repair-change');
+  await page.keyboard.press('Escape');
+  await repair.getByRole('link', { name: 'Open the run' }).click();
+  await expect(page.getByRole('heading', { name: /Repair|Audit/ }).first()).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
+  await look(page, 'repair-run');
+
   // The credential is nowhere a script could take it.
   const seen = await page.evaluate(() => JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }, document.documentElement.outerHTML]));
   expect(seen).not.toContain(tokens.admin);

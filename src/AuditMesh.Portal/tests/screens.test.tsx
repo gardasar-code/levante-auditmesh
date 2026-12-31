@@ -232,7 +232,7 @@ test('no findings does not mean no defects', async () => {
   expect(calls.find((call) => call.path.includes('/findings'))!.path).not.toContain('status');
 });
 
-const findingApi = (more: Record<string, Answer> = {}) => stubApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding() }, [`GET ${w}/findings/finding-1/evidence`]: { body: data.evidence }, [`GET ${w}/findings/finding-1/issues`]: { body: [] }, [`GET ${w}/publish-targets`]: { body: [] }, ...more });
+const findingApi = (more: Record<string, Answer> = {}) => stubApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding() }, [`GET ${w}/findings/finding-1/evidence`]: { body: data.evidence }, [`GET ${w}/findings/finding-1/issues`]: { body: [] }, [`GET ${w}/publish-targets`]: { body: [] }, [`GET ${w}/findings/finding-1/patches`]: { body: { problem: 'The settings do not allow repairs for this repository.', commit: null, destination: null, items: [] } }, ...more });
 const findingScreen = <FindingScreen workspace="shop" finding="finding-1" />;
 
 test('a finding shows its places once each, and texts of an agent stay text', async () => {

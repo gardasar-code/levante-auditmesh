@@ -1,0 +1,373 @@
+using System.Text.Json;
+using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Artifacts;
+using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Access;
+using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Repairs;
+using Levante.AuditMesh.Domain.Runs;
+
+namespace Levante.AuditMesh.Application.Repairs;
+
+/// <summary>Asks an agent for a repair. It is written and tested here and changes nothing outside.</summary>
+/// <param name="IdempotencyKey">Chosen by the caller.</param>
+/// <param name="Workspace">Workspace of the finding.</param>
+/// <param name="FindingId">What to repair.</param>
+/// <param name="Commit">The commit the caller has read about.</param>
+public sealed record RequestPatch(string IdempotencyKey, WorkspaceId Workspace, Guid FindingId, CommitSha Commit) : ICommand
+{
+    public static string Name => "patch.request";
+
+    public string Subject => $"{Workspace}/{FindingId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.ManageRuns, Workspace);
+}
+
+/// <summary>Allows to publish exactly the patch with this hash.</summary>
+public sealed record ApprovePatch(string IdempotencyKey, WorkspaceId Workspace, Guid PatchId, string ContentHash) : ICommand
+{
+    public static string Name => "patch.approve";
+
+    public string Subject => $"{Workspace}/{PatchId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.Remediate, Workspace);
+}
+
+/// <summary>Refuses a patch, or takes its branch and its request back.</summary>
+public sealed record WithdrawPatch(string IdempotencyKey, WorkspaceId Workspace, Guid PatchId) : ICommand
+{
+    public static string Name => "patch.withdraw";
+
+    public string Subject => $"{Workspace}/{PatchId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.Remediate, Workspace);
+}
+
+/// <summary>Continues what was blocked. The approval still covers the same patch only.</summary>
+public sealed record RetryPatch(string IdempotencyKey, WorkspaceId Workspace, Guid PatchId) : ICommand
+{
+    public static string Name => "patch.retry";
+
+    public string Subject => $"{Workspace}/{PatchId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.Remediate, Workspace);
+}
+
+public sealed record PatchView
+{
+    public required Guid Id { get; init; }
+
+    public required Guid FindingId { get; init; }
+
+    public required RepositoryId Repository { get; init; }
+
+    /// <summary>The only commit the patch is for.</summary>
+    public required CommitSha Commit { get; init; }
+
+    public required Guid RunId { get; init; }
+
+    public required PatchStatus Status { get; init; }
+
+    public required PatchCheck Check { get; init; }
+
+    public required string? Reason { get; init; }
+
+    /// <summary>An approval names it. The artifact with this SHA-256 is the patch.</summary>
+    public required string? ContentHash { get; init; }
+
+    /// <summary>Null: it cannot be published.</summary>
+    public required string? Destination { get; init; }
+
+    public required string Branch { get; init; }
+
+    /// <summary>The pull or merge request.</summary>
+    public required string? Url { get; init; }
+
+    public required string RequestedBy { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    public required DateTimeOffset ExpiresAt { get; init; }
+
+    public required string? ApprovedBy { get; init; }
+
+    public required DateTimeOffset? ApprovedAt { get; init; }
+
+    public required string? WithdrawnBy { get; init; }
+
+    /// <summary>The test shows the repair, the settings have a place for it, and its time is not over.</summary>
+    public required bool CanBeApproved { get; init; }
+
+    /// <param name="patch">The patch.</param>
+    /// <param name="run">Its run.</param>
+    /// <param name="now">Current moment.</param>
+    public static PatchView From(Patch patch, AuditRun? run, DateTimeOffset now)
+    {
+        // The run ended before it could say anything about the patch.
+        var lost = patch.Status == PatchStatus.Requested && run is null or { Status: RunStatus.Failed or RunStatus.Cancelled };
+        return new PatchView
+        {
+            Id = patch.Id,
+            FindingId = patch.FindingId,
+            Repository = patch.Repository,
+            Commit = patch.Commit,
+            RunId = patch.RunId,
+            Status = lost ? PatchStatus.Failed : patch.Status,
+            Check = patch.Check,
+            Reason = lost ? run?.StatusReason : patch.Reason,
+            ContentHash = patch.ContentHash,
+            Destination = patch.Destination,
+            Branch = patch.Branch,
+            Url = patch.Url,
+            RequestedBy = patch.RequestedBy,
+            CreatedAt = patch.CreatedAt,
+            ExpiresAt = patch.ExpiresAt,
+            ApprovedBy = patch.ApprovedBy,
+            ApprovedAt = patch.ApprovedAt,
+            WithdrawnBy = patch.WithdrawnBy,
+            CanBeApproved = patch is { Status: PatchStatus.Proposed, Check: PatchCheck.Repaired, Destination: not null } && patch.ExpiresAt > now,
+        };
+    }
+}
+
+/// <param name="Summary">Words of the agent.</param>
+/// <param name="Diff">Unified diff. Values that look like credentials are removed.</param>
+/// <param name="Patch">The patch.</param>
+public sealed record PatchDetails(PatchView Patch, string? Summary, string? Diff);
+
+/// <param name="Problem">Why no repair can be asked for. Null: it can.</param>
+/// <param name="Commit">The commit the finding was seen in last.</param>
+/// <param name="Destination">Where an approved repair would be published.</param>
+/// <param name="Items">The newest first.</param>
+public sealed record FindingPatches(string? Problem, CommitSha? Commit, string? Destination, IReadOnlyList<PatchView> Items);
+
+/// <summary>Requests, approvals and withdrawals of repairs (ADR-036).</summary>
+public sealed class Patches(
+    CommandExecutor executor, ISettingsStore settings, IFindingStore findings, IPatchStore store, IRunStore runs, RunCommands commands, ArtifactService storage,
+    IEnumerable<IPatchPublisher> publishers, TimeProvider time)
+{
+    private static readonly TimeSpan Validity = TimeSpan.FromDays(7);
+
+    public Task<PatchView> RequestAsync(AccessContext access, RequestPatch command, CancellationToken ct) => executor.ExecuteAsync(
+        access,
+        command,
+        async (request, token) =>
+        {
+            await store.LockAsync(request.Workspace, token);
+            var finding = await FindFindingAsync(access, AccessRight.ManageRuns, request.Workspace, request.FindingId, token);
+            var workspace = await settings.FindAsync(request.Workspace, token) ?? throw new ObjectNotFoundException();
+            var (problem, commit, repository) = await ExamineAsync(finding, workspace, token);
+            if (problem is not null)
+            {
+                throw new InvalidCommandException(problem);
+            }
+
+            if (commit != request.Commit)
+            {
+                throw new InvalidCommandException("The finding was seen in another commit since then. Read it again.");
+            }
+
+            var now = time.GetUtcNow();
+            var id = Guid.CreateVersion7(now);
+            var run = await commands.AddRepairAsync(access, workspace, repository!.Id, id, token);
+            var patch = new Patch
+            {
+                Id = id,
+                Workspace = request.Workspace,
+                FindingId = finding.Id,
+                FindingVersion = finding.Version,
+                Repository = repository.Id,
+                Commit = request.Commit,
+                RunId = run.Id,
+                Destination = Describe(repository),
+                RequestedBy = access.Actor,
+                CreatedAt = now,
+                ExpiresAt = now + Validity,
+                AvailableAt = now,
+            };
+            await store.AddAsync(patch, token);
+            return PatchView.From(patch, await runs.FindAsync(request.Workspace, run.Id, token), now);
+        },
+        ct);
+
+    public Task<PatchView> ApproveAsync(AccessContext access, ApprovePatch command, CancellationToken ct) => ChangeAsync(
+        access,
+        command,
+        command.Workspace,
+        command.PatchId,
+        async (patch, now, token) =>
+        {
+            if (patch.ContentHash is null || patch.ContentHash != command.ContentHash)
+            {
+                throw new InvalidCommandException("The approval is for another content.");
+            }
+
+            if (patch.Status != PatchStatus.Proposed || patch.ExpiresAt <= now)
+            {
+                throw new InvalidCommandException("Only a new patch can be approved. Ask for another one.");
+            }
+
+            if (patch.Check != PatchCheck.Repaired)
+            {
+                throw new InvalidCommandException("Only a patch that a test has shown to work can be published.");
+            }
+
+            var repository = (await settings.FindAsync(patch.Workspace, token))?.Repositories.FirstOrDefault(item => item.Id == patch.Repository);
+            if (patch.Destination is null || repository is null || Describe(repository) != patch.Destination)
+            {
+                throw new InvalidCommandException("The settings do not allow to publish repairs of this repository, or the project has changed since the patch was made.");
+            }
+
+            var finding = await findings.FindAsync(patch.Workspace, patch.FindingId, token);
+            if (finding?.Version != patch.FindingVersion)
+            {
+                throw new InvalidCommandException("The finding has changed since the patch was made. Ask for another one.");
+            }
+
+            if ((await store.ListAsync(patch.Workspace, patch.FindingId, token)).Any(item => item.Id != patch.Id && IsPublic(item) && item.FindingVersion == patch.FindingVersion))
+            {
+                throw new InvalidCommandException("Another patch for this finding is published already. Withdraw it first.");
+            }
+
+            return patch with { Status = PatchStatus.Approved, ApprovedBy = access.Actor, ApprovedAt = now, AvailableAt = now, Reason = null };
+        },
+        ct);
+
+    public Task<PatchView> WithdrawAsync(AccessContext access, WithdrawPatch command, CancellationToken ct) => ChangeAsync(
+        access,
+        command,
+        command.Workspace,
+        command.PatchId,
+        (patch, now, _) =>
+        {
+            if (patch.LeaseExpiresAt > now)
+            {
+                throw new InvalidCommandException("It is being published at this moment. Try again in a minute.");
+            }
+
+            return Task.FromResult(patch with
+            {
+                Status = patch switch
+                {
+                    { Status: PatchStatus.Proposed } or { Status: PatchStatus.Approved, Attempts: 0 } => PatchStatus.Withdrawn,
+                    // An attempt without an answer can have written the branch.
+                    { Status: PatchStatus.Approved or PatchStatus.Published or PatchStatus.Blocked } => PatchStatus.Withdrawing,
+                    _ => throw new InvalidCommandException("There is nothing to withdraw."),
+                },
+                WithdrawnBy = access.Actor,
+                WithdrawnAt = now,
+                AvailableAt = now,
+                Attempts = 0,
+                Reason = null,
+            });
+        },
+        ct);
+
+    public Task<PatchView> RetryAsync(AccessContext access, RetryPatch command, CancellationToken ct) => ChangeAsync(
+        access,
+        command,
+        command.Workspace,
+        command.PatchId,
+        static (patch, now, _) => patch.Status == PatchStatus.Blocked
+            ? Task.FromResult(patch with { Status = patch.WithdrawnBy is null ? PatchStatus.Approved : PatchStatus.Withdrawing, AvailableAt = now, Attempts = 0, Reason = null })
+            : throw new InvalidCommandException("Only a blocked patch can be repeated."),
+        ct);
+
+    public async Task<FindingPatches> ListAsync(AccessContext access, WorkspaceId workspace, Guid findingId, CancellationToken ct)
+    {
+        var finding = await FindFindingAsync(access, AccessRight.Read, workspace, findingId, ct);
+        var current = await settings.FindAsync(workspace, ct) ?? throw new ObjectNotFoundException();
+        var (problem, commit, repository) = await ExamineAsync(finding, current, ct);
+        var now = time.GetUtcNow();
+        List<PatchView> items = [];
+        foreach (var patch in await store.ListAsync(workspace, findingId, ct))
+        {
+            items.Add(PatchView.From(patch, await runs.FindAsync(workspace, patch.RunId, ct), now));
+        }
+
+        return new FindingPatches(problem, commit, repository is null ? null : Describe(repository), items);
+    }
+
+    public async Task<PatchDetails> GetAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        var patch = await FindAsync(access, AccessRight.Read, workspace, id, ct);
+        var file = patch.ContentHash is null ? null
+            : JsonSerializer.Deserialize<PatchFile>((await storage.ReadAsync(access, workspace, patch.ContentHash, ct)).Bytes, AuditMeshJson.Options)!;
+        return new PatchDetails(PatchView.From(patch, await runs.FindAsync(workspace, patch.RunId, ct), time.GetUtcNow()), file?.Summary, file?.Diff);
+    }
+
+    private Task<PatchView> ChangeAsync<TCommand>(
+        AccessContext access, TCommand command, WorkspaceId workspace, Guid id, Func<Patch, DateTimeOffset, CancellationToken, Task<Patch>> change, CancellationToken ct)
+        where TCommand : ICommand => executor.ExecuteAsync(
+            access,
+            command,
+            async (_, token) =>
+            {
+                await store.LockAsync(workspace, token);
+                var (patch, now) = (await FindAsync(access, AccessRight.Remediate, workspace, id, token), time.GetUtcNow());
+                var changed = await change(patch, now, token);
+                await store.UpdateAsync(changed, token);
+                return PatchView.From(changed, await runs.FindAsync(workspace, patch.RunId, token), now);
+            },
+            ct);
+
+    private async Task<(string? Problem, CommitSha? Commit, RepositorySettings? Repository)> ExamineAsync(Finding finding, WorkspaceSettings workspace, CancellationToken ct)
+    {
+        if (finding.Repositories is not [var id])
+        {
+            return ("Only findings of a single repository can be repaired.", null, null);
+        }
+
+        if (workspace.Repositories.FirstOrDefault(item => item.Id == id) is not { Repair: not null } repository)
+        {
+            return ("The settings do not allow repairs for this repository.", null, null);
+        }
+
+        var commit = (await findings.GetLastDetailsAsync(finding.Id, ct)).Anchors[0].Commit;
+        if (finding.Status is not (FindingStatus.Open or FindingStatus.Regressed))
+        {
+            return ("The finding needs no work.", commit, repository);
+        }
+
+        foreach (var patch in (await store.ListAsync(finding.Workspace, finding.Id, ct)).Where(item => item.FindingVersion == finding.Version))
+        {
+            if (IsPublic(patch))
+            {
+                return ("There is a published patch for this finding already.", commit, repository);
+            }
+
+            if (patch.Status == PatchStatus.Requested && await runs.FindAsync(finding.Workspace, patch.RunId, ct) is { } run && !run.Status.IsFinal())
+            {
+                return ("A patch for this finding is being written.", commit, repository);
+            }
+        }
+
+        return (null, commit, repository);
+    }
+
+    /// <summary>Something of it is outside, or can be there at any moment.</summary>
+    private static bool IsPublic(Patch patch) => patch.Status is PatchStatus.Approved or PatchStatus.Published or PatchStatus.Withdrawing or PatchStatus.Blocked;
+
+    private async Task<Finding> FindFindingAsync(AccessContext access, AccessRight right, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        access.Demand(right, workspace);
+        var finding = await findings.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
+        access.Demand(right, workspace, finding.Repositories);
+        return finding;
+    }
+
+    private async Task<Patch> FindAsync(AccessContext access, AccessRight right, WorkspaceId workspace, Guid id, CancellationToken ct)
+    {
+        access.Demand(right, workspace);
+        var patch = await store.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
+        access.Demand(right, workspace, [patch.Repository]);
+        return patch;
+    }
+
+    private string? Describe(RepositorySettings repository) =>
+        repository.Repair?.Publish is { } target ? publishers.First(item => item.Kind == target.Kind).Describe(target) : null;
+}

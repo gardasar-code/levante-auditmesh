@@ -55,7 +55,8 @@ These hold in every change. A task that seems to need an exception stops and ask
 - A model's answer is a candidate. Only checked evidence makes it a finding; agreement between models is not evidence.
 - Missing results never resolve a finding. Partial, failed and cancelled runs say what was not checked.
 - REST, portal and MCP call the same use cases with the same authorization.
-- The analyzed repository is read-only. No commits, no issues, no merges.
+- The analyzed repository is read-only. The only exceptions are an approved issue (ADR-026) and an approved repair on a new branch
+  (ADR-036). Both are off by default. Nothing merges, forces a push or changes an existing branch.
 - Real providers, real repositories and external MCP servers are off by default. Tests use fakes and synthetic fixtures.
 - Agents and analyzed code run only in a sandbox of the executor, never on the host. The executor takes no image, path, command or URL
   from a caller.

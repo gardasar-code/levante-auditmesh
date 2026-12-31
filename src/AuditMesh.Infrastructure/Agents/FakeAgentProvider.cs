@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
@@ -40,6 +41,13 @@ public sealed partial class FakeAgentProvider : IAgentProvider
         if (request.Instructions.Prompt == PromptCatalog.RegressionTest)
         {
             yield return new AgentEvent.Output(JsonSerializer.Serialize(WriteTest(request.Evidence), AuditMeshJson.Options));
+            yield return new AgentEvent.Completed();
+            yield break;
+        }
+
+        if (request.Instructions.Prompt == PromptCatalog.Repair)
+        {
+            yield return new AgentEvent.Output(JsonSerializer.Serialize(WriteRepair(request.Evidence, documents), AuditMeshJson.Options));
             yield return new AgentEvent.Completed();
             yield break;
         }
@@ -130,6 +138,42 @@ public sealed partial class FakeAgentProvider : IAgentProvider
                 """,
             ControlTest = Control,
             DefectTest = Defect,
+        };
+    }
+
+    /// <summary>It knows how to ignore a late answer: only the last request may write the field.</summary>
+    private static RepairProposal WriteRepair(string evidence, List<Document> documents)
+    {
+        using var json = JsonDocument.Parse(evidence);
+        var statement = json.RootElement.GetProperty("statement");
+        var place = statement.GetProperty("places")[0].Deserialize<EvidenceAnchor>(AuditMeshJson.Options)!;
+        var lines = documents.First(item => item.Repository == place.Repository && item.Path == place.Path).Text.Split('\n');
+        var index = Array.FindIndex(lines, place.StartLine - 1, place.EndLine - place.StartLine + 1, static line => AwaitedField().IsMatch(line));
+        if (statement.GetProperty("rule").GetString() != "reliability.stale-response" || index < 0 || lines[index].Split(" = ", 2) is not [var field, var request])
+        {
+            return new RepairProposal { SchemaVersion = RepairProposal.CurrentVersion, Feasible = false, Reason = "This kind of defect is not known here.", Edits = [] };
+        }
+
+        var indent = field[..^field.TrimStart().Length];
+        // The line with the name of the method comes first.
+        var head = place.StartLine;
+        return new RepairProposal
+        {
+            SchemaVersion = RepairProposal.CurrentVersion,
+            Feasible = true,
+            Reason = "Every request gets a number, and only the answer of the last one is kept.",
+            Edits =
+            [
+                new RepairEdit(place.Path, head, head, [$"{indent[..(indent.Length / 2)]}private last = 0;", string.Empty, lines[head - 1]]),
+                new RepairEdit(place.Path, index + 1, index + 1,
+                [
+                    $"{indent}const current = ++this.last;",
+                    $"{indent}const answer = {request}",
+                    $"{indent}if (current === this.last) {{",
+                    $"{indent}  {field.TrimStart()} = answer;",
+                    $"{indent}}}",
+                ]),
+            ],
         };
     }
 

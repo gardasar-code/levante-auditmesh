@@ -89,7 +89,7 @@ public sealed class HistoryQueries(IHistoryReader history, ISettingsStore settin
             throw new InvalidCommandException("Both audits have to be finished, and the one to compare with has to be the earlier one.");
         }
 
-        if (before.Proposal is not null || after.Proposal is not null)
+        if (before.Proposal is not null || after.Proposal is not null || before.Repair is not null || after.Repair is not null)
         {
             throw new InvalidCommandException("The audit of a proposed change is not a state of the branch, so there is nothing to compare.");
         }

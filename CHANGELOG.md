@@ -54,6 +54,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Limits of the integrations:** one page says [what each integration does and where it ends](docs/operations/integrations.md), another [what is proven for them](docs/roadmap/p1-readiness.md). None was tried against a real service yet (#46).
 - **Several processes:** [workers](docs/operations/scaling.md) take work next to the Host, with common limits, fair turns between workspaces and at most 100 waiting audits for each. A process with another schema, other files or a wrong clock takes nothing (#47).
 - **Model servers:** the provider `modelserver` asks a [server of your own](docs/operations/agents.md#model-server) with the Chat Completions API, so the source code can stay in your network. Every provider now says what it cannot do (#48).
+- **Repairs:** an agent can write a small change for a finding, and its regression test checks it in the sandbox. An administrator can [publish it](docs/operations/repairs.md) as a new branch with a draft request. It is off by default, and nothing is merged automatically (#49).
 
 ### Security
 

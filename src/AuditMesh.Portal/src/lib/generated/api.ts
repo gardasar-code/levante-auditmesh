@@ -28,6 +28,7 @@ import type {
   AlertImportResult,
   AlertUseView,
   ApprovalView,
+  ApprovePatchRequest,
   ApprovePublicationRequest,
   Caller,
   ConnectionProbe,
@@ -40,6 +41,7 @@ import type {
   DeliveryView,
   EvidenceFile,
   FindingDetails,
+  FindingPatches,
   FindingState,
   GetGraphParams,
   GetOverviewParams,
@@ -73,6 +75,8 @@ import type {
   PageOfTaskView,
   PageOfTrailEntry,
   PageOfUnitView,
+  PatchDetails,
+  PatchView,
   PauseScheduleRequest,
   PreparePublicationRequest,
   PreviewScheduleParams,
@@ -84,6 +88,7 @@ import type {
   PublicationView,
   PublishTargetView,
   RepositoryState,
+  RequestPatchRequest,
   RunComparison,
   RunDetails,
   RunReference,
@@ -1743,6 +1748,191 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
 
 
 
+export const getListPatchesUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/findings/${id}/patches`
+}
+
+/**
+ * @summary Repairs of the finding, and whether another one can be asked for.
+ */
+export const listPatches = async (workspace: string,
+    id: string, options?: Parameters<typeof request>[1]): Promise<FindingPatches> => {
+
+  return request<FindingPatches>(getListPatchesUrl(workspace,id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPatchesQueryKey = (workspace: string,
+    id: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/findings/${id}/patches`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listPatches>>, ProblemDetails>;
+    }
+
+
+export const getListPatchesQueryOptions = <TData = Awaited<ReturnType<typeof listPatches>>, TError = ProblemDetails>(workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPatchesQueryKey(workspace,id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPatches>>> = ({ signal }) => listPatches(workspace,id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> }
+}
+
+export type ListPatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listPatches>>>
+export type ListPatchesQueryError = ProblemDetails
+
+
+/** @summary Repairs of the finding, and whether another one can be asked for. */
+export function useListPatches<TData = Awaited<ReturnType<typeof listPatches>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPatches>>,
+          TError,
+          Awaited<ReturnType<typeof listPatches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> }
+/** @summary Repairs of the finding, and whether another one can be asked for. */
+export function useListPatches<TData = Awaited<ReturnType<typeof listPatches>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPatches>>,
+          TError,
+          Awaited<ReturnType<typeof listPatches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> }
+/** @summary Repairs of the finding, and whether another one can be asked for. */
+export function useListPatches<TData = Awaited<ReturnType<typeof listPatches>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> }
+/** @summary Repairs of the finding, and whether another one can be asked for. */
+export function useListPatches<TData = Awaited<ReturnType<typeof listPatches>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPatches>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> } {
+
+  const queryOptions = getListPatchesQueryOptions(workspace,id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPatches>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestPatchUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/findings/${id}/patches`
+}
+
+/**
+ * @summary Asks an agent for a repair and tests it. Nothing leaves the installation.
+ */
+export const requestPatch = async (workspace: string,
+    id: string,
+    requestPatchRequest: RequestPatchRequest, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
+
+  return request<PatchView>(getRequestPatchUrl(workspace,id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requestPatchRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestPatchMutationKey = () => ['requestPatch'] as const;
+
+export const getRequestPatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPatch>>, TError,RequestPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestPatch>>, TError,RequestPatchMutationVariables, TContext> => {
+
+const mutationKey = getRequestPatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestPatch>>, RequestPatchMutationVariables> = (props) => {
+          const {workspace,id,data} = props ?? {};
+
+          return  requestPatch(workspace,id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestPatchMutationResult = NonNullable<Awaited<ReturnType<typeof requestPatch>>>
+    export type RequestPatchMutationBody = RequestPatchRequest
+    export type RequestPatchMutationError = ProblemDetails
+    export type RequestPatchMutationVariables = {workspace: string;id: string;data: RequestPatchRequest}
+
+    /** @summary Asks an agent for a repair and tests it. Nothing leaves the installation. */
+export const useRequestPatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPatch>>, TError,RequestPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestPatch>>,
+        TError,
+        RequestPatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestPatchMutationOptions(options), queryClient);
+    }
+
 export const getPauseScheduleUrl = (workspace: string,
     schedule: string,) => {
 
@@ -2990,6 +3180,339 @@ export const useRetryDelivery = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getRetryDeliveryMutationOptions(options), queryClient);
+    }
+
+export const getGetPatchUrl = (workspace: string,
+    patch: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/patches/${patch}`
+}
+
+/**
+ * @summary The patch as a diff.
+ */
+export const getPatch = async (workspace: string,
+    patch: string, options?: Parameters<typeof request>[1]): Promise<PatchDetails> => {
+
+  return request<PatchDetails>(getGetPatchUrl(workspace,patch),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPatchQueryKey = (workspace: string,
+    patch: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/patches/${patch}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPatch>>, ProblemDetails>;
+    }
+
+
+export const getGetPatchQueryOptions = <TData = Awaited<ReturnType<typeof getPatch>>, TError = ProblemDetails>(workspace: string,
+    patch: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPatchQueryKey(workspace,patch);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPatch>>> = ({ signal }) => getPatch(workspace,patch, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && patch !== null && patch !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> }
+}
+
+export type GetPatchQueryResult = NonNullable<Awaited<ReturnType<typeof getPatch>>>
+export type GetPatchQueryError = ProblemDetails
+
+
+/** @summary The patch as a diff. */
+export function useGetPatch<TData = Awaited<ReturnType<typeof getPatch>>, TError = ProblemDetails>(
+ workspace: string,
+    patch: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPatch>>,
+          TError,
+          Awaited<ReturnType<typeof getPatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> }
+/** @summary The patch as a diff. */
+export function useGetPatch<TData = Awaited<ReturnType<typeof getPatch>>, TError = ProblemDetails>(
+ workspace: string,
+    patch: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPatch>>,
+          TError,
+          Awaited<ReturnType<typeof getPatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> }
+/** @summary The patch as a diff. */
+export function useGetPatch<TData = Awaited<ReturnType<typeof getPatch>>, TError = ProblemDetails>(
+ workspace: string,
+    patch: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> }
+/** @summary The patch as a diff. */
+export function useGetPatch<TData = Awaited<ReturnType<typeof getPatch>>, TError = ProblemDetails>(
+ workspace: string,
+    patch: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPatch>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> } {
+
+  const queryOptions = getGetPatchQueryOptions(workspace,patch,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPatch>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApprovePatchUrl = (workspace: string,
+    patch: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/patches/${patch}/approve`
+}
+
+/**
+ * @summary Allows to publish exactly this patch as a branch with a draft request. For administrators.
+ */
+export const approvePatch = async (workspace: string,
+    patch: string,
+    approvePatchRequest: ApprovePatchRequest, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
+
+  return request<PatchView>(getApprovePatchUrl(workspace,patch),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(approvePatchRequest)
+  }
+);}
+
+
+
+
+
+export const getApprovePatchMutationKey = () => ['approvePatch'] as const;
+
+export const getApprovePatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePatch>>, TError,ApprovePatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvePatch>>, TError,ApprovePatchMutationVariables, TContext> => {
+
+const mutationKey = getApprovePatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvePatch>>, ApprovePatchMutationVariables> = (props) => {
+          const {workspace,patch,data} = props ?? {};
+
+          return  approvePatch(workspace,patch,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovePatchMutationResult = NonNullable<Awaited<ReturnType<typeof approvePatch>>>
+    export type ApprovePatchMutationBody = ApprovePatchRequest
+    export type ApprovePatchMutationError = ProblemDetails
+    export type ApprovePatchMutationVariables = {workspace: string;patch: string;data: ApprovePatchRequest}
+
+    /** @summary Allows to publish exactly this patch as a branch with a draft request. For administrators. */
+export const useApprovePatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePatch>>, TError,ApprovePatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvePatch>>,
+        TError,
+        ApprovePatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApprovePatchMutationOptions(options), queryClient);
+    }
+
+export const getWithdrawPatchUrl = (workspace: string,
+    patch: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/patches/${patch}/withdraw`
+}
+
+/**
+ * @summary Refuses the patch, or closes its request and removes its branch. For administrators.
+ */
+export const withdrawPatch = async (workspace: string,
+    patch: string, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
+
+  return request<PatchView>(getWithdrawPatchUrl(workspace,patch),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getWithdrawPatchMutationKey = () => ['withdrawPatch'] as const;
+
+export const getWithdrawPatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawPatch>>, TError,WithdrawPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawPatch>>, TError,WithdrawPatchMutationVariables, TContext> => {
+
+const mutationKey = getWithdrawPatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawPatch>>, WithdrawPatchMutationVariables> = (props) => {
+          const {workspace,patch} = props ?? {};
+
+          return  withdrawPatch(workspace,patch,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawPatchMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawPatch>>>
+
+    export type WithdrawPatchMutationError = ProblemDetails
+    export type WithdrawPatchMutationVariables = {workspace: string;patch: string}
+
+    /** @summary Refuses the patch, or closes its request and removes its branch. For administrators. */
+export const useWithdrawPatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawPatch>>, TError,WithdrawPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawPatch>>,
+        TError,
+        WithdrawPatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWithdrawPatchMutationOptions(options), queryClient);
+    }
+
+export const getRetryPatchUrl = (workspace: string,
+    patch: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/patches/${patch}/retry`
+}
+
+/**
+ * @summary Continues with a blocked patch.
+ */
+export const retryPatch = async (workspace: string,
+    patch: string, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
+
+  return request<PatchView>(getRetryPatchUrl(workspace,patch),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryPatchMutationKey = () => ['retryPatch'] as const;
+
+export const getRetryPatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryPatch>>, TError,RetryPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryPatch>>, TError,RetryPatchMutationVariables, TContext> => {
+
+const mutationKey = getRetryPatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryPatch>>, RetryPatchMutationVariables> = (props) => {
+          const {workspace,patch} = props ?? {};
+
+          return  retryPatch(workspace,patch,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryPatchMutationResult = NonNullable<Awaited<ReturnType<typeof retryPatch>>>
+
+    export type RetryPatchMutationError = ProblemDetails
+    export type RetryPatchMutationVariables = {workspace: string;patch: string}
+
+    /** @summary Continues with a blocked patch. */
+export const useRetryPatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryPatch>>, TError,RetryPatchMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryPatch>>,
+        TError,
+        RetryPatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryPatchMutationOptions(options), queryClient);
     }
 
 export const getListApprovalsUrl = (workspace: string,

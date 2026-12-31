@@ -7,6 +7,7 @@ using Levante.AuditMesh.Application.Graph;
 using Levante.AuditMesh.Application.Notifications;
 using Levante.AuditMesh.Application.Publishing;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
@@ -38,6 +39,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
         builder.Services.AddScoped<Publications>();
+        builder.Services.AddScoped<Patches>();
         builder.Services.AddScoped<AlertImports>();
         builder.Services.AddScoped<ProviderCommands>();
         builder.Services.AddScoped<Connections>();
@@ -69,6 +71,7 @@ internal static class BackgroundExtensions
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
         builder.Services.AddHostedService<PublicationWorker>();
+        builder.Services.AddHostedService<PatchWorker>();
         builder.Services.AddHostedService<NotificationWorker>();
         if (!role.IsWorker)
         {
