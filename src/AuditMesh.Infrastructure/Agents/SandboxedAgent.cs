@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Infrastructure.Execution;
@@ -35,7 +36,7 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
             new("model.txt", Encoding.UTF8.GetBytes(request.Model ?? string.Empty)),
         ];
         var output = CreateOutput();
-        var started = false;
+        AgentEvent.Started? started = null;
         SandboxEvent.Finished? finished = null;
         AgentFailureKind? refused = null;
         await using var events = sandbox.RunAsync(request.Id, id, files, ct).GetAsyncEnumerator(ct);
@@ -68,10 +69,11 @@ public abstract class SandboxedAgent(string id, SandboxClient sandbox) : IAgentP
                 };
             }
 
-            if (!started && output.Version is not null)
+            var current = new AgentEvent.Started(output.Version, output.Model);
+            if (output.Version is not null && current != started)
             {
-                started = true;
-                yield return new AgentEvent.Started(output.Version, output.Model);
+                started = current;
+                yield return current;
             }
         }
 
@@ -133,5 +135,24 @@ internal abstract class AgentOutput
     /// <summary>The program said itself that the answer is finished.</summary>
     public bool IsComplete { get; protected set; }
 
-    public abstract void Read(string line);
+    /// <summary>One line of the standard output is one JSON object.</summary>
+    public virtual void Read(string line)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            Read(document.RootElement);
+        }
+        // A property of another type than expected is as wrong as broken JSON.
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            Failure = new AgentEvent.Failed(AgentFailureKind.Malformed);
+        }
+    }
+
+    protected abstract void Read(JsonElement item);
+
+    protected static long? Number(JsonElement item, string name) => item.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetInt64() : null;
+
+    protected static string? Text(JsonElement item, string name) => item.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : null;
 }

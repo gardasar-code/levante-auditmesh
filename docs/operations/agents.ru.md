@@ -10,8 +10,9 @@
 | Агент | Версия | Учётная запись |
 |---|---|---|
 | Codex CLI | 0.180.0 | Ключ API платформы OpenAI |
+| Claude Code | 2.1.358 | Ключ API платформы Claude |
 
-Подписка ChatGPT не поддерживается: её вход пришлось бы хранить внутри песочницы.
+Подписки ChatGPT и Claude не поддерживаются: их вход пришлось бы хранить внутри песочницы.
 
 ## Что покидает установку
 
@@ -41,6 +42,21 @@
 
 Ключ остаётся в шлюзе. Песочница получает другой, который действует одно задание.
 
+## Claude Code
+
+Те же шаги с папкой `build/agents/claude`. Рецепт должен называться `claude`:
+
+```bash
+Executor__Recipes__claude__Image=sha256:…
+Executor__Recipes__claude__Command__0=run-agent
+Executor__Recipes__claude__Environment__PROVIDER_KEY={token}
+Executor__Recipes__claude__Provider__Url=https://api.anthropic.com
+Executor__Recipes__claude__Provider__Paths__0=/v1/messages
+Executor__Recipes__claude__Provider__Header=X-Api-Key
+Executor__Recipes__claude__Provider__Prefix=
+Executor__Recipes__claude__Provider__CredentialFile=/run/secrets/claude
+```
+
 ## Что значит сбой
 
 | Сбой | Что делает очередь |
@@ -52,4 +68,5 @@
 | Модель отказалась отвечать | Единица записана как непроверенная |
 | Нет ответа, ответ испорчен, провайдер недоступен | Ограниченное число повторов |
 
-Сама программа вызов не повторяет. Её сообщения не сохраняются: по ним только выбирается строка этой таблицы.
+После сбоя провайдера программы вызов не повторяют. Claude Code обращается к модели ещё раз, если ответ не соответствует схеме или остановлен
+фильтром. Сообщения программ не сохраняются: по ним только выбирается строка этой таблицы.

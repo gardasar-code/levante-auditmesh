@@ -1,0 +1,8 @@
+{
+  "name": "auditmesh-agent-claude",
+  "private": true,
+  "description": "Pins the version of the agent. The lock file pins its content.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358"
+  }
+}
