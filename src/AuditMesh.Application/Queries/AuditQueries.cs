@@ -91,11 +91,53 @@ public sealed class AuditQueries(
         var run = await FindRunAsync(access, workspace, id, ct);
         var frozen = WorkspaceSettings.FromJson(run.Configuration);
         var (calls, tokens) = await reader.CountExecutionsAsync(id, ct);
+        var tasks = await reader.CountTasksAsync(id, ct);
         return new RunDetails(
             RunView.From(run) with { Results = (await reader.CountResultsAsync([id], ct)).GetValueOrDefault(id) },
             [.. (await runs.ListSnapshotsAsync(id, ct)).Select(SnapshotView.From)],
             await reader.ListReportStatesAsync(run, ct),
-            new BudgetView(new AgentChoice { Provider = frozen.Provider, Model = frozen.Model }, calls, frozen.Limits.MaxCalls, tokens, frozen.Limits.MaxTokens));
+            new BudgetView(new AgentChoice { Provider = frozen.Provider, Model = frozen.Model }, calls, frozen.Limits.MaxCalls, tokens, frozen.Limits.MaxTokens))
+        {
+            Stages = CountStages(run, tasks),
+            Waiting = await FindWaitAsync(access, run, tasks, ct),
+        };
+    }
+
+    private static IReadOnlyList<StageView> CountStages(AuditRun run, IReadOnlyList<(RunStage Stage, AuditTaskStatus Status, int Count, DateTimeOffset AvailableAt)> tasks)
+    {
+        // A run either audits or writes a repair.
+        RunStage[] stages = run.Repair is null
+            ? [RunStage.Acquire, RunStage.Plan, RunStage.Analyze, RunStage.Verify, RunStage.Reconcile, RunStage.Report]
+            : [RunStage.Acquire, RunStage.Repair];
+        return
+        [
+            .. stages.Select(stage => new StageView(
+                stage, Count(stage, AuditTaskStatus.Pending), Count(stage, AuditTaskStatus.Leased), Count(stage, AuditTaskStatus.Completed), Count(stage, AuditTaskStatus.Failed),
+                Count(stage, AuditTaskStatus.Blocked), Count(stage, AuditTaskStatus.Cancelled))),
+        ];
+
+        int Count(RunStage stage, AuditTaskStatus status) => tasks.Where(item => item.Stage == stage && item.Status == status).Sum(static item => item.Count);
+    }
+
+    /// <summary>The questions of the queue: is it time, does another audit have a repository, is there a place.</summary>
+    private async Task<WaitView?> FindWaitAsync(
+        AccessContext access, AuditRun run, IReadOnlyList<(RunStage Stage, AuditTaskStatus Status, int Count, DateTimeOffset AvailableAt)> tasks, CancellationToken ct)
+    {
+        var pending = tasks.Where(static item => item.Status == AuditTaskStatus.Pending).ToList();
+        if (run.CancelRequested || run.Status is not (RunStatus.Queued or RunStatus.Running or RunStatus.Deferred) || pending.Count == 0
+            || tasks.Any(static item => item.Status == AuditTaskStatus.Leased))
+        {
+            return null;
+        }
+
+        if (pending.Min(static item => item.AvailableAt) is var until && until > time.GetUtcNow())
+        {
+            return new WaitView(WaitReason.Time, Until: until);
+        }
+
+        return run.Status != RunStatus.Running && await reader.FindRunBeforeAsync(run, ct) is { } other
+            ? new WaitView(WaitReason.AnotherRun, other.Repositories.All(id => access.CanSee(run.Workspace, id)) ? other.Id : null)
+            : new WaitView(WaitReason.Worker);
     }
 
     public async Task<Page<TaskView>> ListTasksAsync(

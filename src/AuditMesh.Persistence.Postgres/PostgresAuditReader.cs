@@ -26,6 +26,17 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         return units.ToDictionary(static item => item.Key, item => new RunResults(item.Done, item.All, proposals.Contains(item.Key) ? null : found.GetValueOrDefault(item.Key)));
     }
 
+    public async Task<IReadOnlyList<(RunStage Stage, AuditTaskStatus Status, int Count, DateTimeOffset AvailableAt)>> CountTasksAsync(Guid runId, CancellationToken ct) =>
+    [
+        .. (await database.Tasks.Where(row => row.RunId == runId).GroupBy(static row => new { row.Stage, row.Status })
+            .Select(static group => new { group.Key.Stage, group.Key.Status, Count = group.Count(), AvailableAt = group.Min(static row => row.AvailableAt) }).ToListAsync(ct))
+        .Select(static item => (item.Stage, item.Status, item.Count, item.AvailableAt)),
+    ];
+
+    public Task<AuditRun?> FindRunBeforeAsync(AuditRun run, CancellationToken ct) => database.Runs
+        .Where(row => row.Workspace == run.Workspace && row.Id != run.Id && row.Status == RunStatus.Running && row.Repositories.Any(id => run.Repositories.Contains(id)))
+        .OrderBy(static row => row.StartedAt).FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<Finding>> ListFindingsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter, PageRequest page, CancellationToken ct)
     {

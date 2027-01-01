@@ -56,6 +56,12 @@ public interface IAuditReader
 
     Task<IReadOnlyList<AuditTask>> ListTasksAsync(Guid runId, AuditTaskStatus? status, PageRequest page, CancellationToken ct);
 
+    /// <summary>Number of tasks by stage and status, with the earliest moment one of them can start.</summary>
+    Task<IReadOnlyList<(RunStage Stage, AuditTaskStatus Status, int Count, DateTimeOffset AvailableAt)>> CountTasksAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>A running audit that has one of the repositories of this one.</summary>
+    Task<AuditRun?> FindRunBeforeAsync(AuditRun run, CancellationToken ct);
+
     /// <summary>The newest first. A wait of a task is an attempt too.</summary>
     Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct);
 

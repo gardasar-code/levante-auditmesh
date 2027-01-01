@@ -27,7 +27,7 @@ import { duration, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
 import { cancelRun, finishRun, resumeRun, useGetRun } from '@/lib/generated/api';
-import type { RunStatus, RunView } from '@/lib/generated/model';
+import type { RunStatus, RunView, WaitView } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
 import { canCancel, canFinish, canResume, isFinal, startedBy } from '@/lib/runs';
 
@@ -59,7 +59,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         const shared = { workspace, run: details.run, live };
         return (
           <Stack spacing={4}>
-            <Header workspace={workspace} run={details.run} seenAt={query.dataUpdatedAt} />
+            <Header workspace={workspace} run={details.run} waiting={details.waiting ?? null} seenAt={query.dataUpdatedAt} />
             <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null, cluster: null, page: null, failed: null, base: null, findings: null, links: null, verdict: null, units: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
@@ -81,7 +81,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
   );
 }
 
-function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: RunView; seenAt: number }>) {
+function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: string; run: RunView; waiting: WaitView | null; seenAt: number }>) {
   const { t } = useTranslation();
   const caller = useCaller();
   const client = useQueryClient();
@@ -131,6 +131,12 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
         {/* "Everything was checked" would be wrong for a run that checks nothing. */}
         {run.repair !== null && run.status === 'succeeded' ? null : t(`runMessage.${run.status}`)}
         {open > 0 ? <Typography>{t('run.unchecked', { count: open })}</Typography> : null}
+        {waiting ? (
+          <Typography>
+            {waiting.until ? <>{t('run.waitTime')} <Time value={waiting.until} /></> : t(waiting.reason === 'anotherRun' ? 'run.waitRun' : 'run.waitWorker')}
+            {waiting.run ? <> <Link component={NextLink} href={`/w/${workspace}/runs/${waiting.run}`} color="inherit">{t('run.waitShow')}</Link></> : null}
+          </Typography>
+        ) : null}
         {/* The reason is a text of the API and is not translated. The plain count is said above already. */}
         {run.statusReason && run.statusReason !== `Not checked: ${open} unit(s) and 0 more file(s).` ? <Typography lang="en">{run.statusReason}</Typography> : null}
         {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}

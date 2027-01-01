@@ -5,7 +5,6 @@ import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
@@ -16,14 +15,12 @@ import { Section } from '@/components/design/Section';
 import { Time } from '@/components/design/Time';
 import { getGetReportUrl, useGetCoverage } from '@/lib/generated/api';
 import type { CandidateStatus, RunDetails } from '@/lib/generated/model';
-import { isFinal, progress } from '@/lib/runs';
-import { listAllTasks } from '@/lib/tasks';
+import { isFinal } from '@/lib/runs';
 
 import type { TabProps } from './tab';
 
 export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps & { details: RunDetails }>) {
   const { t } = useTranslation();
-  const tasks = useQuery({ queryKey: ['tasks', workspace, run.id, run.status], queryFn: ({ signal }) => listAllTasks(workspace, run.id, signal), refetchInterval: live });
   const coverage = useGetCoverage(workspace, run.id, { query: { refetchInterval: live, queryKey: ['coverage', workspace, run.id, run.status] } });
 
   const available = details.reports.filter((report) => !report.removed);
@@ -37,21 +34,21 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
   const final = isFinal(run.status);
   const stages = (
     <Section title={t('run.progress')}>
-        <QueryState query={tasks}>
-          {(items) => (
-            <Stack component="ol" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none', maxWidth: 640 }}>
-              {progress(items, run.repair !== null).map(({ stage, done, failed, total }) => (
-                <li key={stage}>
-                  <Meter
-                    label={t(`stage.${stage}`)} done={done} total={total} warning={failed > 0}
-                    value={`${total === 0 ? t('run.stageWaiting') : t('run.stageCount', { done, total })}${failed > 0 ? `, ${t('run.stageFailed', { count: failed })}` : ''}`}
-                  />
-                </li>
-              ))}
-            </Stack>
-          )}
-        </QueryState>
-      </Section>
+      <Stack component="ol" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none', maxWidth: 640 }}>
+        {details.stages.map((item) => {
+          const { stage, completed: done, failed } = item;
+          const total = done + failed + item.pending + item.running + item.blocked + item.cancelled;
+          return (
+            <li key={stage}>
+              <Meter
+                label={t(`stage.${stage}`)} done={done} total={total} warning={failed > 0}
+                value={`${total === 0 ? t('run.stageWaiting') : t('run.stageCount', { done, total })}${failed > 0 ? `, ${t('run.stageFailed', { count: failed })}` : ''}`}
+              />
+            </li>
+          );
+        })}
+      </Stack>
+    </Section>
   );
 
   return (

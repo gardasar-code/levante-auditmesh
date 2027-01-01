@@ -132,6 +132,21 @@ test('a blocked audit can end with what it has, but only when it has something',
   expect(screen.queryByRole('button', { name: 'Finish with what is there' })).not.toBeInTheDocument();
 });
 
+test.each([
+  [{ reason: 'anotherRun', run: 'run-9', until: null }, /This one starts after it/, '/w/shop/runs/run-9'],
+  [{ reason: 'anotherRun', run: null, until: null }, /This one starts after it/, null],
+  [{ reason: 'worker', run: null, until: null }, /Every worker is busy/, null],
+  [{ reason: 'time', run: null, until: data.at }, /goes on by itself not before/, null],
+] as const)('a waiting audit says what it waits for: %o', async (waiting, text, href) => {
+  const calls = runApi({ status: 'queued' }, { [`GET ${w}/runs/run-1`]: { body: { ...data.details({ status: 'queued' }), waiting } } });
+  show(runScreen);
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  const link = screen.queryByRole('link', { name: 'Show that audit' });
+  expect(link?.getAttribute('href') ?? null).toBe(href);
+  expect(screen.getByRole('progressbar', { name: 'Analysis' })).toHaveAttribute('aria-valuetext', '1 of 3, 1 failed');
+  expect(calls.some((call) => call.path.includes('/tasks'))).toBe(false);
+});
+
 test('a running audit does not call the work that is left a gap', async () => {
   runApi({ status: 'running', results: { checked: 2, units: 115, findings: 0 } });
   show(runScreen);

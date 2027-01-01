@@ -6,6 +6,7 @@ using System.Text.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Persistence.Postgres;
@@ -99,6 +100,43 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((UnitStatus.Deferred, "The limit of 2 units is reached."), (open.Status, open.Reason));
         Assert.Equal((await GetAsync<Page<UnitView>>(client, $"{Runs}/{partial}/units?status=deferred&limit=1")).Items[0].Key, open.Example);
         Assert.Empty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={Guid.NewGuid()}")).Items);
+    }
+
+    [Fact]
+    public async Task Should_Say_How_Far_A_Run_Is_And_What_It_Waits_For()
+    {
+        var first = Guid.Parse(await _host.RunAsync(Ct));
+        using var client = _host.Client("viewer");
+        using var narrow = _host.Client("api-only");
+        var done = await GetAsync<RunDetails>(client, $"{Runs}/{first}");
+        Assert.Null(done.Waiting);
+        Assert.Equal([RunStage.Acquire, RunStage.Plan, RunStage.Analyze, RunStage.Verify, RunStage.Reconcile, RunStage.Report], done.Stages.Select(static item => item.Stage));
+        await using var scope = _host.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+        Assert.Equal(await database.Tasks.CountAsync(row => row.RunId == first && row.Stage == RunStage.Analyze, Ct), done.Stages[2].Completed);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, Runs) { Content = JsonContent.Create(new { mode = "full", repositories = (string[])["orders-api"] }) };
+        request.Headers.Add("Idempotency-Key", "waiting");
+        using var answer = await narrow.SendAsync(request, Ct);
+        var second = (await answer.Content.ReadFromJsonAsync<RunReference>(AuditMeshJson.Options, Ct))!.Id;
+        var waiting = await GetAsync<RunDetails>(narrow, $"{Runs}/{second}");
+        Assert.Equal(new WaitView(WaitReason.Worker), waiting.Waiting);
+        Assert.Equal(new StageView(RunStage.Acquire, 1, 0, 0, 0, 0, 0), waiting.Stages[0]);
+
+        // The other run has repositories this caller may not see, so its id stays hidden.
+        await database.Runs.Where(row => row.Id == first).ExecuteUpdateAsync(static set => set.SetProperty(static row => row.Status, RunStatus.Running), Ct);
+        Assert.Equal(new WaitView(WaitReason.AnotherRun, first), (await GetAsync<RunDetails>(client, $"{Runs}/{second}")).Waiting);
+        Assert.Equal(new WaitView(WaitReason.AnotherRun), (await GetAsync<RunDetails>(narrow, $"{Runs}/{second}")).Waiting);
+
+        var until = DateTimeOffset.UtcNow.AddHours(1);
+        await database.Tasks.Where(row => row.RunId == second).ExecuteUpdateAsync(set => set.SetProperty(static row => row.AvailableAt, until), Ct);
+        var later = (await GetAsync<RunDetails>(client, $"{Runs}/{second}")).Waiting!;
+        Assert.Equal(WaitReason.Time, later.Reason);
+        Assert.Equal(until, later.Until!.Value, TimeSpan.FromMilliseconds(1));
+
+        await database.Tasks.Where(row => row.RunId == second).ExecuteUpdateAsync(
+            set => set.SetProperty(static row => row.Status, AuditTaskStatus.Leased).SetProperty(static row => row.LeaseOwner, "worker").SetProperty(static row => row.LeaseExpiresAt, until), Ct);
+        Assert.Null((await GetAsync<RunDetails>(client, $"{Runs}/{second}")).Waiting);
     }
 
     [Fact]

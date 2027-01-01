@@ -30,7 +30,7 @@ internal static class AuditTools
     internal sealed record ProviderList(IReadOnlyList<ProviderView> Providers);
 
     internal sealed record RunOverview(RunView Run, IReadOnlyList<SnapshotView> Snapshots, CoverageView Coverage, IReadOnlyList<UsageView> Usage,
-        IReadOnlyList<ContextView> Context);
+        IReadOnlyList<ContextView> Context, IReadOnlyList<StageView> Stages, WaitView? Waiting, BudgetView Budget);
 
     [McpServerTool(Name = "get_product_info", Title = "Product info", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the name and version of this AuditMesh server and the versions of its contracts.")]
@@ -79,7 +79,7 @@ internal static class AuditTools
         queries.ListRunsAsync(access, Workspace(workspace), new RunFilter(status, Repository(repository), since?.ToUniversalTime()), PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_run", Title = "Get audit run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns the state of a run, its exact commits, what was checked and what was not, the usage the providers reported and what external sources were asked.")]
+    [Description("Returns the state of a run, its exact commits, what was checked and what was not, the usage the providers reported, the budget, what external sources were asked, how far every stage is, and what a waiting run waits for.")]
     public static async Task<RunOverview> GetRunAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct)
     {
@@ -87,17 +87,17 @@ internal static class AuditTools
         var details = await queries.GetRunAsync(access, scope, id, ct);
         return new RunOverview(
             details.Run, details.Snapshots, await queries.GetCoverageAsync(access, scope, id, ct), await queries.GetUsageAsync(access, scope, id, ct),
-            await queries.GetContextAsync(access, scope, id, ct));
+            await queries.GetContextAsync(access, scope, id, ct), details.Stages, details.Waiting, details.Budget);
     }
 
     [McpServerTool(Name = "get_coverage", Title = "Get coverage", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns what a run checked and what it did not, by repository and with the reasons.")]
+    [Description("Returns how many units of code a run checked and how many it did not, with a number for every reason, and the files and external sources that are missing. Answers what was not checked in one call.")]
     public static Task<CoverageView> GetCoverageAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct) =>
         queries.GetCoverageAsync(access, Workspace(workspace), Id(run, "run"), ct);
 
     [McpServerTool(Name = "list_units", Title = "List units of work", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns the units of work of a run. With status deferred or failed: what was not checked and why.")]
+    [Description("Returns the single units of work of a run in pages, with status deferred or failed those that were not checked. For numbers and reasons call get_coverage instead.")]
     public static Task<Page<UnitView>> ListUnitsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, UnitStatus? status = null,
         [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
