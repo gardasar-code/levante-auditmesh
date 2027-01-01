@@ -39,10 +39,16 @@ internal sealed partial class Installation : IAsyncDisposable
 
     public string Token { get; private set; } = string.Empty;
 
-    public static async Task<Installation> CreateAsync(string version, CancellationToken ct, params string[] options)
+    public static Task<Installation> CreateAsync(string version, CancellationToken ct, params string[] options) => CreateAsync(version, Images.Release, ct, options);
+
+    /// <param name="version">Version of the images.</param>
+    /// <param name="release">Directory of the release with the files. Null: the files of this source.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="options">For <c>init.sh</c>.</param>
+    public static async Task<Installation> CreateAsync(string version, string? release, CancellationToken ct, params string[] options)
     {
         var installation = new Installation($"amtest-{Guid.NewGuid():N}"[..15]);
-        await Images.UnpackAsync(installation.Directory, ct);
+        await Images.UnpackAsync(installation.Directory, release, ct);
         var output = (await installation.RunAsync("./init.sh", ct, [version, .. options])).Succeeded();
         installation.Token = TokenLine().Match(output).Groups[1].Value;
         await installation.SetAsync(ct,

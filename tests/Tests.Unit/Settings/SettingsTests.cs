@@ -1,4 +1,8 @@
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Settings;
+using Levante.AuditMesh.Infrastructure.Context;
+using Levante.AuditMesh.Infrastructure.Execution;
+using Levante.AuditMesh.Infrastructure.Integrations;
 using Levante.AuditMesh.Infrastructure.Settings;
 
 namespace Levante.AuditMesh.Tests.Unit.Settings;
@@ -169,6 +173,54 @@ public sealed class SettingsTests
         Assert.Equal(workspace.Hash(), again.Hash());
         Assert.Equal(workspace.Hash(), WorkspaceSettings.FromJson(workspace.ToJson()).Hash());
         Assert.Contains("\"secret:git-read\"", workspace.ToJson(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Write_And_Ask_Nobody_When_Nothing_Was_Switched_On()
+    {
+        foreach (var workspace in Valid(Read(Minimal)).Concat(Valid(Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "auditmesh.yaml"))))))
+        {
+            Assert.All(workspace.KnownAgents, static item => Assert.Equal("fake", item.Provider));
+            Assert.All(workspace.Repositories, static item => Assert.Equal((null, null), (item.Repair, item.Tests)));
+            Assert.All(workspace.ContextServers, static item => Assert.False(item.Enabled));
+            Assert.Empty(workspace.PublishTargets);
+            Assert.Empty(workspace.Notifications);
+            Assert.Empty(workspace.Webhooks);
+            Assert.Empty(workspace.AlertSources);
+        }
+
+        // The installation has to agree as well: no agent that costs money, no inner address, no place for tests.
+        Assert.Empty(new AgentOptions().Enabled);
+        Assert.Empty(new ContextOptions().PrivateHosts);
+        Assert.Empty(new IntegrationOptions().PrivateHosts);
+        Assert.Null(new SandboxOptions().Url);
+    }
+
+    /// <summary>Every section as it could be written before P2.</summary>
+    [Fact]
+    public void Should_Read_The_Settings_Of_P1_Without_New_Rights_When_The_Version_Is_Newer()
+    {
+        var text = Minimal.Replace("/sources/web }", $$"""
+            /sources/web }
+                    tests: { recipe: node-tests, directory: tests, framework: node }
+                agents: { verification: { provider: fake } }
+                contextServers:
+                  - id: schemas
+                    url: https://schemas.example.com/mcp
+                    enabled: true
+                    credentialsRef: secret:schemas
+                    capabilities: [{ tool: find, digest: {{new string('a', 64)}}, arguments: { contract: "{contract}" } }]
+                alertSources: [{ id: ci, enabled: true, repositories: [web], tools: [lint] }]
+                publishTargets: [{ id: tracker, kind: gitHub, enabled: true, project: example/shop, repositories: [web], credentialsRef: secret:tracker }]
+                webhooks: [{ id: push, kind: gitHub, enabled: true, secretRef: secret:push, project: example/shop, repository: web }]
+                notifications: [{ id: chat, enabled: true, url: https://chat.example.com/hook, secretRef: secret:chat, events: [auditFinished] }]
+            """, StringComparison.Ordinal);
+
+        var workspace = Assert.Single(Valid(Read(text)));
+
+        var server = Assert.Single(workspace.ContextServers);
+        Assert.Equal((ContextKind.Schemas, true), (server.Kind, server.Enabled));
+        Assert.All(workspace.Repositories, static item => Assert.Null(item.Repair));
     }
 
     private static IReadOnlyList<WorkspaceSettings> Valid(SettingsResult result)
