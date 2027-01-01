@@ -97,11 +97,12 @@ internal static class AuditTools
         queries.GetCoverageAsync(access, Workspace(workspace), Id(run, "run"), ct);
 
     [McpServerTool(Name = "list_units", Title = "List units of work", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns the single units of work of a run in pages, with status deferred or failed those that were not checked. For numbers and reasons call get_coverage instead.")]
+    [Description("Returns the single units of work of a run in pages, with status deferred or failed those that were not checked. With file: whether that file was checked. For numbers and reasons call get_coverage instead.")]
     public static Task<Page<UnitView>> ListUnitsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, UnitStatus? status = null,
+        [Description("A part of the path of a file. No unit: the file was excluded, or the commit does not have it.")] string? file = null,
         [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
-        queries.ListUnitsAsync(access, Workspace(workspace), Id(run, "run"), status, PageRequest.Create(cursor, limit), ct);
+        queries.ListUnitsAsync(access, Workspace(workspace), Id(run, "run"), status, file, PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "list_statements", Title = "List statements of a run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns what the agents said in a run and what the independent check made of it. Only confirmed statements are findings. "
@@ -125,8 +126,16 @@ internal static class AuditTools
         [Description("Id of the repository that changes.")] string? changed = null, [Description("1 to 5 links, 2 by default.")] int? depth = null, CancellationToken ct = default) =>
         queries.GetGraphAsync(access, Workspace(workspace), Id(run, "run"), Repository(changed), depth, ct);
 
+    [McpServerTool(Name = "compare_runs", Title = "Compare two audits", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns what changed from an earlier run to a later one over the repositories of both: findings whose state differs, the number of open findings then and now, "
+        + "units that were checked, and links. Both runs have to be finished.")]
+    public static Task<RunComparison> CompareRunsAsync(
+        AccessContext access, HistoryQueries queries, [Description(WorkspaceText)] string workspace, [Description("The later run, an id from list_runs.")] string run,
+        [Description("The earlier run, an id from list_runs.")] string baseRun, CancellationToken ct) =>
+        queries.CompareAsync(access, Workspace(workspace), Id(run, "run"), Id(baseRun, "baseRun"), ct);
+
     [McpServerTool(Name = "list_findings", Title = "List findings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns confirmed defects, also those that are resolved or were judged by a person.")]
+    [Description("Returns confirmed defects, also those that are resolved or were judged by a person. To see what changed between two runs call compare_runs: a finding that a run did not look at again is not repaired.")]
     public static Task<Page<FindingView>> ListFindingsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
         FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,

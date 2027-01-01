@@ -28,7 +28,7 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         var tools = await client.ListToolsAsync(cancellationToken: Ct);
         Assert.Equal(
             [
-                "get_coverage", "get_dependency_graph", "get_finding", "get_finding_evidence", "get_overview", "get_product_info", "get_provider_status", "get_repository",
+                "compare_runs", "get_coverage", "get_dependency_graph", "get_finding", "get_finding_evidence", "get_overview", "get_product_info", "get_provider_status", "get_repository",
                 "get_run", "get_run_report", "get_workspace", "list_findings", "list_repositories", "list_runs", "list_schedules", "list_statements", "list_units", "list_workspaces",
             ],
             tools.Select(static tool => tool.Name).Order());
@@ -63,11 +63,14 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         await SameAsync("get_finding_evidence", ofFinding, $"{AuditHost.Findings}/{finding}/evidence");
         await SameAsync("list_runs", workspace, AuditHost.Runs);
         await SameAsync("list_units", ofRun, $"{AuditHost.Runs}/{run}/units");
+        await SameAsync("list_units", new(ofRun) { ["file"] = ".CS" }, $"{AuditHost.Runs}/{run}/units?file=.CS");
         await SameAsync("list_statements", ofRun, $"{AuditHost.Runs}/{run}/statements");
         await SameAsync("list_findings", ofRun, $"{AuditHost.Findings}?run={run}");
         await SameAsync("get_dependency_graph", new(ofRun) { ["changed"] = "orders-api" }, $"{AuditHost.Runs}/{run}/graph?changed=orders-api");
         await SameAsync("get_run_report", ofRun, $"{AuditHost.Runs}/{run}/report");
         await SameAsync("get_workspace", workspace, "/api/v1/workspaces/shop");
+        var later = await _host.RunAsync(Ct);
+        await SameAsync("compare_runs", new(workspace) { ["run"] = later, ["baseRun"] = run }, $"{AuditHost.Runs}/{later}/comparison/{run}");
         var schedules = await rest.GetFromJsonAsync<JsonElement>("/api/v1/workspaces/shop/schedules", Ct);
         Assert.True(JsonElement.DeepEquals(schedules, (await CallAsync(client, "list_schedules", workspace)).StructuredContent!.Value.GetProperty("schedules")));
         await SameAsync("get_coverage", ofRun, $"{AuditHost.Runs}/{run}/coverage");

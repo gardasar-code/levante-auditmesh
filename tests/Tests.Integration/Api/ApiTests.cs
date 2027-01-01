@@ -103,6 +103,29 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Say_Whether_A_File_Was_Checked()
+    {
+        var id = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+        await using var scope = _host.Services.CreateAsyncScope();
+        var units = await scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>().Units.Where(row => row.RunId == Guid.Parse(id)).ToListAsync(Ct);
+        var path = units.First(static unit => unit.Files.Count > 0).Files[0];
+
+        var found = await FindAsync(path.ToUpperInvariant());
+
+        Assert.Equal(units.Where(unit => unit.Files.Concat(unit.RelatedFiles).Contains(path)).Select(static unit => unit.Key).Order(StringComparer.Ordinal), found.Select(static unit => unit.Key));
+        Assert.All(found, unit => Assert.Contains(path, unit.Matches!));
+        // The text is not a pattern.
+        Assert.Empty(await FindAsync("%"));
+        Assert.Empty(await FindAsync("absent/file.cs"));
+        Assert.All((await GetAsync<Page<UnitView>>(client, $"{Runs}/{id}/units")).Items, static unit => Assert.Null(unit.Matches));
+        using var refused = await client.GetAsync($"{Runs}/{id}/units?file={new string('a', 301)}", Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+
+        async Task<IReadOnlyList<UnitView>> FindAsync(string file) => (await GetAsync<Page<UnitView>>(client, $"{Runs}/{id}/units?file={Uri.EscapeDataString(file)}")).Items;
+    }
+
+    [Fact]
     public async Task Should_Say_How_Far_A_Run_Is_And_What_It_Waits_For()
     {
         var first = Guid.Parse(await _host.RunAsync(Ct));

@@ -88,6 +88,25 @@ test('a reviewer sees no commands for runs', async () => {
   expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 });
 
+test('a person finds out whether a file was checked', async () => {
+  address.query = 'tab=coverage&file=Orders';
+  const calls = runApi({}, { [`GET ${w}/runs/run-1/units`]: { body: { items: [{ key: 'orders-api/src', repository: 'orders-api', profile: 'correctness', status: 'checked', reason: null, matches: ['src/Orders.cs'] }], nextCursor: null } } });
+  const user = show(runScreen);
+  expect(await screen.findByRole('row', { name: 'src/Orders.cs orders-api Checked correctness' })).toBeInTheDocument();
+  expect(calls.some((call) => call.path.includes('file=Orders'))).toBe(true);
+  const field = screen.getByRole('searchbox', { name: 'A part of the path' });
+  await user.clear(field);
+  await user.type(field, ' Absent.cs {Enter}');
+  expect(router.replace.mock.lastCall?.[0] ?? router.push.mock.lastCall?.[0]).toContain('file=Absent.cs');
+});
+
+test('a file without a unit is explained', async () => {
+  address.query = 'tab=coverage&file=absent';
+  runApi({});
+  show(runScreen);
+  expect(await screen.findByText(/No unit of this audit has such a file/)).toBeInTheDocument();
+});
+
 test('gaps, units without a result and silent sources are listed', async () => {
   address.query = 'tab=coverage&units=deferred';
   runApi({}, {

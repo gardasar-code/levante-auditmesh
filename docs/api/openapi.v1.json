@@ -4630,7 +4630,7 @@
         "tags": [
           "Runs"
         ],
-        "summary": "Units of work and whether they were checked.",
+        "summary": "Units of work and whether they were checked. With file: whether the audit looked at it.",
         "operationId": "listUnits",
         "parameters": [
           {
@@ -4661,6 +4661,14 @@
                 "deferred",
                 "failed"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "description": "A part of the path of a file. No unit: the file was excluded, or the commit does not have it.",
+            "schema": {
               "type": "string"
             }
           },
@@ -11761,6 +11769,16 @@
               "null",
               "string"
             ]
+          },
+          "matches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Only when a file was looked for: the files of the unit that match, at most 20."
           }
         },
         "additionalProperties": false

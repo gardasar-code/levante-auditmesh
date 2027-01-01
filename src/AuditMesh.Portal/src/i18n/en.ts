@@ -73,6 +73,7 @@ export const en = {
     notStarted: 'It was not tried yet.', newest: 'Only the last {{count}} are shown.',
   },
   coverage: {
+    find: 'Was a file checked?', path: 'A part of the path', profile: 'Looked for', noFile: 'No unit of this audit has such a file. It was excluded, see “What is missing”, or the checked commit does not have it.', moreFiles: 'There are more. Write a longer part of the path.',
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
     reasons: 'Reasons', count: 'Units', example: 'For example', openHelp: 'Deferred units were planned but did not fit into the limits of the workspace. Higher limits in the settings or an audit of fewer repositories let more of them in.', each: 'Single units', hidden: 'Do not show', noneOfThese: 'There are no such units.',
     reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', 

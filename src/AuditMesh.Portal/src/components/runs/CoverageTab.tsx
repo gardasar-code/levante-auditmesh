@@ -1,6 +1,8 @@
 'use client';
 
+import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
@@ -39,6 +41,9 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
             />
           )}
         </QueryState>
+      </Section>
+      <Section title={t('coverage.find')}>
+        <FindFile workspace={workspace} run={run} live={live} />
       </Section>
       <Section title={t('coverage.open')}>
         <QueryState query={coverage}>
@@ -132,6 +137,54 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
         </Section>
       )}
     </Stack>
+  );
+}
+
+function FindFile({ workspace, run, live }: Readonly<TabProps>) {
+  const { t } = useTranslation();
+  const { params, change } = useQueryParams();
+  const file = params.get('file') ?? '';
+  const units = useListUnits(workspace, run.id, { file, limit: 50 }, { query: { enabled: file !== '', refetchInterval: live, queryKey: ['units', workspace, run.id, run.status, 'file', file] } });
+  return (
+    <>
+      <Stack
+        component="form" role="search" direction="row" sx={{ gap: 4, flexWrap: 'wrap', alignItems: 'end' }}
+        // The field begins again when the address changes, for example with the button "back".
+        key={file}
+        onSubmit={(event) => {
+          event.preventDefault();
+          change({ file: String(new FormData(event.currentTarget).get('file')).trim() });
+        }}
+      >
+        <TextField id="file" name="file" type="search" variant="standard" label={t('coverage.path')} defaultValue={file} sx={{ minWidth: 240 }} slotProps={{ htmlInput: { maxLength: 300 } }} />
+        <Button type="submit">{t('findings.search')}</Button>
+      </Stack>
+      {file ? (
+        <QueryState query={units}>
+          {(page) =>
+            page.items.length === 0 ? (
+              <Typography role="status" sx={{ maxWidth: '75ch' }}>{t('coverage.noFile')}</Typography>
+            ) : (
+              <>
+                <DataTable
+                  label={t('coverage.find')}
+                  rows={page.items}
+                  rowKey={(unit) => unit.key}
+                  columns={[
+                    { title: t('coverage.files'), cell: (unit) => unit.matches?.map((path) => <div key={path}><code>{path}</code></div>) },
+                    { title: t('run.repository'), cell: (unit) => unit.repository },
+                    { title: t('runs.status'), cell: (unit) => <StatusChip kind="unit" value={unit.status} /> },
+                    { title: t('coverage.profile'), cell: (unit) => unit.profile },
+                    { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
+                  ]}
+                />
+                {page.nextCursor ? <Typography color="textSecondary">{t('coverage.moreFiles')}</Typography> : null}
+              </>
+            )
+          }
+        </QueryState>
+      ) : null}
+    </>
   );
 }
 

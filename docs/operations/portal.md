@@ -64,7 +64,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 - The top of an audit says how many of the planned units of code were checked. Read this number before the findings: about the rest the audit
   says nothing.
 - **Partial** means that something planned has no result. The tab "Coverage" groups it by reason and can list the single units. It also names
-  files that were not analyzed, external sources that did not answer and what was used of [other tools](alerts.md).
+  files that were not analyzed ("Was a file checked?" finds one of them by a part of its path), external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
 - **Statements** shows everything agents claimed and what the independent check said. Only confirmed statements become findings. An
   **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide.

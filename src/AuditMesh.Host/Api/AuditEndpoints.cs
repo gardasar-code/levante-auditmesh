@@ -22,6 +22,7 @@ internal static class AuditEndpoints
     internal const string KeyHeader = "Idempotency-Key";
     internal const string KeyText = "Chosen by the caller. The same key with the same request returns the first answer.";
     internal const string CursorText = "nextCursor of the previous page.";
+    private const string FileText = "A part of the path of a file. No unit: the file was excluded, or the commit does not have it.";
     internal const string LimitText = "1 to 200, 50 by default.";
 
     public static void MapAuditApi(this WebApplication app)
@@ -129,10 +130,10 @@ internal static class AuditEndpoints
                 queries.ListAttemptsAsync(access, workspace, id, task, PageRequest.Create(cursor, limit), ct))
             .WithName("listAttempts").WithSummary("The newest first.");
         runs.MapGet("/{id:guid}/units", static (
-                WorkspaceId workspace, Guid id, Choice<UnitStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                WorkspaceId workspace, Guid id, Choice<UnitStatus>? status, [Description(FileText)] string? file, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>
-                queries.ListUnitsAsync(access, workspace, id, status?.Value, PageRequest.Create(cursor, limit), ct))
-            .WithName("listUnits").WithSummary("Units of work and whether they were checked.");
+                queries.ListUnitsAsync(access, workspace, id, status?.Value, file, PageRequest.Create(cursor, limit), ct))
+            .WithName("listUnits").WithSummary("Units of work and whether they were checked. With file: whether the audit looked at it.");
         runs.MapGet("/{id:guid}/statements", static (
                 WorkspaceId workspace, Guid id, Choice<CandidateStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>

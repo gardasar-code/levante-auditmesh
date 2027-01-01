@@ -65,7 +65,12 @@ public interface IAuditReader
     /// <summary>The newest first. A wait of a task is an attempt too.</summary>
     Task<IReadOnlyList<TaskAttempt>> ListAttemptsAsync(Guid runId, Guid taskId, PageRequest page, CancellationToken ct);
 
-    Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct);
+    /// <param name="runId">The run.</param>
+    /// <param name="status">Only units in this state.</param>
+    /// <param name="file">Only units with a file whose path contains this text, in any case.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="ct">Cancellation.</param>
+    Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, string? file, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct);
 
