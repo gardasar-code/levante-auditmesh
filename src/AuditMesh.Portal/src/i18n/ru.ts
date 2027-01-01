@@ -162,6 +162,8 @@ export const ru: Dictionary & MorePlurals = {
     },
   },
   connections: {
+    knows: 'Что он знает', kinds: { schemas: 'схемы контрактов', documentation: 'документы команды', code: 'индекс кода' }, repositories: 'О чём спрашивают', allRepositories: 'обо всех репозиториях', sends: 'Что ему сообщают',
+    version: 'Одобренная версия', anyVersion: 'любая', license: 'Лицензия', until: 'Одобрен до', noEnd: 'без срока', saysVersion: 'Он называет свою версию: {{version}}.',
     help: 'Серверы MCP, к которым могут обращаться аудиты. Разрешения записаны в файле настроек и проверяются там. Здесь сервер можно только остановить.', empty: 'В настройках этого рабочего пространства нет внешних серверов.', state: 'Состояние', address: 'Адрес', credential: 'Учётные данные', credentialYes: 'заданы', credentialNo: 'не заданы', limit: 'Вопросов за один аудит, не больше',
     calls: 'Вопросов за 30 дней', callCounts: 'с ответом: {{received}}, запрещено: {{denied}}, без ответа: {{unavailable}}, пропущено: {{skipped}}', lastCall: 'Последний вопрос', approved: 'Разрешено', suspend: 'Остановить', suspendOf: 'Остановить {{id}}', resume: 'Снова разрешить', resumeOf: 'Снова разрешить {{id}}', probe: 'Проверить', probeOf: 'Проверить {{id}}',
     noAnswer: 'Пригодного ответа нет.', answered: 'Сервер ответил: {{time}}.', offered: 'Что предлагает {{id}}', capability: 'Имя', kind: 'Вид', tool: 'инструмент', resource: 'ресурс', approval: 'Разрешение', description: 'Текст сервера',
@@ -198,7 +200,7 @@ export const ru: Dictionary & MorePlurals = {
   status: {
     schedule: { active: 'Действует', paused: 'Приостановлено', off: 'Выключено' },
     agent: { ready: 'Работает', paused: 'Приостановлен', unavailable: 'Не работает', off: 'Не включён' },
-    connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен' },
+    connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен', expired: 'Срок одобрения истёк' },
     approval: { none: 'Не разрешено', approved: 'Разрешено', changed: 'Изменилось после разрешения', missing: 'Больше не предлагается', writes: 'Может вносить изменения: нельзя' },
     outcome: { accepted: 'Принята', denied: 'Отклонена', waiting: 'Ждёт человека' },
     publication: { planned: 'Ждёт одобрения', expired: 'Истёк', approved: 'Одобрен' },

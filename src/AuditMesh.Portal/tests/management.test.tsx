@@ -206,6 +206,7 @@ test('others see only whether the agents work', async () => {
 const offered = (changes: Partial<OfferedCapability> = {}): OfferedCapability => ({ name: 'get_schema', isTool: true, readOnly: true, digest: 'a'.repeat(64), description: 'Returns a schema.', approval: 'none', ...changes });
 const connection = (changes: Partial<ConnectionView> = {}): ConnectionView => ({
   id: 'schemas', url: 'https://schemas.example.com/mcp', enabled: true, suspended: false, version: 4, hasCredential: true, maxCallsPerRun: 20,
+  kind: 'schemas', serverVersion: null, license: null, approvedUntil: null, expired: false, repositories: [], sends: ['contract'],
   approved: [{ name: 'get_schema', isTool: true, digest: 'a'.repeat(64) }], calls: { received: 5, denied: 1, unavailable: 2, skipped: 0, lastAt: data.at }, ...changes,
 });
 
@@ -218,13 +219,24 @@ test('only what can be read is offered for approval, with quoted names', () => {
   expect(text).toContain('- resource: "s://{id}"');
 });
 
+test('what a server is told, and until when, is shown', async () => {
+  address.query = 'tab=connections';
+  stubApi({ [`GET ${w}/connections`]: { body: [connection({ id: 'index', kind: 'code', serverVersion: '2.1.0', license: 'Apache-2.0', approvedUntil: '2026-12-01', expired: true, repositories: ['orders-web'], sends: ['commit', 'directory'] })] } });
+  show(<SystemScreen workspace="shop" />);
+
+  const server = within(await screen.findByRole('region', { name: 'index' }));
+  for (const text of ['Approval has ended', 'an index of the code', 'orders-web', 'commit, directory', '2.1.0', 'Apache-2.0', '2026-12-01']) {
+    expect(server.getByText(text)).toBeInTheDocument();
+  }
+});
+
 test('an administrator stops a server and checks what it offers', async () => {
   address.query = 'tab=connections';
   const calls = stubApi({
     [`GET ${w}/connections`]: { body: [connection(), connection({ id: 'other', enabled: false, suspended: true, hasCredential: false, calls: null, approved: [] })] },
     [`POST ${w}/connections/schemas/suspend`]: { body: {} },
-    [`POST ${w}/connections/schemas/probe`]: { body: { at: data.at, problem: null, offered: [offered({ approval: 'changed' }), offered({ name: 'drop', readOnly: false })] } },
-    [`POST ${w}/connections/other/probe`]: { body: { at: data.at, problem: 'The server did not answer in time.', offered: [] } },
+    [`POST ${w}/connections/schemas/probe`]: { body: { at: data.at, problem: null, serverVersion: '2.0.0', offered: [offered({ approval: 'changed' }), offered({ name: 'drop', readOnly: false })] } },
+    [`POST ${w}/connections/other/probe`]: { body: { at: data.at, problem: 'The server did not answer in time.', serverVersion: null, offered: [] } },
   });
   const user = show(<SystemScreen workspace="shop" />);
 

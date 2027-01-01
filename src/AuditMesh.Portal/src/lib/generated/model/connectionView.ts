@@ -6,6 +6,7 @@
  */
 import type { ApprovedCapability } from './approvedCapability';
 import type { ConnectionCalls } from './connectionCalls';
+import type { ContextKind } from './contextKind';
 
 export interface ConnectionView {
   id: string;
@@ -17,6 +18,26 @@ export interface ConnectionView {
   version: number;
   /** Only whether there is one. Neither its value nor its name is shown. */
   hasCredential: boolean;
+  /** What it knows, and with it what it can be asked. */
+  kind: ContextKind;
+  /**
+     * The approved version of the server. Null: any.
+     * @nullable
+     */
+  serverVersion: string | null;
+  /** @nullable */
+  license: string | null;
+  /**
+     * The last day of the approval, in UTC. Null: it has no end.
+     * @nullable
+     */
+  approvedUntil: string | null;
+  /** The approval has ended, and the server is not asked. */
+  expired: boolean;
+  /** Repositories it can be asked about. Empty: all of the workspace. */
+  repositories: string[];
+  /** Names of the values that leave the installation, for example `commit`. */
+  sends: string[];
   maxCallsPerRun: number;
   approved: ApprovedCapability[];
   calls: null | ConnectionCalls;

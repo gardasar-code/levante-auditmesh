@@ -8,7 +8,7 @@ import type { ApprovalStatus as RequestStatus, AuditOutcome, AuditTaskStatus, Ca
 type Color = ChipProps['color'];
 type ScheduleStatus = 'active' | 'paused' | 'off';
 type AgentStatus = 'ready' | 'paused' | 'unavailable' | 'off';
-type ConnectionStatus = 'enabled' | 'disabled' | 'suspended';
+type ConnectionStatus = 'enabled' | 'disabled' | 'suspended' | 'expired';
 /** A tool that can change something cannot be approved at all. */
 type ApprovalStatus = CapabilityApproval | 'writes';
 
@@ -20,7 +20,7 @@ const colors = {
   coverage: { unknown: 'default', incomplete: 'warning', complete: 'success' } satisfies Record<RepositoryCoverage, Color>,
   schedule: { active: 'success', paused: 'warning', off: 'default' } satisfies Record<ScheduleStatus, Color>,
   agent: { ready: 'success', paused: 'warning', unavailable: 'error', off: 'default' } satisfies Record<AgentStatus, Color>,
-  connection: { enabled: 'success', disabled: 'default', suspended: 'warning' } satisfies Record<ConnectionStatus, Color>,
+  connection: { enabled: 'success', disabled: 'default', suspended: 'warning', expired: 'warning' } satisfies Record<ConnectionStatus, Color>,
   approval: { none: 'default', approved: 'success', changed: 'warning', missing: 'warning', writes: 'error' } satisfies Record<ApprovalStatus, Color>,
   outcome: { accepted: 'default', denied: 'warning', waiting: 'default' } satisfies Record<AuditOutcome, Color>,
   request: { waiting: 'info', approved: 'success', refused: 'error', used: 'success', expired: 'default' } satisfies Record<RequestStatus, Color>,

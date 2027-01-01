@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Application.Security;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -60,6 +61,26 @@ public sealed record ConnectionView
     /// <summary>Only whether there is one. Neither its value nor its name is shown.</summary>
     public required bool HasCredential { get; init; }
 
+    /// <summary>What it knows, and with it what it can be asked.</summary>
+    public required ContextKind Kind { get; init; }
+
+    /// <summary>The approved version of the server. Null: any.</summary>
+    public required string? ServerVersion { get; init; }
+
+    public required string? License { get; init; }
+
+    /// <summary>The last day of the approval, in UTC. Null: it has no end.</summary>
+    public required DateOnly? ApprovedUntil { get; init; }
+
+    /// <summary>The approval has ended, and the server is not asked.</summary>
+    public required bool Expired { get; init; }
+
+    /// <summary>Repositories it can be asked about. Empty: all of the workspace.</summary>
+    public required IReadOnlyList<RepositoryId> Repositories { get; init; }
+
+    /// <summary>Names of the values that leave the installation, for example <c>commit</c>.</summary>
+    public required IReadOnlyList<string> Sends { get; init; }
+
     public required int MaxCallsPerRun { get; init; }
 
     public required IReadOnlyList<ApprovedCapability> Approved { get; init; }
@@ -92,8 +113,9 @@ public sealed record OfferedCapability(string Name, bool IsTool, bool ReadOnly, 
 
 /// <param name="At">When it was asked.</param>
 /// <param name="Problem">Why there is no answer, in our own words.</param>
+/// <param name="ServerVersion">As the server says itself. The settings have to name it when they name a version.</param>
 /// <param name="Offered">What the server offers, and what is approved but missing.</param>
-public sealed record ConnectionProbe(DateTimeOffset At, string? Problem, IReadOnlyList<OfferedCapability> Offered);
+public sealed record ConnectionProbe(DateTimeOffset At, string? Problem, string? ServerVersion, IReadOnlyList<OfferedCapability> Offered);
 
 public sealed record ConnectionStatus(string Id, bool Suspended, long Version);
 
@@ -118,6 +140,13 @@ public sealed class Connections(CommandExecutor executor, ISettingsStore setting
                 Suspended = states.GetValueOrDefault(item.Id)?.Suspended ?? false,
                 Version = states.GetValueOrDefault(item.Id)?.Version ?? 0,
                 HasCredential = item.CredentialsRef is not null,
+                Kind = item.Kind,
+                ServerVersion = item.Version,
+                License = item.License,
+                ApprovedUntil = item.ApprovedUntil,
+                Expired = item.IsExpired(time.GetUtcNow()),
+                Repositories = item.Repositories,
+                Sends = [.. ContextArguments.Find(item.Capabilities.SelectMany(static capability => capability.Arguments.Values)).Order(StringComparer.Ordinal)],
                 MaxCallsPerRun = item.MaxCallsPerRun,
                 Approved = [.. item.Capabilities.Select(static capability => new ApprovedCapability(capability.Name, capability.Tool is not null, capability.Digest))],
                 Calls = calls.GetValueOrDefault(item.Id),
@@ -147,11 +176,12 @@ public sealed class Connections(CommandExecutor executor, ISettingsStore setting
             var now = time.GetUtcNow();
             try
             {
-                return new ConnectionProbe(now, null, Compare(server, await gateway.DiscoverAsync(server, token)));
+                var offer = await gateway.DiscoverAsync(server, token);
+                return new ConnectionProbe(now, null, offer.Version is { } version ? PlainText.Clean(version) : null, Compare(server, offer.Capabilities));
             }
             catch (ContextException exception)
             {
-                return new ConnectionProbe(now, exception.Message, []);
+                return new ConnectionProbe(now, exception.Message, null, []);
             }
         },
         ct);

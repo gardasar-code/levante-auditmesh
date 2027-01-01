@@ -8,13 +8,17 @@ public interface IContextGateway
 {
     /// <summary>What the server offers, for an operator who decides what to approve.</summary>
     /// <exception cref="ContextException">The server cannot be asked.</exception>
-    Task<IReadOnlyList<ContextCapability>> DiscoverAsync(ContextServerSettings server, CancellationToken ct);
+    Task<ContextOffer> DiscoverAsync(ContextServerSettings server, CancellationToken ct);
 
     /// <returns>One answer for each question, in the same order. A failure is an answer too.</returns>
     Task<IReadOnlyList<ContextAnswer>> AskAsync(ContextServerSettings server, IReadOnlyList<ContextQuestion> questions, CancellationToken ct);
 }
 
 public sealed class ContextException(string message) : Exception(message);
+
+/// <param name="Version">Version of the server, as it says itself.</param>
+/// <param name="Capabilities">What it offers.</param>
+public sealed record ContextOffer(string? Version, IReadOnlyList<ContextCapability> Capabilities);
 
 /// <param name="Name">Name of a tool or the template of a resource.</param>
 /// <param name="IsTool">Otherwise it is a resource.</param>

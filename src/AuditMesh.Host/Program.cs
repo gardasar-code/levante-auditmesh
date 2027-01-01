@@ -80,7 +80,9 @@ if (args is ["discover", var settingsFile, var workspaceId, var serverId])
 
     try
     {
-        foreach (var item in await app.Services.GetRequiredService<IContextGateway>().DiscoverAsync(server, app.Lifetime.ApplicationStopping))
+        var offer = await app.Services.GetRequiredService<IContextGateway>().DiscoverAsync(server, app.Lifetime.ApplicationStopping);
+        Console.WriteLine(Printable($"version: {offer.Version}"));
+        foreach (var item in offer.Capabilities)
         {
             // Texts of the server could move the cursor and hide a part of the list.
             Console.WriteLine(Printable($"{(item.IsTool ? "tool" : "resource")}: {item.Name}{(item.ReadOnly ? string.Empty : " (not read-only, cannot be used)")}"));

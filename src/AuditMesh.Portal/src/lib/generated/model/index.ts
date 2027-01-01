@@ -39,6 +39,7 @@ export * from './connectionProbe';
 export * from './connectionStatus';
 export * from './connectionView';
 export * from './contextCounts';
+export * from './contextKind';
 export * from './contextStatus';
 export * from './contextView';
 export * from './contextViewArguments';

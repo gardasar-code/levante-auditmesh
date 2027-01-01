@@ -79,7 +79,7 @@ public sealed class PlanHandler(
         }
 
         var created = AuditPlanner.Create(run, settings.Limits, plan, incremental, GraphBuilder.Build(run.Id, settings, graph));
-        var context = await collector.CollectAsync(run, settings, created, ct);
+        var context = await collector.CollectAsync(run, settings, created, graph.ToDictionary(static item => item.Snapshot.Repository, static item => item.Snapshot.Commit), ct);
         return new TaskOutcome.Completed(
             JsonSerializer.Serialize(
                 new

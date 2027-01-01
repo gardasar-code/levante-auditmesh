@@ -2,8 +2,8 @@
 
 # External sources of context
 
-An audit can ask external MCP servers about the contracts between repositories, for example a catalog of schemas. The answers help the
-agent to understand a contract. **They never prove a finding**: that needs lines of the audited code.
+An audit can ask external MCP servers about contracts, decisions of the team and code. The answers help the
+agent to understand what the code is meant to do. **They never prove a finding**: that needs lines of the audited code.
 
 Nothing is asked by default. Two people have to agree: the installation allows the address, and the workspace approves each tool.
 
@@ -58,11 +58,40 @@ A tool that does not call itself read-only cannot be used.
 | `maxResultBytes` | 131072 | 524288 |
 | `timeoutSeconds` | 30 | 120 |
 
+## Kinds of sources
+
+| `kind` | Placeholders in `arguments` | Asked |
+|---|---|---|
+| `schemas` (default) | `{contract}`, `{type}`, `{provider}`, `{consumer}` | For every link of the [graph](graph.md) |
+| `documentation` | The same, or `{repository}` and `{profile}` | For links, or once per repository and profile |
+| `code` | `{repository}`, `{profile}`, `{commit}`, `{directory}` | Once per directory with files to check |
+
+The last two need a complete approval:
+
+```yaml
+        - id: decisions
+          kind: documentation
+          url: https://docs.example.com/mcp
+          credentialsRef: secret:decisions
+          version: 2.1.0                # as `discover` shows it
+          license: CC-BY-4.0            # what you have read, only a record
+          approvedUntil: 2027-06-30     # the last day, in UTC
+          repositories: [orders-api]    # nothing is asked about others
+          enabled: true
+          capabilities:
+            - { tool: find_decisions, digest: 77c1…, arguments: { repository: "{repository}" } }
+```
+
+**Go through the [list of the review](../security/context-sources.md#before-you-approve-a-server) first.** AuditMesh comes with no list of servers and
+installs none. For `schemas` the four settings are optional.
+
+When the version is another one or the last day is over, nothing is asked and the run is partial. Look at the server again and change the
+settings.
+
 ## What leaves the installation
 
-Only the values of `arguments`. The placeholders are `{contract}`, `{type}`, `{provider}` and `{consumer}`: names from the
-[graph](graph.md). There is none for source code, paths or commits. The name of a contract comes from the audited code. The server gets
-its own credential and never the one of a caller.
+Only the values of `arguments`. There is no placeholder for source code. Commits and directories are possible for `code` only. The name of a
+contract comes from the audited code. The server gets its own credential and never the one of a caller, and two servers cannot share one.
 
 ## What a run does with the answers
 

@@ -242,10 +242,25 @@ public sealed record ScheduleSettings
     public bool Enabled { get; init; } = true;
 }
 
-/// <summary>An external MCP server that explains contracts. Without an approval by the operator nothing is asked.</summary>
+/// <summary>What a source of context knows. It decides what it can be asked and who gets the answer (ADR-037).</summary>
+public enum ContextKind
+{
+    /// <summary>Schemas and notes about contracts, for the links between repositories.</summary>
+    Schemas,
+
+    /// <summary>Decisions and rules of the team.</summary>
+    Documentation,
+
+    /// <summary>An index of the code. It gets to know commits and directories.</summary>
+    Code,
+}
+
+/// <summary>An external MCP server that explains contracts or code. Without an approval by the operator nothing is asked.</summary>
 public sealed record ContextServerSettings
 {
     public required string Id { get; init; }
+
+    public ContextKind Kind { get; init; }
 
     public bool Enabled { get; init; }
 
@@ -260,8 +275,25 @@ public sealed record ContextServerSettings
     /// <summary>For the connection and for each call.</summary>
     public int TimeoutSeconds { get; init; } = 30;
 
+    /// <summary>The version somebody has looked at, as the server says it. Another one is not asked. Null: any.</summary>
+    public string? Version { get; init; }
+
+    /// <summary>License or terms somebody has read. Only a record.</summary>
+    public string? License { get; init; }
+
+    /// <summary>The last day of the approval, in UTC. Null: it has no end.</summary>
+    public DateOnly? ApprovedUntil { get; init; }
+
+    /// <summary>Repositories the server can be asked about. Empty: all of the workspace.</summary>
+    public IReadOnlyList<RepositoryId> Repositories { get; init; } = [];
+
     /// <summary>What is approved. Everything else the server offers is ignored.</summary>
     public IReadOnlyList<ContextCapabilitySettings> Capabilities { get; init; } = [];
+
+    /// <param name="repositories">Repositories a question is about.</param>
+    public bool Covers(IEnumerable<RepositoryId> repositories) => Repositories.Count == 0 || repositories.All(Repositories.Contains);
+
+    public bool IsExpired(DateTimeOffset now) => ApprovedUntil < DateOnly.FromDateTime(now.UtcDateTime);
 }
 
 /// <summary>Either a tool or a resource, approved in one exact version.</summary>

@@ -68,6 +68,7 @@ The administrator of the machine and of the database is trusted. A compromised o
 | A further process loses or doubles results: another version, other files, a wrong clock, a lost connection | It takes work only after a check of all three, the schema is checked in every claim, and fencing refuses late results. A worker offers no API ([ADR-034](../adr/adr-034-scale-out.md)) | Done in #47 |
 | A model server gets source code that must not leave, cuts a question, or answers in the name of another model | Only the operator names the address, and the sandbox reaches nothing else. A question over the set length is not sent, an answer to a part of it is refused. No provider replaces another ([ADR-035](../adr/adr-035-further-providers.md)) | Done in #48 |
 | An agent writes hostile code into a repository | Off by default. Small changes of source files only, shown by a test, approved by an administrator for one content and one commit, published as a new branch, never merged ([review](remediation.md)) | Done in #49, independent review open |
+| An external source of documents or code learns too much, or its approval outlives its reason | Three kinds with closed lists of what they learn; version, license, repositories and an end of the approval; one credential per server ([review](context-sources.md)) | Done in #50 |
 
 ## Isolation
 

@@ -52,6 +52,14 @@ public sealed class SettingsTests
         { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", capabilities: [{ tool: t, digest: short }] }]", "workspaces[0].contextServers[0].capabilities[0].digest", 9 },
         { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", capabilities: [{ tool: t, resource: r, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }] }]", "workspaces[0].contextServers[0].capabilities[0]", 9 },
         { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{source}\" } }] }]", "workspaces[0].contextServers[0].capabilities[0].arguments", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{commit}\" } }] }]", "workspaces[0].contextServers[0].capabilities[0].arguments", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, kind: documentation, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{directory}\" } }] }]", "workspaces[0].contextServers[0].capabilities[0].arguments", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, kind: documentation, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{contract} {repository}\" } }] }]", "workspaces[0].contextServers[0].capabilities[0].arguments", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, kind: code, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{contract}\" } }] }]", "workspaces[0].contextServers[0].capabilities[0].arguments", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, kind: code, enabled: true, url: \"https://x\", capabilities: [{ tool: t, digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, arguments: { a: \"{commit}\" } }] }]", "workspaces[0].contextServers[0]", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", repositories: [other] }]", "workspaces[0].contextServers[0].repositories", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", version: \"\" }]", "workspaces[0].contextServers[0].version", 9 },
+        { "/sources/web }", "/sources/web }\n    contextServers: [{ id: x, url: \"https://x\", credentialsRef: \"secret:one\" }, { id: y, url: \"https://y\", credentialsRef: \"secret:one\" }]", "workspaces[0].contextServers", 9 },
         { "/sources/web }", "/sources/web }\n    alertSources: [{ id: x, repositories: [], tools: [lint] }]", "workspaces[0].alertSources[0].repositories", 9 },
         { "/sources/web }", "/sources/web }\n    alertSources: [{ id: x, repositories: [other], tools: [lint] }]", "workspaces[0].alertSources[0].repositories", 9 },
         { "/sources/web }", "/sources/web }\n    alertSources: [{ id: x, repositories: [web], tools: [] }]", "workspaces[0].alertSources[0].tools", 9 },
@@ -122,6 +130,32 @@ public sealed class SettingsTests
         var result = Read(Minimal.Replace("/sources/web", "'${AUDITMESH_VAR_ROOT}/web'", StringComparison.Ordinal));
 
         Assert.Equal("/data/web", result.Workspaces[0].Repositories[1].Source.Path);
+    }
+
+    [Fact]
+    public void Should_Read_A_Complete_Approval_When_A_Source_Of_Code_Is_Enabled()
+    {
+        var text = Minimal.Replace("/sources/web }", $$"""
+            /sources/web }
+                contextServers:
+                  - id: index
+                    kind: code
+                    url: https://code.example.com/mcp
+                    version: 3.0
+                    license: Apache-2.0
+                    approvedUntil: 2027-06-30
+                    repositories: [{{Valid(Read(Minimal))[0].Repositories[1].Id}}]
+                    enabled: true
+                    capabilities: [{ tool: describe, digest: {{new string('a', 64)}}, arguments: { at: "{commit}:{directory}" } }]
+            """, StringComparison.Ordinal);
+
+        var workspace = Assert.Single(Valid(Read(text)));
+
+        var server = Assert.Single(workspace.ContextServers);
+        Assert.Equal((ContextKind.Code, "3.0", new DateOnly(2027, 6, 30)), (server.Kind, server.Version, server.ApprovedUntil));
+        Assert.False(server.IsExpired(new DateTimeOffset(2027, 6, 30, 23, 59, 0, TimeSpan.Zero)));
+        Assert.True(server.IsExpired(new DateTimeOffset(2027, 7, 1, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(workspace.Hash(), Assert.Single(Valid(Read(workspace.Export()))).Hash());
     }
 
     [Fact]
