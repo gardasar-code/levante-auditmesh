@@ -407,9 +407,11 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
         private async Task<SandboxEvent.Finished> GetResultAsync(CancellationToken ct)
         {
             var exitCode = await owner._docker.WaitAsync(_container, ct);
-            // The engine learns about a lack of memory from an event of the kernel, which is lost when the container is removed first. Nobody else
-            // kills a program here: the limits of time and output end the job before this line.
-            return exitCode == Killed || await owner._workspace.IsOutOfMemoryAsync(_container, ct)
+            // Asked also for a killed program: a container somebody else removed is lost and did not need too much memory.
+            var outOfMemory = await owner._workspace.IsOutOfMemoryAsync(_container, ct);
+            // The engine learns about a lack of memory from an event of the kernel, which is lost when the control group is removed first.
+            // The limits of time and output end the job before this line.
+            return outOfMemory || exitCode == Killed
                 ? new SandboxEvent.Finished(SandboxOutcome.OutOfMemory)
                 : new SandboxEvent.Finished(SandboxOutcome.Exited, exitCode);
         }
