@@ -64,7 +64,7 @@ internal static class WriteTools
             ct);
 
     [McpServerTool(Name = CancelAudit, Title = "Cancel an audit", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Cancels an audit. It cannot be continued; what was found stays in the history.")]
+    [Description("Cancels an audit. It cannot be continued, and statements that are not findings yet are not taken over. The next audit analyzes that code again.")]
     public static Task<RunReference> CancelAuditAsync(
         AccessContext access, RunCommands commands, [Description(WorkspaceText)] string workspace, [Description("Id from list_runs.")] string run,
         [Description(KeyText)] string idempotencyKey, CancellationToken ct) =>

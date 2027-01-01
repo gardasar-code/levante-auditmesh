@@ -7,6 +7,11 @@ namespace Levante.AuditMesh.Application.Findings;
 /// <summary>What a run saw: the statement, its places in that snapshot and the check.</summary>
 public sealed record OccurrenceDetails(CandidateStatement Statement, IReadOnlyList<EvidenceAnchor> Anchors, VerificationDetails Verification, string Artifact);
 
+/// <summary>When a finding was last looked at with an answer, also when the answer was "undecided".</summary>
+/// <param name="Anchors">Its places as they were last confirmed.</param>
+/// <param name="Commits">What the run of the last look had read.</param>
+public sealed record LastLook(IReadOnlyList<EvidenceAnchor> Anchors, IReadOnlyDictionary<RepositoryId, CommitSha> Commits);
+
 public interface IFindingStore
 {
     /// <summary>Two reconciliations of one workspace wait for each other until the end of the transaction.</summary>
@@ -20,6 +25,12 @@ public interface IFindingStore
     Task<IReadOnlyList<Finding>> ListAsync(WorkspaceId workspace, IReadOnlyCollection<FindingStatus> statuses, CancellationToken ct);
 
     Task<OccurrenceDetails> GetLastDetailsAsync(Guid findingId, CancellationToken ct);
+
+    /// <summary>For every one of these findings.</summary>
+    Task<IReadOnlyDictionary<Guid, LastLook>> ListLastLooksAsync(IReadOnlyCollection<Finding> findings, CancellationToken ct);
+
+    /// <summary>The same as <see cref="GetLastDetailsAsync"/> for many findings.</summary>
+    Task<IReadOnlyDictionary<Guid, OccurrenceDetails>> ListLastDetailsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct);
 
     Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct);
 

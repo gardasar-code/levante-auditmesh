@@ -3,13 +3,16 @@ using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Findings;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Infrastructure.Agents;
+using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Integration.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -18,6 +21,7 @@ namespace Levante.AuditMesh.Tests.Integration.Findings;
 public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string Counter = "src/Orders.Api/StockCounter.cs";
+    private const string Exporter = "src/Orders.Api/OrderExporter.cs";
 
     private readonly SwitchedAgent _agent = new();
     private AuditPipeline _pipeline = null!;
@@ -89,6 +93,70 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Look_Again_When_An_Audit_Of_The_Links_Ran_After_The_Fix()
+    {
+        await RunAsync();
+        await _pipeline.MoveAsync("orders-api", "stock-lock", Ct);
+        await RunAsync(RunMode.CrossRepository);
+        await RunAsync(RunMode.Incremental);
+
+        Assert.Equal(FindingStatus.Resolved, (await RaceAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Should_Name_Known_Findings_That_Did_Not_Fit_And_Take_Them_Next_Time()
+    {
+        await RunAsync();
+        await _pipeline.MoveAsync("orders-api", "stock-lock", Ct);
+        // The code of both findings changed, and one check fits.
+        await _pipeline.CommitAsync("orders-api", Exporter, "// Moved.\n" + await ReadAsync(Exporter), Ct);
+
+        await LimitAsync(1);
+        var run = await _pipeline.RunAsync(Ct, RunMode.Incremental, "orders-api");
+        await LimitAsync(60);
+
+        Assert.Equal(RunStatus.Partial, run.Status);
+        Assert.Contains("Known findings not checked again", run.StatusReason);
+        var gap = Assert.Single(await _pipeline.QueryAsync(database => database.Gaps.Where(row => row.RunId == run.Id && row.Kind == GapKind.NotRechecked), Ct));
+        Assert.Equal(1, gap.Files);
+
+        await RunAsync(RunMode.Incremental);
+        await RunAsync(RunMode.Incremental);
+        Assert.Equal(FindingStatus.Resolved, (await RaceAsync()).Status);
+        Assert.All(await FindingsAsync(), finding => Assert.True(finding.LastVerifiedAt > finding.FirstObservedAt));
+    }
+
+    [Fact]
+    public async Task Should_Analyze_Again_When_The_Checks_Of_The_Earlier_Run_Gave_No_Answer()
+    {
+        _agent.Mode = "unchecked";
+        var partial = await _pipeline.RunAsync(Ct, RunMode.Full, "orders-api");
+        Assert.Equal(RunStatus.Partial, partial.Status);
+        Assert.Empty(await FindingsAsync());
+
+        _agent.Mode = null;
+        await RunAsync(RunMode.Incremental);
+
+        Assert.Equal(2, (await FindingsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Should_Analyze_Again_When_The_Earlier_Run_Was_Stopped()
+    {
+        await RunAsync();
+        await _pipeline.CommitAsync("orders-api", Counter, "// A new first line.\n" + await ReadAsync(Counter), Ct);
+        var stopped = await _pipeline.RunAsync(Ct, RunMode.Incremental, "orders-api");
+        await _pipeline.DoAsync<AuditMeshDbContext, int>((database, ct) => database.Runs.Where(row => row.Id == stopped.Id)
+            .ExecuteUpdateAsync(static set => set.SetProperty(static row => row.Status, RunStatus.Cancelled), ct), Ct);
+
+        var next = await _pipeline.RunAsync(Ct, RunMode.Incremental, "orders-api");
+
+        var units = await _pipeline.QueryAsync(database => database.Units.Where(row => row.RunId == next.Id), Ct);
+        Assert.All(units.Where(static unit => unit.Files.Contains(Counter)), static unit => Assert.Equal(UnitStatus.Checked, unit.Status));
+        Assert.Contains(units, static unit => unit.Files.Contains(Counter));
+    }
+
+    [Fact]
     public async Task Should_Resolve_A_Removed_File_Only_When_The_Rest_Was_Checked()
     {
         await RunAsync();
@@ -157,6 +225,14 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(run.Status is RunStatus.Succeeded || (_agent.Mode == "failed" && run.Status == RunStatus.Partial), $"{run.Status}: {run.StatusReason}");
     }
 
+    private Task LimitAsync(int units) => _pipeline.DoAsync<ISettingsStore, bool>(
+        async (store, ct) =>
+        {
+            var settings = (await store.FindAsync(TestData.Shop, ct))!;
+            return await store.ApplyAsync(settings with { Limits = settings.Limits with { MaxUnits = units } }, ct);
+        },
+        Ct);
+
     private Task<List<Finding>> FindingsAsync() => _pipeline.QueryAsync(static database => database.Findings, Ct);
 
     private async Task<Finding> RaceAsync() => (await FindingsAsync()).Single(static item => item.Rule == "reliability.lost-update");
@@ -198,6 +274,7 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
             AgentEvent[]? events = Mode switch
             {
                 "failed" => [new AgentEvent.Failed(AgentFailureKind.Refusal)],
+                "unchecked" when check => [new AgentEvent.Failed(AgentFailureKind.Refusal)],
                 "silent" when !check => [new AgentEvent.Output("""{"schemaVersion":1,"candidates":[]}"""), new AgentEvent.Completed()],
                 "silent" or "undecided" when check =>
                 [

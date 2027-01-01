@@ -13,4 +13,5 @@ export const GapKind = {
   unsupported: 'unsupported',
   deferred: 'deferred',
   withoutFacts: 'withoutFacts',
+  notRechecked: 'notRechecked',
 } as const;

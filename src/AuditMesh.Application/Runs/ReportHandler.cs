@@ -124,6 +124,11 @@ public sealed class ReportHandler(
             parts.Add($"Checks without an answer: {checks}{(failed.Count > PageRequest.MaxLimit ? " or more" : string.Empty)}.");
         }
 
+        if (coverage.Gaps.Where(static gap => gap.Kind == GapKind.NotRechecked).Sum(static gap => gap.Files) is var known and > 0)
+        {
+            parts.Add($"Known findings not checked again: they are in {known} file(s).");
+        }
+
         if (coverage.Context.Missing > 0)
         {
             parts.Add($"Questions to external sources without an answer: {coverage.Context.Missing}.");
@@ -135,7 +140,9 @@ public sealed class ReportHandler(
     private async Task<IReadOnlyList<ReportFinding>> ReadFindingsAsync(Guid runId, CancellationToken ct)
     {
         List<ReportFinding> found = [];
-        foreach (var (finding, change) in await reader.ListRunFindingsAsync(runId, ct))
+        var seen = await reader.ListRunFindingsAsync(runId, ct);
+        var details = await findings.ListLastDetailsAsync([.. seen.Select(static item => item.Finding.Id)], ct);
+        foreach (var (finding, change) in seen)
         {
             found.Add(new ReportFinding(
                 change switch
@@ -147,7 +154,7 @@ public sealed class ReportHandler(
                     _ => FindingChange.Reopened,
                 },
                 FindingView.From(finding),
-                StatementView.From(await findings.GetLastDetailsAsync(finding.Id, ct))));
+                StatementView.From(details[finding.Id])));
         }
 
         return [.. found.OrderByDescending(static item => item.Finding.Severity).ThenBy(static item => item.Finding.Id)];

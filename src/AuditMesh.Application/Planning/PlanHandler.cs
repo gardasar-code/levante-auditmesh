@@ -33,7 +33,10 @@ public interface IPlanStore
 
     Task SetUnitStatusAsync(Guid runId, string key, UnitStatus status, string? reason, CancellationToken ct);
 
-    /// <summary>Content hashes of all units of a repository that were ever checked.</summary>
+    /// <summary>
+    /// Content hashes of all units of a repository that were ever checked to the end. A stopped run and a statement without an answer do not
+    /// count: what was seen there never became a finding.
+    /// </summary>
     Task<IReadOnlySet<string>> ListCheckedAsync(WorkspaceId workspace, RepositoryId repository, CancellationToken ct);
 }
 
@@ -54,6 +57,8 @@ public sealed class PlanHandler(
         List<CodeIndex> indexes = [];
         List<SelectedAlerts> selected = [];
         Dictionary<RepositoryId, bool> incremental = [];
+        IReadOnlyList<NewTask> rechecks;
+        IReadOnlyList<CoverageGap> left;
         try
         {
             foreach (var snapshot in await runs.ListSnapshotsAsync(run.Id, ct))
@@ -70,6 +75,8 @@ public sealed class PlanHandler(
                     snapshot, inventory.Contracts, snapshot.Baseline is { } earlier ? await reader.ReadContractsAsync(run.Workspace, repository, settings.Limits, earlier, ct) : null));
                 indexes.Add(await indexer.IndexAsync(run, repository, inventory, ct));
             }
+
+            (rechecks, left) = await RechecksAsync(run, settings.Limits, plan, incremental, ct);
         }
         catch (SourceException exception)
         {
@@ -101,7 +108,7 @@ public sealed class PlanHandler(
                 AuditMeshJson.Options),
             [
                 .. created.Units.Where(static unit => unit.Status == UnitStatus.Planned).Select(static unit => new NewTask(RunStage.Analyze, unit.Key)),
-                .. await RechecksAsync(run, settings.Limits, plan, incremental, ct),
+                .. rechecks,
             ],
             Commit: async token =>
             {
@@ -112,41 +119,81 @@ public sealed class PlanHandler(
 
                 await facts.AddAsync([.. indexes.SelectMany(static index => index.References)], token);
                 await alerts.AddUsesAsync([.. selected.SelectMany(static item => item.Uses)], token);
-                await plans.AddAsync(created with { Context = context.Calls, Gaps = [.. created.Gaps, .. indexes.SelectMany(static index => index.Gaps)] }, token);
+                await plans.AddAsync(created with { Context = context.Calls, Gaps = [.. created.Gaps, .. left, .. indexes.SelectMany(static index => index.Gaps)] }, token);
             });
     }
 
     /// <summary>
-    /// Known findings are looked at again, the longest unchecked first. An incremental run takes only those whose files changed. What does
-    /// not fit stays as it is. Resolved ones belong to it too: after a fix is taken back the old content counts as already checked, and
-    /// the analysis would not see it.
+    /// Known findings are looked at again, the longest unchecked first. An incremental run takes only those whose files changed since the
+    /// last look at them, which can be longer ago than the last run. What does not fit stays as it is and is named. Resolved ones belong to
+    /// it too: after a fix is taken back the old content counts as already checked, and the analysis would not see it.
     /// </summary>
-    private async Task<IReadOnlyList<NewTask>> RechecksAsync(
+    private async Task<(IReadOnlyList<NewTask> Tasks, IReadOnlyList<CoverageGap> Left)> RechecksAsync(
         AuditRun run, LimitSettings limits, IReadOnlyList<PlanSource> plan, Dictionary<RepositoryId, bool> incremental, CancellationToken ct)
     {
+        List<Finding> known =
+        [
+            .. (await findings.ListAsync(run.Workspace, [FindingStatus.Open, FindingStatus.Regressed], ct))
+                .Concat(await findings.ListAsync(run.Workspace, [FindingStatus.Resolved], ct))
+                .Where(finding => finding.Repositories.All(incremental.ContainsKey)
+                    && (run.Mode != RunMode.CrossRepository || RuleCatalog.ProfileOf(finding.Rule) == AuditProfiles.Contracts)),
+        ];
+        var looks = await findings.ListLastLooksAsync(known, ct);
+        var commits = (await runs.ListSnapshotsAsync(run.Id, ct)).ToDictionary(static item => item.Repository, static item => item.Commit);
+        Dictionary<(RepositoryId, CommitSha), IReadOnlySet<string>?> changes = [];
         List<NewTask> tasks = [];
-        var open = await findings.ListAsync(run.Workspace, [FindingStatus.Open, FindingStatus.Regressed], ct);
-        foreach (var finding in open.Concat(await findings.ListAsync(run.Workspace, [FindingStatus.Resolved], ct)))
+        List<EvidenceAnchor> left = [];
+        foreach (var finding in known)
         {
-            if (tasks.Count == limits.MaxUnits)
+            var look = looks[finding.Id];
+            var due = false;
+            foreach (var anchor in look.Anchors)
             {
-                break;
+                due = due || (incremental[anchor.Repository] ? await IsChangedAsync(anchor, look) : finding.Status != FindingStatus.Resolved);
             }
 
-            if (!finding.Repositories.All(incremental.ContainsKey)
-                || (run.Mode == RunMode.CrossRepository && RuleCatalog.ProfileOf(finding.Rule) != AuditProfiles.Contracts))
-            {
-                continue;
-            }
-
-            var anchors = (await findings.GetLastDetailsAsync(finding.Id, ct)).Anchors;
-            if (anchors.Any(anchor => (!incremental[anchor.Repository] && finding.Status != FindingStatus.Resolved)
-                || plan.First(item => item.Settings.Id == anchor.Repository).Changed.Contains(anchor.Path)))
+            if (due && tasks.Count < limits.MaxUnits)
             {
                 tasks.Add(new NewTask(RunStage.Verify, Recheck.Key(finding.Id)));
             }
+            else if (due)
+            {
+                left.AddRange(look.Anchors);
+            }
         }
 
-        return tasks;
+        return (
+            tasks,
+            [
+                .. left.GroupBy(static anchor => anchor.Repository, static anchor => anchor.Path).Select(group => new CoverageGap
+                {
+                    RunId = run.Id,
+                    Repository = group.Key,
+                    Kind = GapKind.NotRechecked,
+                    Reason = $"The limit of {limits.MaxUnits} checks of known findings is reached.",
+                    Files = group.Distinct(StringComparer.Ordinal).Count(),
+                    Examples = [.. group.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(CoverageGap.MaxExamples)],
+                }),
+            ]);
+
+        async Task<bool> IsChangedAsync(EvidenceAnchor anchor, LastLook look)
+        {
+            if (!look.Commits.TryGetValue(anchor.Repository, out var seen))
+            {
+                return true;
+            }
+
+            if (!changes.TryGetValue((anchor.Repository, seen), out var changed))
+            {
+                var source = plan.First(item => item.Settings.Id == anchor.Repository);
+                // Without the old commit nobody can say what has changed, so the finding is looked at.
+                changed = await sources.FindBaselineProblemAsync(run.Workspace, source.Settings, seen, commits[anchor.Repository], ct) is null
+                    ? (await sources.ListChangesAsync(run.Workspace, source.Settings, seen, commits[anchor.Repository], ct)).ToHashSet(StringComparer.Ordinal)
+                    : null;
+                changes.Add((anchor.Repository, seen), changed);
+            }
+
+            return changed?.Contains(anchor.Path) ?? true;
+        }
     }
 }

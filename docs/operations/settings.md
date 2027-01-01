@@ -64,7 +64,8 @@ The installation decides what can be read at all. Without these settings every s
   large files are left out.
 - Units that nobody has checked yet go first, then those with a higher risk. Risk only sets the order and says nothing about defects.
 - What does not fit is **deferred**, and the next run takes it first. Every file that is not analyzed is counted under a reason.
-- An incremental run skips units whose files and profile version were already checked. A new version of a profile makes them due again.
+- An incremental run skips units whose files and profile version were already checked to the end.
+  A cancelled or failed run does not count, and neither does a unit with a statement that got no answer. A new version of a profile makes them due again.
 - The profile `contracts` works on [links between repositories](graph.md).
 
 ## Schedules

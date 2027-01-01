@@ -30,6 +30,35 @@ internal sealed class PostgresFindingStore(AuditMeshDbContext database) : IFindi
             .OrderByDescending(static item => item.CreatedAt).Select(static item => item.Details).FirstAsync(ct),
         AuditMeshJson.Options)!;
 
+    public async Task<IReadOnlyDictionary<Guid, OccurrenceDetails>> ListLastDetailsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct) =>
+        (await ListLastAsync(findings, ct)).ToDictionary(static item => item.Key, static item => item.Value.Details);
+
+    public async Task<IReadOnlyDictionary<Guid, LastLook>> ListLastLooksAsync(IReadOnlyCollection<Finding> findings, CancellationToken ct)
+    {
+        var ids = findings.Select(static item => item.Id).ToList();
+        var resolved = findings.Where(static item => item.Status == FindingStatus.Resolved).Select(static item => item.Id).ToList();
+        var seen = await ListLastAsync(ids, ct);
+        // An open finding whose code is gone waits until the rest of the repository was checked, so this answer does not end anything.
+        var answers = await database.Candidates
+            .Where(row => row.FindingId != null && ids.Contains(row.FindingId.Value)
+                && !database.Candidates.Unanswered().Any(open => open.Id == row.Id) && (row.Status != CandidateStatus.Gone || resolved.Contains(row.FindingId.Value)))
+            .Join(database.Runs.WithResults(), static row => row.RunId, static run => run.Id, static (row, run) => new { FindingId = row.FindingId!.Value, RunId = run.Id, run.CreatedAt })
+            .GroupBy(static item => item.FindingId).Select(static group => group.OrderByDescending(static item => item.CreatedAt).First()).ToDictionaryAsync(static item => item.FindingId, ct);
+        var last = seen.ToDictionary(
+            static item => item.Key, item => answers.TryGetValue(item.Key, out var answer) && answer.CreatedAt > item.Value.At ? answer.RunId : item.Value.RunId);
+        var runs = last.Values.Distinct().ToList();
+        var commits = (await database.Snapshots.Where(row => runs.Contains(row.RunId)).ToListAsync(ct)).ToLookup(static row => row.RunId);
+        return seen.ToDictionary(
+            static item => item.Key,
+            item => new LastLook(item.Value.Details.Anchors, commits[last[item.Key]].ToDictionary(static row => row.Repository, static row => row.Commit)));
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, (Guid RunId, DateTimeOffset At, OccurrenceDetails Details)>> ListLastAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct) =>
+        (await database.FindingOccurrences.Where(row => findings.Contains(row.FindingId))
+            .Join(database.Runs, static row => row.RunId, static run => run.Id, static (row, run) => new { row.FindingId, row.RunId, run.CreatedAt, row.Details })
+            .GroupBy(static item => item.FindingId).Select(static group => group.OrderByDescending(static item => item.CreatedAt).First()).ToListAsync(ct))
+        .ToDictionary(static item => item.FindingId, static item => (item.RunId, item.CreatedAt, JsonSerializer.Deserialize<OccurrenceDetails>(item.Details, AuditMeshJson.Options)!));
+
     public async Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct) =>
         await database.FindingEvents.Where(row => row.FindingId == findingId).OrderBy(static row => row.Version).ToListAsync(ct);
 
