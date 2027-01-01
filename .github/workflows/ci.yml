@@ -98,11 +98,23 @@ jobs:
       - run: npm run build
 
   integration:
-    name: Integration
+    name: Integration (${{ matrix.part }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      # Each part says on its own what is broken.
+      fail-fast: false
+      matrix:
+        include:
+          - part: services
+            # Everything that is not in the next part, so a test in a new namespace runs too.
+            test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-not-namespace "*Integration.Execution"
+          - part: executor
+            test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-namespace "*Integration.Execution"
+          - part: topology
+            test: dotnet test --project tests/Tests.Aspire -c Release --no-build
     permissions:
       contents: read
     steps:
@@ -114,16 +126,18 @@ jobs:
         with:
           global-json-file: global.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ matrix.part == 'topology' }}
         with:
           node-version-file: src/AuditMesh.Portal/package.json
       - run: npm ci && npx playwright install --with-deps chromium
+        if: ${{ matrix.part == 'topology' }}
         working-directory: src/AuditMesh.Portal
       - run: dotnet restore Levante.AuditMesh.slnx --locked-mode
       - run: dotnet build Levante.AuditMesh.slnx -c Release --no-restore
       # The AppHost starts the Host with "dotnet run", which builds the Debug configuration.
       - run: dotnet build src/AuditMesh.Host --no-restore
-      - run: dotnet test --project tests/Tests.Integration -c Release --no-build
-      - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
+        if: ${{ matrix.part == 'topology' }}
+      - run: ${{ matrix.test }}
 
   deployment:
     name: Deployment
