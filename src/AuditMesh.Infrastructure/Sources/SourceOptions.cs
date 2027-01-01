@@ -21,5 +21,10 @@ public sealed record SourceOptions
     /// <summary>Public keys of git servers for ssh. An unknown server is refused.</summary>
     public string? KnownHostsFile { get; init; }
 
+    /// <summary>A mirror nobody has used for so long is removed. The next audit fetches it again.</summary>
+    public int UnusedDays { get; init; } = 30;
+
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(10);
+
+    public IEnumerable<string> Validate() => UnusedDays is >= 1 and <= 3650 ? [] : ["Sources: UnusedDays has to be from 1 to 3650."];
 }

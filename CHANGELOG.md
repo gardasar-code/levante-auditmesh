@@ -75,6 +75,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Results are not lost:** code seen by a stopped run, or with a statement nobody checked, counts as not audited; a known finding is checked again after every change of its code; known findings beyond the limit are [named](docs/operations/findings.md) and make the audit partial. A short failure of the database no longer throws away the answer of an agent (#110).
 - **Blocked audits:** an operator can [finish one with the answers it has](docs/operations/portal.md#starting-an-audit) in the portal and by REST. Before, the only other way was to throw them away (#111).
 - **Waiting audits:** the portal, REST and `get_run` say how far every stage is and what an audit waits for: another audit of the same repository, a moment or a free worker (#112).
+- **Copies of repositories:** System → State shows their size and the free space of every process, the alert `low_space` looks at them too, and a copy nobody used for [30 days](docs/operations/monitoring.md#mirrors-of-repositories) is removed (#113).
 
 ### Security
 

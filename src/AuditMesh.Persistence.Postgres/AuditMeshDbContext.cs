@@ -167,7 +167,7 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             entity.HasOne<AuditTask>().WithMany().HasForeignKey(static row => row.TaskId);
         });
 
-        modelBuilder.Entity<WorkerProcess>(static entity => entity.ToTable("workers"));
+        modelBuilder.Entity<WorkerProcess>(static entity => entity.ToTable("workers").ComplexProperty(static row => row.Cache));
         modelBuilder.Entity<InstallationStorage>(static entity =>
         {
             entity.ToTable("storage", static table => table.HasCheckConstraint("ck_storage_only", "id = 1"));
@@ -356,6 +356,14 @@ public sealed class AuditMeshDbContext(DbContextOptions<AuditMeshDbContext> opti
             foreach (var property in entity.GetProperties())
             {
                 property.SetColumnName(SnakeCase(property.Name));
+            }
+
+            foreach (var part in entity.GetComplexProperties())
+            {
+                foreach (var property in part.ComplexType.GetProperties())
+                {
+                    property.SetColumnName($"{SnakeCase(part.Name)}_{SnakeCase(property.Name)}");
+                }
             }
         }
     }

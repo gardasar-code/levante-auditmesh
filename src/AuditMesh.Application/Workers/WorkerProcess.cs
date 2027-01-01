@@ -1,3 +1,5 @@
+using Levante.AuditMesh.Application.Sources;
+
 namespace Levante.AuditMesh.Application.Workers;
 
 /// <summary>Why a process may not take work. It goes on looking and starts again by itself.</summary>
@@ -35,6 +37,9 @@ public sealed record WorkerProcess
     public required DateTimeOffset SeenAt { get; init; }
 
     public WorkerProblem? Problem { get; init; }
+
+    /// <summary>Null: not measured.</summary>
+    public SourceCacheState? Cache { get; init; }
 }
 
 public interface IWorkerStore

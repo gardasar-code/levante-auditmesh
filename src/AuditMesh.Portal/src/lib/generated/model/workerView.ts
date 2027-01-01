@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { SourceCacheState } from './sourceCacheState';
 import type { WorkerProblem } from './workerProblem';
 
 export interface WorkerView {
@@ -18,4 +19,5 @@ export interface WorkerView {
   problem: null | WorkerProblem;
   /** It has the same version and the same common limits as the process that was started last. */
   agrees: boolean;
+  cache: null | SourceCacheState;
 }

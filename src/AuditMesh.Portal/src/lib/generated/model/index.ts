@@ -194,6 +194,7 @@ export * from './schemaState';
 export * from './severity';
 export * from './skippedFinding';
 export * from './snapshotView';
+export * from './sourceCacheState';
 export * from './stageView';
 export * from './startRunRequest';
 export * from './statementView';

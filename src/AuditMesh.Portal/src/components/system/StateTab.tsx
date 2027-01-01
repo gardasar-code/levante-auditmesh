@@ -22,6 +22,7 @@ export function StateTab() {
   const { t, i18n } = useTranslation();
   const state = useGetSystemState({ query: { refetchInterval: 10_000 } });
   const number = new Intl.NumberFormat(i18n.language);
+  const size = (value: number | null) => (value === null ? t('common.unknown') : formatBytes(value, i18n.language));
 
   return (
     <QueryState query={state}>
@@ -58,6 +59,7 @@ export function StateTab() {
                   { title: t('state.version'), cell: (item) => item.version },
                   { title: t('state.slots'), cell: (item) => number.format(item.slots) },
                   { title: t('state.seen'), cell: (item) => <Time value={item.seenAt} /> },
+                  { title: t('state.cache'), cell: (item) => (item.cache ? t('state.cacheSize', { size: size(item.cache.bytes), free: size(item.cache.freeBytes) }) : t('common.unknown')) },
                   { title: t('state.takes'), cell: (item) => (item.problem ? t(`state.problem.${item.problem}`) : t(item.agrees ? 'state.takesWork' : 'state.differs')) },
                 ]}
               />
@@ -78,7 +80,7 @@ export function StateTab() {
               items={[
                 [t('state.artifacts'), number.format(storage.artifacts)],
                 [t('state.size'), formatBytes(storage.bytes, i18n.language)],
-                [t('state.free'), storage.freeBytes === null ? t('common.unknown') : formatBytes(storage.freeBytes, i18n.language)],
+                [t('state.free'), size(storage.freeBytes)],
               ]}
             />
           </Section>

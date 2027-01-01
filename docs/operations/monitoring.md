@@ -31,7 +31,7 @@ set up the notification in your monitoring.
 | `agent_paused` | Calls of a provider are held back | System → Agents: credential, quota or a pause that ends by itself ([Agents](agents.md)) |
 | `server_failing` | An external server did not answer for a day | System → External sources → Check ([External context](context.md)) |
 | `delivery_failed` | A message or an approved issue could not be sent during the last day | `GET …/notifications` and `…/publications` name the reason: address, credential or permission ([Webhooks and messages](webhooks.md), [Issues](publishing.md)) |
-| `low_space` | Less than 2 GB is free for evidence | Free space or shorten the [retention](#retention) |
+| `low_space` | Less than 2 GB is free for evidence or for the mirrors of a process | System → State shows which disk. Free space, shorten the [retention](#retention) or `Sources__UnusedDays` |
 | `retention_late` | Expired files are still there after two days | The log of the Host; usually the rights of the directory |
 
 **A Host that does not run cannot raise an alert.** Watch `/health/ready` of the Host, the executor and the portal from outside.
@@ -50,6 +50,7 @@ Labels come from closed lists or from the settings of the installation, never fr
 | `auditmesh.agent.tokens` | `provider`, `type` | Only what the provider reported. It is not a price |
 | `auditmesh.context.call.duration` | `status` | Questions to external servers |
 | `auditmesh.artifacts.size`, `.free`, `.removed` | | Bytes of evidence, free bytes, removed files |
+| `auditmesh.sources.size`, `.free`, `.removed` | | Bytes of the mirrors of this process, free bytes, removed mirrors |
 | `auditmesh.sandbox.isolated` | | Executor: 0 means that it refuses jobs |
 | `auditmesh.sandbox.job.duration` | `recipe`, `outcome` | Executor |
 
@@ -70,10 +71,20 @@ job of the executor. The request that started the audit is linked. An error has 
 | Reports and evidence files | 180 days, `Retention__EvidenceDays` changes it for new files |
 | Evidence of a finding that is open, accepted or hidden | As long as the finding is in this state |
 | Findings with their history, runs, the audit trail | Without a limit |
-| Mirrors of repositories | Until you delete `Sources__CacheDirectory`; they are filled again |
+| Mirrors of repositories | [30 days after the last use](#mirrors-of-repositories) |
 
 The Host removes expired files every hour, at most 500 at a time. The row with the hash stays, and the API answers `410`. Backups have their own life:
 delete old ones yourself.
+
+### Mirrors of repositories
+
+Every process measures its mirrors every five minutes and removes those nobody has used for `Sources__UnusedDays`, 30 by default. So the mirror of a
+repository that left the settings, or got another address, goes by itself. A mirror in use is locked and stays, however old it is.
+
+- A removed mirror is fetched again when an audit needs it. A commit the server no longer hands out, for example after a rewritten branch,
+  is then lost: the next audit checks the whole repository, and a [repair](repairs.md) of that commit fails. Keep the days longer than your repairs wait.
+- The lock works between processes of one machine. Do not share the directory over a network.
+- The small `.lock` files stay. Delete them only together with the directory, while the Host is stopped.
 
 ## If a secret or source code got out
 

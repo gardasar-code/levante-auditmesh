@@ -15,7 +15,7 @@ internal sealed class PostgresWorkerStore(AuditMeshDbContext database) : IWorker
     {
         await database.Workers.Where(row => row.SeenAt < process.SeenAt.AddDays(-1)).ExecuteDeleteAsync(ct);
         if (await database.Workers.Where(row => row.Id == process.Id).ExecuteUpdateAsync(
-            set => set.SetProperty(static row => row.SeenAt, process.SeenAt).SetProperty(static row => row.Problem, process.Problem), ct) == 0)
+            set => set.SetProperty(static row => row.SeenAt, process.SeenAt).SetProperty(static row => row.Problem, process.Problem).SetProperty(static row => row.Cache, process.Cache), ct) == 0)
         {
             database.Add(process);
             await database.SaveAsync(ct);
