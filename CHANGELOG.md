@@ -70,9 +70,9 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Mistakes in the settings:** the line of an unknown name with a hyphen or a space is right. Before, the line of the section around it was given. A local model found this through OpenCode in the audit of this repository (#107).
 - **Control characters in answers** are removed. Before, a single U+0000 from a model made the database refuse the whole answer, and the question was paid for again (#107).
 - **Doubt stays doubt:** the checking agent no longer confirms a defect whose condition depends on code it was not shown. An audit of this repository confirmed a crash on an empty list that is never empty (#107).
+- **Results are not lost:** code seen by a stopped run, or with a statement nobody checked, counts as not audited; a known finding is checked again after every change of its code; known findings beyond the limit are [named](docs/operations/findings.md) and make the audit partial. A short failure of the database no longer throws away the answer of an agent (#110).
 - **Instructions:** agents are told every requirement their answer is checked for. Before, a real model lost all defects it had found because it left `counterEvidence` empty. All files are checked again once (#107).
 - **Portal, results:** an audit says first how much was checked, groups what was not by reason and shows [every statement](docs/operations/portal.md#reading-the-screens) with the answer of the check, also in REST and MCP. Findings can be limited to one audit. The sections moved to the side, and waiting approvals are counted on every page (#109).
-- **Results are not lost:** code seen by a stopped run, or with a statement nobody checked, counts as not audited; a known finding is checked again after every change of its code; known findings beyond the limit are [named](docs/operations/findings.md) and make the audit partial. A short failure of the database no longer throws away the answer of an agent (#110).
 
 ### Security
 
