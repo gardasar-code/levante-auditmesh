@@ -68,6 +68,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
 - **Statements** shows everything agents claimed and what the independent check said. Only confirmed statements become findings. An
   **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide.
+- A waiting audit says at the top what it waits for: another audit of the same repository, a moment or a free process.
 - **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.

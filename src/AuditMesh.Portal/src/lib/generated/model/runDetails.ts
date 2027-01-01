@@ -8,10 +8,15 @@ import type { BudgetView } from './budgetView';
 import type { ReportView } from './reportView';
 import type { RunView } from './runView';
 import type { SnapshotView } from './snapshotView';
+import type { StageView } from './stageView';
+import type { WaitView } from './waitView';
 
 export interface RunDetails {
   run: RunView;
   snapshots: SnapshotView[];
   reports: ReportView[];
   budget: BudgetView;
+  /** In the order of the work. A stage without tasks has not begun. Later stages get their tasks from the earlier ones. */
+  stages: StageView[];
+  waiting?: null | WaitView;
 }

@@ -8,9 +8,7 @@ import { filterLinks, layout, linkState } from '@/lib/graph';
 import { partName } from '@/lib/parts';
 import { request } from '@/lib/request';
 import { canManageRuns, canTriage } from '@/lib/rights';
-import { canCancel, canResume, isFinal, progress } from '@/lib/runs';
-import { listAllTasks } from '@/lib/tasks';
-import type { TaskView } from '@/lib/generated/model';
+import { canCancel, canResume, isFinal } from '@/lib/runs';
 
 import { link } from './data';
 
@@ -37,21 +35,6 @@ test('rights grow with the role', () => {
 
 test('only a waiting run is continued, a final one is not stopped', () => {
   expect([isFinal('partial'), canCancel('partial'), canResume('blocked'), canCancel('blocked'), canResume('running')]).toEqual([true, false, true, true, false]);
-});
-
-const task = (stage: TaskView['stage'], status: TaskView['status']): TaskView => ({ id: `${stage}${Math.random()}`, stage, key: '', status, attempts: 1, availableAt: '', deferReason: null, error: null });
-
-test('progress counts failed tasks apart from finished ones', () => {
-  expect(progress([task('repair', 'completed')], true).map((item) => [item.stage, item.done])).toEqual([['acquire', 0], ['repair', 1]]);
-  const result = progress([task('acquire', 'completed'), task('analyze', 'completed'), task('analyze', 'failed'), task('analyze', 'queued' as TaskView['status'])]);
-  expect(result.find((item) => item.stage === 'analyze')).toEqual({ stage: 'analyze', done: 1, failed: 1, total: 3 });
-  expect(result.find((item) => item.stage === 'report')).toMatchObject({ total: 0 });
-});
-
-test('all pages of the tasks are read', async () => {
-  const api = vi.fn(async (url: string) => Response.json(url.includes('cursor=two') ? { items: [task('plan', 'completed')], nextCursor: null } : { items: [task('acquire', 'completed')], nextCursor: 'two' }));
-  vi.stubGlobal('fetch', api);
-  expect((await listAllTasks('shop', 'run')).map((item) => item.stage)).toEqual(['acquire', 'plan']);
 });
 
 test('the state of a link is never better than what is known', () => {

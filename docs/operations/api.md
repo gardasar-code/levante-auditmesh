@@ -14,7 +14,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 |---|---|
 | `/` | Repositories, groups, schedules, agents to choose from |
 | `/overview`, `/repositories` | The state in numbers for the last `days`; every repository with its last audit |
-| `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/resume` continues a blocked one, `/finish` ends it with the answers it has, `/cancel` throws them away |
+| `/runs`, `/runs/{id}` | Audits; one audit also has its budget, how far every stage is and what a waiting one waits for; `POST /runs` starts one, `/resume` continues a blocked one, `/finish` ends it with the answers it has, `/cancel` throws them away |
 | `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not; `/coverage` groups the units without a result by reason |
 | `/runs/{id}/statements` | What the agents said and what the check made of it; `status=inconclusive` lists what could not be decided |
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
