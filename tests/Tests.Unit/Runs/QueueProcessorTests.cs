@@ -96,6 +96,8 @@ public sealed class QueueProcessorTests
         public Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<AuditRun> ResumeRunAsync(Guid runId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<AuditRun?> FinishRunAsync(Guid runId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Lease(int failures = 0) : ITaskLease

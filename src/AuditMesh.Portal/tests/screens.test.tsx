@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './navigation';
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { FindingScreen } from '@/components/findings/FindingScreen';
@@ -117,6 +117,19 @@ test('a partial run says in numbers how much was checked and leads to the gaps a
   expect(screen.getByRole('link', { name: 'Show 2 findings of this audit' })).toHaveAttribute('href', '/w/shop/findings?status=all&run=run-1');
   expect(await screen.findByRole('link', { name: 'Undecided: 1, show the statements' })).toHaveAttribute('href', '/w/shop/runs/run-1?tab=statements&verdict=inconclusive');
   expect(screen.getByRole('link', { name: 'Audits' })).toHaveAttribute('href', '/w/shop/runs');
+});
+
+test('a blocked audit can end with what it has, but only when it has something', async () => {
+  const calls = runApi({ status: 'blocked', results: { checked: 2, units: 115, findings: 0 } }, { [`POST ${w}/runs/run-1/finish`]: { body: { id: 'run-1', status: 'queued' } } });
+  const user = show(runScreen);
+  await user.click(await screen.findByRole('button', { name: 'Finish with what is there' }));
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/finish'))).toBe(true));
+  cleanup();
+
+  runApi({ status: 'blocked', results: { checked: 0, units: 115, findings: 0 } });
+  show(runScreen);
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Finish with what is there' })).not.toBeInTheDocument();
 });
 
 test('a running audit does not call the work that is left a gap', async () => {

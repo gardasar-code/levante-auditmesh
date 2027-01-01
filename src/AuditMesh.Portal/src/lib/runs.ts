@@ -7,6 +7,8 @@ const final: readonly RunStatus[] = ['succeeded', 'partial', 'failed', 'cancelle
 export const isFinal = (status: RunStatus) => final.includes(status);
 export const canCancel = (status: RunStatus) => !isFinal(status);
 export const canResume = (status: RunStatus) => status === 'blocked' || status === 'deferred';
+/** Something was checked, so the audit can end with that. */
+export const canFinish = (run: RunView) => canResume(run.status) && (run.results?.checked ?? 0) > 0;
 
 /** A person, a schedule or a git server. */
 export function startedBy(run: RunView, t: TFunction): string {
