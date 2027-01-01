@@ -1,0 +1,8 @@
+{
+  "name": "auditmesh-agent-opencode",
+  "private": true,
+  "description": "Pins the version of the agent. The lock file pins its content.",
+  "dependencies": {
+    "opencode-ai": "1.19.6"
+  }
+}

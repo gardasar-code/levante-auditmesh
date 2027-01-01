@@ -37,6 +37,7 @@ public static class PipelineExtensions
         [ProviderCatalog.Codex] = typeof(CodexProvider),
         [ProviderCatalog.Claude] = typeof(ClaudeProvider),
         [ProviderCatalog.ModelServer] = typeof(ModelServerProvider),
+        [ProviderCatalog.OpenCode] = typeof(OpenCodeProvider),
     };
 
     /// <summary>The stages of an audit and everything they need except the database.</summary>

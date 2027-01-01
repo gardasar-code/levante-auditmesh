@@ -83,6 +83,30 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         Assert.DoesNotContain(Credential, executor.Log, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Should_Ask_Once_Without_Any_Tool_When_OpenCode_Runs()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var executor = await StartAsync("opencode", ct);
+        var before = (await setup.ReadLastAsync(ct)).TryGetProperty("calls", out var calls) ? calls.GetInt32() : 0;
+
+        var events = await AskAsync(executor, "opencode", "answer", ct);
+
+        Assert.Equal([new AgentEvent.Started("1.19.6", null), new AgentEvent.UsageChanged(new AgentUsage(100, 40, 7)), new AgentEvent.Output(Answer), new AgentEvent.Completed()], events);
+        var request = await setup.ReadLastAsync(ct);
+        var body = request.GetProperty("body");
+        // By itself the program would ask for a title of the conversation as well.
+        Assert.Equal(before + 1, request.GetProperty("calls").GetInt32());
+        Assert.Equal($"Bearer {Credential}", request.GetProperty("headers").GetProperty("authorization").GetString());
+        var messages = body.GetProperty("messages").EnumerateArray().Select(static item => (Role: item.GetProperty("role").GetString(), Text: item.GetProperty("content").GetString()!)).ToList();
+        Assert.Equal(["system", "user"], messages.Select(static item => item.Role));
+        Assert.StartsWith(Rules, messages[0].Text, StringComparison.Ordinal);
+        Assert.Contains(AgentAnswer.Schema<CandidateBatch>(), messages[0].Text, StringComparison.Ordinal);
+        Assert.Equal(Question, messages[1].Text.Trim());
+        Assert.False(body.TryGetProperty("tools", out _));
+        Assert.DoesNotContain(Credential, executor.Log, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("codex", "account", AgentFailureKind.Authentication, false)]
     [InlineData("codex", "quota", AgentFailureKind.Quota, false)]
@@ -106,6 +130,15 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [InlineData("modelserver", "unknown", AgentFailureKind.Unsupported, false)]
     [InlineData("modelserver", "outage", AgentFailureKind.Unavailable, false)]
     [InlineData("modelserver", "cut", AgentFailureKind.Unavailable, false)]
+    [InlineData("opencode", "account", AgentFailureKind.Authentication, false)]
+    [InlineData("opencode", "quota", AgentFailureKind.Quota, false)]
+    [InlineData("opencode", "rate", AgentFailureKind.RateLimit, true)]
+    [InlineData("opencode", "filtered", AgentFailureKind.Refusal, false)]
+    [InlineData("opencode", "length", AgentFailureKind.Malformed, false)]
+    [InlineData("opencode", "long", AgentFailureKind.TooLong, false)]
+    [InlineData("opencode", "unknown", AgentFailureKind.Unsupported, false)]
+    [InlineData("opencode", "outage", AgentFailureKind.Unavailable, false)]
+    [InlineData("opencode", "cut", AgentFailureKind.Unavailable, false)]
     public async Task Should_Name_The_Failure_And_Not_Repeat_When_The_Provider_Fails(string agent, string model, AgentFailureKind kind, bool knowsWhen)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -122,6 +155,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [Theory]
     [InlineData("codex")]
     [InlineData("claude")]
+    [InlineData("opencode")]
     public async Task Should_Complete_Without_An_Answer_When_The_Model_Refuses(string agent)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -137,6 +171,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [InlineData("codex")]
     [InlineData("claude")]
     [InlineData("modelserver")]
+    [InlineData("opencode")]
     public async Task Should_Stop_The_Agent_When_The_Provider_Is_Silent(string agent)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -150,6 +185,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [InlineData("codex")]
     [InlineData("claude")]
     [InlineData("modelserver")]
+    [InlineData("opencode")]
     public async Task Should_Stop_The_Agent_When_The_Call_Is_Cancelled(string agent)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -170,6 +206,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
     [Theory]
     [InlineData("codex", "0.180.0")]
     [InlineData("claude", "2.1.358")]
+    [InlineData("opencode", "1.19.6")]
     public async Task Should_Pass_The_Rehearsal_When_The_Program_Is_The_Real_One(string agent, string version)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -226,6 +263,11 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
             settings["Provider:Prefix"] = "";
         }
 
+        if (agent == "opencode")
+        {
+            settings["Provider:SingleCall"] = "true";
+        }
+
         if (updates)
         {
             settings["Updates:Program"] = agent;
@@ -244,6 +286,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         {
             "codex" => new CodexProvider(executor.Client, TimeProvider.System),
             "claude" => new ClaudeProvider(executor.Client),
+            "opencode" => new OpenCodeProvider(executor.Client, TimeProvider.System),
             _ => new ModelServerProvider(executor.Client, TimeProvider.System),
         };
         await foreach (var item in provider.ExecuteAsync(
@@ -285,7 +328,7 @@ public sealed class AgentTests(ExecutorImage image, AgentTests.Setup setup) : IC
         {
             var ct = TestContext.Current.CancellationToken;
             await File.WriteAllTextAsync(CredentialFile, Credential, ct);
-            foreach (var agent in (string[])["codex", "claude"])
+            foreach (var agent in (string[])["codex", "claude", "opencode"])
             {
                 Images[agent] = await ExecutorImage.DockerAsync(ct, "build", "--quiet", Path.Combine(ExecutorImage.Root, "build", "agents", agent));
             }

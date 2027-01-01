@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Executor;
 
@@ -158,6 +159,11 @@ internal sealed record Recipe
             yield return "a limit is missing or out of range.";
         }
 
+        if ((name == AgentProgram.OpenCode || Updates?.Program == AgentProgram.OpenCode) && Provider?.SingleCall != true)
+        {
+            yield return "OpenCode repeats failed calls by itself: Provider:SingleCall=true is required.";
+        }
+
         if (Updates is not null && Provider is null)
         {
             yield return "Updates are for agents, and an agent needs a Provider.";
@@ -193,6 +199,12 @@ internal sealed record ProviderAccess
 
     /// <summary>The service is in the own network: a private address and plain http are allowed.</summary>
     public bool Private { get; init; }
+
+    /// <summary>
+    /// One call for one job, and a failure is passed on in a form the program does not repeat (<see cref="ProviderFailure"/>). For programs
+    /// that repeat by themselves: only the queue knows about budgets and limits.
+    /// </summary>
+    public bool SingleCall { get; init; }
 
     public IEnumerable<string> Validate()
     {

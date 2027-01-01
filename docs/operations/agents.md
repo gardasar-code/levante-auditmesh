@@ -13,6 +13,7 @@ needs none of this: it calls no model.
 |---|---|---|
 | Codex CLI | 0.180.0 | API key of the OpenAI platform |
 | Claude Code | 2.1.358 | API key of the Claude platform |
+| OpenCode | 1.19.6 | Key of your model server, if it has one |
 | Model server | yours | Its key, if it has one |
 
 Subscriptions, ChatGPT and Claude, are not supported: their login would have to live inside the sandbox.
@@ -87,6 +88,30 @@ Agents__Limits__modelserver__ContextTokens=65536
 - The server should keep answers to a JSON schema (`response_format` with `json_schema`). An answer in another form is refused.
 - Small models find little and are often wrong. Compare them with the [evaluation](../development/evaluation.md) before you rely on them.
 
+## OpenCode
+
+The program [OpenCode](https://github.com/anomalyco/opencode) in front of the same kinds of servers. Prefer it to `modelserver` for models that
+think before they answer: `modelserver` asks for a strict schema, and many servers then cut the thinking off. OpenCode gets the schema as a
+part of its instructions. The folder is `build/agents/opencode`, the recipe has to be called `opencode`:
+
+```bash
+Executor__Recipes__opencode__Image=sha256:…
+Executor__Recipes__opencode__Command__0=run-agent
+Executor__Recipes__opencode__Environment__PROVIDER_KEY={token}
+Executor__Recipes__opencode__Provider__Url=http://models.internal.example:8000
+Executor__Recipes__opencode__Provider__Paths__0=/v1/chat/completions
+Executor__Recipes__opencode__Provider__Private=true              # only for a server in your network
+Executor__Recipes__opencode__Provider__SingleCall=true           # required
+Executor__Recipes__opencode__Provider__CredentialFile=/run/secrets/opencode
+```
+
+- The path is always `/v1/chat/completions`, the model and `Agents__Limits__opencode__ContextTokens` are set as for a
+  [model server](#model-server).
+- `SingleCall` lets a job ask the provider once. OpenCode repeats failed calls by itself, and no budget would know about them.
+- `Executor__Recipes__opencode__Environment__ANSWER_TOKENS` (16000) limits the answer together with the thinking.
+- **A server on the same machine.** The name `host.docker.internal` works with Docker Desktop. OrbStack gives it an address from `0.0.0.0/8`, and
+  the gateway refuses such addresses. Put a small proxy into a container and name its address.
+
 ## Enable an agent
 
 The settings of the Host. Both agents can be enabled:
@@ -109,7 +134,7 @@ Without further settings an agent stays at the version in its image. The executo
 
 ```bash
 Executor__StateDirectory=/var/lib/auditmesh-executor
-Executor__Recipes__codex__Updates__Program=codex       # or claude
+Executor__Recipes__codex__Updates__Program=codex       # or claude, opencode
 Executor__Recipes__codex__Updates__Policy=OnStart
 ```
 
@@ -122,7 +147,7 @@ Executor__Recipes__codex__Updates__Policy=OnStart
 
 - A package has to be signed by npm. Before it is used, the program has to pass a rehearsal with an invented provider: no call to a model, no
   credential. When something fails, the version that works stays.
-- Compatible means: from the version in the table above, below the next main version (Codex: below 1.0).
+- Compatible means: from the version in the table above, below the next main version (Codex: below 1.0, OpenCode: below 2.0).
 - A run keeps the version it began with. A running job is never touched.
 - `/api/v1/providers` shows the version and the last events. `/health/ready` of the executor says "Degraded" after a failed update.
 
@@ -142,16 +167,16 @@ or name its own key with `Executor__Registry__Keys__0__Id` and `__Key`.
 
 `/api/v1/providers`, the MCP server and the [portal](portal.md#system) show this list, also for agents that are not enabled.
 
-| | Codex | Claude Code | Model server |
-|---|---|---|---|
-| Has a default model | yes | yes | **no**, the workspace names one |
-| Says which model answered | **no** | yes | yes |
-| Keeps to the schema of the answer | yes | yes | **depends on the server** |
-| Reports tokens | yes | yes | **depends on the server**, otherwise the estimate counts |
-| Says when a limit ends | yes | **no** | if the server sends `Retry-After` |
-| Tells a refusal from a missing answer | **no** | yes | yes |
-| Refuses a question that is too long | yes | yes | **not always**, therefore `ContextTokens` |
-| Can be updated by AuditMesh | yes | yes | **no** |
+| | Codex | Claude Code | OpenCode | Model server |
+|---|---|---|---|---|
+| Has a default model | yes | yes | **no**, the workspace names one | **no**, the workspace names one |
+| Says which model answered | **no** | yes | **no** | yes |
+| Keeps to the schema of the answer | yes | yes | **depends on the model** | **depends on the server** |
+| Reports tokens | yes | yes | **depends on the server** | **depends on the server**, otherwise the estimate counts |
+| Says when a limit ends | yes | **no** | if the server sends `Retry-After` | if the server sends `Retry-After` |
+| Tells a refusal from a missing answer | **no** | yes | **no** | yes |
+| Refuses a question that is too long | yes | yes | **not always**, therefore `ContextTokens` | **not always**, therefore `ContextTokens` |
+| Can be updated by AuditMesh | yes | yes | yes | **no** |
 
 ## Who does what
 

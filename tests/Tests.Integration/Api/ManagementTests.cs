@@ -185,7 +185,7 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var providers = (await GetAsync("viewer", Api + "/providers")).EnumerateArray().ToDictionary(static item => Text(item, "id")!);
 
-        Assert.Equal(["claude", "codex", "fake", "modelserver"], providers.Keys.Order());
+        Assert.Equal(["claude", "codex", "fake", "modelserver", "opencode"], providers.Keys.Order());
         var server = providers["modelserver"];
         Assert.False(server.GetProperty("enabled").GetBoolean());
         Assert.Equal("api", Text(server, "kind"));

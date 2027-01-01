@@ -78,6 +78,9 @@ public sealed class UpdateTests : IDisposable
     [InlineData("claude", "2.1.357", false)]
     [InlineData("claude", "2.2.0", true)]
     [InlineData("claude", "3.0.0", false)]
+    [InlineData("opencode", "1.19.5", false)]
+    [InlineData("opencode", "1.20.0", true)]
+    [InlineData("opencode", "2.0.0", false)]
     public void Should_Know_Which_Versions_The_Adapter_Understands(string program, string version, bool supported) =>
         Assert.Equal(supported, AgentProgram.All[program].Supports(AgentProgram.ParseVersion(version)!));
 

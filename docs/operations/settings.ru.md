@@ -36,7 +36,7 @@ Host проверяет файл при запуске и **с неверным 
 | `notifications[]` | [Получатели](webhooks.ru.md#сообщения) коротких сообщений |
 | `schedules[]` | `cron` в формате Quartz с секундами, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` или `repositories`, `enabled` |
 
-Провайдеры: `fake`, который не вызывает модель, `codex`, `claude` и `modelserver`. Последнему нужна `model`. Настоящих нужно ещё [включить](agents.ru.md#как-включить-агента) в установке.
+Провайдеры: `fake`, который не вызывает модель, `codex`, `claude`, `opencode` и `modelserver`. Двум последним нужна `model`. Настоящих нужно ещё [включить](agents.ru.md#как-включить-агента) в установке.
 
 ## Доступ к исходникам
 

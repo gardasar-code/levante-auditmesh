@@ -152,6 +152,15 @@ internal sealed class ModelServer : IAsyncDisposable
         if (question.Path == "/v1/chat/completions")
         {
             var messages = body.GetProperty("messages");
+            if (body.TryGetProperty("stream", out var stream) && stream.GetBoolean())
+            {
+                var delta = new { content = await AskAsync(Content(messages[0]), Content(messages[1])) };
+                return (200, "text/event-stream", string.Concat(((object[])[
+                    new { id = "c1", model = "local-1", choices = new[] { new { index = 0, delta, finish_reason = "stop" } } },
+                    new { id = "c1", model = "local-1", choices = Array.Empty<object>(), usage = new { prompt_tokens = question.Body.Length / 4, completion_tokens = 7, total_tokens = (question.Body.Length / 4) + 7 } }])
+                    .Select(static chunk => $"data: {JsonSerializer.Serialize(chunk)}\n\n").Append("data: [DONE]\n\n")));
+            }
+
             return (200, "application/json", JsonSerializer.Serialize(new
             {
                 model = "local-1",

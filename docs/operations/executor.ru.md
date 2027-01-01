@@ -59,6 +59,7 @@ dotnet src/AuditMesh.Executor/bin/Release/net11.0/Levante.AuditMesh.Executor.dll
 | `Provider__CredentialFile` | обязателен | Файл с учётными данными. В песочницу они не попадают |
 | `Provider__Header`, `Provider__Prefix` | `Authorization`, `Bearer ` | В каком виде их ждёт провайдер |
 | `Provider__Private` | `false` | Сервис в вашей сети: разрешены внутренний адрес и http |
+| `Provider__SingleCall` | `false` | Один вызов на задание, а сбой передаётся программе в виде, который она не повторяет. Обязательно для [OpenCode](agents.ru.md#opencode) |
 
 Файлы задания лежат в `/input`, только для чтения.
 

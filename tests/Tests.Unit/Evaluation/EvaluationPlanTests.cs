@@ -54,6 +54,7 @@ public sealed class EvaluationPlanTests
     [InlineData("\"maxTotalTokens\": 5000000", "\"maxTotalTokens\": 10", "maxTotalTokens")]
     [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion")]
     [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"repetitions\": 0", "repetitions")]
+    [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"parallel\": 17", "parallel")]
     [InlineData("\"name\": \"crossed\"", "\"name\": \"same\"", "names")]
     [InlineData("\"executor\": { \"url\": \"http://127.0.0.1:5300\", \"tokenFile\": \"token\" },", "", "executor")]
     public void Should_Say_What_Is_Wrong_When_A_Plan_Cannot_Run(string old, string replacement, string expected) =>
