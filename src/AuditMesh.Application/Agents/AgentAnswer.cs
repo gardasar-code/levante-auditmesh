@@ -18,6 +18,19 @@ public static class AgentAnswer
     private const int MaxCandidates = 50;
     private const int MaxAnchorLines = 200;
 
+    /// <summary>
+    /// What <see cref="ParseCandidates"/> demands and the schema cannot say. The agent is told all of it: a requirement it does not know costs
+    /// the whole answer. A change here needs a new version of the profiles.
+    /// </summary>
+    internal static IReadOnlyList<string> CandidateRequirements { get; } =
+    [
+        "`counterEvidence` of every candidate has at least one entry: an objection you looked for, and why it does not hold.",
+        $"`evidence` of every candidate has 1 to {MaxItems} places that exist in the documents, each with at most {MaxAnchorLines} lines.",
+        "At least one place of every candidate has a `symbol`: the plain name of the declaration these lines belong to, for example the method, without parameters. Where you are not sure, `symbol` is null.",
+        $"`title` has at most {MaxTitle} characters.",
+        $"`assumptions`, `counterEvidence` and `openQuestions` have at most {MaxItems} entries, `candidates` at most {MaxCandidates}.",
+    ];
+
     private static readonly JsonSerializerOptions Options = new(AuditMeshJson.Options)
     {
         AllowDuplicateProperties = false,
