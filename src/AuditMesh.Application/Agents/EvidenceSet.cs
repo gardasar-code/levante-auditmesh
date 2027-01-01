@@ -124,12 +124,21 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
     }
 
     /// <summary>Files of one repository and its documentation, which can explain what is intended.</summary>
+    /// <param name="sources">Where the files are.</param>
+    /// <param name="workspace">Their workspace.</param>
+    /// <param name="repository">Their repository.</param>
+    /// <param name="snapshot">Their commit.</param>
+    /// <param name="subjects">What is to be analyzed.</param>
+    /// <param name="ct">Stops the reading.</param>
+    /// <param name="related">Code that helps to understand it, the most important first.</param>
     public static async Task<IReadOnlyList<EvidenceDocument>> ReadAsync(
-        ISourceStore sources, WorkspaceId workspace, RepositorySettings repository, RunSnapshot snapshot, IReadOnlyCollection<string> subjects, CancellationToken ct)
+        ISourceStore sources, WorkspaceId workspace, RepositorySettings repository, RunSnapshot snapshot, IReadOnlyCollection<string> subjects, CancellationToken ct,
+        IReadOnlyList<string>? related = null)
     {
         var entries = await sources.ListAsync(workspace, repository, snapshot.Commit, ct);
         var wanted = subjects.ToHashSet(StringComparer.Ordinal);
-        List<SourceEntry> selected = [.. entries.Where(entry => entry.Kind == SourceEntryKind.File && wanted.Contains(entry.Path)), .. Documentation(entries, wanted, repository.Exclude)];
+        List<SourceEntry> selected = [.. entries.Where(entry => entry.Kind == SourceEntryKind.File && wanted.Contains(entry.Path)),
+            .. Related(entries, wanted, repository.Exclude, related ?? []), .. Documentation(entries, wanted, repository.Exclude)];
         List<EvidenceDocument> documents = [];
         await foreach (var (entry, bytes) in sources.ReadAsync(workspace, repository, selected, ct))
         {
@@ -139,15 +148,26 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
         return documents;
     }
 
-    /// <summary>What can explain the intention of the code. Excluded files are never sent, whatever they are.</summary>
+    internal static IReadOnlyList<SourceEntry> Related(IReadOnlyList<SourceEntry> entries, IReadOnlySet<string> subjects, IReadOnlyList<string> exclude, IReadOnlyList<string> related)
+    {
+        var files = entries.Where(static entry => entry.Kind == SourceEntryKind.File).ToDictionary(static entry => entry.Path, StringComparer.Ordinal);
+        return Limit(related.Where(path => !subjects.Contains(path)).Select(path => files.GetValueOrDefault(path)).OfType<SourceEntry>(), exclude);
+    }
+
+    /// <summary>What can explain the intention of the code.</summary>
     internal static IReadOnlyList<SourceEntry> Documentation(IReadOnlyList<SourceEntry> entries, IReadOnlySet<string> subjects, IReadOnlyList<string> exclude)
     {
-        List<GlobPattern> excluded = [.. exclude.Select(static pattern => new GlobPattern(pattern))];
         var paths = entries.Select(static entry => entry.Path).ToHashSet(StringComparer.Ordinal);
+        return Limit(entries.Where(entry => entry.Kind == SourceEntryKind.File && !subjects.Contains(entry.Path) && IsDocumentation(entry.Path, paths)), exclude);
+    }
+
+    /// <summary>Excluded files are never sent, whatever they are.</summary>
+    private static List<SourceEntry> Limit(IEnumerable<SourceEntry> entries, IReadOnlyList<string> exclude)
+    {
+        List<GlobPattern> excluded = [.. exclude.Select(static pattern => new GlobPattern(pattern))];
         List<SourceEntry> selected = [];
         long size = 0;
-        foreach (var entry in entries.Where(entry => entry.Kind == SourceEntryKind.File && !subjects.Contains(entry.Path) && IsDocumentation(entry.Path, paths)
-            && !excluded.Any(pattern => pattern.IsMatch(entry.Path))))
+        foreach (var entry in entries.Where(entry => !excluded.Any(pattern => pattern.IsMatch(entry.Path))))
         {
             if (size + entry.Size <= MaxContextBytes)
             {

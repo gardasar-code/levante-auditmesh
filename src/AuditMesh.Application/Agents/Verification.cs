@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Security;
+using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -106,7 +107,7 @@ public sealed record EvidenceFile(int SchemaVersion, string Rule, IReadOnlyList<
 /// </summary>
 public sealed class VerifyHandler(
     ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactStore artifacts, ArtifactService storage, ISymbolReader symbols,
-    IFindingStore findings, AgentRunner agents, Reproducer reproducer) : IStageHandler
+    IFindingStore findings, FactsView facts, AgentRunner agents, Reproducer reproducer) : IStageHandler
 {
     public RunStage Stage => RunStage.Verify;
 
@@ -327,7 +328,10 @@ public sealed class VerifyHandler(
             await (candidate.FindingId is null ? candidates.UpdateAsync(candidate, token) : candidates.AddAsync([candidate], token));
         });
 
-    /// <summary>The quoted files and the rest of the unit: a guard is often in a neighboring file.</summary>
+    /// <summary>
+    /// The quoted files, the rest of the unit and what the compiler connects with the quoted places. A guard is often in another file: a value can
+    /// have a type that no wrong one fits into, and a caller can have checked it.
+    /// </summary>
     private async Task<EvidenceSet> ReadAsync(AuditRun run, Candidate candidate, CandidateDetails details, CancellationToken ct)
     {
         var settings = WorkspaceSettings.FromJson(run.Configuration);
@@ -340,7 +344,8 @@ public sealed class VerifyHandler(
             if (paths.Count > 0)
             {
                 documents.AddRange(await EvidenceSet.ReadAsync(
-                    sources, run.Workspace, settings.Repositories.First(item => item.Id == snapshot.Repository), snapshot, paths, ct));
+                    sources, run.Workspace, settings.Repositories.First(item => item.Id == snapshot.Repository), snapshot, paths, ct,
+                    await facts.FindRelatedAsync(run, snapshot.Repository, details.Anchors, ct)));
             }
         }
 
