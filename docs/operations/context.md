@@ -91,7 +91,7 @@ settings.
 ## What leaves the installation
 
 Only the values of `arguments`. There is no placeholder for source code. Commits and directories are possible for `code` only. The name of a
-contract comes from the audited code. The server gets its own credential and never the one of a caller, and two servers cannot share one.
+contract comes from the audited code. The server gets its own credential and never the one of a caller, and two addresses cannot share one, not even in different workspaces.
 
 ## What a run does with the answers
 

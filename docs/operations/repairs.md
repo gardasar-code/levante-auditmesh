@@ -50,8 +50,8 @@ Everything is on the page of the finding under "Repair", and in the API:
 | `failed` | There is no repair. Often the agent says that no small and safe one exists |
 | `approved` | It is being published. With a reason: it was tried and will be tried again |
 | `published` | A branch `auditmesh/repair-…` and a draft of a request exist |
-| `outdated` | The branch or the finding has changed. Let the finding be checked again and ask for a new repair |
-| `blocked` | A person has to correct a credential, a permission or the settings, then `/retry` |
+| `outdated` | The branch or the finding has changed, and nothing is outside. Let the finding be checked again and ask for a new repair |
+| `blocked` | A person has to act, the reason says how: correct a credential, a permission or the settings, then `/retry`; or `/withdraw`, when something can be outside already |
 | `withdrawing`, `withdrawn` | It was refused, or taken back |
 
 | Result of the test | |
@@ -60,15 +60,17 @@ Everything is on the page of the finding under "Repair", and in the API:
 | `stillFails` | The defect is still there |
 | `inconclusive`, `notTested` | No usable result, or the finding has no test |
 
-**Taking it back.** `POST /patches/{id}/withdraw` closes the request and removes the branch. A branch with commits of other people stays. A merged
-change can only be reverted in the repository.
+**Taking it back.** `POST /patches/{id}/withdraw` closes the request and removes the branch. This also works after an attempt that
+failed half way. A branch with commits of other people stays. A merged change can only be reverted in the repository.
 
 ## Limits
 
-- One repository, up to 5 source files and 200 lines, only files of the evidence. Builds, pipelines, configuration and tests are never changed.
+- One repository, up to 5 source files and 200 lines, only files of the evidence. Files that are known as tests, configuration or
+  parts of builds and pipelines are refused. A tool of yours can use a file with an ordinary name: look at the path, too.
 - Only the test of the finding runs, not the whole suite. Your pipeline has to do that.
 - The changed code could influence the report of the test. **Review the change like that of a stranger.**
 - The branch must be at the same commit as the finding. On a busy branch that takes several attempts.
+- The approval is for the server, the project and the branch in the settings. When one of them changes, the patch is blocked.
 - Lines with removed credentials are hidden in the diff, too.
 - AuditMesh does not follow what happens to the request afterwards.
 - There are no MCP tools for repairs.

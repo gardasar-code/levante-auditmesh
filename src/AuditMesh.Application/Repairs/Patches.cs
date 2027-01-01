@@ -253,14 +253,16 @@ public sealed class Patches(
             {
                 Status = patch switch
                 {
-                    { Status: PatchStatus.Proposed } or { Status: PatchStatus.Approved, Attempts: 0 } => PatchStatus.Withdrawn,
-                    // An attempt without an answer can have written the branch.
+                    { Status: PatchStatus.Proposed } or { Status: PatchStatus.Approved, Fencing: 0 } => PatchStatus.Withdrawn,
+                    // Once an attempt has begun, something of it can be outside, whatever the attempt said.
                     { Status: PatchStatus.Approved or PatchStatus.Published or PatchStatus.Blocked } => PatchStatus.Withdrawing,
                     _ => throw new InvalidCommandException("There is nothing to withdraw."),
                 },
                 WithdrawnBy = access.Actor,
                 WithdrawnAt = now,
                 AvailableAt = now,
+                // A worker that is late can store nothing any more.
+                LeaseExpiresAt = null,
                 Attempts = 0,
                 Reason = null,
             });
@@ -369,5 +371,5 @@ public sealed class Patches(
     }
 
     private string? Describe(RepositorySettings repository) =>
-        repository.Repair?.Publish is { } target ? publishers.First(item => item.Kind == target.Kind).Describe(target) : null;
+        repository.Repair?.Publish is { } target ? PatchDestination.Of(publishers.First(item => item.Kind == target.Kind), target, repository.Branch) : null;
 }

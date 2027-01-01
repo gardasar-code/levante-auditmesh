@@ -29,7 +29,20 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
 
         Unique(file.Workspaces.Select(static item => item.Id.Value), "workspaces", problems);
         var workspaces = file.Workspaces.Select((section, index) => Workspace(section, file.Defaults, $"workspaces[{index}]", problems)).ToList();
+        Credentials(file, problems);
         return problems.Count == 0 ? new SettingsResult(workspaces, []) : new SettingsResult([], problems);
+    }
+
+    /// <summary>A server must not see the credential of another one, whoever uses it.</summary>
+    private static void Credentials(SettingsFile file, List<SettingsProblem> problems)
+    {
+        var servers = file.Workspaces.SelectMany(static (section, index) => section.ContextServers.Select(server => (Server: server, Path: $"workspaces[{index}].contextServers")))
+            .Where(static item => item.Server.CredentialsRef is not null);
+        foreach (var group in servers.GroupBy(static item => item.Server.CredentialsRef)
+            .Where(static group => group.Select(static item => item.Server.Url.TrimEnd('/')).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any()))
+        {
+            problems.Add(new(group.First().Path, $"The credential '{group.Key!.Value.Name}' is used for several servers. Every server needs its own."));
+        }
     }
 
     private WorkspaceSettings Workspace(WorkspaceSection section, DefaultsSection file, string path, List<SettingsProblem> problems)
@@ -123,13 +136,6 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         foreach (var (server, index) in section.ContextServers.Select(static (item, index) => (item, index)))
         {
             Context(server, known, $"{path}.contextServers[{index}]", problems);
-        }
-
-        // A server must not see the credential of another one.
-        foreach (var group in section.ContextServers.Where(static item => item.CredentialsRef is not null).GroupBy(static item => item.CredentialsRef)
-            .Where(static group => group.Select(static item => Uri.TryCreate(item.Url, UriKind.Absolute, out var url) ? url.Authority : item.Url).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any()))
-        {
-            problems.Add(new($"{path}.contextServers", $"The credential '{group.Key!.Value.Name}' is used for several servers. Every server needs its own."));
         }
 
         Unique(section.AlertSources.Select(static item => item.Id), $"{path}.alertSources", problems);

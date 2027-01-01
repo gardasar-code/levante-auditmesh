@@ -49,6 +49,20 @@ public sealed class QueueTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Store_No_Result_When_The_Schema_Was_Changed_During_The_Work()
+    {
+        await StartAsync("one", Api);
+        var claimed = (await ClaimAsync())!;
+        await DoAsync<AuditMeshDbContext, int>(static (database, ct) => database.Database.ExecuteSqlAsync(
+            $"""INSERT INTO auditmesh.migrations ("MigrationId", "ProductVersion") VALUES ('99991231000000_Newer', '99')""", ct));
+        var written = false;
+
+        Assert.False(await FinishAsync(claimed, new TaskOutcome.Completed(Commit: _ => { written = true; return Task.CompletedTask; })));
+
+        Assert.False(written);
+    }
+
+    [Fact]
     public async Task Should_Be_Partial_When_One_Unit_Failed_Or_Left_A_Gap()
     {
         var run = await StartAsync("one", Api);

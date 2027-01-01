@@ -27,7 +27,7 @@ source also needs somebody who has looked at its license, its version and what i
 3. The settings are the registry. Nothing is searched for, downloaded or installed, and AuditMesh recommends no server.
 4. An approval covers the address, the kind, the version of the server, the digest of the description, the arguments and the repositories. Any
    difference between a run and the current settings, or the end of the approval, means that nothing is asked. The run is partial then.
-5. Every server has a credential of its own. The settings are refused when two servers share one.
+5. Every server has a credential of its own. The settings are refused when two addresses share one, in any workspaces.
 6. Questions about files are asked once per repository, or once per directory, and never once per file. So their number stays small.
 7. The answers reach the agent as data, with a text that says what they are worth. The questions without answers stay exactly as they were. The
    verifier gets nothing.

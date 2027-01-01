@@ -12,7 +12,7 @@ internal abstract class RestPatchPublisher : IPatchPublisher
 {
     public abstract PublishKind Kind { get; }
 
-    public string Describe(RepairPublishSettings target) => ProjectClient.Describe(target);
+    public string Describe(RepairPublishSettings target) => ProjectClient.DescribeAddress(target);
 
     public async Task<PublishedPatch> PublishAsync(RepairPublishSettings target, PatchContent patch, CancellationToken ct)
     {
@@ -47,7 +47,7 @@ internal abstract class RestPatchPublisher : IPatchPublisher
         return new PublishedPatch(request.Id, ProjectClient.CheckUrl(request.Url), commit);
     }
 
-    public async Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, string? commit, CancellationToken ct)
+    public async Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, PatchContent? patch, string? commit, CancellationToken ct)
     {
         await CheckProjectAsync(target, ct);
         var request = await FindRequestAsync(target, baseBranch, branch, ct);
@@ -66,7 +66,8 @@ internal abstract class RestPatchPublisher : IPatchPublisher
             return PatchRemoval.Removed;
         }
 
-        if (head != commit)
+        // An attempt that failed half way left a branch whose commit nobody noted. Then its content tells whose it is.
+        if (commit is null ? patch is null || !await IsOursAsync(target, patch, head, ct) : head != commit)
         {
             return PatchRemoval.BranchKept;
         }

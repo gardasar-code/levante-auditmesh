@@ -34,9 +34,11 @@ in a [review of their own](../security/remediation.md).
 5. The patch is an artifact: commit, git ids of every file before and after, edits, result of the test, destination. An administrator
    approves its SHA-256 within seven days. The right is called `Remediate`.
 6. Before publishing, everything is checked again: the settings, the finding, the hash, the files, and that the branch is still at this commit.
-   Any difference ends the patch as outdated.
+   Any difference ends the patch as outdated. After an earlier attempt it is blocked instead, because a branch or a request can exist that
+   somebody has to take back. The destination in the approval is the server, the project and the branch the request asks to change.
 7. The publisher creates one new branch and one request. It has no code to merge, to force a push or to change a branch that exists.
-8. Withdrawing closes the request and removes the branch, but only while its last commit is ours. After a merge nothing is undone.
+8. Withdrawing closes the request and removes the branch, but only while its last commit is ours. When an attempt ended
+   before the commit was noted, the content of the branch decides. After a merge nothing is undone.
 9. MCP clients cannot ask for, approve or publish a repair. They usually are agents themselves.
 
 ## Consequences

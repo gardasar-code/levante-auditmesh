@@ -175,6 +175,23 @@ public sealed class SettingsTests
         Assert.Contains("\"secret:git-read\"", workspace.ToJson(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://one.example/mcp", "https://one.example/mcp", 0)]
+    [InlineData("https://one.example/mcp", "https://two.example/mcp", 1)]
+    [InlineData("https://one.example/a", "https://one.example/b", 1)]
+    public void Should_Refuse_A_Credential_For_Two_Servers_When_They_Are_In_Different_Workspaces(string first, string second, int problems)
+    {
+        var text = $$"""
+            {{Minimal}}
+                contextServers: [{ id: x, url: "{{first}}", credentialsRef: "secret:one" }]
+              - id: other
+                repositories: [{ id: api, source: { kind: local, path: /sources/other } }]
+                contextServers: [{ id: x, url: "{{second}}", credentialsRef: "secret:one" }]
+            """;
+
+        Assert.Equal(problems, Read(text).Problems.Count);
+    }
+
     [Fact]
     public void Should_Write_And_Ask_Nobody_When_Nothing_Was_Switched_On()
     {

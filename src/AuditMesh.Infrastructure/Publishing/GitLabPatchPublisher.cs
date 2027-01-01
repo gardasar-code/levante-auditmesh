@@ -75,8 +75,8 @@ internal sealed class GitLabPatchPublisher(ProjectClient client) : RestPatchPubl
     {
         var found = await client.SendAsync<List<Request>>(
             target, HttpMethod.Get, $"{PathOf(target)}/merge_requests?state=all&source_branch={Uri.EscapeDataString(branch)}&target_branch={Uri.EscapeDataString(baseBranch)}", null, ct);
-        // The filter is not trusted alone: without it the answer would be any request.
-        return found.Find(item => item.SourceBranch == branch) is { } request ? Show(request) : null;
+        // The filter is not trusted alone: without it the answer would be any request. And everybody can name a branch of a fork like ours.
+        return found.Find(item => item.SourceBranch == branch && item.SourceProjectId is { } source && source == item.TargetProjectId) is { } request ? Show(request) : null;
     }
 
     /// <summary>GitLab marks a draft in the title.</summary>
@@ -121,5 +121,5 @@ internal sealed class GitLabPatchPublisher(ProjectClient client) : RestPatchPubl
 
     private sealed record Change(string OldPath, string NewPath, string? AMode, string? BMode);
 
-    private sealed record Request(long Iid, string WebUrl, string State, string SourceBranch);
+    private sealed record Request(long Iid, string WebUrl, string State, string SourceBranch, long? SourceProjectId, long? TargetProjectId);
 }

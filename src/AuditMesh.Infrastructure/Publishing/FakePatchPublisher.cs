@@ -21,7 +21,7 @@ public sealed class FakePatchPublisher : IPatchPublisher
         return Task.FromResult(new PublishedPatch(patch.Branch, $"https://git.invalid/{patch.Branch}", patch.Files[0].AfterId));
     }
 
-    public Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, string? commit, CancellationToken ct)
+    public Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, PatchContent? patch, string? commit, CancellationToken ct)
     {
         _branches.TryRemove(branch, out _);
         return Task.FromResult(PatchRemoval.Removed);

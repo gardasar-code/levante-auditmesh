@@ -107,7 +107,8 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
             var run = await LockRunAsync(task.RunId, token);
             // A renewal does not lock the run, so the row of the task is locked too.
             var current = await database.Tasks.FromSql($"SELECT * FROM auditmesh.tasks WHERE id = {task.Id} FOR UPDATE").SingleAsync(token);
-            if (current.Status != AuditTaskStatus.Leased || current.Fencing != task.Fencing)
+            // After an upgrade the result belongs to the old schema. Another process does the task again when the lease has ended.
+            if (current.Status != AuditTaskStatus.Leased || current.Fencing != task.Fencing || !await database.IsCurrentAsync(token))
             {
                 return false;
             }
