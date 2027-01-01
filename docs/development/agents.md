@@ -18,6 +18,9 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
   is never sent. Documentation that the model has no room for is left out, code never is. Documentation stands first in
   the question, so a server that remembers the beginning of a question reads it once for all units.
 - Values that look like credentials are removed from the evidence. The number of lines does not change.
+- **Reasons stand before conclusions in every schema.** A model writes its answer from the beginning to the end, and one that is held to a schema
+  has no other place to think. Without `considered` a real model answered 45 of 45 questions about this repository with "nothing" in 24 tokens.
+  The notes are stored with the task. They are an opinion and never evidence.
 - An answer is refused as a whole when something is missing, unknown, repeated or too long. The message names the place, not the value.
 - Whatever is refused is told first. What the schema cannot say stands in the instructions: `AgentAnswer.CandidateRequirements` for an analysis,
   the prompts for the rest. A new requirement needs a line there and a new version of the profiles or of the prompt.

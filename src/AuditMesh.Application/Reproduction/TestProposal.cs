@@ -12,11 +12,11 @@ public sealed partial record TestProposal
 
     public required int SchemaVersion { get; init; }
 
-    /// <summary>False: a test cannot show this defect here.</summary>
-    public required bool Feasible { get; init; }
-
     /// <summary>What the test shows, or why there is none.</summary>
     public required string Reason { get; init; }
+
+    /// <summary>False: a test cannot show this defect here.</summary>
+    public required bool Feasible { get; init; }
 
     /// <summary>Only the name. The directory comes from the settings.</summary>
     public string? FileName { get; init; }

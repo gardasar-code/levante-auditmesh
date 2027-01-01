@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Repairs;
+using Levante.AuditMesh.Application.Reproduction;
 using Levante.AuditMesh.Domain;
 
 namespace Levante.AuditMesh.Tests.Unit.Agents;
@@ -96,6 +98,18 @@ public sealed class AgentAnswerTests
         Assert.Contains("counterEvidence", candidate["required"]!.AsArray().Select(static item => item!.GetValue<string>()));
         Assert.Contains("medium", candidate["properties"]!["severity"]!["enum"]!.AsArray().Select(static item => item!.GetValue<string>()));
         Assert.Equal("string", candidate["properties"]!["evidence"]!["items"]!["properties"]!["repository"]!["type"]!.GetValue<string>());
+    }
+
+    /// <summary>A model that is held to a schema writes its conclusion where the schema has it, with or without reasons.</summary>
+    [Fact]
+    public void Should_Ask_For_The_Reasons_Before_The_Conclusion_When_The_Schema_Is_Made()
+    {
+        Assert.Equal(["schemaVersion", "considered", "candidates"], Names<CandidateBatch>().Take(3));
+        Assert.Equal(["schemaVersion", "reasoning", "verdict"], Names<VerificationAnswer>().Take(3));
+        Assert.Equal(["schemaVersion", "reason", "feasible"], Names<TestProposal>().Take(3));
+        Assert.Equal(["schemaVersion", "reason", "feasible"], Names<RepairProposal>().Take(3));
+
+        static IEnumerable<string> Names<T>() => JsonNode.Parse(AgentAnswer.Schema<T>())!["properties"]!.AsObject().Select(static item => item.Key);
     }
 
     /// <summary>What providers accept that hold the model to a schema.</summary>
