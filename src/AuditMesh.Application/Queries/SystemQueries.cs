@@ -2,6 +2,7 @@ using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Application.Workers;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
@@ -52,7 +53,8 @@ public sealed record QueueState(int Waiting, int Later, int Running, int Lost, D
 /// <param name="SeenAt">When it said last that it works.</param>
 /// <param name="Problem">Why it takes no work.</param>
 /// <param name="Agrees">It has the same version and the same common limits as the process that was started last.</param>
-public sealed record WorkerView(string Name, string Version, int Slots, DateTimeOffset SeenAt, WorkerProblem? Problem, bool Agrees);
+/// <param name="Cache">Its copies of repositories. Processes of one machine can share them. Null: not measured.</param>
+public sealed record WorkerView(string Name, string Version, int Slots, DateTimeOffset SeenAt, WorkerProblem? Problem, bool Agrees, SourceCacheState? Cache);
 
 /// <param name="Triggers">Schedules that are active and not paused.</param>
 /// <param name="NextAt">The next planned moment.</param>
@@ -125,7 +127,7 @@ public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retentio
         {
             At = now,
             Schema = schema,
-            Workers = [.. living.Select(item => new WorkerView(item.Name, item.Version, item.Slots, item.SeenAt, item.Problem, (item.Version, item.Limits) == (newest!.Version, newest.Limits)))],
+            Workers = [.. living.Select(item => new WorkerView(item.Name, item.Version, item.Slots, item.SeenAt, item.Problem, (item.Version, item.Limits) == (newest!.Version, newest.Limits), item.Cache))],
             Queue = await reader.GetQueueAsync(now, ct),
             Scheduler = new SchedulerState(triggers, next, next < now - Tolerance),
             Storage = new StorageState(count, bytes, files.MeasureFreeSpace(), overdue.Count),

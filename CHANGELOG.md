@@ -76,6 +76,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Portal, results:** an audit says first how much was checked, groups what was not by reason and shows [every statement](docs/operations/portal.md#reading-the-screens) with the answer of the check, also in REST and MCP. Findings can be limited to one audit. The sections moved to the side, and waiting approvals are counted on every page (#109).
 - **Blocked audits:** an operator can [finish one with the answers it has](docs/operations/portal.md#starting-an-audit) in the portal and by REST. Before, the only other way was to throw them away (#111).
 - **Waiting audits:** the portal, REST and `get_run` say how far every stage is and what an audit waits for: another audit of the same repository, a moment or a free worker (#112).
+- **Copies of repositories:** System → State shows their size and the free space of every process, the alert `low_space` looks at them too, and a copy nobody used for [30 days](docs/operations/monitoring.md#mirrors-of-repositories) is removed (#113).
 
 ### Security
 

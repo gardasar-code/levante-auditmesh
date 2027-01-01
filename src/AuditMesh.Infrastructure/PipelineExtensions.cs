@@ -47,6 +47,7 @@ public static class PipelineExtensions
         services.AddSingleton(artifacts);
         services.AddSingleton(queue);
         services.AddSingleton<ISourceStore, GitSourceStore>();
+        services.AddSingleton<ISourceCache, MirrorCache>();
         services.AddSingleton<IArtifactFiles, FileArtifacts>();
         services.AddSingleton<IStorageMark, StorageMark>();
         services.AddSingleton<ISymbolReader, SymbolReader>();

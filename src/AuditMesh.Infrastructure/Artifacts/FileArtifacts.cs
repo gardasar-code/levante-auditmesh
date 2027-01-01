@@ -57,17 +57,7 @@ public sealed class FileArtifacts(ArtifactOptions options) : IArtifactFiles
         return true;
     }
 
-    public long? MeasureFreeSpace()
-    {
-        try
-        {
-            return new DriveInfo(Path.GetFullPath(options.Directory)).AvailableFreeSpace;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
-    }
+    public long? MeasureFreeSpace() => FreeSpace.Measure(options.Directory);
 
     /// <summary>Tells <see cref="Remove"/> that the content is in use again.</summary>
     private static bool TryTouch(string file)

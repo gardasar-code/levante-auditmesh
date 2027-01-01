@@ -33,7 +33,7 @@ public enum SystemAlert
     /// <summary>Messages or approved issues could not be sent.</summary>
     DeliveryFailed,
 
-    /// <summary>The disk with the evidence is almost full.</summary>
+    /// <summary>A disk with evidence or with copies of repositories is almost full.</summary>
     LowSpace,
 
     /// <summary>Files are kept longer than they should be.</summary>
@@ -63,7 +63,7 @@ public static class SystemAlerts
             (SystemAlert.AgentPaused, view.Dependencies.PausedAgents > 0),
             (SystemAlert.ServerFailing, view.Dependencies.FailingServers > 0),
             (SystemAlert.DeliveryFailed, view.Dependencies.StuckDeliveries > 0),
-            (SystemAlert.LowSpace, view.Storage.FreeBytes < MinFreeBytes),
+            (SystemAlert.LowSpace, view.Storage.FreeBytes < MinFreeBytes || view.Workers.Any(static item => item.Cache?.FreeBytes < MinFreeBytes)),
             (SystemAlert.RetentionLate, view.Storage.Overdue > 0),
         ];
         return rules.Where(static item => item.Holds).Select(static item => item.Alert);

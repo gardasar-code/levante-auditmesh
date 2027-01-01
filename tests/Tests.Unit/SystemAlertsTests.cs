@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Application.Workers;
 
 namespace Levante.AuditMesh.Tests.Unit;
@@ -36,6 +37,8 @@ public sealed class SystemAlertsTests
         { [SystemAlert.AgentPaused, SystemAlert.ServerFailing, SystemAlert.DeliveryFailed], Quiet with { Dependencies = new DependencyState(1, 1, 1) } },
         { [SystemAlert.LowSpace, SystemAlert.RetentionLate], Quiet with { Storage = new StorageState(1, 1, SystemAlerts.MinFreeBytes - 1, 1) } },
         { [], Quiet with { Storage = new StorageState(1, 1, null, 0) } },
+        { [SystemAlert.LowSpace], Quiet with { Workers = [Worker(null, agrees: true), Worker(null, agrees: true) with { Cache = new SourceCacheState(1, 1, SystemAlerts.MinFreeBytes - 1) }] } },
+        { [], Quiet with { Workers = [Worker(null, agrees: true) with { Cache = new SourceCacheState(1, 1, null) }] } },
     };
 
     [Theory]
@@ -43,7 +46,7 @@ public sealed class SystemAlertsTests
     public void Should_Call_A_Person_When_The_Installation_Does_Not_Go_On_By_Itself(SystemAlert[] expected, SystemView state) =>
         Assert.Equal(expected, SystemAlerts.Find(state));
 
-    private static WorkerView Worker(WorkerProblem? problem, bool agrees) => new("machine/1", "1.0.0", 2, Now, problem, agrees);
+    private static WorkerView Worker(WorkerProblem? problem, bool agrees) => new("machine/1", "1.0.0", 2, Now, problem, agrees, null);
 
     private static SystemView Waiting(int running, int minutes) => Quiet with { Queue = new QueueState(1, 0, running, 0, Now.AddMinutes(-minutes), 0, 0) };
 }

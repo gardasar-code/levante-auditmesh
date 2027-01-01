@@ -10,7 +10,7 @@ namespace Levante.AuditMesh.Host.Background;
 /// Checks again and again whether this process may take work, and tells the installation that it lives. While the answer is unknown the
 /// process keeps the last one: the claim itself needs the database anyway.
 /// </summary>
-internal sealed partial class WorkerService(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, TimeProvider time, ILogger<WorkerService> logger)
+internal sealed partial class WorkerService(IServiceScopeFactory scopes, QueueOptions options, StartupGate gate, SourceCacheWatch cache, TimeProvider time, ILogger<WorkerService> logger)
     : BackgroundService, IHealthCheck
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
@@ -57,6 +57,7 @@ internal sealed partial class WorkerService(IServiceScopeFactory scopes, QueueOp
                 StartedAt = _started,
                 SeenAt = time.GetUtcNow(),
                 Problem = problem,
+                Cache = cache.Last,
             },
             ct);
     }
