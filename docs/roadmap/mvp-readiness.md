@@ -24,9 +24,9 @@
 
 | Gap | What it needs |
 |---|---|
-| Quality of the findings. The targets, precision 80 % and recall 70 %, are **unverified** | Consent to an agent and a budget, then the [evaluation](../development/evaluation.md) |
+| Quality of the findings. With a local model the targets, precision 80 % and recall 70 %, are [**not met**](../development/evaluation.md#results); stronger models were not measured | Consent to an agent and a budget, then the evaluation |
 | Codex and Claude Code against their real services | An account and consent |
-| An audit of real code | The [pilot](../operations/pilot.md), steps 2 and 3 |
+| An audit of real code. Only parts of this repository were audited, with a local model | The [pilot](../operations/pilot.md), steps 2 and 3 |
 | Publication of a release | Permission, see [Releases](../operations/releases.md) |
 | Sign-in through a browser at a real authorization server, MCP clients other than the official C# SDK | A try-out by hand |
 | Load, long operation, a full disk of the database | Measurements |

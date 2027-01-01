@@ -102,6 +102,30 @@ The file alone is not enough, every provider is named in the command as well. An
 ## Targets
 
 Precision of at least 80 % and recall of at least 70 % in the report are a proposal. A target is **unverified** without models, with fewer than
-three repetitions, or when an audit was not complete. No evaluation with real agents has been authorized yet, so **both are unverified today**.
+three repetitions, or when an audit was not complete. See the [results](#results).
 
 Few cases give wide intervals. A target that is met here is a reason to start a pilot, not a statement about other code.
+
+## Results
+
+One local model so far: `google/gemma-4-31b` in LM Studio through `modelserver`, for the analysis and for the check, context 65536, answers up to 4000
+tokens, 4 questions at a time, 1 January 2027. Three repetitions of five scenarios, all 15 audits complete. **Both targets are missed.**
+
+| Commit | What was new | Precision of the report | Recall | Correct code reported |
+|---|---|---|---|---|
+| `23db162` | Reasons first, types and callers for the check | 38.2 % (29/76) | 56.9 % (29/51) | 0/66 |
+| `5c4e84d` | A profile leaves to the others what they look for | 52.0 % (26/50) | 51.0 % (26/51) | 0/66 |
+| `c58821d` | Code outside of declarations can be reported, a stricter check | 37.5 % (27/72) | 52.9 % (27/51) | 0/66 |
+
+- The differences in recall are smaller than the spread between repetitions. Nothing here proves that one version finds more than another.
+- **No person has judged the claims without a label yet**, and until then they count as wrong: 45 of 72 in the last row. Most describe a labelled defect
+  again under the rule of another profile. 11 say that the routes of the example API ask for no sign-in. That is true, and the labels are silent
+  about it; before `c58821d` such claims were refused by mistake.
+- By profile, the last row: reliability 18 of 18 claims right, security 8 of 23, correctness 1 of 27, contracts 0 of 4.
+- The check hardly helps: it is the same model. It confirmed 74 of the 75 claims it was asked about.
+- A right finding took 97 seconds and 27300 tokens on a laptop.
+
+Parts of this repository were audited with the same model as well, without labels and therefore without numbers. Every finding it confirmed was
+wrong when it was compared with the code. One doubt in its notes led to a real correction.
+
+Codex, Claude Code and larger models have not been measured.

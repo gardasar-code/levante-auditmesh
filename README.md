@@ -17,12 +17,12 @@ border between two repositories.
 | The whole path of an audit: schedule or manual start, fixed commits, plan, analysis, independent check, findings with history, report | Works and is tested on synthetic repositories, **with a fake agent** |
 | Links and contracts between .NET and TypeScript repositories, context from external MCP servers | Work |
 | REST API, portal and MCP server with the same rights | Work |
-| Real models | **Off by default, never tried with a real model.** Codex, Claude Code and requests to a model server run in a sandbox and are tested against an invented provider. The fake agent knows a few patterns and does not audit anything |
+| Real models | **Off by default.** A model server was tried with one local model on synthetic repositories and on this one: it finds real defects, but [misses the targets](docs/development/evaluation.md#results). Codex and Claude Code were tested against an invented provider only. The fake agent knows a few patterns and does not audit anything |
 | Isolated execution in disposable containers | Works and is tested with hostile programs |
 | [Installation](docs/operations/deployment.md) with Docker Compose, backup, upgrade | Works. Images are not published, you build them |
-| Notifications, measured quality | Not implemented yet, see the [roadmap](docs/roadmap/README.md) |
+| Messages about results, issues in GitHub and GitLab, repairs as draft requests | Work against stand-ins, never tried with the real services. Off by default |
 
-This is the first complete slice, not the minimal product. It shows that the parts fit together and says nothing about the quality of findings.
+This is the first complete slice, not the minimal product. It shows that the parts fit together. What is proven and what is not is in the [roadmap](docs/roadmap/README.md).
 
 ## Try it
 

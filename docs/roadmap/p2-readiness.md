@@ -68,7 +68,7 @@ Nothing was published. Provenance, the registry of GitHub and a draft release ha
 |---|---|
 | Repairs written by a model, and repairs in a real GitHub or GitLab project | Consent to an agent and a budget, a private project for trials |
 | Workers on several machines, a common network directory | Machines |
-| A real model server, a real source of documents or code | Your server, and the [review](../security/context-sources.md) of it |
+| A model server other than LM Studio, a real source of documents or code | Your server, and the [review](../security/context-sources.md) of it |
 | More than the measured load, long operation | Measurements |
 | Everything under "Not proven" for the [MVP](mvp-readiness.md#not-proven) and [P1](p1-readiness.md#not-proven) | See there |
 

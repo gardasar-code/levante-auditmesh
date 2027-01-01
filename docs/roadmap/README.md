@@ -19,5 +19,5 @@ What is proven and what is not: [Is the MVP ready?](mvp-readiness.md), [Are the 
 ## Risks
 
 - Isolation of real agents is not proven until P0-C. Before that only fake agents run.
-- A passing synthetic slice shows that the pipeline works, not that models find defects. The [evaluation](../development/evaluation.md) can measure it, but no real agent was allowed yet.
+- A passing synthetic slice shows that the pipeline works, not that models find defects. The [evaluation](../development/evaluation.md) measures it. With one local model the targets are [not met](../development/evaluation.md#results); commercial agents were not measured.
 - Command-line agents change their output format. Adapters rely on contract tests per version (#23, #24).
