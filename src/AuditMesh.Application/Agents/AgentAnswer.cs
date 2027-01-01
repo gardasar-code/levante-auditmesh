@@ -31,6 +31,13 @@ public static class AgentAnswer
         $"`assumptions`, `counterEvidence` and `openQuestions` have at most {MaxItems} entries, `candidates` at most {MaxCandidates}.",
     ];
 
+    /// <summary>Not demanded: an answer is not worse because its notes are missing.</summary>
+    internal static IReadOnlyList<string> OrderOfWork { get; } =
+    [
+        "Fill `considered` first. Go through every file with the role `subject` and name the places that deserve a closer look for this task, at most 20 in all: the place, what could go wrong there, and what you found when you followed the code.",
+        "Decide about `candidates` only after that. A suspicion that did not hold stays in `considered` and is not repeated elsewhere.",
+    ];
+
     private static readonly JsonSerializerOptions Options = new(AuditMeshJson.Options)
     {
         AllowDuplicateProperties = false,

@@ -16,11 +16,11 @@ public sealed record RepairProposal
 
     public required int SchemaVersion { get; init; }
 
-    /// <summary>False: there is no safe small repair.</summary>
-    public required bool Feasible { get; init; }
-
     /// <summary>What the change does, or why there is none.</summary>
     public required string Reason { get; init; }
+
+    /// <summary>False: there is no safe small repair.</summary>
+    public required bool Feasible { get; init; }
 
     public required IReadOnlyList<RepairEdit> Edits { get; init; }
 

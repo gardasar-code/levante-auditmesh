@@ -27,9 +27,10 @@ public sealed record VerificationAnswer
 
     public required int SchemaVersion { get; init; }
 
-    public required Verdict Verdict { get; init; }
-
+    /// <summary>Before the verdict: an answer is written from the beginning to the end, and the verdict has to follow from the reasons.</summary>
     public required string Reasoning { get; init; }
+
+    public required Verdict Verdict { get; init; }
 
     /// <summary>Judged by the consequence, independently of the statement.</summary>
     public required Severity Severity { get; init; }

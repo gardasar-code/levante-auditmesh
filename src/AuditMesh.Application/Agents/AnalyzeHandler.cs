@@ -101,6 +101,13 @@ public sealed class AnalyzeHandler(
                 {
                     candidates = found.Count,
                     rejected = found.Count(static item => item.Status == CandidateStatus.Rejected),
+                    considered = batch.Considered.Take(50).Select(static item => new
+                    {
+                        path = Redactor.Redact(item.Path),
+                        symbol = Redactor.Redact(item.Symbol),
+                        suspicion = Redactor.Redact(item.Suspicion),
+                        result = Redactor.Redact(item.Result),
+                    }),
                     openQuestions = batch.OpenQuestions.Select(Redactor.Redact),
                     notInspected = batch.NotInspected.Select(static item => new { path = Redactor.Redact(item.Path), reason = Redactor.Redact(item.Reason) }),
                 },
@@ -117,6 +124,7 @@ public sealed class AnalyzeHandler(
         profile.Id,
         ("Look especially at", profile.Focus),
         ("Allowed values of `rule`", RuleCatalog.For(profile.Id)),
+        ("Order of the work", AgentAnswer.OrderOfWork),
         ("An answer is only accepted when", AgentAnswer.CandidateRequirements));
 
     /// <summary>

@@ -10,12 +10,31 @@ public sealed record CandidateBatch
 
     public required int SchemaVersion { get; init; }
 
+    /// <summary>
+    /// What was looked at before the conclusion. It stands first, because an answer is written from the beginning to the end: a model that is held to a
+    /// schema has no other place to think, and without one it says "nothing" at once.
+    /// </summary>
+    public IReadOnlyList<Consideration> Considered { get; init; } = [];
+
     /// <summary>Can be empty.</summary>
     public required IReadOnlyList<CandidateStatement> Candidates { get; init; }
 
     public IReadOnlyList<string> OpenQuestions { get; init; } = [];
 
     public IReadOnlyList<NotInspected> NotInspected { get; init; } = [];
+}
+
+/// <summary>A note of the agent. It is an opinion and never evidence.</summary>
+public sealed record Consideration
+{
+    public required string Path { get; init; }
+
+    public required string Symbol { get; init; }
+
+    public required string Suspicion { get; init; }
+
+    /// <summary>What following the code showed.</summary>
+    public required string Result { get; init; }
 }
 
 public sealed record NotInspected
