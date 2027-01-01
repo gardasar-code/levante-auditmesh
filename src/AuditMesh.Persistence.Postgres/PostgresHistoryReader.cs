@@ -11,13 +11,13 @@ internal sealed class PostgresHistoryReader(AuditMeshDbContext database) : IHist
 
     public async Task<IReadOnlyList<PastAudit>> ListAuditsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, DateTimeOffset since, CancellationToken ct) => await database
-        .FilterRuns(workspace, visible, new RunFilter())
-        .Where(row => row.Mode != RunMode.CrossRepository && row.Proposal == null && row.Repair == null && Final.Contains(row.Status) && row.FinishedAt >= since)
+        .FilterRuns(workspace, visible, new RunFilter()).OfRepositories()
+        .Where(row => Final.Contains(row.Status) && row.FinishedAt >= since)
         .Select(static row => new PastAudit(row.FinishedAt!.Value, row.Status, row.Repositories)).ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<RepositoryId, DateTimeOffset>> ListFirstCompleteAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, CancellationToken ct) => await database
-        .FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).Where(static row => row.Mode != RunMode.CrossRepository && row.Proposal == null && row.Repair == null && row.FinishedAt != null)
+        .FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).OfRepositories().Where(static row => row.FinishedAt != null)
         .SelectMany(static row => row.Repositories, static (row, repository) => new { row.FinishedAt, Repository = repository })
         .GroupBy(static item => item.Repository).Select(static group => new { group.Key, First = group.Min(static item => item.FinishedAt!.Value) })
         .ToDictionaryAsync(static item => item.Key, static item => item.First, ct);

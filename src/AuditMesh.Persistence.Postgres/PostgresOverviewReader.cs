@@ -30,14 +30,14 @@ internal sealed class PostgresOverviewReader(AuditMeshDbContext database) : IOve
         .GroupBy(static id => id).Select(static group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
 
     public Task<AuditRun?> FindLastCompleteAsync(WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, CancellationToken ct) =>
-        database.FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).Where(static row => row.Proposal == null && row.Repair == null).OrderByDescending(static row => row.Id).FirstOrDefaultAsync(ct);
+        database.FilterRuns(workspace, visible, new RunFilter(RunStatus.Succeeded)).OfRepositories().OrderByDescending(static row => row.Id).FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyDictionary<RepositoryId, RepositoryAudit>> ListLastAuditsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, bool complete, CancellationToken ct)
     {
         // The ids grow with the time. PostgreSQL 18 has no maximum of them.
-        var last = await database.FilterRuns(workspace, visible, new RunFilter())
-            .Where(row => row.Mode != RunMode.CrossRepository && row.Proposal == null && row.Repair == null && (complete ? row.Status == RunStatus.Succeeded : Final.Contains(row.Status)))
+        var last = await database.FilterRuns(workspace, visible, new RunFilter()).OfRepositories()
+            .Where(row => complete ? row.Status == RunStatus.Succeeded : Final.Contains(row.Status))
             .SelectMany(static row => row.Repositories, static (row, repository) => new { row.Id, Repository = repository })
             .GroupBy(static item => item.Repository).Select(static group => new { Repository = group.Key, RunId = group.OrderByDescending(static item => item.Id).First().Id }).ToListAsync(ct);
         var ids = last.Select(static item => item.RunId).Distinct().ToList();
@@ -47,7 +47,7 @@ internal sealed class PostgresOverviewReader(AuditMeshDbContext database) : IOve
         var units = (await database.Units.Where(row => ids.Contains(row.RunId))
             .GroupBy(static row => new { row.RunId, row.Repository, row.Status }).Select(static group => new { group.Key, Count = group.Count() }).ToListAsync(ct))
             .ToLookup(static item => (item.Key.RunId, item.Key.Repository), static item => (item.Key.Status, item.Count));
-        var files = (await database.Gaps.Where(row => ids.Contains(row.RunId) && row.Kind != GapKind.WithoutFacts)
+        var files = (await database.Gaps.Where(row => ids.Contains(row.RunId) && row.Kind != GapKind.WithoutFacts && row.Kind != GapKind.NotRechecked)
             .GroupBy(static row => new { row.RunId, row.Repository }).Select(static group => new { group.Key, Files = group.Sum(static row => row.Files) }).ToListAsync(ct))
             .ToDictionary(static item => (item.Key.RunId, item.Key.Repository), static item => item.Files);
         return last.ToDictionary(static item => item.Repository, item =>

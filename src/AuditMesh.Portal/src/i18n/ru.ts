@@ -226,7 +226,7 @@ export const ru: Dictionary & MorePlurals = {
     context: { received: 'Получено', unavailable: 'Недоступно', denied: 'Отклонено', skipped: 'Пропущено' },
     task: { pending: 'Ждёт', leased: 'Выполняется', completed: 'Готов', blocked: 'Заблокирован', failed: 'Ошибка', cancelled: 'Остановлен' },
     unit: { planned: 'Не завершена', checked: 'Проверена', reused: 'Не изменилась', deferred: 'Отложена', failed: 'Ошибка' },
-    gap: { excluded: 'Исключено', unsupported: 'Не поддерживается', deferred: 'Отложено', withoutFacts: 'Проанализировано без компилятора' },
+    gap: { excluded: 'Исключено', unsupported: 'Не поддерживается', deferred: 'Отложено', withoutFacts: 'Проанализировано без компилятора', notRechecked: 'Известные находки не перепроверены' },
   },
   severity: { info: 'К сведению', low: 'Низкая', medium: 'Средняя', high: 'Высокая', critical: 'Критическая' },
   confidence: { low: 'Низкая', medium: 'Средняя', high: 'Высокая' },

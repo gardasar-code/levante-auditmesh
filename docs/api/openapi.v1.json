@@ -7890,7 +7890,8 @@
           "excluded",
           "unsupported",
           "deferred",
-          "withoutFacts"
+          "withoutFacts",
+          "notRechecked"
         ]
       },
       "GapView": {

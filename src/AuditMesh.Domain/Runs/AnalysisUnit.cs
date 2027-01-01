@@ -71,9 +71,12 @@ public enum GapKind
 
     /// <summary>An agent looks at the files, but without the help of a compiler.</summary>
     WithoutFacts,
+
+    /// <summary>Hold known findings that were due for another look and did not fit into the limits.</summary>
+    NotRechecked,
 }
 
-/// <summary>What is missing about files of a snapshot. Except for <see cref="GapKind.WithoutFacts"/> no unit looks at them.</summary>
+/// <summary>What is missing about files of a snapshot. For <see cref="GapKind.WithoutFacts"/> and <see cref="GapKind.NotRechecked"/> a unit can still look at them.</summary>
 public sealed record CoverageGap
 {
     public const int MaxExamples = 50;

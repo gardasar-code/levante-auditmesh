@@ -17,6 +17,18 @@ internal static class AuditFilters
         .If(filter.Repository is not null, row => row.Repositories.Contains(filter.Repository!.Value))
         .If(filter.Since is not null, row => row.CreatedAt >= filter.Since);
 
+    /// <summary>Audits of a branch. A run over the links alone, a proposed change and a repair say nothing about the state of a repository.</summary>
+    public static IQueryable<AuditRun> OfRepositories(this IQueryable<AuditRun> rows) =>
+        rows.Where(static row => row.Mode != RunMode.CrossRepository && row.Proposal == null && row.Repair == null);
+
+    /// <summary>Runs whose answers were taken over into the findings. A stopped or failed one ends before that.</summary>
+    public static IQueryable<AuditRun> WithResults(this IQueryable<AuditRun> rows) =>
+        rows.Where(static row => (row.Status == RunStatus.Succeeded || row.Status == RunStatus.Partial) && row.Proposal == null && row.Repair == null);
+
+    /// <summary>Statements nobody answered: the check has not finished.</summary>
+    public static IQueryable<Candidate> Unanswered(this IQueryable<Candidate> rows) =>
+        rows.Where(static row => row.Status == CandidateStatus.Pending || (row.Status == CandidateStatus.Inconclusive && row.Verification == null));
+
     public static IQueryable<Finding> FilterFindings(this AuditMeshDbContext database, WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter) => database.Findings
         .Where(row => row.Workspace == workspace)
         .If(visible is not null, row => row.Repositories.All(id => visible!.Contains(id)))

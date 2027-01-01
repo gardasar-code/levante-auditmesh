@@ -67,7 +67,7 @@ A client that completes arguments is offered the ids of workspaces, repositories
 | Tool | What it does | Role |
 |---|---|---|
 | `start_audit` | Starts an audit. It sends source code to the agents of the settings and spends their budget | `Operator` |
-| `cancel_audit` | Cancels an audit for good | `Operator` |
+| `cancel_audit` | Cancels an audit for good. Statements that are not findings yet are not taken over | `Operator` |
 | `request_reverification` | Starts a full audit of the repositories of a finding | `Operator` |
 | `triage_finding` | Records a decision about a finding | `Reviewer` |
 

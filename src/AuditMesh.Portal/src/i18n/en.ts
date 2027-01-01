@@ -213,7 +213,7 @@ export const en = {
     context: { received: 'Received', unavailable: 'Unavailable', denied: 'Denied', skipped: 'Skipped' },
     task: { pending: 'Waits', leased: 'Running', completed: 'Done', blocked: 'Blocked', failed: 'Failed', cancelled: 'Stopped' },
     unit: { planned: 'Not finished', checked: 'Checked', reused: 'Unchanged', deferred: 'Deferred', failed: 'Failed' },
-    gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred', withoutFacts: 'Analyzed without a compiler' },
+    gap: { excluded: 'Excluded', unsupported: 'Not supported', deferred: 'Deferred', withoutFacts: 'Analyzed without a compiler', notRechecked: 'Known findings not checked again' },
   },
   severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   confidence: { low: 'Low', medium: 'Medium', high: 'High' },
