@@ -110,6 +110,20 @@ public sealed class SettingsTests
         Assert.DoesNotContain("canary", problem.ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>A local model found this in our code: a name with a hyphen or a space gave the line of the section around it.</summary>
+    [Theory]
+    [InlineData("max-units")]
+    [InlineData("max units")]
+    [InlineData("maxUnit")]
+    public void Should_Name_The_Line_Of_An_Unknown_Setting_Whatever_Its_Name_Is(string name)
+    {
+        var text = $"schemaVersion: 1\nworkspaces:\n  - id: shop\n    limits:\n      maxCalls: 5\n      {name}: 7\n";
+
+        var problem = Assert.Single(Read(text).Problems);
+
+        Assert.Equal(6, problem.Line);
+    }
+
     [Fact]
     public void Should_Report_Every_Problem_At_Once()
     {
