@@ -69,6 +69,10 @@ public interface ITaskQueue
     Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct);
 
     Task<AuditRun> ResumeRunAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>Gives up the questions to agents that are still open, so a blocked or deferred run ends with the answers it has.</summary>
+    /// <returns>Null when no agent has answered yet: then there is nothing to end with.</returns>
+    Task<AuditRun?> FinishRunAsync(Guid runId, CancellationToken ct);
 }
 
 public interface IScheduleStore

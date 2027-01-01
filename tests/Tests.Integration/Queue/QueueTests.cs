@@ -216,6 +216,49 @@ public sealed class QueueTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(RunStatus.Running, (await GetAsync(run)).Status);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_Finish_With_The_Answers_It_Has_When_An_Operator_Gives_Up_The_Rest(bool deferred)
+    {
+        var run = await StartAsync("one", Api);
+        await FinishAsync((await ClaimAsync())!, new TaskOutcome.Completed());
+        await FinishAsync((await ClaimAsync())!, new TaskOutcome.Completed(Next: [new NewTask(RunStage.Analyze, "a"), new NewTask(RunStage.Analyze, "b")]));
+        await FinishAsync((await ClaimAsync())!, new TaskOutcome.Completed());
+        await FinishAsync((await ClaimAsync())!, deferred ? new TaskOutcome.Deferred("The quota is used up.", _time.GetUtcNow().AddDays(1)) : new TaskOutcome.Blocked("The account is closed."));
+        Assert.Equal(deferred ? RunStatus.Deferred : RunStatus.Blocked, (await GetAsync(run)).Status);
+
+        await Assert.ThrowsAsync<AccessForbiddenException>(() => EndAsync(Role.Viewer, "1"));
+        Assert.Equal(RunStatus.Queued, (await EndAsync(Role.Operator, "2")).Status);
+        Assert.Equal(RunStatus.Queued, (await EndAsync(Role.Operator, "2")).Status);
+
+        foreach (var stage in (RunStage[])[RunStage.Reconcile, RunStage.Report])
+        {
+            var claimed = (await ClaimAsync())!;
+            Assert.Equal(stage, claimed.Task.Stage);
+            await FinishAsync(claimed, new TaskOutcome.Completed());
+        }
+
+        var stored = await GetAsync(run);
+        Assert.Equal((RunStatus.Partial, "1 task(s) failed: Left out by request."), (stored.Status, stored.StatusReason));
+        Assert.Equal(RunStatus.Partial, (await EndAsync(Role.Operator, "3")).Status);
+
+        Task<RunReference> EndAsync(Role role, string key) =>
+            DoAsync<RunCommands, RunReference>((commands, ct) => commands.FinishAsync(Access(role), new FinishRun(key, TestData.Shop, run), ct));
+    }
+
+    [Fact]
+    public async Task Should_Refuse_To_Finish_When_No_Agent_Has_Answered()
+    {
+        var run = await StartAsync("one", Api);
+        await FinishAsync((await ClaimAsync())!, new TaskOutcome.Blocked("The credential was revoked."));
+
+        await Assert.ThrowsAsync<InvalidCommandException>(() =>
+            DoAsync<RunCommands, RunReference>((commands, ct) => commands.FinishAsync(Access(Role.Operator), new FinishRun("f", TestData.Shop, run), ct)));
+
+        Assert.Equal(RunStatus.Blocked, (await GetAsync(run)).Status);
+    }
+
     [Fact]
     public async Task Should_Create_One_Run_When_The_Planned_Moment_Arrives_Twice()
     {
