@@ -47,7 +47,7 @@ A caller names a recipe and sends files. Everything else is written by you, unde
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Api` | none | `ChatCompletions`: the executor itself asks a [model server](agents.md#model-server). Then `Image`, `Command` and `Environment` are not needed |
+| `Api` | none | `ChatCompletions`: the executor itself asks a [model server](agents.md#model-server). Then `Image` and `Command` are not needed, and `Environment` has only its `ANSWER_TOKENS` and `ANSWER_TOKENS_FIELD` |
 | `Image` | required | By digest. Pull it yourself: a job downloads nothing. An image with `VOLUME` is refused |
 | `Command__0`, `__1`… | required | Program and arguments, without a shell |
 | `Environment__<NAME>` | none | `{gateway}` is the address of the provider for the sandbox, `{token}` a key for this job only |

@@ -148,9 +148,14 @@ internal sealed record Recipe
             yield return "Command is required.";
         }
 
-        if (Api is not null && (Command.Length > 0 || Environment.Count > 0 || Updates is not null || Provider is not { Paths.Length: 1 }))
+        if (Api is not null && (Command.Length > 0 || Updates is not null || Provider is not { Paths.Length: 1 }))
         {
-            yield return "Api needs a Provider with one path, and no Command, Environment or Updates.";
+            yield return "Api needs a Provider with one path, and no Command or Updates.";
+        }
+
+        if (Api is not null && !Environment.All(static item => ModelQuestion.Accepts(item.Key, item.Value)))
+        {
+            yield return $"Environment: an Api knows only {ModelQuestion.TokensVariable} from 1 to {ModelQuestion.MostTokens} and {ModelQuestion.FieldVariable} with {string.Join(" or ", ModelQuestion.Fields)}.";
         }
 
         if (MemoryMb is < 32 or > 65536 || Cpus is < 0.1 or > 64 || Processes is < 8 or > 4096 || ScratchMb is < 1 or > 16384

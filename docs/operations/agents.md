@@ -85,6 +85,8 @@ Agents__Limits__modelserver__ContextTokens=65536
   silently cut a longer question. Ollama does, and its default is often much smaller: set `OLLAMA_CONTEXT_LENGTH`. A
   question over the limit is not sent, and its files are reported as not checked.
 - A workspace has to name the model: `provider: modelserver` and `model: <name on the server>`.
+- `Executor__Recipes__modelserver__Environment__ANSWER_TOKENS` (16000) limits the answer. It is sent as `max_tokens`. When the server wants
+  another name, set `…__ANSWER_TOKENS_FIELD=max_completion_tokens`. A longer answer is cut, refused and asked for again.
 - The server should keep answers to a JSON schema (`response_format` with `json_schema`). An answer in another form is refused.
 - Small models find little and are often wrong. Compare them with the [evaluation](../development/evaluation.md) before you rely on them.
 

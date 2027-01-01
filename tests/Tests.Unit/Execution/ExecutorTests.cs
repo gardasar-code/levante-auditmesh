@@ -31,6 +31,9 @@ public sealed class ExecutorTests
         ["every path"] = Valid with { Provider = Provider with { Paths = [] } },
         ["no credential"] = Valid with { Provider = Provider with { CredentialFile = "" } },
         ["an api and a program"] = Valid with { Api = ModelApi.ChatCompletions, Provider = Provider },
+        ["an api with a variable it does not know"] = Valid with { Api = ModelApi.ChatCompletions, Command = [], Provider = Provider, Environment = new() { ["OTHER"] = "1" } },
+        ["an api without a limit of the answer"] = Valid with { Api = ModelApi.ChatCompletions, Command = [], Provider = Provider, Environment = new() { ["ANSWER_TOKENS"] = "0" } },
+        ["an api with an invented field"] = Valid with { Api = ModelApi.ChatCompletions, Command = [], Provider = Provider, Environment = new() { ["ANSWER_TOKENS_FIELD"] = "tools" } },
         ["an api without a provider"] = Valid with { Api = ModelApi.ChatCompletions, Command = [] },
         ["an api with two paths"] = Valid with { Api = ModelApi.ChatCompletions, Command = [], Provider = Provider with { Paths = ["/a", "/b"] } },
     };
@@ -54,7 +57,7 @@ public sealed class ExecutorTests
     [Fact]
     public void Should_Ask_With_Its_Own_Image_When_The_Recipe_Names_An_Api()
     {
-        var options = Options(new Recipe { Api = ModelApi.ChatCompletions, Provider = Provider }).Complete();
+        var options = Options(new Recipe { Api = ModelApi.ChatCompletions, Provider = Provider, Environment = new() { ["ANSWER_TOKENS"] = "4000", ["ANSWER_TOKENS_FIELD"] = "max_completion_tokens" } }).Complete();
 
         Assert.Empty(options.Validate());
         Assert.Equal(Image, options.Recipes["test"].Image);
