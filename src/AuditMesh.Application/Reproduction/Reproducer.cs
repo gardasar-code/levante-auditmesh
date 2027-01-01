@@ -67,21 +67,23 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
 
         var statement = details.Statement;
         var settings = WorkspaceSettings.FromJson(task.Run.Configuration);
+        var instructions = PromptCatalog.Compose(PromptCatalog.RegressionTest);
+        var (_, question) = agents.Fit<TestProposal>(settings.DefaultAgent, instructions, evidence, shown => shown.Render(new
+        {
+            statement.Rule,
+            statement.Title,
+            statement.Trigger,
+            statement.Expected,
+            statement.Observed,
+            places = details.Anchors,
+            test = new { repository = repository.Id, tests.Directory, tests.Framework },
+        }));
         var (proposal, failure) = await agents.AskAsync(
             task,
             settings,
             settings.DefaultAgent,
-            PromptCatalog.Compose(PromptCatalog.RegressionTest),
-            evidence.Render(new
-            {
-                statement.Rule,
-                statement.Title,
-                statement.Trigger,
-                statement.Expected,
-                statement.Observed,
-                places = details.Anchors,
-                test = new { repository = repository.Id, tests.Directory, tests.Framework },
-            }),
+            instructions,
+            question,
             TestProposal.CurrentVersion,
             profileVersion: null,
             TestProposal.Parse,

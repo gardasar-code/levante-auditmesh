@@ -70,8 +70,11 @@ public sealed class AnalyzeHandler(
             instructions = instructions.WithSources();
         }
 
+        var agent = settings.AgentFor(profile.Id);
+        var (analysis, opinions) = (await facts.ReadAsync(run, unit, ct), await alerts.ReadAsync(run, unit, ct));
+        (evidence, var question) = agents.Fit<CandidateBatch>(agent, instructions, evidence, shown => shown.Render(statement, analysis, opinions));
         var (batch, failure) = await agents.AskAsync(
-            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(statement, await facts.ReadAsync(run, unit, ct), await alerts.ReadAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings, agent, instructions, question, CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
         if (failure is TaskOutcome.Failed { OverBudget: true } tooExpensive)
         {

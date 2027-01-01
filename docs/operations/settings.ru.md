@@ -24,7 +24,7 @@ Host проверяет файл при запуске и **с неверным 
 | `repositories[].source` | `kind: local` с абсолютным `path` или `kind: remote` с `url` (https, ssh) и `credentialsRef` |
 | `repositories[].branch` | По умолчанию `main` |
 | `repositories[].profiles` | `correctness`, `reliability`, `contracts`, `security`. По умолчанию все |
-| `repositories[].exclude` | Шаблоны, **добавляются** к унаследованным. `bin`, `obj`, `node_modules`, `dist` и `.next` исключены всегда |
+| `repositories[].exclude` | Шаблоны, **добавляются** к унаследованным. `bin`, `obj`, `node_modules`, `dist` и `.next` исключены всегда. Исключённый файл не проверяется и не отправляется агенту как документация |
 | `repositories[].tests` | [Регрессионные тесты](tests.ru.md) в песочнице: `recipe`, `directory`, `framework`. Без этого раздела код репозитория не запускается |
 | `repositories[].repair` | [Исправления](repairs.ru.md), которые пишет агент. `publish` разрешает отправлять их в проект. Без раздела запросить исправление нельзя |
 | `groups[]` | Репозитории, которые проверяются вместе; `maxGraphDepth` от 1 до 5 |

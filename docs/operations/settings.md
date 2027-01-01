@@ -24,7 +24,7 @@ is an error. A change needs a restart.
 | `repositories[].source` | `kind: local` with an absolute `path`, or `kind: remote` with `url` (https, ssh) and `credentialsRef` |
 | `repositories[].branch` | `main` by default |
 | `repositories[].profiles` | `correctness`, `reliability`, `contracts`, `security`. All by default |
-| `repositories[].exclude` | Patterns, **added** to the inherited ones. `bin`, `obj`, `node_modules`, `dist` and `.next` are always excluded |
+| `repositories[].exclude` | Patterns, **added** to the inherited ones. `bin`, `obj`, `node_modules`, `dist` and `.next` are always excluded. An excluded file is neither checked nor sent to an agent as documentation |
 | `repositories[].tests` | [Regression tests](tests.md) in a sandbox: `recipe`, `directory`, `framework`. Without it no code of the repository is executed |
 | `repositories[].repair` | [Repairs](repairs.md) written by an agent. `publish` allows to send them to the project. Without this section nobody can ask for one |
 | `groups[]` | Repositories that are audited together; `maxGraphDepth` from 1 to 5 |
