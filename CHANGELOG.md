@@ -67,6 +67,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Code outside of declarations:** a defect in the top-level statements of a C# program, for example in the routes of a small API, can be reported. Before, every one of them was refused (#107).
 - **One defect, one finding:** every profile leaves to the others what they look for. Before, a real model reported the same defect under up to three profiles (#107).
 - **Check of a finding:** the checking agent also sees where the used types are declared and who calls the quoted code. An audit of this repository reported a path in a name that its type does not allow (#107).
+- **Control characters in answers** are removed. Before, a single U+0000 from a model made the database refuse the whole answer, and the question was paid for again (#107).
 - **Doubt stays doubt:** the checking agent no longer confirms a defect whose condition depends on code it was not shown. An audit of this repository confirmed a crash on an empty list that is never empty (#107).
 - **Instructions:** agents are told every requirement their answer is checked for. Before, a real model lost all defects it had found because it left `counterEvidence` empty. All files are checked again once (#107).
 
