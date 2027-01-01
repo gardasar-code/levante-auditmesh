@@ -128,6 +128,7 @@ public sealed class SandboxTests(ExecutorImage image)
     [InlineData("endless", "sleep 600", SandboxOutcome.TimedOut)]
     [InlineData("closed", "exec >&- 2>&-; sleep 600", SandboxOutcome.TimedOut)]
     [InlineData("memory", "head -c 200m /dev/zero | tail", SandboxOutcome.OutOfMemory)]
+    [InlineData("killed", "exit 137", SandboxOutcome.OutOfMemory)]
     [InlineData("output", "yes", SandboxOutcome.TooMuchOutput)]
     public async Task Should_Stop_The_Job_And_Leave_Nothing_When_It_Passes_A_Limit(string name, string script, SandboxOutcome expected)
     {

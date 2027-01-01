@@ -62,6 +62,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Size of questions:** code in other languages and generic types is sent as it is, and units are cut to what the model can read. Before, an audit of AuditMesh itself with a context of 65536 tokens could check nothing (#107).
 - **Model server:** an answer is limited to 16000 tokens by default. Before, a model that repeated itself kept the server busy for 15 minutes (#107).
 - **List of providers:** all are asked at once. Before, an executor that hung delayed the page by 5 seconds for each of them. A local model pointed at it in the audit of this repository (#107).
+- **Out of memory:** a job killed for its memory is always reported so. Before, Docker could miss the reason, and the output of killed tests counted as their result (#117).
 - **Commands of the Host:** a mistyped command or `validate` without a file is explained. Before, it started the whole server (#107).
 - **Reasons first:** an agent notes what it looked at before it concludes, and the notes are stored with the task. Before, a real model that was held to the schema answered "nothing found" at once (#107).
 - **Code outside of declarations:** a defect in the top-level statements of a C# program, for example in the routes of a small API, can be reported. Before, every one of them was refused (#107).
