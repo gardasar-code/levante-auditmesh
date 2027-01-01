@@ -45,7 +45,7 @@ public static class RunProgress
         }
 
         // One failed unit leaves a gap. Without a snapshot, a plan or a reconciliation there is no result at all.
-        var failed = tasks.Where(static task => task.Status == AuditTaskStatus.Failed).ToList();
+        var failed = tasks.Where(static task => task.Status == AuditTaskStatus.Failed).OrderBy(static task => task.Stage).ThenBy(static task => task.Key, StringComparer.Ordinal).ToList();
         if (failed.FirstOrDefault(static task => task.Stage is not (RunStage.Analyze or RunStage.Verify)) is { } fatal)
         {
             return new Decision(run.ChangeStatus(RunStatus.Failed, $"{fatal.Stage}: {fatal.Error}", now), []);
@@ -63,7 +63,8 @@ public static class RunProgress
             return new Decision(run, [new NewTask(stage)]);
         }
 
-        var reason = failed.Count > 0 ? $"{failed.Count} task(s) failed: {failed[0].Error}" : gap;
+        string?[] parts = [gap, failed.Count > 0 ? $"{failed.Count} task(s) failed: {failed[0].Error}" : null];
+        var reason = parts.Any(static part => part is not null) ? string.Join(' ', parts.Where(static part => part is not null)) : null;
         return new Decision(run.ChangeStatus(reason is null ? RunStatus.Succeeded : RunStatus.Partial, reason, now), []);
     }
 }

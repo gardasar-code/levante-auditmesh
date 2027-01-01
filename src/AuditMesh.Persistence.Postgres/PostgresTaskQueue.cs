@@ -65,6 +65,12 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
                 }
 
                 var task = await database.Tasks.SingleAsync(row => row.Id == candidates[0], token);
+                // The choice was made before the lock. Meanwhile the worker of an ended lease may have renewed it or finished the task.
+                if (task.Status != AuditTaskStatus.Pending && !(task.Status == AuditTaskStatus.Leased && task.LeaseExpiresAt <= now))
+                {
+                    continue;
+                }
+
                 var run = await database.Runs.SingleAsync(row => row.Id == task.RunId, token);
                 if (run.CancelRequested || task.Attempts >= task.MaxAttempts)
                 {
@@ -104,6 +110,8 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
     public Task<bool> FinishAsync(AuditTask task, TaskOutcome outcome, CancellationToken ct) => database.InTransactionAsync(
         async token =>
         {
+            // Nothing of an attempt that could not be stored may come along.
+            database.ChangeTracker.Clear();
             var run = await LockRunAsync(task.RunId, token);
             // A renewal does not lock the run, so the row of the task is locked too.
             var current = await database.Tasks.FromSql($"SELECT * FROM auditmesh.tasks WHERE id = {task.Id} FOR UPDATE").SingleAsync(token);
@@ -207,14 +215,25 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
 
     private async Task<AuditRun> AdvanceAsync(AuditRun run, string? gap, CancellationToken ct)
     {
-        var tasks = await database.Tasks.Where(task => task.RunId == run.Id).ToListAsync(ct);
+        // Without input and result: hundreds of tasks can have large ones, and this happens after each of them.
+        var tasks = await database.Tasks.Where(task => task.RunId == run.Id).Select(static task => new AuditTask
+        {
+            Id = task.Id,
+            RunId = task.RunId,
+            Stage = task.Stage,
+            Key = task.Key,
+            Input = string.Empty,
+            Status = task.Status,
+            AvailableAt = task.AvailableAt,
+            DeferReason = task.DeferReason,
+            Error = task.Error,
+        }).ToListAsync(ct);
         var decision = RunProgress.Decide(run, tasks, gap, time.GetUtcNow());
         if (decision.CancelPending)
         {
-            foreach (var task in tasks.Where(static task => task.Status is AuditTaskStatus.Pending or AuditTaskStatus.Blocked))
-            {
-                await SetAsync(task, AuditTaskStatus.Cancelled, ct);
-            }
+            // None of them is being worked on, so there is no lease and no attempt to close.
+            await database.Tasks.Where(task => task.RunId == run.Id && (task.Status == AuditTaskStatus.Pending || task.Status == AuditTaskStatus.Blocked))
+                .ExecuteUpdateAsync(static set => set.SetProperty(static task => task.Status, AuditTaskStatus.Cancelled), ct);
         }
 
         await AddAsync(run.Id, decision.Next, ct);
