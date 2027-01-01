@@ -57,4 +57,5 @@ Turning on more, such as issues, stays a separate decision. AuditMesh never merg
 
 ## State
 
-Step 1 passes. **Step 3 has not been done**: no real agent has been called and no real code has been audited.
+Step 1 passes. **Step 3 has not been done**: no commercial agent has been called and no code of a user has been audited. A local model was tried on
+synthetic repositories and on parts of this one, see the [results](../development/evaluation.md#results).
