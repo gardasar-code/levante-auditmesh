@@ -48,9 +48,10 @@ A client that signs in by itself needs an [authorization server](access.md#an-au
 | `list_workspaces`, `get_workspace`, `get_overview` | Workspaces, repositories, schedules, their state in numbers |
 | `list_repositories`, `get_repository` | Repositories, their last audit and open findings |
 | `list_schedules` | Schedules with their next moments and last audit |
-| `list_runs`, `get_run`, `get_coverage`, `list_units` | Audits, their commits, how far they are and what they wait for, what was checked and what was not |
+| `list_runs`, `get_run`, `get_coverage`, `list_units` | Audits, their commits, how far they are and what they wait for, what was checked and what was not. `list_units` with `file` says it for one file |
 | `list_statements` | What the agents said in an audit, also what was refuted or could not be decided |
 | `get_run_report` | The report of a finished run |
+| `compare_runs` | What changed from an earlier audit to a later one |
 | `get_dependency_graph` | [Links between repositories](graph.md) and the consumers a change can reach |
 | `list_findings`, `get_finding`, `get_finding_evidence` | [Findings](findings.md), their history and the lines that prove them |
 | `get_provider_status`, `get_product_info` | Whether the agents can be called, versions |

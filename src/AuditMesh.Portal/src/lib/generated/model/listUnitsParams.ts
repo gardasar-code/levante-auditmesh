@@ -8,6 +8,8 @@ import type { ListUnitsStatus } from './listUnitsStatus';
 
 export type ListUnitsParams = {
   status?: ListUnitsStatus;
+  /** A part of the path of a file. No unit: the file was excluded, or the commit does not have it. */
+  file?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

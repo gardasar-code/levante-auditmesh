@@ -188,7 +188,11 @@ public sealed record TaskView(Guid Id, RunStage Stage, string Key, AuditTaskStat
 public sealed record AttemptView(long Number, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, AuditTaskStatus? Outcome, string? Error);
 
 public sealed record UnitView(
-    string Key, RepositoryId Repository, RepositoryId? RelatedRepository, string Profile, int ProfileVersion, int Files, long Bytes, int Risk, UnitStatus Status, string? Reason);
+    string Key, RepositoryId Repository, RepositoryId? RelatedRepository, string Profile, int ProfileVersion, int Files, long Bytes, int Risk, UnitStatus Status, string? Reason)
+{
+    /// <summary>Only when a file was looked for: the files of the unit that match, at most 20.</summary>
+    public IReadOnlyList<string>? Matches { get; init; }
+}
 
 /// <summary>What was looked at and what was not.</summary>
 public sealed record CoverageView

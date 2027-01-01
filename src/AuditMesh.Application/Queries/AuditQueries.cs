@@ -30,6 +30,10 @@ public sealed class AuditQueries(
 {
     private const int NextMoments = 3;
 
+    private const int MaxPath = 300;
+
+    private const int MaxMatches = 20;
+
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
 
     public async Task<IReadOnlyList<WorkspaceSummary>> ListWorkspacesAsync(AccessContext access, CancellationToken ct)
@@ -155,13 +159,25 @@ public sealed class AuditQueries(
             .Select(static item => new AttemptView(item.Fencing, item.StartedAt, item.FinishedAt, item.Outcome, item.Error));
     }
 
+    private static void DemandText(string? text, int length)
+    {
+        if (text is not null && (string.IsNullOrWhiteSpace(text) || text.Length > length || text.Any(char.IsControl)))
+        {
+            throw new Commands.InvalidCommandException($"The text to look for has 1 to {length} characters.");
+        }
+    }
+
     public async Task<Page<UnitView>> ListUnitsAsync(
-        AccessContext access, WorkspaceId workspace, Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct)
+        AccessContext access, WorkspaceId workspace, Guid runId, UnitStatus? status, string? file, PageRequest page, CancellationToken ct)
     {
         await FindRunAsync(access, workspace, runId, ct);
-        return page.Cut(await reader.ListUnitsAsync(runId, status, page, ct), static unit => unit.Key).Select(static unit => new UnitView(
+        DemandText(file, MaxPath);
+        return page.Cut(await reader.ListUnitsAsync(runId, status, file, page, ct), static unit => unit.Key).Select(unit => new UnitView(
             unit.Key, unit.Repository, unit.RelatedRepository, unit.Profile, unit.ProfileVersion, unit.Files.Count + unit.RelatedFiles.Count, unit.Bytes, unit.Risk, unit.Status,
-            unit.Reason));
+            unit.Reason)
+        {
+            Matches = file is null ? null : [.. unit.Files.Concat(unit.RelatedFiles).Where(path => path.Contains(file, StringComparison.OrdinalIgnoreCase)).Take(MaxMatches)],
+        });
     }
 
     /// <summary>What the agents said, also what was not confirmed: a person can decide what a check could not.</summary>
@@ -227,10 +243,7 @@ public sealed class AuditQueries(
         AccessContext access, WorkspaceId workspace, FindingFilter filter, PageRequest page, CancellationToken ct)
     {
         access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
-        if (filter.Text is { } text && (string.IsNullOrWhiteSpace(text) || text.Length > FindingFilter.MaxText || text.Any(char.IsControl)))
-        {
-            throw new Commands.InvalidCommandException($"The text to look for has 1 to {FindingFilter.MaxText} characters.");
-        }
+        DemandText(filter.Text, FindingFilter.MaxText);
 
         return page.Cut(
             await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct),

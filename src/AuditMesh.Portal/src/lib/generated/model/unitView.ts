@@ -20,4 +20,9 @@ export interface UnitView {
   status: UnitStatus;
   /** @nullable */
   reason: string | null;
+  /**
+     * Only when a file was looked for: the files of the unit that match, at most 20.
+     * @nullable
+     */
+  matches?: string[] | null;
 }

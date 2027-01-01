@@ -68,8 +68,10 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         .OrderByDescending(static row => row.Fencing).Take(page.Limit + 1).ToListAsync(ct);
 
 #pragma warning disable CA1309 // Runs in the database, in the same order as the sorting.
-    public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct) => await database.Units
-        .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status).If(page.After is not null, row => string.Compare(row.Key, page.After) > 0)
+    public async Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, string? file, PageRequest page, CancellationToken ct) => await database.Units
+        .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status)
+        .If(file is not null, row => row.Files.Concat(row.RelatedFiles).Any(path => EF.Functions.ILike(path, AuditFilters.Pattern(file!), "\\")))
+        .If(page.After is not null, row => string.Compare(row.Key, page.After) > 0)
         .OrderBy(static row => row.Key).Take(page.Limit + 1).ToListAsync(ct);
 #pragma warning restore CA1309
 
