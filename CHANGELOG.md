@@ -56,6 +56,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Model servers:** the provider `modelserver` asks a [server of your own](docs/operations/agents.md#model-server) with the Chat Completions API, so the source code can stay in your network. Every provider now says what it cannot do (#48).
 - **Repairs:** an agent can write a small change for a finding, and its regression test checks it in the sandbox. An administrator can [publish it](docs/operations/repairs.md) as a new branch with a draft request. It is off by default, and nothing is merged automatically (#49).
 - **Context for ordinary files:** besides schemas, an audit can ask approved servers about [documents of the team and an index of the code](docs/operations/context.md#kinds-of-sources). Such an approval names the version, the license, the repositories and its last day. Two servers can no longer share a credential: such settings are refused (#50).
+- **P2 checked as a whole:** [what is proven and what is not](docs/roadmap/p2-readiness.md). A repair whose publication failed half way can be withdrawn completely, its approval also covers the branch the request goes to, and characters that nobody can see are refused. Upgrades from releases of P0 and P1 are tested with their own files (#51).
 
 ### Security
 

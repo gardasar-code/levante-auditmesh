@@ -14,7 +14,7 @@ short overview. The order follows dependencies and promises no dates.
 | [P1 — Integrations and quality](https://github.com/gardasar-code/levante-auditmesh/milestone/5) | #38–46 | SARIF, issue publishing, webhooks, deeper semantic analysis | #46 |
 | [P2 — Scale and controlled fixes](https://github.com/gardasar-code/levante-auditmesh/milestone/6) | #47–51 | Workers, more runtimes, approved fix proposals | #51 |
 
-What is proven and what is not: [Is the MVP ready?](mvp-readiness.md), [Are the integrations ready?](p1-readiness.md)
+What is proven and what is not: [Is the MVP ready?](mvp-readiness.md), [Are the integrations ready?](p1-readiness.md), [Are scale and repairs ready?](p2-readiness.md)
 
 ## Risks
 

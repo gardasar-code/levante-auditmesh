@@ -26,7 +26,13 @@ while IFS=$'\t' read -r name digest archive; do
   chmod 644 "$work/$name.tar"
   chmod 755 "$work"
   # The manifest was written when the image was built. What is pushed has to be the same.
-  [[ "$(RELEASE_NETWORK=none "$scripts/crane.sh" "$work" digest --tarball "/work/$name.tar")" == "$digest" ]] || { echo "$archive does not hold $digest." >&2; exit 1; }
+  # Docker in a virtual machine can see a part of a file that was written a moment ago, so a difference is looked at again.
+  for attempt in 1 2 3 4 5; do
+    held=$(RELEASE_NETWORK=none "$scripts/crane.sh" "$work" digest --tarball "/work/$name.tar" 2>&1) || true
+    if [[ "$held" == "$digest" ]]; then break; fi
+    [[ "$attempt" != 5 ]] || { echo "$archive does not hold $digest: $held" >&2; exit 1; }
+    sleep 1
+  done
   target=$registry$name:$version
   if found=$("$scripts/crane.sh" "$work" digest "$target" 2>&1); then
     [[ "$found" == "$digest" ]] || { echo "$target exists with another content: $found." >&2; exit 1; }
