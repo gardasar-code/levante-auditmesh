@@ -61,6 +61,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Excluded files:** Markdown files that the settings exclude were still sent to the agent as documentation. They no longer are (#107).
 - **Size of questions:** code in other languages and generic types is sent as it is, and units are cut to what the model can read. Before, an audit of AuditMesh itself with a context of 65536 tokens could check nothing (#107).
 - **Model server:** an answer is limited to 16000 tokens by default. Before, a model that repeated itself kept the server busy for 15 minutes (#107).
+- **List of providers:** all are asked at once. Before, an executor that hung delayed the page by 5 seconds for each of them. A local model pointed at it in the audit of this repository (#107).
 - **Commands of the Host:** a mistyped command or `validate` without a file is explained. Before, it started the whole server (#107).
 - **Reasons first:** an agent notes what it looked at before it concludes, and the notes are stored with the task. Before, a real model that was held to the schema answered "nothing found" at once (#107).
 - **Check of a finding:** the checking agent also sees where the used types are declared and who calls the quoted code. An audit of this repository reported a path in a name that its type does not allow (#107).

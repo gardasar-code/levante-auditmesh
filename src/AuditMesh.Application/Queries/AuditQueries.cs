@@ -211,24 +211,25 @@ public sealed class AuditQueries(
     public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(AccessContext access, CancellationToken ct)
     {
         var today = access.Role.Allows(AccessRight.Administer) ? await reader.SumProvidersAsync(new DateTimeOffset(time.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero), ct) : null;
-        List<ProviderView> found = [];
         var states = (await calls.ListStatesAsync(ct)).Where(static state => state.Reason is not null).ToDictionary(static state => state.Provider, static state => new ProviderPause(state.Reason!.Value, state.RetryAt));
-        foreach (var provider in providers)
+        // All at once: they share an executor, and when it hangs the page has to wait for it only once.
+        List<ProviderView> found = [.. await Task.WhenAll(providers.Select(ProbeAsync))];
+        found.AddRange(ProviderCatalog.Ids.Except(found.Select(static item => item.Id)).Select(id => View(id, enabled: false, available: false, null)));
+        return today is null ? found : [.. found.Select(item => item with { Today = today.GetValueOrDefault(item.Id) ?? new ProviderDay(0, 0, null, 0) })];
+
+        async Task<ProviderView> ProbeAsync(IAgentProvider provider)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(ProbeTimeout);
             try
             {
-                found.Add(View(provider.Id, enabled: true, available: true, await provider.ProbeAsync(timeout.Token)));
+                return View(provider.Id, enabled: true, available: true, await provider.ProbeAsync(timeout.Token));
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException && !ct.IsCancellationRequested)
             {
-                found.Add(View(provider.Id, enabled: true, available: false, null));
+                return View(provider.Id, enabled: true, available: false, null);
             }
         }
-
-        found.AddRange(ProviderCatalog.Ids.Except(found.Select(static item => item.Id)).Select(id => View(id, enabled: false, available: false, null)));
-        return today is null ? found : [.. found.Select(item => item with { Today = today.GetValueOrDefault(item.Id) ?? new ProviderDay(0, 0, null, 0) })];
 
         ProviderView View(string id, bool enabled, bool available, AgentCapabilities? capabilities)
         {
