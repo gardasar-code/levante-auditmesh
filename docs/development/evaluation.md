@@ -125,7 +125,9 @@ tokens, 4 questions at a time, 1 January 2027. Three repetitions of five scenari
 - The check hardly helps: it is the same model. It confirmed 74 of the 75 claims it was asked about.
 - A right finding took 97 seconds and 27300 tokens on a laptop.
 
-Parts of this repository were audited with the same model as well, without labels and therefore without numbers. Every finding it confirmed was
-wrong when it was compared with the code. One doubt in its notes led to a real correction.
+Parts of this repository were audited with the same model as well, without labels and therefore without numbers. Through `modelserver` every finding
+it confirmed was wrong when it was compared with the code, and one doubt in its notes led to a real correction. Through `opencode` it can think
+first: two units and three checks took 22 minutes, one answer had to be asked for again, and of two confirmed findings one was right (a wrong line
+number in a message about the settings). That is too little to compare the two.
 
 Codex, Claude Code and larger models have not been measured.

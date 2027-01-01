@@ -134,14 +134,14 @@ public sealed partial class YamlSettingsReader(SettingsNormalizer normalizer, Fu
         foreach (Match part in PathPart().Matches(path))
         {
             YamlNode? next = null;
-            if (part.Groups[2].Success && node is YamlSequenceNode sequence)
+            if (part.Groups["index"].Success && node is YamlSequenceNode sequence)
             {
-                next = sequence.Children.ElementAtOrDefault(int.Parse(part.Groups[2].ValueSpan, CultureInfo.InvariantCulture));
+                next = sequence.Children.ElementAtOrDefault(int.Parse(part.Groups["index"].ValueSpan, CultureInfo.InvariantCulture));
                 line = next?.Start.Line ?? line;
             }
             else if (node is YamlMappingNode mapping)
             {
-                var pair = mapping.Children.FirstOrDefault(item => (item.Key as YamlScalarNode)?.Value == part.Groups[1].Value);
+                var pair = mapping.Children.FirstOrDefault(item => (item.Key as YamlScalarNode)?.Value == part.Groups["name"].Value);
                 next = pair.Value;
                 line = pair.Key?.Start.Line ?? line;
             }
@@ -162,6 +162,7 @@ public sealed partial class YamlSettingsReader(SettingsNormalizer normalizer, Fu
     [GeneratedRegex(@"\$\{([A-Za-z0-9_]+)\}")]
     private static partial Regex Variable();
 
-    [GeneratedRegex(@"([A-Za-z0-9_]+)|\[(\d+)\]")]
+    // A name is everything between the dots. System.Text.Json writes one with a space or the like as ['max units'].
+    [GeneratedRegex(@"\['(?<name>.*?)'\]|\[(?<index>\d+)\]|(?<name>[^.\[\]]+)")]
     private static partial Regex PathPart();
 }
