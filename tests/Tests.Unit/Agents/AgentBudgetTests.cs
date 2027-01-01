@@ -162,8 +162,8 @@ public sealed class AgentBudgetTests
 
         Assert.Equal(limits.MaxUnitBytes, AgentBudget.Narrow(limits, [new ProviderLimits()]).MaxUnitBytes);
         Assert.Equal(limits.MaxUnitBytes, AgentBudget.Narrow(limits, [new ProviderLimits { ContextTokens = 1_000_000 }]).MaxUnitBytes);
-        Assert.Equal(99_072, AgentBudget.Narrow(limits, [new ProviderLimits { ContextTokens = 65_536 }, new ProviderLimits { ContextTokens = 200_000 }, new ProviderLimits()]).MaxUnitBytes);
-        Assert.True(AgentBudget.Room(new ProviderLimits { ContextTokens = 65_536 }, "Rules") > 99_072);
+        Assert.Equal(74_304, AgentBudget.Narrow(limits, [new ProviderLimits { ContextTokens = 65_536 }, new ProviderLimits { ContextTokens = 200_000 }, new ProviderLimits()]).MaxUnitBytes);
+        Assert.True(AgentBudget.Room(new ProviderLimits { ContextTokens = 65_536 }, "Rules") > 74_304 * 1.9);
         Assert.Null(AgentBudget.Room(new ProviderLimits(), "Rules"));
     }
 

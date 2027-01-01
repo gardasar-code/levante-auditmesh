@@ -68,7 +68,7 @@ public sealed class Reproducer(ISourceStore sources, IRunStore runs, ICandidateS
         var statement = details.Statement;
         var settings = WorkspaceSettings.FromJson(task.Run.Configuration);
         var instructions = PromptCatalog.Compose(PromptCatalog.RegressionTest);
-        var (_, question) = agents.Fit<TestProposal>(settings.DefaultAgent, instructions, evidence, shown => shown.Render(new
+        var (_, question, _) = agents.Fit<TestProposal>(settings.DefaultAgent, instructions, evidence, shown => shown.Render(new
         {
             statement.Rule,
             statement.Title,

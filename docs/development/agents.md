@@ -15,7 +15,8 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
   profile due again.
 - Nothing from a repository goes into the instructions, not even a path.
 - The documentation is the `.md` files of the root and of `docs/`, up to 64 KiB, without lists of changes and translations. What the settings exclude
-  is never sent. Documentation that the model has no room for is left out, code never is.
+  is never sent. Documentation that the model has no room for is left out, code never is. Documentation stands first in
+  the question, so a server that remembers the beginning of a question reads it once for all units.
 - Values that look like credentials are removed from the evidence. The number of lines does not change.
 - An answer is refused as a whole when something is missing, unknown, repeated or too long. The message names the place, not the value.
 - Whatever is refused is told first. What the schema cannot say stands in the instructions: `AgentAnswer.CandidateRequirements` for an analysis,

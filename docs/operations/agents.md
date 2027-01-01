@@ -84,8 +84,8 @@ Agents__Limits__modelserver__ContextTokens=65536
 - **`ContextTokens` is required and has to match the server**: its limit for the question and the answer together, at least 24000. Some servers
   silently cut a longer question. Ollama does, and its default is often much smaller: set `OLLAMA_CONTEXT_LENGTH`. A
   question over the limit is not sent, and its files are reported as not checked.
-- The code is cut into units that the model can read: about two thirds of the room that 16000 tokens for the answer leave. With 65536 tokens a
-  unit has at most 97 KiB, whatever `maxUnitBytes` says. A single larger file is reported as not checked.
+- The code is cut into units that the model can read: about half of the room that 16000 tokens for the answer leave. With 65536 tokens a
+  unit has at most 72 KiB, whatever `maxUnitBytes` says. A single larger file is reported as not checked.
 - A workspace has to name the model: `provider: modelserver` and `model: <name on the server>`.
 - `Executor__Recipes__modelserver__Environment__ANSWER_TOKENS` (16000) limits the answer. It is sent as `max_tokens`. When the server wants
   another name, set `…__ANSWER_TOKENS_FIELD=max_completion_tokens`. A longer answer is cut, refused and asked for again.

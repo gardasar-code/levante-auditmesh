@@ -32,7 +32,7 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
 
     /// <summary>The evidence with as much documentation as the model can read, and the question made of it.</summary>
     /// <typeparam name="T">The answer.</typeparam>
-    public (EvidenceSet Shown, string Question) Fit<T>(AgentChoice agent, AgentInstructions instructions, EvidenceSet evidence, Func<EvidenceSet, string> render) =>
+    public (EvidenceSet Shown, string Question, bool Fits) Fit<T>(AgentChoice agent, AgentInstructions instructions, EvidenceSet evidence, Func<EvidenceSet, string> render) =>
         evidence.Fit(AgentBudget.Room(options.For(agent.Provider), instructions.Text, AgentAnswer.Schema<T>()), render);
 
     /// <param name="task">The task that needs the answer.</param>

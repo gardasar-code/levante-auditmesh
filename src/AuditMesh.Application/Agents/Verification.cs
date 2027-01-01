@@ -161,7 +161,7 @@ public sealed class VerifyHandler(
         var agent = settings.Agents.Verification ?? settings.DefaultAgent;
         var instructions = PromptCatalog.Compose(PromptCatalog.Verifier);
         // Without the arguments and the self-assessment of the author.
-        (evidence, var question) = agents.Fit<VerificationAnswer>(agent, instructions, evidence, shown => shown.Render(
+        (evidence, var question, _) = agents.Fit<VerificationAnswer>(agent, instructions, evidence, shown => shown.Render(
             new { statement.Rule, statement.Title, statement.Trigger, statement.Expected, statement.Observed, statement.Impact, places = anchors }));
         var (answer, failure) = await agents.AskAsync(
             task,
