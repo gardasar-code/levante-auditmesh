@@ -8,7 +8,7 @@ import { readLocale } from '@/i18n/server';
 
 import { Providers } from './providers';
 
-export const metadata: Metadata = { title: 'Levante.AuditMesh', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: 'Levante.AuditMesh', template: '%s · Levante.AuditMesh' }, robots: { index: false, follow: false } };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 

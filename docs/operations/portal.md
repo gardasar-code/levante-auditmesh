@@ -61,9 +61,13 @@ it for good. Two clicks or a repeated request start one audit.
 
 ## Reading the screens
 
-- **Partial** means that something planned has no result. The tab "Coverage" lists it, together with files that were not analyzed,
-  external sources that did not answer and what was used of [other tools](alerts.md).
+- The top of an audit says how many of the planned units of code were checked. Read this number before the findings: about the rest the audit
+  says nothing.
+- **Partial** means that something planned has no result. The tab "Coverage" groups it by reason and can list the single units. It also names
+  files that were not analyzed, external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
+- **Statements** shows everything agents claimed and what the independent check said. Only confirmed statements become findings. An
+  **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide.
 - **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.
@@ -76,12 +80,15 @@ it for good. Two clicks or a repeated request start one audit.
 - **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, and links that were added,
   removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.
 - **Reports** are files with a [retention](monitoring.md). When they are gone, the page says so; numbers and comparisons stay.
-- Texts of a finding are written by an agent. They are shown as plain text and are not translated.
+- Texts of a finding are written by an agent. They are shown as plain text, with names of the code in another font, and are not translated.
 - The page asks for the state every two seconds while an audit runs. When the connection is lost, it keeps the last state, says from when it
   is, and goes on by itself.
 - A decision made for an old state is refused. The page then shows the new state.
 
-Findings can be searched by title and rule and sorted by severity. Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
+The sections are on the left, on a narrow screen behind the button "Sections". Requests that wait for your decision are counted next to
+"Approvals" on every page.
+
+Findings can be searched by title and rule, sorted by severity and limited to those confirmed by one audit. Filters and tabs are a part of the address, so a link opens the same view for a colleague with access.
 A filter of findings or audits can be saved under a name. It stays in this browser, up to 20 for each list.
 
 ## Schedules

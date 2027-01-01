@@ -20,7 +20,9 @@ import { duration, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useListAttempts, useListTasks } from '@/lib/generated/api';
 import { AuditTaskStatus, type TaskView } from '@/lib/generated/model';
+import { partName } from '@/lib/parts';
 
+import { PartName } from './PartName';
 import type { TabProps } from './tab';
 
 const attemptLimit = 20;
@@ -57,14 +59,14 @@ export function WorkTab({ workspace, run, live }: Readonly<TabProps>) {
                 rowKey={(task) => task.id}
                 columns={[
                   { title: t('work.stage'), cell: (task) => t(`stage.${task.stage}`) },
-                  { title: t('work.task'), cell: (task) => task.key },
+                  { title: t('work.task'), cell: (task) => <PartName workspace={workspace} part={task.key} /> },
                   { title: t('runs.status'), cell: (task) => <StatusChip kind="task" value={task.status} /> },
                   { title: t('coverage.reason'), cell: (task) => <span lang="en">{task.error ?? task.deferReason}</span> },
                   { title: t('work.next'), cell: (task) => (task.status === 'pending' && (task.attempts > 0 || task.deferReason) ? <Time value={task.availableAt} /> : null) },
                   {
                     title: t('work.attempts'),
                     cell: (task) => (
-                      <Button size="small" onClick={() => setOpen(task)} aria-label={t('work.show', { task: `${t(`stage.${task.stage}`)}, ${task.key}` })}>
+                      <Button size="small" onClick={() => setOpen(task)} aria-label={t('work.show', { task: `${t(`stage.${task.stage}`)}, ${partName(task.key, t)}` })}>
                         {t('work.open')}
                       </Button>
                     ),
@@ -87,7 +89,7 @@ function Attempts({ workspace, run, live, task, onClose }: Readonly<TabProps & {
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md" aria-labelledby="attempts-title">
       <DialogTitle id="attempts-title" sx={{ overflowWrap: 'anywhere' }}>
-        {t('work.attempts')}: {t(`stage.${task.stage}`)}, {task.key}
+        {t('work.attempts')}: {t(`stage.${task.stage}`)}, {partName(task.key, t)}
       </DialogTitle>
       {/* The text can be longer than the screen: the keyboard has to reach it to scroll. */}
       <DialogContent tabIndex={0}>

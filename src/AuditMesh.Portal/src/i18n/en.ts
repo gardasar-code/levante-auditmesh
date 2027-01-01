@@ -1,5 +1,5 @@
 export const en = {
-  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', publications: 'Publications', approvals: 'Approvals', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections' },
+  app: { name: 'Levante.AuditMesh', skip: 'Go to the content', workspace: 'Workspace', overview: 'Overview', trends: 'Trends', repositories: 'Repositories', runs: 'Audits', findings: 'Findings', publications: 'Publications', approvals: 'Approvals', schedules: 'Schedules', system: 'System', signOut: 'Sign out', language: 'Language', menu: 'Sections', waiting: '{{count}} waiting' },
   signIn: {
     title: 'Sign in', token: 'Access token', help: 'The operator of this installation gives it to you.', submit: 'Sign in', busy: 'Signing in…',
     refused: 'The token is not accepted. Check that it is complete and has not expired.', unavailable: 'The API is not available. Try again later.',
@@ -43,31 +43,38 @@ export const en = {
     title: 'Repositories', help: 'The list belongs to the settings of the workspace. An audit of the links alone does not count here.', empty: 'No repository fits this filter.', coverage: 'State', last: 'Last audit', lastOf: 'Last audit of {{repository}}: {{time}}', files: 'Files not analyzed',
     findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', start: 'Start', startOf: 'Start an audit of {{repository}}',
   },
-  filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}' },
+  filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
   runs: {
     title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
-    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}',
+    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
     repair: 'This run only writes and tests a repair. It is no audit: it has no report and changes no findings.',
     proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
-    resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
+    resume: 'Continue', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', statements: 'Statements', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
-    results: 'Results', confirmed: 'Confirmed statements', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings: 'Show the findings of the workspace',
+    results: 'Results', confirmed: 'Confirmed', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings_one: 'Show {{count}} finding of this audit', showFindings_other: 'Show {{count}} findings of this audit', showStatements: '{{verdict}}: {{count}}, show the statements',
+    coverage: 'Units of code checked', unchecked_one: '{{count}} unit of code was not checked. It says nothing about defects there.', unchecked_other: '{{count}} units of code were not checked. The audit says nothing about defects there.', showGaps: 'Show what was not checked and why',
     reports: 'Reports', reportMarkdown: 'Download Markdown', reportFiles: { markdown: 'Download Markdown', json: 'Download JSON', sarif: 'Download SARIF' }, reportsRemoved: 'The report files were removed when their retention ended. The numbers of the audit stay.', reportsKept: 'The files are kept at least until',
   },
   runMessage: {
     queued: 'The audit waits for its turn.', running: 'The audit is running. The results are not complete yet.', deferred: 'The audit waits and continues by itself.', blocked: 'The audit needs an operator.',
     partial: 'The audit is finished, but not everything was checked.', succeeded: 'Everything planned was checked. This does not mean that the code has no defects.', failed: 'The audit failed. There is no result.', cancelled: 'The audit was stopped. The results are not complete.',
   },
+  statements: {
+    title: 'What the agents said', help: 'An independent check looks at every statement. Only confirmed ones become findings. An undecided one can still be a defect: somebody who knows the code has to look.', verdict: 'Result of the check', empty: 'The agents have not said anything yet.', emptyFilter: 'There is no statement with this result.',
+    known: 'Known finding, checked again', reason: 'Why', missing: 'What would settle it', places: 'Places', more: 'Cause, trigger and impact',
+  },
   work: {
+    all: 'whole audit', known: 'known finding …{{id}}', statement: 'statement …{{id}}',
     title: 'Steps', empty: 'No step fits this filter.', stage: 'Stage', task: 'Part', next: 'Next attempt', attempts: 'Attempts', open: 'Show', show: 'Show attempts: {{task}}', started: 'Started', duration: 'Duration', noEnd: 'No end recorded',
     notStarted: 'It was not tried yet.', newest: 'Only the last {{count}} are shown.',
   },
   coverage: {
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
-    reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', more: 'Only the first {{count}} are shown.',
+    reasons: 'Reasons', count: 'Units', example: 'For example', openHelp: 'Deferred units were planned but did not fit into the limits of the workspace. Higher limits in the settings or an audit of fewer repositories let more of them in.', each: 'Single units', hidden: 'Do not show', noneOfThese: 'There are no such units.',
+    reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', 
     alerts: 'Static analysis', alertsHelp: 'Alerts are hints for the agents. One without a finding is neither confirmed nor refuted.', tool: 'Tool', alertCommit: 'Commit of the tool', alertsUsed: 'Used', alertsMatched: 'At a finding', alertsStale: 'File has changed', alertsOutside: 'In files not analyzed',
   },
   graph: {
@@ -88,7 +95,7 @@ export const en = {
   },
   finding: {
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
-    recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol',
+    recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', exactPlace: 'Commit, symbol and hash',
     test: 'Regression test', testFile: 'Download the test and its result',
     testOutcomes: { reproduced: 'Shows the defect', notReproduced: 'Did not show the defect', inconclusive: 'No result' },
     history: 'History', run: 'audit', runOf: 'Audit of version {{version}}', version: 'Version {{version}}', system: 'by {{actor}}',
@@ -134,6 +141,10 @@ export const en = {
   system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' } },
   agents: {
     help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
+    unreachable: {
+      program: 'The executor or the program of the agent does not answer. Check that the executor runs and has the image of this agent. The log of the server has the reason.',
+      api: 'The model server does not answer. Check that it runs and that its address in the settings is right. The log of the server has the reason.',
+    },
     kind: 'Kind', kindOf: { builtIn: 'part of AuditMesh, no model', program: 'program of a vendor', api: 'API of a model server' }, gaps: 'Limits of the provider', gapOf: {
       modelRequired: 'It has no default model, so the settings have to name one.', modelNotReported: 'It does not say which model answered.', schemaNotGuaranteed: 'It may ignore the form of the answer. Such an answer is refused and asked for again.', usageNotGuaranteed: 'It may not report tokens. Then an estimate counts.',
       retryTimeUnknown: 'It does not say when the limit of the account ends.', refusalNotReported: 'A refused question looks like a missing answer.', truncationNotReported: 'It can cut a long question without a word. That is why longer questions are not sent.', noUpdates: 'AuditMesh does not update it.',
@@ -186,6 +197,7 @@ export const en = {
     mcp: 'The MCP server of this installation', path: 'Path', writes: 'Writing tools', writesOn: 'allowed for those who have them in the list', writesOff: 'off for everybody', rate: 'Requests in a minute', size: 'Largest answer', authority: 'Authorization server',
   },
   status: {
+    statement: { pending: 'Not checked yet', rejected: 'Without real evidence', confirmed: 'Confirmed', refuted: 'Refuted', inconclusive: 'Undecided', gone: 'Code is gone' },
     schedule: { active: 'Active', paused: 'Paused', off: 'Off' },
     agent: { ready: 'Works', paused: 'Paused', unavailable: 'Does not work', off: 'Not enabled' },
     connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped', expired: 'Approval has ended' },

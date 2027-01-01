@@ -1,6 +1,7 @@
 'use client';
 
 import NextLink from 'next/link';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
@@ -9,6 +10,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import { AgentText } from '@/components/design/AgentText';
+import { BackLink } from '@/components/design/BackLink';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
@@ -35,12 +38,13 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
   const { t } = useTranslation();
   const caller = useCaller();
   const { finding, statement, history } = details;
-  const text = (value: string) => <span lang="en">{value}</span>;
+  const decides = canTriage(caller.role) || (canManageRuns(caller.role) && canBeRechecked(finding));
+  const text = (value: string) => <AgentText>{value}</AgentText>;
   const list = (values: string[]) =>
     values.length === 0 ? t('common.none') : (
-      <Stack component="ul" lang="en" sx={{ m: 0, paddingInlineStart: 5 }}>
+      <Stack component="ul" sx={{ m: 0, paddingInlineStart: 5 }}>
         {values.map((value) => (
-          <li key={value}>{value}</li>
+          <li key={value}>{text(value)}</li>
         ))}
       </Stack>
     );
@@ -48,14 +52,16 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
   return (
     <Stack spacing={8}>
       <Stack spacing={3}>
-        <Typography variant="h1" lang="en">
-          {finding.title}
+        <BackLink href={`/w/${workspace}/findings`}>{t('app.findings')}</BackLink>
+        <Typography variant="h1" sx={{ overflowWrap: 'anywhere' }}>
+          {text(finding.title)}
         </Typography>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <StatusChip kind="finding" value={finding.status} />
           <SeverityChip value={finding.severity} />
         </Stack>
         <Facts
+          inline
           items={[
             [t('findings.repositories'), finding.repositories.join(', ')],
             [t('finding.rule'), <code key="rule">{finding.rule}</code>],
@@ -66,39 +72,48 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           ]}
         />
       </Stack>
-      <Section title={t('finding.cause')}>
-        <Typography lang="en" sx={{ maxWidth: '65ch' }}>
-          {statement.rootCause}
-        </Typography>
-        <Facts
-          items={[
-            [t('finding.expected'), text(statement.expected)],
-            [t('finding.observed'), text(statement.observed)],
-            [t('finding.trigger'), text(statement.trigger)],
-            [t('finding.impact'), text(statement.impact)],
-            [t('finding.check'), text(statement.check)],
-            [t('finding.assumptions'), list(statement.assumptions)],
-            [t('finding.counter'), list(statement.counterEvidence)],
-            ...(statement.recommendedVerification ? [[t('finding.recommended'), text(statement.recommendedVerification)] as const] : []),
-          ]}
-        />
-      </Section>
-      <Evidence workspace={workspace} finding={finding.id} artifact={statement.artifact} />
-      {statement.test ? (
-        <Section title={t('finding.test')}>
-          <Typography>{t(`finding.testOutcomes.${statement.test.outcome}`)}</Typography>
-          <Typography color="textSecondary" lang="en">
-            {statement.test.reason}
-          </Typography>
-          {statement.test.artifact ? (
-            <Button component="a" href={getGetArtifactUrl(workspace, statement.test.artifact)} download variant="outlined" sx={{ alignSelf: 'flex-start' }}>
-              {t('finding.testFile')}
-            </Button>
+      {/* On a wide screen the decision stands next to the reasons, elsewhere after the evidence. */}
+      <Box sx={{ display: 'grid', columnGap: 8, rowGap: 8, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: decides ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)' } }}>
+        <Stack spacing={8}>
+          <Section title={t('finding.cause')}>
+            <Typography sx={{ maxWidth: '75ch' }}>
+              {text(statement.rootCause)}
+            </Typography>
+            <Facts
+              items={[
+                [t('finding.expected'), text(statement.expected)],
+                [t('finding.observed'), text(statement.observed)],
+                [t('finding.trigger'), text(statement.trigger)],
+                [t('finding.impact'), text(statement.impact)],
+                [t('finding.check'), text(statement.check)],
+                [t('finding.assumptions'), list(statement.assumptions)],
+                [t('finding.counter'), list(statement.counterEvidence)],
+                ...(statement.recommendedVerification ? [[t('finding.recommended'), text(statement.recommendedVerification)] as const] : []),
+              ]}
+            />
+          </Section>
+          <Evidence workspace={workspace} finding={finding.id} artifact={statement.artifact} />
+          {statement.test ? (
+            <Section title={t('finding.test')}>
+              <Typography>{t(`finding.testOutcomes.${statement.test.outcome}`)}</Typography>
+              <Typography color="textSecondary" lang="en">
+                {statement.test.reason}
+              </Typography>
+              {statement.test.artifact ? (
+                <Button component="a" href={getGetArtifactUrl(workspace, statement.test.artifact)} download variant="outlined" sx={{ alignSelf: 'flex-start' }}>
+                  {t('finding.testFile')}
+                </Button>
+              ) : null}
+            </Section>
           ) : null}
-        </Section>
-      ) : null}
-      {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
-      {canManageRuns(caller.role) && canBeRechecked(finding) ? <RecheckSection workspace={workspace} finding={finding} /> : null}
+        </Stack>
+        {decides ? (
+          <Stack spacing={8}>
+            {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
+            {canManageRuns(caller.role) && canBeRechecked(finding) ? <RecheckSection workspace={workspace} finding={finding} /> : null}
+          </Stack>
+        ) : null}
+      </Box>
       <PatchesSection workspace={workspace} finding={finding} />
       <IssuesSection workspace={workspace} finding={finding} />
       <Section title={t('finding.history')}>

@@ -23,5 +23,5 @@ export function duration(from: string | null, to: string | null, now: number): s
 
 export function Time({ value }: Readonly<{ value: string }>) {
   const { i18n } = useTranslation();
-  return <time dateTime={value}>{formatTime(value, i18n.language)}</time>;
+  return <time dateTime={value} style={{ whiteSpace: 'nowrap' }}>{formatTime(value, i18n.language)}</time>;
 }

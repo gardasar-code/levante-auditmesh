@@ -1,13 +1,14 @@
 import type { Dictionary } from './en';
 
 type MorePlurals = {
+  run: { showFindings_few: string; showFindings_many: string; unchecked_few: string; unchecked_many: string };
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
   publications: { remaining_few: string; remaining_many: string; approveText_few: string; approveText_many: string };
 };
 
 export const ru: Dictionary & MorePlurals = {
-  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', publications: 'Публикации', approvals: 'Подтверждения', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы' },
+  app: { name: 'Levante.AuditMesh', skip: 'К содержимому', workspace: 'Рабочее пространство', overview: 'Обзор', trends: 'Динамика', repositories: 'Репозитории', runs: 'Аудиты', findings: 'Находки', publications: 'Публикации', approvals: 'Подтверждения', schedules: 'Расписания', system: 'Система', signOut: 'Выйти', language: 'Язык', menu: 'Разделы', waiting: 'ждут: {{count}}' },
   signIn: {
     title: 'Вход', token: 'Токен доступа', help: 'Его выдаёт оператор этой установки.', submit: 'Войти', busy: 'Входим…',
     refused: 'Токен не принят. Проверьте, что он введён полностью и не истёк.', unavailable: 'API недоступен. Повторите попытку позже.',
@@ -54,31 +55,38 @@ export const ru: Dictionary & MorePlurals = {
     title: 'Репозитории', help: 'Список задан в настройках рабочего пространства. Аудит только связей здесь не учитывается.', empty: 'Под этот фильтр не подходит ни один репозиторий.', coverage: 'Состояние', last: 'Последний аудит', lastOf: 'Последний аудит {{repository}}: {{time}}', files: 'Файлы без анализа',
     findings: 'Открытые находки', findingsOf: 'Открытые находки {{repository}}: {{count}}', links: 'Связи', linksOf: 'Показать связи {{repository}}', show: 'Показать', audit: 'Аудит', start: 'Запустить', startOf: 'Запустить аудит {{repository}}',
   },
-  filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}' },
+  filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}', run: 'Подтверждены одним аудитом' },
   runs: {
     title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', start: 'Запустить аудит', startTitle: 'Запуск аудита', startHelp: 'Аудит смотрит последний коммит каждой ветки. Исходный код не меняется.',
-    mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', proposal: '{{by}}, предложенное изменение {{number}}', open: 'Аудит от {{time}}',
+    mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', proposal: '{{by}}, предложенное изменение {{number}}', open: 'Аудит от {{time}}', checked: 'Проверено', findings: 'Находки', inReport: 'в отчёте',
   },
   run: {
     repair: 'Этот запуск только пишет и проверяет исправление. Это не аудит: у него нет отчёта, и находки не меняются.',
     proposal: 'Этот аудит смотрел только на файлы предложенного изменения. Что он нашёл, написано в отчёте, а находки рабочего пространства не меняются.',
     title: 'Аудит', cancel: 'Остановить аудит', cancelTitle: 'Остановить аудит?', cancelText: 'Уже сделанная работа сохранится. Продолжить аудит будет нельзя.', confirmCancel: 'Остановить', cancelling: 'Останавливаем…', cancelRequested: 'Аудит остановится после текущих шагов.',
-    resume: 'Продолжить', keep: 'Не останавливать', finished: 'Завершён', notStarted: 'ещё нет', started: 'Начат', elapsed: 'Длительность', tabs: { overview: 'Обзор', work: 'Шаги', coverage: 'Охват', graph: 'Связи', usage: 'Расход', compare: 'Сравнение' }, sections: 'Части аудита',
+    resume: 'Продолжить', keep: 'Не останавливать', finished: 'Завершён', notStarted: 'ещё нет', started: 'Начат', elapsed: 'Длительность', tabs: { overview: 'Обзор', statements: 'Утверждения', work: 'Шаги', coverage: 'Охват', graph: 'Связи', usage: 'Расход', compare: 'Сравнение' }, sections: 'Части аудита',
     progress: 'Ход работы', stageCount: '{{done}} из {{total}}', stageFailed: 'с ошибкой: {{count}}', stageWaiting: 'не начат', commits: 'Коммиты', repository: 'Репозиторий', branch: 'Ветка', commit: 'Коммит', compared: 'Сравнение с',
-    results: 'Результаты', confirmed: 'Подтверждённые утверждения', undecided: 'Не решено', waiting: 'Ещё не проверено', refuted: 'Опровергнуто', rejected: 'Без настоящих доказательств', showFindings: 'Показать находки рабочего пространства',
+    results: 'Результаты', confirmed: 'Подтверждено', undecided: 'Не решено', waiting: 'Ещё не проверено', refuted: 'Опровергнуто', rejected: 'Без настоящих доказательств', showFindings_one: 'Показать {{count}} находку этого аудита', showFindings_few: 'Показать {{count}} находки этого аудита', showFindings_many: 'Показать {{count}} находок этого аудита', showFindings_other: 'Показать {{count}} находки этого аудита', showStatements: '{{verdict}}: {{count}}, показать утверждения',
+    coverage: 'Проверено единиц кода', unchecked_one: 'Не проверена {{count}} единица кода. О дефектах в ней аудит ничего не говорит.', unchecked_few: 'Не проверены {{count}} единицы кода. О дефектах в них аудит ничего не говорит.', unchecked_many: 'Не проверено {{count}} единиц кода. О дефектах в них аудит ничего не говорит.', unchecked_other: 'Не проверено {{count}} единицы кода. О дефектах в них аудит ничего не говорит.', showGaps: 'Показать, что не проверено и почему',
     reports: 'Отчёты', reportMarkdown: 'Скачать Markdown', reportFiles: { markdown: 'Скачать Markdown', json: 'Скачать JSON', sarif: 'Скачать SARIF' }, reportsRemoved: 'Файлы отчётов удалены: закончился срок хранения. Числа аудита сохранены.', reportsKept: 'Файлы хранятся как минимум до',
   },
   runMessage: {
     queued: 'Аудит ждёт своей очереди.', running: 'Аудит идёт. Результаты ещё не полные.', deferred: 'Аудит ждёт и продолжится сам.', blocked: 'Аудиту нужен оператор.',
     partial: 'Аудит завершён, но проверено не всё.', succeeded: 'Всё запланированное проверено. Это не значит, что в коде нет дефектов.', failed: 'Аудит завершился с ошибкой. Результата нет.', cancelled: 'Аудит остановлен. Результаты не полные.',
   },
+  statements: {
+    title: 'Что утверждали агенты', help: 'Каждое утверждение проходит независимую проверку. Находками становятся только подтверждённые. Нерешённое тоже может быть дефектом: его должен посмотреть человек, который знает код.', verdict: 'Итог проверки', empty: 'Агенты ещё ничего не утверждали.', emptyFilter: 'Утверждений с таким итогом нет.',
+    known: 'Известная находка, проверена снова', reason: 'Почему', missing: 'Что помогло бы решить', places: 'Места', more: 'Причина, условие и последствия',
+  },
   work: {
+    all: 'весь аудит', known: 'известная находка …{{id}}', statement: 'утверждение …{{id}}',
     title: 'Шаги', empty: 'Под этот фильтр не подходит ни один шаг.', stage: 'Этап', task: 'Часть', next: 'Следующая попытка', attempts: 'Попытки', open: 'Показать', show: 'Показать попытки: {{task}}', started: 'Начата', duration: 'Длительность', noEnd: 'Конец не записан',
     notStarted: 'Попыток ещё не было.', newest: 'Показаны только последние {{count}}.',
   },
   coverage: {
     units: 'Единицы работы', checked: 'Проверено', reused: 'Не изменилось с прошлой проверки', planned: 'Не завершено', deferred: 'Отложено', failed: 'С ошибкой', gaps: 'Чего не хватает', noGaps: 'В анализ вошли все файлы.',
-    reason: 'Причина', files: 'Файлы', kind: 'Вид', examples: 'Примеры', open: 'Единицы без результата', noOpen: 'Результат есть у каждой запланированной единицы.', unit: 'Единица', context: 'Внешние источники', source: 'Источник', question: 'Вопрос', result: 'Результат', more: 'Показаны только первые {{count}}.',
+    reasons: 'Причины', count: 'Единицы', example: 'Например', openHelp: 'Отложенные единицы были в плане, но не поместились в ограничения рабочего пространства. Их войдёт больше, если поднять ограничения в настройках или запустить аудит для меньшего числа репозиториев.', each: 'Отдельные единицы', hidden: 'Не показывать', noneOfThese: 'Таких единиц нет.',
+    reason: 'Причина', files: 'Файлы', kind: 'Вид', examples: 'Примеры', open: 'Единицы без результата', noOpen: 'Результат есть у каждой запланированной единицы.', unit: 'Единица', context: 'Внешние источники', source: 'Источник', question: 'Вопрос', result: 'Результат', 
     alerts: 'Статический анализ', alertsHelp: 'Предупреждения — подсказки агентам. Предупреждение без находки не подтверждено и не опровергнуто.', tool: 'Инструмент', alertCommit: 'Коммит инструмента', alertsUsed: 'Использовано', alertsMatched: 'В месте находки', alertsStale: 'Файл изменился', alertsOutside: 'В файлах вне анализа',
   },
   graph: {
@@ -99,7 +107,7 @@ export const ru: Dictionary & MorePlurals = {
   },
   finding: {
     rule: 'Правило', confidence: 'Уверенность', firstSeen: 'Замечена впервые', lastChecked: 'Последняя проверка', expires: 'Действует до', cause: 'Причина', expected: 'Ожидается', observed: 'Наблюдается', trigger: 'Что приводит к дефекту', impact: 'Последствия', check: 'Независимая проверка', assumptions: 'Допущения', counter: 'Что говорит против',
-    recommended: 'Как проверить', evidence: 'Доказательства', evidenceHelp: 'Строки в том виде, в каком они были в проверенном коммите. Учётные данные удалены.', evidenceMissing: 'Файл доказательств больше не доступен.', symbol: 'Символ',
+    recommended: 'Как проверить', evidence: 'Доказательства', evidenceHelp: 'Строки в том виде, в каком они были в проверенном коммите. Учётные данные удалены.', evidenceMissing: 'Файл доказательств больше не доступен.', symbol: 'Символ', exactPlace: 'Коммит, символ и хеш',
     test: 'Регрессионный тест', testFile: 'Скачать тест и его результат',
     testOutcomes: { reproduced: 'Показывает дефект', notReproduced: 'Дефект не проявился', inconclusive: 'Нет результата' },
     history: 'История', run: 'аудит', runOf: 'Аудит версии {{version}}', version: 'Версия {{version}}', system: 'кто: {{actor}}',
@@ -146,6 +154,10 @@ export const ru: Dictionary & MorePlurals = {
   system: { title: 'Система', sections: 'Разделы системы', tabs: { agents: 'Агенты', connections: 'Внешние источники', state: 'Состояние', trail: 'Команды', access: 'Доступ' } },
   agents: {
     help: 'Агенты относятся ко всей установке, поэтому лимиты общие для всех рабочих пространств. Сутки начинаются в полночь по UTC.', state: 'Состояние', pause: 'Пауза', retryAt: 'Следующая попытка: {{time}}.', retryNext: 'Следующий вызов попробует ещё раз.', version: 'Версия', updating: 'Устанавливается', previous: 'Предыдущая версия', policy: 'Обновления',
+    unreachable: {
+      program: 'Исполнитель или программа агента не отвечает. Проверьте, что исполнитель запущен и у него есть образ этого агента. Причина записана в журнале сервера.',
+      api: 'Сервер моделей не отвечает. Проверьте, что он запущен и его адрес в настройках верный. Причина записана в журнале сервера.',
+    },
     kind: 'Вид', kindOf: { builtIn: 'часть AuditMesh, без модели', program: 'программа поставщика', api: 'API сервера моделей' }, gaps: 'Ограничения провайдера', gapOf: {
       modelRequired: 'Модели по умолчанию нет, её нужно назвать в настройках.', modelNotReported: 'Не сообщает, какая модель ответила.', schemaNotGuaranteed: 'Может нарушить форму ответа. Такой ответ не принимается, и вопрос задаётся снова.', usageNotGuaranteed: 'Может не сообщить число токенов. Тогда учитывается оценка.',
       retryTimeUnknown: 'Не сообщает, когда закончится ограничение аккаунта.', refusalNotReported: 'Отказ отвечать выглядит как отсутствие ответа.', truncationNotReported: 'Может молча обрезать длинный вопрос. Поэтому слишком длинные вопросы не отправляются.', noUpdates: 'AuditMesh его не обновляет.',
@@ -198,6 +210,7 @@ export const ru: Dictionary & MorePlurals = {
     mcp: 'Сервер MCP этой установки', path: 'Путь', writes: 'Изменяющие инструменты', writesOn: 'разрешены тем, у кого они указаны в списке', writesOff: 'выключены для всех', rate: 'Запросов в минуту', size: 'Наибольший ответ', authority: 'Сервер авторизации',
   },
   status: {
+    statement: { pending: 'Ещё не проверено', rejected: 'Без настоящих доказательств', confirmed: 'Подтверждено', refuted: 'Опровергнуто', inconclusive: 'Не решено', gone: 'Кода больше нет' },
     schedule: { active: 'Действует', paused: 'Приостановлено', off: 'Выключено' },
     agent: { ready: 'Работает', paused: 'Приостановлен', unavailable: 'Не работает', off: 'Не включён' },
     connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен', expired: 'Срок одобрения истёк' },

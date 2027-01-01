@@ -2,7 +2,6 @@
 
 import NextLink from 'next/link';
 import Button from '@mui/material/Button';
-import LinearProgress from '@mui/material/LinearProgress';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -11,12 +10,13 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
+import { Meter } from '@/components/design/Meter';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { Time } from '@/components/design/Time';
 import { getGetReportUrl, useGetCoverage } from '@/lib/generated/api';
-import type { RunDetails } from '@/lib/generated/model';
-import { progress } from '@/lib/runs';
+import type { CandidateStatus, RunDetails } from '@/lib/generated/model';
+import { isFinal, progress } from '@/lib/runs';
 import { listAllTasks } from '@/lib/tasks';
 
 import type { TabProps } from './tab';
@@ -28,46 +28,55 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
 
   const available = details.reports.filter((report) => !report.removed);
 
-  return (
-    <Stack spacing={8}>
-      <Section title={t('run.progress')}>
+  const statements = (verdict: CandidateStatus, count: number) => (count === 0 ? 0 : (
+    <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}?tab=statements&verdict=${verdict}`} aria-label={t('run.showStatements', { verdict: t(`status.statement.${verdict}`), count })}>
+      {count}
+    </Link>
+  ));
+  // While the audit runs, people look at the progress. Afterwards they look at what came out.
+  const final = isFinal(run.status);
+  const stages = (
+    <Section title={t('run.progress')}>
         <QueryState query={tasks}>
           {(items) => (
             <Stack component="ol" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none', maxWidth: 640 }}>
               {progress(items, run.repair !== null).map(({ stage, done, failed, total }) => (
                 <li key={stage}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-                    <span>{t(`stage.${stage}`)}</span>
-                    <Typography component="span" color="textSecondary">
-                      {total === 0 ? t('run.stageWaiting') : t('run.stageCount', { done, total })}
-                      {failed > 0 ? `, ${t('run.stageFailed', { count: failed })}` : null}
-                    </Typography>
-                  </Stack>
-                  <LinearProgress variant="determinate" value={total === 0 ? 0 : (100 * done) / total} aria-label={t(`stage.${stage}`)} color={failed > 0 ? 'warning' : 'primary'} />
+                  <Meter
+                    label={t(`stage.${stage}`)} done={done} total={total} warning={failed > 0}
+                    value={`${total === 0 ? t('run.stageWaiting') : t('run.stageCount', { done, total })}${failed > 0 ? `, ${t('run.stageFailed', { count: failed })}` : ''}`}
+                  />
                 </li>
               ))}
             </Stack>
           )}
         </QueryState>
       </Section>
+  );
+
+  return (
+    <Stack spacing={8}>
+      {final ? null : stages}
       {run.repair !== null ? null : (
         <Section title={t('run.results')}>
           <QueryState query={coverage}>
             {({ candidates }) => (
               <Facts
                 items={[
-                  [t('run.confirmed'), candidates.confirmed],
-                  [t('run.undecided'), candidates.inconclusive],
-                  ...(candidates.pending > 0 ? [[t('run.waiting'), candidates.pending] as const] : []),
-                  [t('run.refuted'), candidates.refuted],
-                  [t('run.rejected'), candidates.rejected],
+                  [t('run.confirmed'), statements('confirmed', candidates.confirmed)],
+                  [t('run.undecided'), statements('inconclusive', candidates.inconclusive)],
+                  ...(candidates.pending > 0 ? [[t('run.waiting'), statements('pending', candidates.pending)] as const] : []),
+                  [t('run.refuted'), statements('refuted', candidates.refuted)],
+                  [t('run.rejected'), statements('rejected', candidates.rejected)],
                 ]}
               />
             )}
           </QueryState>
-          <Link component={NextLink} href={`/w/${workspace}/findings`}>
-            {t('run.showFindings')}
-          </Link>
+          {run.results?.findings ? (
+            <Link component={NextLink} href={`/w/${workspace}/findings?status=all&run=${run.id}`}>
+              {t('run.showFindings', { count: run.results.findings })}
+            </Link>
+          ) : null}
         </Section>
       )}
       {details.snapshots.length > 0 ? (
@@ -104,6 +113,7 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
           ) : null}
         </Section>
       ) : null}
+      {final ? stages : null}
     </Stack>
   );
 }

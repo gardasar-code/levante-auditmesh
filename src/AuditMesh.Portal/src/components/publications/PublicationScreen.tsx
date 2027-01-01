@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { BackLink } from '@/components/design/BackLink';
 import { DataTable } from '@/components/design/DataTable';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
@@ -44,6 +45,7 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
   return (
     <Stack spacing={8}>
       <Stack spacing={3}>
+        <BackLink href={`/w/${workspace}/publications`}>{t('app.publications')}</BackLink>
         <Typography variant="h1">{t('publications.planTitle')}</Typography>
         <Box>
           <StatusChip kind="publication" value={publication.state} />

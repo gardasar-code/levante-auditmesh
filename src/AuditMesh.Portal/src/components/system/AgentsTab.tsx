@@ -60,6 +60,7 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
     used === undefined ? number.format(most ?? 0) : t('usage.share', { used: number.format(used), limit: number.format(most ?? 0) });
 
   const state = [t('agents.state'), <StatusChip key="state" kind="agent" value={health(agent)} />] as const;
+  const help = health(agent) === 'unavailable' && agent.kind !== 'builtIn' ? <Alert severity="warning" sx={{ maxWidth: 640 }}>{t(`agents.unreachable.${agent.kind}`)}</Alert> : null;
   // Shown before somebody switches the agent on, not only when it fails.
   const traits = [
     [t('agents.kind'), t(`agents.kindOf.${agent.kind}`)],
@@ -87,6 +88,7 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
 
   return (
     <Section title={agent.id}>
+      {help}
       <Facts
         items={[
           state,

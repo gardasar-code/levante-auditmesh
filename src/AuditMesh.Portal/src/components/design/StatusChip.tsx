@@ -3,7 +3,7 @@
 import Chip, { type ChipProps } from '@mui/material/Chip';
 import { useTranslation } from 'react-i18next';
 
-import type { ApprovalStatus as RequestStatus, AuditOutcome, AuditTaskStatus, CapabilityApproval, ContextStatus, DeliveryStatus, FindingStatus, PatchStatus, PublicationState, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
+import type { ApprovalStatus as RequestStatus, AuditOutcome, AuditTaskStatus, CandidateStatus, CapabilityApproval, ContextStatus, DeliveryStatus, FindingStatus, PatchStatus, PublicationState, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
 
 type Color = ChipProps['color'];
 type ScheduleStatus = 'active' | 'paused' | 'off';
@@ -16,6 +16,7 @@ const colors = {
   run: { queued: 'default', running: 'info', deferred: 'default', blocked: 'warning', partial: 'warning', succeeded: 'success', failed: 'error', cancelled: 'default' } satisfies Record<RunStatus, Color>,
   finding: { open: 'warning', regressed: 'error', resolved: 'success', acceptedRisk: 'default', falsePositive: 'default', suppressed: 'default' } satisfies Record<FindingStatus, Color>,
   unit: { planned: 'default', checked: 'success', reused: 'success', deferred: 'warning', failed: 'error' } satisfies Record<UnitStatus, Color>,
+  statement: { pending: 'default', rejected: 'default', confirmed: 'success', refuted: 'default', inconclusive: 'warning', gone: 'default' } satisfies Record<CandidateStatus, Color>,
   task: { pending: 'default', leased: 'info', completed: 'success', blocked: 'warning', failed: 'error', cancelled: 'default' } satisfies Record<AuditTaskStatus, Color>,
   coverage: { unknown: 'default', incomplete: 'warning', complete: 'success' } satisfies Record<RepositoryCoverage, Color>,
   schedule: { active: 'success', paused: 'warning', off: 'default' } satisfies Record<ScheduleStatus, Color>,
@@ -32,7 +33,7 @@ const colors = {
 
 const severityColors: Record<Severity, Color> = { info: 'default', low: 'default', medium: 'warning', high: 'error', critical: 'error' };
 
-type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus }
+type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'statement'; value: CandidateStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus }
   | { kind: 'schedule'; value: ScheduleStatus } | { kind: 'agent'; value: AgentStatus } | { kind: 'connection'; value: ConnectionStatus } | { kind: 'approval'; value: ApprovalStatus } | { kind: 'outcome'; value: AuditOutcome } | { kind: 'request'; value: RequestStatus }
   | { kind: 'publication'; value: PublicationState } | { kind: 'delivery'; value: DeliveryStatus } | { kind: 'patch'; value: PatchStatus };
 

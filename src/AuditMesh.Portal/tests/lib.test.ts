@@ -3,8 +3,9 @@ import { expect, test, vi } from 'vitest';
 
 import { en } from '@/i18n/en';
 import { ru } from '@/i18n/ru';
-import { preferredLocale } from '@/i18n/settings';
+import { createI18n, preferredLocale } from '@/i18n/settings';
 import { filterLinks, layout, linkState } from '@/lib/graph';
+import { partName } from '@/lib/parts';
 import { request } from '@/lib/request';
 import { canManageRuns, canTriage } from '@/lib/rights';
 import { canCancel, canResume, isFinal, progress } from '@/lib/runs';
@@ -90,4 +91,10 @@ test('an error of the API keeps its status and text, a missing answer is 0', asy
   const abort = new AbortController();
   abort.abort();
   await expect(request('/x', { signal: abort.signal })).rejects.toBeInstanceOf(TypeError);
+});
+
+test('steps have names and no keys', () => {
+  const t = createI18n('en').t;
+  const id = '01a2d1da-40c6-7237-b10a-040dce4d9a00';
+  expect(['all', `finding/${id}`, id, 'orders-api/src#CSharp1/correctness'].map((key) => partName(key, t))).toEqual(['whole audit', 'known finding …4d9a00', 'statement …4d9a00', 'orders-api/src#CSharp1/correctness']);
 });
