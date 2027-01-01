@@ -103,8 +103,8 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
             return (null, "The lines are empty.");
         }
 
-        // A qualified name is not written in the source, its last part is.
-        if (claim.Symbol is { } symbol && !document.Text.Contains(symbol[(symbol.LastIndexOfAny(['.', '#', ':']) + 1)..], StringComparison.Ordinal))
+        // A qualified name is not written in the source, its last part is. Code outside of declarations has no name, and its lines are checked later.
+        if (claim.Symbol is { } symbol and not EvidenceAnchor.TopLevel && !document.Text.Contains(symbol[(symbol.LastIndexOfAny(['.', '#', ':']) + 1)..], StringComparison.Ordinal))
         {
             return (null, "The symbol does not exist in the file.");
         }

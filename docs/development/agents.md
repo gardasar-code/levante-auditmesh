@@ -34,7 +34,7 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
 ## The check
 
 1. The controller reads every quoted place from the snapshot again and compares the hash. For C# the symbol has to be declared at these
-   lines; for other languages only its name is looked for.
+   lines; for other languages only its name is looked for. C# statements outside of any declaration have the name `<top level>`.
 2. An agent gets the bare statement in a new session, without the arguments and the self-assessment of the author. Next to the files of the unit it
    sees the files the compiler connects with the quoted places: where the used types and members are declared, and who calls them.
 3. "Confirmed" needs a real place that shows the defect, "refuted" a real place that contradicts it. Otherwise the result is "inconclusive".

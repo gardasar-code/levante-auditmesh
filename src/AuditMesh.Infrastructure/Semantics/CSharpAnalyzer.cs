@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Semantics;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Infrastructure.Symbols;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -18,7 +19,6 @@ public sealed partial class CSharpAnalyzer : ICodeAnalyzer
 {
     private const int MaxNotices = 50;
 
-    private const string TopLevel = "<top level>";
 
     /// <summary>
     /// Messages a reader can check in the text. All others are left out: without the packages most errors would only say that a
@@ -98,7 +98,7 @@ public sealed partial class CSharpAnalyzer : ICodeAnalyzer
         List<SyntaxNode> statements = [.. root.ChildNodes().OfType<GlobalStatementSyntax>()];
         if (statements.Count > 0)
         {
-            members.Insert(0, Describe(TopLevel, statements[0], statements, model, trees, ct));
+            members.Insert(0, Describe(EvidenceAnchor.TopLevel, statements[0], statements, model, trees, ct));
         }
 
         return new FileFacts

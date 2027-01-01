@@ -17,9 +17,10 @@ public static class FindingIdentity
         var text = new StringBuilder("finding/1").Append('\0').Append(workspace).Append('\0').Append(rule);
         foreach (var anchor in Main(anchors))
         {
-            // A full name of C# is unique in a repository, so a file can be moved. In other languages it is unique in the file only.
+            // A full name of C# is unique in a repository, so a file can be moved. In other languages it is unique in the
+            // file only, and every program has its own code outside of declarations.
             text.Append('\0').Append(anchor.Repository).Append('\0')
-                .Append(FileClassifier.LanguageOf(anchor.Path) == SourceLanguage.CSharp ? string.Empty : anchor.Path).Append('\0').Append(anchor.Symbol);
+                .Append(FileClassifier.LanguageOf(anchor.Path) == SourceLanguage.CSharp && anchor.Symbol != EvidenceAnchor.TopLevel ? string.Empty : anchor.Path).Append('\0').Append(anchor.Symbol);
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
