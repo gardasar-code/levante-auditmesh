@@ -65,8 +65,8 @@ internal sealed class GitHubPatchPublisher(ProjectClient client) : RestPatchPubl
         var owner = target.Project!.Split('/')[0];
         var found = await client.SendAsync<List<Request>>(
             target, HttpMethod.Get, $"{PathOf(target)}/pulls?state=all&head={Uri.EscapeDataString($"{owner}:{branch}")}&base={Uri.EscapeDataString(baseBranch)}", null, ct);
-        // The filter is not trusted alone: without it the answer would be any request.
-        return found.FirstOrDefault(item => item.Head.Ref == branch) is { } request ? Show(request) : null;
+        // The filter is not trusted alone: without it the answer would be any request. A fork of the same owner can have a branch with this name too.
+        return found.FirstOrDefault(item => item.Head.Ref == branch && string.Equals(item.Head.Repo?.FullName, target.Project, StringComparison.OrdinalIgnoreCase)) is { } request ? Show(request) : null;
     }
 
     protected override async Task<ChangeRequest> OpenAsync(RepairPublishSettings target, PatchContent patch, CancellationToken ct)
@@ -121,7 +121,11 @@ internal sealed class GitHubPatchPublisher(ProjectClient client) : RestPatchPubl
 
     private sealed record Tree(bool Truncated, [property: System.Text.Json.Serialization.JsonPropertyName("tree")] IReadOnlyList<Entry> Items);
 
-    private sealed record Head(string Ref);
+    private sealed record Repository(string FullName);
+
+    /// <param name="Ref">Name of the branch.</param>
+    /// <param name="Repo">Null: the fork does not exist any more.</param>
+    private sealed record Head(string Ref, Repository? Repo);
 
     private sealed record Request(long Number, string HtmlUrl, string State, DateTimeOffset? MergedAt, Head Head);
 }

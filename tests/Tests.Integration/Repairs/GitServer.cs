@@ -241,7 +241,7 @@ internal sealed class GitServer(PublishKind kind) : IAsyncDisposable
             ["html_url"] = $"https://git.example/{Project}/pull/{request.Number}",
             ["state"] = request.State == "open" ? "open" : "closed",
             ["merged_at"] = request.State == "merged" ? "2026-12-31T00:00:00Z" : null,
-            ["head"] = new JsonObject { ["ref"] = request.Branch },
+            ["head"] = new JsonObject { ["ref"] = request.Branch, ["repo"] = new JsonObject { ["full_name"] = request.IsFork ? "example/fork" : Project } },
         }
         : new JsonObject
         {
@@ -249,6 +249,8 @@ internal sealed class GitServer(PublishKind kind) : IAsyncDisposable
             ["web_url"] = $"https://git.example/{Project}/-/merge_requests/{request.Number}",
             ["state"] = request.State == "open" ? "opened" : request.State,
             ["source_branch"] = request.Branch,
+            ["source_project_id"] = request.IsFork ? 8 : 7,
+            ["target_project_id"] = 7,
         };
 
     private JsonObject Show(string id)
@@ -304,6 +306,9 @@ internal sealed class GitServer(PublishKind kind) : IAsyncDisposable
         public required string Text { get; init; }
 
         public required bool IsDraft { get; init; }
+
+        /// <summary>It comes from another project that has a branch with the same name.</summary>
+        public bool IsFork { get; init; }
 
         public string State { get; set; } = "open";
     }

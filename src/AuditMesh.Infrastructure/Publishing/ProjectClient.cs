@@ -24,6 +24,13 @@ internal sealed class ProjectClient(OutgoingHttp http, ISecretStore secrets)
 
     public static string Describe(IProjectAddress target) => $"{target.Kind}:{new Uri(AddressOf(target)).Authority}/{target.Project}".ToLowerInvariant();
 
+    /// <summary>Also tells apart two servers behind one host.</summary>
+    public static string DescribeAddress(IProjectAddress target)
+    {
+        var address = new Uri(AddressOf(target));
+        return $"{target.Kind}:{(address.Scheme == Uri.UriSchemeHttps ? string.Empty : "http://")}{address.Authority}{address.AbsolutePath.TrimEnd('/')}:{target.Project}".ToLowerInvariant();
+    }
+
     public async Task<T> SendAsync<T>(IProjectAddress target, HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var response = await SendAsync(target, method, path, body, ct);

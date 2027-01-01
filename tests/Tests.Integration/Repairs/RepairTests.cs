@@ -196,6 +196,92 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("by a person", _server.Read(patch.Branch, "README.md"));
     }
 
+    /// <summary>The server wants a pause after the branch, or after the request. Or the token may not open requests.</summary>
+    [Theory]
+    [InlineData(PublishKind.GitHub, false, 429, PatchStatus.Approved)]
+    [InlineData(PublishKind.GitHub, true, 429, PatchStatus.Approved)]
+    [InlineData(PublishKind.GitHub, false, 403, PatchStatus.Blocked)]
+    [InlineData(PublishKind.GitLab, false, 429, PatchStatus.Approved)]
+    [InlineData(PublishKind.GitLab, true, 429, PatchStatus.Approved)]
+    [InlineData(PublishKind.GitLab, false, 403, PatchStatus.Blocked)]
+    public async Task Should_Take_Back_What_An_Attempt_Left_When_The_Patch_Is_Withdrawn_Before_It_Was_Published(PublishKind kind, bool requested, int answer, PatchStatus expected)
+    {
+        await StartAsync(kind);
+        var patch = await ProposeAsync();
+        await ApproveAsync(patch);
+        _server.After = _ => (requested ? _server.Requests.Count == 1 : _server.Branches.Count == 2) ? Results.StatusCode(answer) : null;
+        Assert.Equal(expected, (await SendAsync())!.Status);
+        _server.After = null;
+        Assert.Equal(2, _server.Branches.Count);
+
+        await WithdrawAsync(patch);
+        Assert.Equal((PatchStatus.Withdrawn, null), await SendAsync() is { } sent ? (sent.Status, sent.Reason) : default);
+
+        Assert.Equal([SyntheticRepository.Branch], _server.Branches.Keys);
+        Assert.Equal(requested ? ["closed"] : [], _server.Requests.Select(static item => item.State));
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task Should_Ask_For_A_Withdrawal_When_The_Finding_Changes_After_The_Request_Was_Written(PublishKind kind)
+    {
+        await StartAsync(kind);
+        var patch = await ProposeAsync();
+        await ApproveAsync(patch);
+        _server.After = _ => _server.Requests.Count == 1 ? Results.StatusCode(502) : null;
+        await SendAsync();
+        _server.After = null;
+        await ChangeFindingAsync();
+        _pipeline.Time.Advance(TimeSpan.FromHours(1));
+
+        var sent = (await SendAsync())!;
+
+        Assert.Equal(PatchStatus.Blocked, sent.Status);
+        Assert.Contains("withdraw the patch", sent.Reason, StringComparison.Ordinal);
+        await WithdrawAsync(patch);
+        Assert.Equal(PatchStatus.Withdrawn, (await SendAsync())!.Status);
+        Assert.Equal("closed", Assert.Single(_server.Requests).State);
+        Assert.Equal([SyntheticRepository.Branch], _server.Branches.Keys);
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task Should_Leave_The_Request_Of_A_Fork_Alone_When_Its_Branch_Has_The_Same_Name(PublishKind kind)
+    {
+        await StartAsync(kind);
+        var patch = await ProposeAsync();
+        _server.Requests.Add(new GitServer.Request { Number = 1, Branch = patch.Branch, Base = SyntheticRepository.Branch, Title = "x", Text = "x", IsDraft = false, IsFork = true });
+
+        await ApproveAsync(patch);
+        Assert.EndsWith("/2", (await SendAsync())!.Url, StringComparison.Ordinal);
+        await WithdrawAsync(patch);
+        await SendAsync();
+
+        Assert.Equal(["open", "closed"], _server.Requests.Select(static item => item.State));
+    }
+
+    [Fact]
+    public async Task Should_Need_A_New_Approval_When_The_Request_Would_Go_To_Another_Branch()
+    {
+        await StartAsync(PublishKind.GitHub);
+        var patch = await ProposeAsync();
+        await ApproveAsync(patch);
+        _server.Branches["release"] = _commit.Value;
+        await ChangeBranchAsync("release");
+
+        Assert.Equal(PatchStatus.Blocked, (await SendAsync())!.Status);
+        Assert.Empty(_server.Writes);
+
+        // But what is outside already can still be taken back.
+        await ChangeBranchAsync(SyntheticRepository.Branch);
+        await AskAsync((patches, ct) => patches.RetryAsync(Admin, new RetryPatch(Key(), TestData.Shop, patch.Id), ct));
+        Assert.Equal(PatchStatus.Published, (await SendAsync())!.Status);
+        await ChangeBranchAsync("release");
+        await WithdrawAsync(patch);
+        Assert.Equal(PatchStatus.Withdrawn, (await SendAsync())!.Status);
+        Assert.Equal("closed", Assert.Single(_server.Requests).State);
+    }
+
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task Should_Change_Nothing_When_The_Patch_Is_Merged_Already(PublishKind kind)
@@ -310,10 +396,10 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(PatchStatus.Blocked, (await SendAsync())!.Status);
         await ApplyAsync(static repair => repair);
         await AskAsync((patches, ct) => patches.RetryAsync(Admin, new RetryPatch(Key(), TestData.Shop, patch.Id), ct));
-        await _pipeline.DoAsync<AuditMeshDbContext, int>(
-            (database, ct) => database.Findings.Where(row => row.Id == _finding.Id).ExecuteUpdateAsync(static set => set.SetProperty(static row => row.Version, static row => row.Version + 1), ct), Ct);
+        await ChangeFindingAsync();
 
-        Assert.Equal(PatchStatus.Outdated, (await SendAsync())!.Status);
+        // An earlier attempt has begun, so nobody claims that nothing is outside.
+        Assert.Equal(PatchStatus.Blocked, (await SendAsync())!.Status);
 
         Assert.Empty(_server.Writes);
     }
@@ -393,6 +479,17 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
             var settings = (await store.FindAsync(TestData.Shop, ct))!;
             return await store.ApplyAsync(
                 settings with { Repositories = [.. settings.Repositories.Select(item => item.Id.Value == "orders-web" ? item with { Repair = change(new RepairSettings { Publish = _server.Settings }) } : item)] }, ct);
+        },
+        Ct);
+
+    private Task<int> ChangeFindingAsync() => _pipeline.DoAsync<AuditMeshDbContext, int>(
+        (database, ct) => database.Findings.Where(row => row.Id == _finding.Id).ExecuteUpdateAsync(static set => set.SetProperty(static row => row.Version, static row => row.Version + 1), ct), Ct);
+
+    private Task ChangeBranchAsync(string branch) => _pipeline.DoAsync<ISettingsStore, bool>(
+        async (store, ct) =>
+        {
+            var settings = (await store.FindAsync(TestData.Shop, ct))!;
+            return await store.ApplyAsync(settings with { Repositories = [.. settings.Repositories.Select(item => item.Id.Value == "orders-web" ? item with { Branch = branch } : item)] }, ct);
         },
         Ct);
 

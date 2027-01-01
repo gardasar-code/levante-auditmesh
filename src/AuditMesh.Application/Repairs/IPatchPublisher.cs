@@ -46,7 +46,8 @@ public interface IPatchPublisher
     /// <param name="target">Where.</param>
     /// <param name="baseBranch">Branch the change was proposed for.</param>
     /// <param name="branch">Branch of the patch.</param>
+    /// <param name="patch">What was approved, without the contents of the files. Null: it is not stored any more.</param>
     /// <param name="commit">The commit that was written. Null: nobody knows whether there is one.</param>
     /// <param name="ct">Cancellation.</param>
-    Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, string? commit, CancellationToken ct);
+    Task<PatchRemoval> WithdrawAsync(RepairPublishSettings target, string baseBranch, string branch, PatchContent? patch, string? commit, CancellationToken ct);
 }

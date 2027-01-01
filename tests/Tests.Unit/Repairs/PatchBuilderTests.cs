@@ -72,9 +72,21 @@ public sealed class PatchBuilderTests
     [InlineData(2, 2, "a\u200Bb")]
     [InlineData(2, 2, "a\u2028b")]
     [InlineData(2, 2, "\uD800")]
+    [InlineData(2, 2, "const { id, \u3164 } = query;")]
+    [InlineData(2, 2, "a\uFFA0")]
+    [InlineData(2, 2, "a\u115F")]
+    [InlineData(2, 2, "a\uFE0F")]
+    [InlineData(2, 2, "a\U000E0100")]
+    [InlineData(2, 2, "a\u2800b")]
+    [InlineData(2, 2, "a\u00A0b")]
+    [InlineData(2, 2, "a\u3000b")]
     [InlineData(2, 2, "const password = 'canary-value-1';")]
     public void Should_Refuse_When_An_Edit_Is_Not_What_A_Reviewer_Would_See(int start, int end, string line) =>
         Assert.Throws<MalformedAnswerException>(() => Build(Text, new RepairEdit("src/a.ts", start, end, [line])));
+
+    [Fact]
+    public void Should_Allow_Words_In_Other_Languages_When_Everybody_Can_See_Them() =>
+        Assert.Contains("// Заказ, 注文, café", Assert.Single(Build(Text, new RepairEdit("src/a.ts", 2, 2, ["// Заказ, 注文, café"]))).Diff, StringComparison.Ordinal);
 
     [Fact]
     public void Should_Refuse_When_Edits_Overlap_Or_Are_Too_Many()
@@ -115,6 +127,11 @@ public sealed class PatchBuilderTests
 
     [Theory]
     [InlineData("src/a.ts", true)]
+    [InlineData("src/orders.test.ts", false)]
+    [InlineData("test/Orders.Tests/OrderTests.cs", false)]
+    [InlineData("karma.conf.js", false)]
+    [InlineData("build/Build.cs", false)]
+    [InlineData("noxfile.py", false)]
     [InlineData("src/Orders/Service.cs", true)]
     [InlineData(".github/scripts/a.js", false)]
     [InlineData("web/.husky/a.js", false)]

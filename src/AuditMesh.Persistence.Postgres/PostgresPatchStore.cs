@@ -70,7 +70,7 @@ internal sealed class PostgresPatchStore(AuditMeshDbContext database, TimeProvid
         {
             await database.LockAsync(LockOf(patch.Workspace), token);
             var held = await database.Patches.SingleAsync(row => row.Id == patch.Id, token);
-            if (held.LeaseExpiresAt is null || held.Fencing != patch.Fencing)
+            if (held.LeaseExpiresAt is null || held.Fencing != patch.Fencing || !await database.IsCurrentAsync(token))
             {
                 return false;
             }

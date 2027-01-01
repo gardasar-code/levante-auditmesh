@@ -29,7 +29,7 @@ them see, a rule for upgrades, and proof.
 2. Quartz is always clustered. A planned moment gives one run, whoever fires it; the unique key of the run stays the second barrier.
 3. A process takes work only while the schema is the one it knows, its clock is within 5 seconds of the database, and its evidence directory
    has the mark of the installation. It checks this every 10 seconds, reports the reason and goes on by itself when the reason is gone.
-   The schema is checked again in the transaction of every claim.
+   The schema is checked again in the transaction of every claim, and before the result of a task or of a repair is stored.
 4. The mark is a file with a random number. The first process writes it into the database. Only an operator replaces it, with
    `adopt-storage`.
 5. Limits of agents, of a workspace and of waiting audits are counted in the database over all processes. The workspace with the least

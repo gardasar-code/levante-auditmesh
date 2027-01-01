@@ -16,7 +16,7 @@ documentation. Before you rely on one, try it with a test project of your own.
 | [Results of static analysis](alerts.md), SARIF 2.1.0 | Alerts of approved tools are a hint for the agent; the verifier never sees them | AuditMesh runs no such tool. Results without a line, and links between repositories, get no alerts |
 | [Facts of compilers](analysis.md) | Structure of C#, TypeScript and JavaScript for the agent | Types of packages are unknown. No facts about state for TypeScript. Other languages are a gap |
 | [Contracts](graph.md) | HTTP, gRPC, Kafka and packages are linked; OpenAPI 3, AsyncAPI 2 and 3, JSON Schema, Avro and Protobuf are compared | A registry of schemas is not read. OpenAPI 2, references to other files and gRPC in TypeScript are not supported |
-| [External context](context.md) | An agent asks an approved MCP server, read only, through the gateway | Every tool is approved by hand and by the hash of its description. A server that needs OAuth is not supported |
+| [External context](context.md): schemas, documents of the team, an index of the code | The audit itself asks an approved MCP server, read only. The agent gets the answer as data and the verifier never sees it | Every tool is approved by hand and by the hash of its description; sources of documents and code also need a version, a license and a last day. A server that needs OAuth is not supported |
 
 ## Data that goes out
 
@@ -24,14 +24,16 @@ documentation. Before you rely on one, try it with a test project of your own.
 |---|---|---|---|
 | [SARIF](api.md) of a report | A file that you download. No source lines, no people | The right to read | Nothing is uploaded |
 | [Issues](publishing.md) in GitHub and GitLab | Exactly the approved text | A target that is switched on, and an administrator who approves each plan | A public project is refused unless you allow it. GitHub needs the token of a user account. There is no MCP tool for publishing |
+| [Repairs](repairs.md) in GitHub and GitLab | Exactly the approved change, as a new branch with a draft request | `repair.publish` of the repository, a regression test that the change has passed, and an administrator who approves each one | Nothing is merged, and no existing branch is changed. The pushed branch can start the pipeline of the repository. There is no MCP tool for repairs |
 | [Messages](webhooks.md) | Numbers, states and ids | An allowed receiver and a secret for the signature | One format, signed as in Standard Webhooks. There is no adapter for a messenger or e-mail |
+| Questions to [external context](context.md) | Names of contracts and repositories; an index of the code also learns commits and directories. Never source code | An approval that is still valid | The server may keep what it was asked |
 | [MCP server](mcp.md) | What the token may read | A token or OAuth | Tasks, subscriptions, sampling and roots are not offered. Only the official C# SDK and plain requests were tried as clients |
 
 ## What none of them can do
 
-- Change the code, a branch or a pull request.
-- Write anything outside without the approval of a person. Messages are the exception: they are sent as soon as the
-  settings name a receiver.
+- Merge, or change an existing branch or a pull request of a person.
+- Write anything outside without the approval of a person. There are two exceptions, and both need an entry in the settings: messages to a receiver, and questions to
+  a source of external context.
 - Confirm, refute or close a finding because an external system says so.
 - Choose another repository, agent, policy or budget than the settings.
 

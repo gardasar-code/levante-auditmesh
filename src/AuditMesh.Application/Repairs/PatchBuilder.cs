@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Security;
 
 namespace Levante.AuditMesh.Application.Repairs;
@@ -31,6 +32,12 @@ public static class PatchBuilder
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".cs", ".razor", ".cshtml", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte", ".java", ".kt", ".go", ".rs", ".py", ".rb", ".php", ".sql",
+    };
+
+    /// <summary>Names a build or a test run looks for. A tool can be told to use any other file, so the list cannot be complete.</summary>
+    private static readonly HashSet<string> Tools = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "setup.py", "conftest.py", "noxfile.py", "fabfile.py", "tasks.py", "build.rs", "build.cs", "gruntfile.js", "gulpfile.js", "gulpfile.ts", "jakefile.js", "rakefile.rb",
     };
 
     /// <param name="edits">Edits of the agent.</param>
@@ -64,7 +71,9 @@ public static class PatchBuilder
         return Extensions.Contains(Path.GetExtension(name))
             && !path.Split('/').Any(static part => part.StartsWith('.') || part is "node_modules")
             && !name.Contains(".config.", StringComparison.OrdinalIgnoreCase)
-            && name.ToLowerInvariant() is not ("setup.py" or "conftest.py" or "build.rs" or "gruntfile.js" or "gulpfile.js")
+            && !name.Contains(".conf.", StringComparison.OrdinalIgnoreCase)
+            && !Tools.Contains(name)
+            && !FileClassifier.IsTest(path)
             && (tests is null || !path.StartsWith($"{tests}/", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -151,10 +160,17 @@ public static class PatchBuilder
         }
     }
 
-    /// <summary>Text that is shown in another order than it is executed fools a reviewer.</summary>
-    private static bool IsVisible(string line) => line.Length <= MaxLineLength && line.EnumerateRunes().All(static symbol => symbol.Value == '\t'
-        || (symbol != Rune.ReplacementChar && Rune.GetUnicodeCategory(symbol) is not (UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator
-            or UnicodeCategory.ParagraphSeparator or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned)));
+    /// <summary>Text that is shown in another order than it is executed, or not at all, fools a reviewer.</summary>
+    private static bool IsVisible(string line) => line.Length <= MaxLineLength && line.EnumerateRunes().All(static symbol => symbol.Value is '\t' or ' '
+        || (symbol != Rune.ReplacementChar && !IsBlank(symbol.Value) && Rune.GetUnicodeCategory(symbol) is not (UnicodeCategory.Control or UnicodeCategory.Format
+            or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.SpaceSeparator or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned)));
+
+    /// <summary>
+    /// Letters, marks and signs that fonts draw as nothing: Default_Ignorable_Code_Point of Unicode where the category does not tell, and the
+    /// empty Braille pattern. Some of them are allowed in names of variables.
+    /// </summary>
+    private static bool IsBlank(int symbol) => symbol is 0x034F or (>= 0x115F and <= 0x1160) or (>= 0x17B4 and <= 0x17B5) or (>= 0x180B and <= 0x180F) or 0x2800 or 0x3164
+        or (>= 0xFE00 and <= 0xFE0F) or 0xFFA0 or (>= 0xE0000 and <= 0xE0FFF);
 
     private static string Decode(ReadOnlySpan<byte> bytes)
     {

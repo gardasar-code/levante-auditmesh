@@ -35,9 +35,11 @@ public sealed class PatchSender(
         var repository = (await settings.FindAsync(patch.Workspace, ct))?.Repositories.FirstOrDefault(item => item.Id == patch.Repository);
         var target = repository?.Repair?.Publish;
         var publisher = target is null ? null : publishers.FirstOrDefault(item => item.Kind == target.Kind);
-        if (target is null || publisher is null || publisher.Describe(target) != patch.Destination)
+        var baseBranch = target is null || publisher is null ? null : PatchDestination.FindBranch(patch.Destination, publisher, target);
+        // What is outside can be taken back even if the settings name another branch now.
+        if (target is null || publisher is null || baseBranch is null || (patch.Status != PatchStatus.Withdrawing && baseBranch != repository!.Branch))
         {
-            return End(PatchStatus.Blocked, "Publishing is switched off in the settings, or the project is another one than at the approval.");
+            return End(PatchStatus.Blocked, "Publishing is switched off in the settings, or the project or its branch is another one than at the approval.");
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -45,7 +47,7 @@ public sealed class PatchSender(
         try
         {
             return patch.Status == PatchStatus.Withdrawing
-                ? await WithdrawAsync(repository!, target, publisher, timeout.Token)
+                ? await WithdrawAsync(baseBranch, target, publisher, timeout.Token)
                 : await PublishAsync(repository!, target, publisher, timeout.Token);
         }
         catch (PublishException exception)
@@ -61,7 +63,7 @@ public sealed class PatchSender(
         }
         catch (Exception exception) when (exception is ExpiredArtifactException or DamagedArtifactException or ObjectNotFoundException or MalformedAnswerException)
         {
-            return End(PatchStatus.Outdated, "The approved patch does not exist any more, or it does not fit the commit.");
+            return Stale("The approved patch does not exist any more, or it does not fit the commit.");
         }
         catch (SourceException exception)
         {
@@ -82,17 +84,16 @@ public sealed class PatchSender(
             var finding = await findings.FindAsync(patch.Workspace, patch.FindingId, token);
             if (finding?.Version != patch.FindingVersion || finding.Status is not (FindingStatus.Open or FindingStatus.Regressed))
             {
-                return End(PatchStatus.Outdated, "The finding has changed after the approval.");
+                return Stale("The finding has changed after the approval.");
             }
 
-            var file = JsonSerializer.Deserialize<PatchFile>(
-                (await storage.ReadAsync(RepairHandler.AccessTo(patch), patch.Workspace, patch.ContentHash!, token)).Bytes, AuditMeshJson.Options)!;
+            var file = await ReadAsync(token);
             var before = await RepairHandler.ReadAsync(sources, patch, repository, file.Files.Select(static item => item.Path), token);
             var changes = PatchBuilder.Build(file.Edits, before, repository.Tests?.Directory);
             if (file.PatchId != patch.Id || file.Commit != patch.Commit || file.Destination != patch.Destination || file.Check != PatchCheck.Repaired
                 || !changes.Select(static item => new PatchFile.Change(item.Path, item.BeforeId, item.AfterId)).SequenceEqual(file.Files))
             {
-                return End(PatchStatus.Outdated, "The approved patch does not fit the commit.");
+                return Stale("The approved patch does not fit the commit.");
             }
 
             var published = await publisher.PublishAsync(
@@ -102,13 +103,38 @@ public sealed class PatchSender(
             return End(PatchStatus.Published, null) with { ExternalId = published.Id, Url = published.Url, PublishedCommit = published.Commit };
         }
 
-        async Task<Patch> WithdrawAsync(RepositorySettings repository, RepairPublishSettings target, IPatchPublisher publisher, CancellationToken token) =>
-            await publisher.WithdrawAsync(target, repository.Branch, patch.Branch, patch.PublishedCommit, token) switch
+        async Task<Patch> WithdrawAsync(string baseBranch, RepairPublishSettings target, IPatchPublisher publisher, CancellationToken token)
+        {
+            PatchContent? content = null;
+            try
+            {
+                // Only the ids of the contents are compared.
+                content = new PatchContent(
+                    baseBranch, patch.Commit, patch.Branch, string.Empty, string.Empty, string.Empty,
+                    [.. (await ReadAsync(token)).Files.Select(static item => new ChangedFile(item.Path, item.BeforeId, item.AfterId, default, string.Empty))]);
+            }
+            catch (Exception exception) when (exception is ExpiredArtifactException or DamagedArtifactException or ObjectNotFoundException)
+            {
+                // The request can be closed without it.
+            }
+
+            return await publisher.WithdrawAsync(target, baseBranch, patch.Branch, content, patch.PublishedCommit, token) switch
             {
                 PatchRemoval.Merged => End(PatchStatus.Published, "It is merged already. Only the people of the repository can revert it."),
+                PatchRemoval.BranchKept when content is null && patch.PublishedCommit is null => End(
+                    PatchStatus.Withdrawn, "The request is closed. The patch is not stored any more, so nobody can tell whose branch it is, and the branch stays."),
                 PatchRemoval.BranchKept => End(PatchStatus.Withdrawn, "The request is closed. The branch has other commits, so it stays."),
                 _ => End(PatchStatus.Withdrawn, null),
             };
+        }
+
+        async Task<PatchFile> ReadAsync(CancellationToken token) => JsonSerializer.Deserialize<PatchFile>(
+            (await storage.ReadAsync(RepairHandler.AccessTo(patch), patch.Workspace, patch.ContentHash!, token)).Bytes, AuditMeshJson.Options)!;
+
+        // This claim counts too. After an earlier one a branch or a request can exist, and somebody has to take it back.
+        Patch Stale(string reason) => patch.Fencing > 1
+            ? End(PatchStatus.Blocked, $"{reason} An earlier attempt may have written the branch: withdraw the patch.")
+            : End(PatchStatus.Outdated, reason);
 
         Patch End(PatchStatus status, string? reason) => patch with { Status = status, Reason = reason, LeaseExpiresAt = null };
 
