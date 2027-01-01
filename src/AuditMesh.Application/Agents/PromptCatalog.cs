@@ -10,6 +10,9 @@ namespace Levante.AuditMesh.Application.Agents;
 public sealed record AgentInstructions(string Prompt, int Version, string Text)
 {
     public string Hash { get; } = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Text)));
+
+    /// <summary>Adds what is only needed when the evidence has answers of other systems. All other questions stay as they are.</summary>
+    public AgentInstructions WithSources() => new(Prompt, Version, $"{Text}\n{PromptCatalog.Text(PromptCatalog.Sources, PromptCatalog.CurrentVersion(PromptCatalog.Sources))}");
 }
 
 /// <summary>
@@ -26,6 +29,7 @@ public static class PromptCatalog
     public const string Verifier = "verifier";
     public const string RegressionTest = "regression-test";
     public const string Repair = "repair";
+    public const string Sources = "sources";
 
     private const string Folder = "Prompts.";
 

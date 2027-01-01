@@ -212,10 +212,12 @@ public sealed class ContextTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var url = await StartAsync();
 
-        var found = await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct);
+        var (version, found) = await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct);
+
+        Assert.Equal("2.0.0", version);
 
         Assert.Equal([(Tool, true, true), (Resource, false, true)], found.Select(static item => (item.Name, item.IsTool, item.ReadOnly)));
-        Assert.Equal(found.Select(static item => item.Digest), (await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct)).Select(static item => item.Digest));
+        Assert.Equal(found.Select(static item => item.Digest), (await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct)).Capabilities.Select(static item => item.Digest));
         await Assert.ThrowsAsync<ContextException>(() => new McpContextGateway(new ContextOptions()).DiscoverAsync(Server(url), Ct));
     }
 
@@ -248,7 +250,7 @@ public sealed class ContextTests(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>What an operator does with the command discover.</summary>
     private async Task<ContextServerSettings> ApproveAsync(string url) => Server(url) with
     {
-        Capabilities = [.. (await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct)).Select(static item => new ContextCapabilitySettings
+        Capabilities = [.. (await new McpContextGateway(Allow(url)).DiscoverAsync(Server(url), Ct)).Capabilities.Select(static item => new ContextCapabilitySettings
         {
             Tool = item.IsTool ? item.Name : null,
             Resource = item.IsTool ? null : item.Name,
@@ -275,23 +277,5 @@ public sealed class ContextTests(PostgresFixture postgres) : IAsyncLifetime
         await pipeline.MoveAsync("orders-web", "baseline", Ct);
         await pipeline.MoveAsync("orders-worker", "baseline", Ct);
         return pipeline;
-    }
-
-    /// <summary>The ordinary fake with a memory. It is asked under the same name.</summary>
-    private sealed class RecordingProvider : IAgentProvider
-    {
-        private readonly FakeAgentProvider _inner = new();
-
-        public ConcurrentQueue<AgentRequest> Requests { get; } = [];
-
-        public string Id => _inner.Id;
-
-        public Task<AgentCapabilities> ProbeAsync(CancellationToken ct) => _inner.ProbeAsync(ct);
-
-        public IAsyncEnumerable<AgentEvent> ExecuteAsync(AgentRequest request, CancellationToken ct)
-        {
-            Requests.Enqueue(request);
-            return _inner.ExecuteAsync(request, ct);
-        }
     }
 }

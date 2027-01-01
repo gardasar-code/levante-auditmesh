@@ -14,6 +14,11 @@ export interface ConnectionProbe {
      * @nullable
      */
   problem: string | null;
+  /**
+     * As the server says itself. The settings have to name it when they name a version.
+     * @nullable
+     */
+  serverVersion: string | null;
   /** What the server offers, and what is approved but missing. */
   offered: OfferedCapability[];
 }

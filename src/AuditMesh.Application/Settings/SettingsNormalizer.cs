@@ -9,6 +9,7 @@ namespace Levante.AuditMesh.Application.Settings;
 public sealed class SettingsNormalizer(IScheduleRules schedules)
 {
     private const string DefaultBranch = "main";
+    private const int MaxCapabilities = 10;
 
     private static readonly string[] DefaultExclude =
         ["**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/.next/**"];
@@ -121,7 +122,14 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         Unique(section.ContextServers.Select(static item => item.Id), $"{path}.contextServers", problems);
         foreach (var (server, index) in section.ContextServers.Select(static (item, index) => (item, index)))
         {
-            Context(server, $"{path}.contextServers[{index}]", problems);
+            Context(server, known, $"{path}.contextServers[{index}]", problems);
+        }
+
+        // A server must not see the credential of another one.
+        foreach (var group in section.ContextServers.Where(static item => item.CredentialsRef is not null).GroupBy(static item => item.CredentialsRef)
+            .Where(static group => group.Select(static item => Uri.TryCreate(item.Url, UriKind.Absolute, out var url) ? url.Authority : item.Url).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any()))
+        {
+            problems.Add(new($"{path}.contextServers", $"The credential '{group.Key!.Value.Name}' is used for several servers. Every server needs its own."));
         }
 
         Unique(section.AlertSources.Select(static item => item.Id), $"{path}.alertSources", problems);
@@ -185,7 +193,7 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
         }
     }
 
-    private static void Context(ContextServerSettings server, string path, List<SettingsProblem> problems)
+    private static void Context(ContextServerSettings server, HashSet<RepositoryId> known, string path, List<SettingsProblem> problems)
     {
         Identifier(server.Id, path, problems);
         if (!Uri.TryCreate(server.Url, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http"))
@@ -206,6 +214,27 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
             }
         }
 
+        Known(server.Repositories, known, $"{path}.repositories", problems);
+        foreach (var (name, value) in ((string, string?)[])[("version", server.Version), ("license", server.License)])
+        {
+            if (value is not null && (value.Length is 0 or > 100 || PlainText.Clean(value) != value))
+            {
+                problems.Add(new($"{path}.{name}", "Must have 1 to 100 visible characters."));
+            }
+        }
+
+        // Schemas were possible before these fields existed.
+        if (server is { Enabled: true, Kind: not ContextKind.Schemas } && (server.Version is null || server.License is null || server.ApprovedUntil is null || server.Repositories.Count == 0))
+        {
+            problems.Add(new(path, "A source of this kind needs version, license, approvedUntil and repositories before it can be enabled."));
+        }
+
+        // All of them can end up in one question to an agent.
+        if (server.Kind != ContextKind.Schemas && server.Capabilities.Count > MaxCapabilities)
+        {
+            problems.Add(new($"{path}.capabilities", $"Up to {MaxCapabilities} capabilities can be approved for a source of this kind."));
+        }
+
         if (server is { Enabled: true, Capabilities.Count: 0 })
         {
             problems.Add(new($"{path}.capabilities", "An enabled server needs at least one approved capability. The command discover lists them."));
@@ -224,9 +253,9 @@ public sealed class SettingsNormalizer(IScheduleRules schedules)
                 problems.Add(new($"{place}.digest", "The digest has 64 hexadecimal digits. The command discover shows it."));
             }
 
-            if (!item.Arguments.Values.All(ContextArguments.IsValid))
+            if (ContextArguments.FindProblem(server.Kind, item) is { } problem)
             {
-                problems.Add(new($"{place}.arguments", $"Known placeholders: {string.Join(", ", ContextArguments.Placeholders.Select(static name => $"{{{name}}}"))}."));
+                problems.Add(new($"{place}.arguments", problem));
             }
         }
     }

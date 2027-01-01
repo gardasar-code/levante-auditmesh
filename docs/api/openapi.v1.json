@@ -6795,6 +6795,7 @@
         "required": [
           "at",
           "problem",
+          "serverVersion",
           "offered"
         ],
         "type": "object",
@@ -6810,6 +6811,13 @@
               "string"
             ],
             "description": "Why there is no answer, in our own words."
+          },
+          "serverVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As the server says itself. The settings have to name it when they name a version."
           },
           "offered": {
             "type": "array",
@@ -6850,6 +6858,13 @@
           "suspended",
           "version",
           "hasCredential",
+          "kind",
+          "serverVersion",
+          "license",
+          "approvedUntil",
+          "expired",
+          "repositories",
+          "sends",
           "maxCallsPerRun",
           "approved",
           "calls"
@@ -6877,6 +6892,49 @@
           "hasCredential": {
             "type": "boolean",
             "description": "Only whether there is one. Neither its value nor its name is shown."
+          },
+          "kind": {
+            "description": "What it knows, and with it what it can be asked.",
+            "$ref": "#/components/schemas/ContextKind"
+          },
+          "serverVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The approved version of the server. Null: any."
+          },
+          "license": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last day of the approval, in UTC. Null: it has no end.",
+            "format": "date"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "The approval has ended, and the server is not asked."
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repositories it can be asked about. Empty: all of the workspace."
+          },
+          "sends": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the values that leave the installation, for example \u0060commit\u0060."
           },
           "maxCallsPerRun": {
             "type": "integer",
@@ -6919,6 +6977,14 @@
           }
         },
         "additionalProperties": false
+      },
+      "ContextKind": {
+        "enum": [
+          "schemas",
+          "documentation",
+          "code"
+        ],
+        "description": "What a source of context knows. It decides what it can be asked and who gets the answer (ADR-037)."
       },
       "ContextStatus": {
         "enum": [

@@ -54,7 +54,7 @@ public sealed class TelemetryTests(PostgresFixture postgres) : IAsyncLifetime
         var url = _server.Urls.Single() + "/mcp";
         ContextOptions options = new() { PrivateHosts = [new Uri(url).Authority], SecretsDirectory = _secrets.Path };
         ContextServerSettings catalog = new() { Id = "schema-catalog", Enabled = true, Url = url, CredentialsRef = SecretRef.Parse("secret:schema-catalog") };
-        var tool = (await new McpContextGateway(options).DiscoverAsync(catalog, Ct)).Single(static item => item.IsTool);
+        var tool = (await new McpContextGateway(options).DiscoverAsync(catalog, Ct)).Capabilities.Single(static item => item.IsTool);
         _outgoing.Clear();
 
         _host = await AuditHost.CreateAsync(

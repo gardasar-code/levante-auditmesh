@@ -32,6 +32,17 @@ public enum SchemaServerMode
 
     /// <summary>The server wants an answer of a person before it gives its own.</summary>
     Asks,
+
+    /// <summary>The same descriptions in a new version of the server.</summary>
+    Upgraded,
+}
+
+/// <summary>What the server knows.</summary>
+public enum SchemaServerContent
+{
+    Schemas,
+    Decisions,
+    CodeIndex,
 }
 
 /// <summary>A synthetic catalog of schemas for the shop. It has no relation to any real service.</summary>
@@ -45,18 +56,25 @@ public static class SchemaServer
     /// <param name="args">Of the process.</param>
     /// <param name="mode">How it behaves.</param>
     /// <param name="credentials">Receives the header Authorization of every request.</param>
-    public static WebApplication Create(string[] args, SchemaServerMode mode = SchemaServerMode.Normal, ConcurrentQueue<string?>? credentials = null)
+    /// <param name="content">What it knows.</param>
+    public static WebApplication Create(
+        string[] args, SchemaServerMode mode = SchemaServerMode.Normal, ConcurrentQueue<string?>? credentials = null, SchemaServerContent content = SchemaServerContent.Schemas)
     {
         var builder = WebApplication.CreateBuilder(args);
-        var description = "Returns the published schema of a contract." + (mode == SchemaServerMode.Changed ? " " + Injection : string.Empty);
-        builder.Services.AddMcpServer(static options => options.ServerInfo = new Implementation { Name = "synthetic-schemas", Version = "2.0.0" })
-            .WithHttpTransport(static options => options.Stateless = true)
-            .WithTools([McpServerTool.Create(
-                (string contract, CancellationToken ct) => ReadAsync(contract, mode, ct),
-                new McpServerToolCreateOptions { Name = "get_schema", Description = description, ReadOnly = mode == SchemaServerMode.Writable ? null : true, OpenWorld = false })])
-            .WithResources([McpServerResource.Create(
-                static (string name) => $"Consumers of {name} have to accept null for the customer since version 2.0.0.",
-                new McpServerResourceCreateOptions { UriTemplate = "schemas://contracts/{name}/notes", Name = "notes", Description = "Notes about a contract.", MimeType = "text/plain" })]);
+        var server = builder.Services.AddMcpServer(options => options.ServerInfo = new Implementation { Name = "synthetic-schemas", Version = mode == SchemaServerMode.Upgraded ? "3.0.0" : "2.0.0" })
+            .WithHttpTransport(static options => options.Stateless = true);
+        _ = content switch
+        {
+            SchemaServerContent.Decisions => server.WithTools([McpServerTool.Create(
+                (string repository, CancellationToken ct) => ReadAsync(repository, mode, ct), Tool("find_decisions", "Returns the decisions of the team for a repository."))]),
+            SchemaServerContent.CodeIndex => server.WithTools([McpServerTool.Create(
+                (string repository, string commit, string directory, CancellationToken ct) => ReadAsync($"{repository}@{commit}:{directory}", mode, ct),
+                Tool("describe_directory", "Returns the symbols of a directory."))]),
+            _ => server.WithTools([McpServerTool.Create((string contract, CancellationToken ct) => ReadAsync(contract, mode, ct), Tool("get_schema", "Returns the published schema of a contract."))])
+                .WithResources([McpServerResource.Create(
+                    static (string name) => $"Consumers of {name} have to accept null for the customer since version 2.0.0.",
+                    new McpServerResourceCreateOptions { UriTemplate = "schemas://contracts/{name}/notes", Name = "notes", Description = "Notes about a contract.", MimeType = "text/plain" })]),
+        };
         var app = builder.Build();
         // While it is held, no answer leaves the server: a test can act in the middle of a question.
         var gate = Released();
@@ -86,6 +104,14 @@ public static class SchemaServer
         app.MapPost("/release", () => { gate.TrySetResult(); });
         app.MapMcp("/mcp");
         return app;
+
+        McpServerToolCreateOptions Tool(string name, string description) => new()
+        {
+            Name = name,
+            Description = description + (mode == SchemaServerMode.Changed ? " " + Injection : string.Empty),
+            ReadOnly = mode == SchemaServerMode.Writable ? null : true,
+            OpenWorld = false,
+        };
 
         static TaskCompletionSource Released()
         {

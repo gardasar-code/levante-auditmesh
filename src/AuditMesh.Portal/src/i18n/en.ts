@@ -150,6 +150,8 @@ export const en = {
     },
   },
   connections: {
+    knows: 'What it knows', kinds: { schemas: 'schemas of contracts', documentation: 'documents of the team', code: 'an index of the code' }, repositories: 'Asked about', allRepositories: 'all repositories', sends: 'What it is told',
+    version: 'Approved version', anyVersion: 'any', license: 'License', until: 'Approved until', noEnd: 'no end', saysVersion: 'It calls itself version {{version}}.',
     help: 'MCP servers that audits may ask. What is approved is written in the settings file and reviewed there. Here a server can only be stopped.', empty: 'The settings of this workspace name no external server.', state: 'State', address: 'Address', credential: 'Credential', credentialYes: 'is set', credentialNo: 'is not set', limit: 'Questions in one audit, at most',
     calls: 'Questions in 30 days', callCounts: 'answered: {{received}}, denied: {{denied}}, no answer: {{unavailable}}, skipped: {{skipped}}', lastCall: 'Last question', approved: 'Approved', suspend: 'Stop', suspendOf: 'Stop {{id}}', resume: 'Allow again', resumeOf: 'Allow again {{id}}', probe: 'Check', probeOf: 'Check {{id}}',
     noAnswer: 'There is no usable answer.', answered: 'The server answered at {{time}}.', offered: 'What {{id}} offers', capability: 'Name', kind: 'Kind', tool: 'tool', resource: 'resource', approval: 'Approval', description: 'Text of the server',
@@ -186,7 +188,7 @@ export const en = {
   status: {
     schedule: { active: 'Active', paused: 'Paused', off: 'Off' },
     agent: { ready: 'Works', paused: 'Paused', unavailable: 'Does not work', off: 'Not enabled' },
-    connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped' },
+    connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped', expired: 'Approval has ended' },
     approval: { none: 'Not approved', approved: 'Approved', changed: 'Changed since the approval', missing: 'Not offered any more', writes: 'Can change something: not possible' },
     outcome: { accepted: 'Accepted', denied: 'Denied', waiting: 'Waits for a person' },
     publication: { planned: 'Waits for approval', expired: 'Expired', approved: 'Approved' },

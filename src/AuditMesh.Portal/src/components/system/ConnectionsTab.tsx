@@ -62,9 +62,15 @@ function Connection({ workspace, connection }: Readonly<{ workspace: string; con
     <Section title={id}>
       <Facts
         items={[
-          [t('connections.state'), <StatusChip key="state" kind="connection" value={suspended ? 'suspended' : connection.enabled ? 'enabled' : 'disabled'} />],
+          [t('connections.state'), <StatusChip key="state" kind="connection" value={suspended ? 'suspended' : !connection.enabled ? 'disabled' : connection.expired ? 'expired' : 'enabled'} />],
           [t('connections.address'), connection.url],
           [t('connections.credential'), t(connection.hasCredential ? 'connections.credentialYes' : 'connections.credentialNo')],
+          [t('connections.knows'), t(`connections.kinds.${connection.kind}`)],
+          [t('connections.repositories'), connection.repositories.join(', ') || t('connections.allRepositories')],
+          [t('connections.sends'), connection.sends.join(', ') || t('common.none')],
+          [t('connections.version'), connection.serverVersion ?? t('connections.anyVersion')],
+          ...(connection.license ? [[t('connections.license'), connection.license] as const] : []),
+          [t('connections.until'), connection.approvedUntil ?? t('connections.noEnd')],
           [t('connections.limit'), connection.maxCallsPerRun],
           [t('connections.calls'), calls ? t('connections.callCounts', { ...calls }) : t('common.none')],
           ...(calls?.lastAt ? [[t('connections.lastCall'), formatTime(calls.lastAt, i18n.language)] as const] : []),
@@ -99,7 +105,7 @@ function Offer({ id, probe }: Readonly<{ id: string; probe: ConnectionProbe }>) 
   const snippet = approvalSnippet(probe.offered);
   return (
     <>
-      <Typography role="status">{t('connections.answered', { time: formatTime(probe.at, i18n.language) })}</Typography>
+      <Typography role="status">{t('connections.answered', { time: formatTime(probe.at, i18n.language) })} {probe.serverVersion ? t('connections.saysVersion', { version: probe.serverVersion }) : null}</Typography>
       <DataTable
         label={t('connections.offered', { id })}
         rows={probe.offered}

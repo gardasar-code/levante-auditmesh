@@ -150,7 +150,7 @@ public static partial class MarkdownReport
 
             Line("## External sources");
             Line();
-            Line("They explain contracts to the agents. No finding is proven by them.");
+            Line("They explain contracts and code to the agents. No finding is proven by them.");
             Line();
             Line("| Source | Question | Result | Asked at |");
             Line("|---|---|---|---|");

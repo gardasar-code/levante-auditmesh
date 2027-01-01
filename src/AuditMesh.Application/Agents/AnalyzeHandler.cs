@@ -64,8 +64,14 @@ public sealed class AnalyzeHandler(
 
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
         var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
+        var statement = await ReadStatementAsync(run, unit, ct);
+        if (statement is not null && unit.RelatedRepository is null)
+        {
+            instructions = instructions.WithSources();
+        }
+
         var (batch, failure) = await agents.AskAsync(
-            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(await ReadStatementAsync(run, unit, ct), await facts.ReadAsync(run, unit, ct), await alerts.ReadAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
+            task, settings, settings.AgentFor(profile.Id), instructions, evidence.Render(statement, await facts.ReadAsync(run, unit, ct), await alerts.ReadAsync(run, unit, ct)), CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);
         if (failure is TaskOutcome.Failed { OverBudget: true } tooExpensive)
         {
@@ -98,16 +104,11 @@ public sealed class AnalyzeHandler(
     }
 
     /// <summary>
-    /// For a link: its sides, what a program found in the descriptions of the contract and what external sources say about it. The verifier
-    /// gets none of it: a defect has to be proven by the code alone.
+    /// What external sources say, and for a link its sides and what a program found in the descriptions of the contract. The verifier gets
+    /// none of it: a defect has to be proven by the code alone.
     /// </summary>
     private async Task<object?> ReadStatementAsync(AuditRun run, AnalysisUnit unit, CancellationToken ct)
     {
-        if (unit.RelatedRepository is not { } provider)
-        {
-            return null;
-        }
-
         List<object> external = [];
         foreach (var call in (await plans.ListContextAsync(run.Id, ct)).Where(call => call.Units.Contains(unit.Key)))
         {
@@ -122,6 +123,11 @@ public sealed class AnalyzeHandler(
                 text = text is null ? null : Encoding.UTF8.GetString(text),
                 missing = text is null ? call.Reason : null,
             });
+        }
+
+        if (unit.RelatedRepository is not { } provider)
+        {
+            return external.Count == 0 ? null : new { external };
         }
 
         var comparisons = (await plans.ListEdgesAsync(run.Id, ct)).Where(edge => edge.IsCurrent && ContractPlanner.UnitKey(edge) == unit.Key)

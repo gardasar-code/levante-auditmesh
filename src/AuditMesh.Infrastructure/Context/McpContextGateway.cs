@@ -19,13 +19,14 @@ namespace Levante.AuditMesh.Infrastructure.Context;
 /// </summary>
 public sealed class McpContextGateway(ContextOptions options) : IContextGateway
 {
-    private const int MaxVersionLength = 50;
+    private const int MaxVersionLength = 100;
 
-    public async Task<IReadOnlyList<ContextCapability>> DiscoverAsync(ContextServerSettings server, CancellationToken ct)
+    public async Task<ContextOffer> DiscoverAsync(ContextServerSettings server, CancellationToken ct)
     {
-        IReadOnlyList<ContextCapability> found = [];
-        var problem = await UseAsync(server, async (client, token) => found = [.. (await ListAsync(client, token)).Values.Select(static item => item.Capability)], ct);
-        return problem is null ? found : throw new ContextException(problem.Reason!);
+        ContextOffer? found = null;
+        var problem = await UseAsync(
+            server, async (client, token) => found = new ContextOffer(VersionOf(client), [.. (await ListAsync(client, token)).Values.Select(static item => item.Capability)]), ct);
+        return problem is null ? found! : throw new ContextException(problem.Reason!);
     }
 
     public async Task<IReadOnlyList<ContextAnswer>> AskAsync(ContextServerSettings server, IReadOnlyList<ContextQuestion> questions, CancellationToken ct)
@@ -35,8 +36,13 @@ public sealed class McpContextGateway(ContextOptions options) : IContextGateway
             server,
             async (client, token) =>
             {
-                var version = client.ServerInfo?.Version;
-                version = version?.Length > MaxVersionLength ? version[..MaxVersionLength] : version;
+                var version = VersionOf(client);
+                if (server.Version is not null && server.Version != version)
+                {
+                    answers.AddRange(Enumerable.Repeat(new ContextAnswer(ContextStatus.Denied, "The server has another version than the approved one.", ServerVersion: version), questions.Count));
+                    return;
+                }
+
                 var offered = await ListAsync(client, token);
                 foreach (var question in questions)
                 {
@@ -67,6 +73,8 @@ public sealed class McpContextGateway(ContextOptions options) : IContextGateway
         // After a failure the server is not asked again in this run.
         return [.. answers, .. Enumerable.Repeat(problem!, questions.Count - answers.Count)];
     }
+
+    private static string? VersionOf(McpClient client) => client.ServerInfo?.Version is { } version ? version.Length > MaxVersionLength ? version[..MaxVersionLength] : version : null;
 
     private static async Task<ContextAnswer> AskAsync(
         McpClient client, Dictionary<string, (ContextCapability Capability, Tool? Tool)> offered, ContextServerSettings server, ContextQuestion question, CancellationToken ct)
