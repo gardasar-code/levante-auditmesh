@@ -104,6 +104,7 @@ public sealed class WorkerTests(PostgresFixture postgres) : IDisposable
     {
         await using var host = await AuditHost.CreateAsync(postgres, Ct);
         await host.Services.GetRequiredService<WorkerService>().CheckAsync(Ct);
+        await host.Services.GetRequiredService<WorkerService>().CheckAsync(Ct);
         host.Services.GetRequiredService<SourceCacheWatch>().Check(Ct);
         await host.Services.GetRequiredService<WorkerService>().CheckAsync(Ct);
         using var admin = host.Client("admin");

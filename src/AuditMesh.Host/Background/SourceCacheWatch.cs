@@ -41,7 +41,14 @@ internal sealed partial class SourceCacheWatch : BackgroundService
                 _removed.Add(removed);
                 LogRemoved(removed);
             }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogFailed(exception);
+        }
 
+        try
+        {
             _last = _cache.Measure(ct);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
