@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import type { RunStage, RunStatus, RunView, TaskView } from './generated/model';
+import type { RunStatus, RunView } from './generated/model';
 
 const final: readonly RunStatus[] = ['succeeded', 'partial', 'failed', 'cancelled'];
 
@@ -17,28 +17,4 @@ export function startedBy(run: RunView, t: TFunction): string {
   }
 
   return run.proposal === null ? run.requestedBy : t('runs.proposal', { by: run.requestedBy, number: run.proposal });
-}
-
-export const stages: readonly RunStage[] = ['acquire', 'plan', 'analyze', 'verify', 'reconcile', 'report', 'repair'];
-
-export interface StageProgress {
-  stage: RunStage;
-  done: number;
-  failed: number;
-  total: number;
-}
-
-/** Tasks of a later stage are created by the one before, so a total can grow while the run goes on. */
-export function progress(tasks: readonly TaskView[], repair = false): StageProgress[] {
-  // A run either audits or writes a repair.
-  const fitting = stages.filter((stage) => stage === 'acquire' || (stage === 'repair') === repair);
-  return fitting.map((stage) => {
-    const own = tasks.filter((task) => task.stage === stage);
-    return {
-      stage,
-      done: own.filter((task) => task.status === 'completed').length,
-      failed: own.filter((task) => task.status === 'failed').length,
-      total: own.length,
-    };
-  });
 }

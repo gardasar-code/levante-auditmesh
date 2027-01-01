@@ -10291,7 +10291,8 @@
           "run",
           "snapshots",
           "reports",
-          "budget"
+          "budget",
+          "stages"
         ],
         "type": "object",
         "properties": {
@@ -10312,6 +10313,24 @@
           },
           "budget": {
             "$ref": "#/components/schemas/BudgetView"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageView"
+            },
+            "description": "In the order of the work. A stage without tasks has not begun. Later stages get their tasks from the earlier ones."
+          },
+          "waiting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: something is being done, or nothing will go on by itself.",
+                "$ref": "#/components/schemas/WaitView"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -11086,6 +11105,55 @@
         },
         "additionalProperties": false
       },
+      "StageView": {
+        "required": [
+          "stage",
+          "pending",
+          "running",
+          "completed",
+          "failed",
+          "blocked",
+          "cancelled"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "description": "The stage.",
+            "$ref": "#/components/schemas/RunStage"
+          },
+          "pending": {
+            "type": "integer",
+            "description": "Tasks that were not started or wait for another attempt.",
+            "format": "int32"
+          },
+          "running": {
+            "type": "integer",
+            "description": "Tasks a worker has.",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "description": "Tasks with a result.",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Tasks without one.",
+            "format": "int32"
+          },
+          "blocked": {
+            "type": "integer",
+            "description": "Tasks that need an operator.",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "description": "Tasks that were given up with the run.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "StartRunRequest": {
         "required": [
           "mode"
@@ -11800,6 +11868,42 @@
           "consumerNewer"
         ],
         "description": "The version the consumer uses, compared with the source of the provider in the same run."
+      },
+      "WaitReason": {
+        "enum": [
+          "anotherRun",
+          "time",
+          "worker"
+        ]
+      },
+      "WaitView": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "What has to happen first.",
+            "$ref": "#/components/schemas/WaitReason"
+          },
+          "run": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The other audit. Null also when the caller may not see it.",
+            "format": "uuid"
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The moment.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
       },
       "WorkerProblem": {
         "enum": [

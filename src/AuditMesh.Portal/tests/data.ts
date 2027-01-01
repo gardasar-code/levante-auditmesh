@@ -14,6 +14,12 @@ export const details = (changes: Partial<RunView> = {}): RunDetails => ({
   run: run(changes),
   snapshots: [{ repository: 'orders-api', ref: 'main', commit, baseline: null, fullReason: 'The history was rewritten.' }],
   budget: { agent: { provider: 'fake', model: null }, calls: 3, maxCalls: 200, countedTokens: 48000, maxTokens: 2000000 },
+  stages: [
+    { stage: 'acquire', pending: 0, running: 0, completed: 1, failed: 0, blocked: 0, cancelled: 0 },
+    { stage: 'analyze', pending: 1, running: 0, completed: 1, failed: 1, blocked: 0, cancelled: 0 },
+    { stage: 'report', pending: 0, running: 0, completed: 0, failed: 0, blocked: 0, cancelled: 0 },
+  ],
+  waiting: null,
   reports: (['json', 'markdown'] as const).map((format) => ({ format, sha256: 'b'.repeat(64), expiresAt: at, removed: false })),
 });
 

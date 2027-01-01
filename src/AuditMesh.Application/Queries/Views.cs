@@ -119,7 +119,40 @@ public sealed record RunView
 /// <param name="Findings">Findings the run confirmed. Null for the audit of a proposed change: its results are only in the report.</param>
 public sealed record RunResults(int Checked, int Units, int? Findings);
 
-public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports, BudgetView Budget);
+public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports, BudgetView Budget)
+{
+    /// <summary>In the order of the work. A stage without tasks has not begun. Later stages get their tasks from the earlier ones.</summary>
+    public required IReadOnlyList<StageView> Stages { get; init; }
+
+    /// <summary>Null: something is being done, or nothing will go on by itself.</summary>
+    public WaitView? Waiting { get; init; }
+}
+
+/// <param name="Stage">The stage.</param>
+/// <param name="Pending">Tasks that were not started or wait for another attempt.</param>
+/// <param name="Running">Tasks a worker has.</param>
+/// <param name="Completed">Tasks with a result.</param>
+/// <param name="Failed">Tasks without one.</param>
+/// <param name="Blocked">Tasks that need an operator.</param>
+/// <param name="Cancelled">Tasks that were given up with the run.</param>
+public sealed record StageView(RunStage Stage, int Pending, int Running, int Completed, int Failed, int Blocked, int Cancelled);
+
+public enum WaitReason
+{
+    /// <summary>Another audit of one of the repositories is running.</summary>
+    AnotherRun,
+
+    /// <summary>A moment: a limit of a provider ends, or a failed task is tried again.</summary>
+    Time,
+
+    /// <summary>The work could start, and every worker is busy or none is there.</summary>
+    Worker,
+}
+
+/// <param name="Reason">What has to happen first.</param>
+/// <param name="Run">The other audit. Null also when the caller may not see it.</param>
+/// <param name="Until">The moment.</param>
+public sealed record WaitView(WaitReason Reason, Guid? Run = null, DateTimeOffset? Until = null);
 
 /// <summary>The budget the run started with and what it has used of it.</summary>
 /// <param name="Agent">Who analyzes, unless a profile has its own agent.</param>
