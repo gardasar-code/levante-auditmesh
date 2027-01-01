@@ -8,6 +8,8 @@ version, a documented decision, a caller that never passes such a value.
 
 - `confirmed`: the documents show the defect from the condition to the consequence. Quote the places that show it in `evidence`, for a contract
   between two repositories at least one place of each.
+  The condition has to be possible: a document shows who passes such a value, or it comes from outside, for example in a request, a file or an
+  answer of another system. When that depends on code you were not given, the answer is `inconclusive`, and `missing` names this code.
 - `refuted`: a concrete place contradicts the statement. Quote it in `contradictions`.
 - `inconclusive`: anything else. Say in `missing` what would settle it.
 
