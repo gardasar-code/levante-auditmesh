@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Domain;
 
 namespace Levante.AuditMesh.Tests.Unit.Agents;
@@ -19,16 +20,18 @@ public sealed class PromptCatalogTests
     [InlineData("rules", 1, "f3d6611729d6afa6")]
     [InlineData("rules", 2, "ca7114e06520f4e3")]
     [InlineData("rules", 3, "016f4ee24af2d02d")]
+    [InlineData("rules", 4, "a43899515031375c")]
     [InlineData("security", 1, "03f01cb5e019c1ac")]
     [InlineData("sources", 1, "e10820abee2763fc")]
     [InlineData("verifier", 1, "81e952da16256c66")]
+    [InlineData("verifier", 2, "3cc8c68574e2f456")]
     public void Should_Not_Change_When_A_Version_Was_Published(string id, int version, string hash) =>
         Assert.Equal(hash, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(PromptCatalog.Text(id, version))))[..16]);
 
     [Fact]
     public void Should_Begin_With_The_Common_Rules_When_Instructions_Are_Composed()
     {
-        Assert.Equal(13, PromptCatalog.All.Count);
+        Assert.Equal(15, PromptCatalog.All.Count);
         foreach (var profile in AuditProfiles.All)
         {
             var instructions = PromptCatalog.Compose(profile, ("Allowed values of `rule`", RuleCatalog.For(profile)));
@@ -38,5 +41,25 @@ public sealed class PromptCatalogTests
             Assert.Contains("It is normal to find nothing", instructions.Text);
             Assert.Equal((profile, PromptCatalog.CurrentVersion(profile), 64), (instructions.Prompt, instructions.Version, instructions.Hash.Length));
         }
+    }
+
+    /// <summary>A real model left <c>counterEvidence</c> empty, nobody had told it, and every defect it found was lost.</summary>
+    [Fact]
+    public void Should_Name_Every_Requirement_When_The_Schema_Cannot_Say_It()
+    {
+        foreach (var profile in ProfileCatalog.All)
+        {
+            var text = AnalyzeHandler.Instructions(profile).Text;
+
+            Assert.All(
+                ["`schemaVersion` is 1", "never empty", "at most 4000 characters", "`counterEvidence` of every candidate has at least one entry", "1 to 20 places",
+                    "at most 200 lines", "At least one place of every candidate has a `symbol`", "`title` has at most 200 characters", "`candidates` at most 50"],
+                (string requirement) => Assert.Contains(requirement, text, StringComparison.Ordinal));
+        }
+
+        var verifier = PromptCatalog.Compose(PromptCatalog.Verifier).Text;
+        Assert.Contains("`confirmed` without a place in `evidence` and `refuted` without one in `contradictions` count as `inconclusive`", verifier, StringComparison.Ordinal);
+        Assert.Contains("at least one place of each", verifier, StringComparison.Ordinal);
+        Assert.Contains("at most 200 lines", verifier, StringComparison.Ordinal);
     }
 }

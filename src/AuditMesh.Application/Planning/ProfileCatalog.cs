@@ -19,23 +19,23 @@ public sealed record ProfileDefinition(string Id, SourceLanguage? Language, int 
 /// <summary>What the profiles mean for each language.</summary>
 public static class ProfileCatalog
 {
-    public static ProfileDefinition Contracts { get; } = new(AuditProfiles.Contracts, Language: null, 1,
+    public static ProfileDefinition Contracts { get; } = new(AuditProfiles.Contracts, Language: null, 2,
         ["values that the provider can leave out and the consumer needs", "names and types of fields", "status codes the consumer does not expect", "versions of packages"]);
 
     public static IReadOnlyList<ProfileDefinition> All { get; } =
     [
         Contracts,
-        new(AuditProfiles.Correctness, SourceLanguage.CSharp, 1,
+        new(AuditProfiles.Correctness, SourceLanguage.CSharp, 2,
             ["null values that the types do not show", "boundary conditions and empty collections", "arithmetic, rounding and overflow", "serialization and dates"]),
-        new(AuditProfiles.Correctness, SourceLanguage.TypeScript, 1,
+        new(AuditProfiles.Correctness, SourceLanguage.TypeScript, 2,
             ["values that are absent at run time although the type says otherwise", "stale closures and derived state", "server and client rendering that differ", "dates and time zones"]),
-        new(AuditProfiles.Reliability, SourceLanguage.CSharp, 1,
+        new(AuditProfiles.Reliability, SourceLanguage.CSharp, 2,
             ["shared state without synchronization", "cancellation, timeouts and lifetime of tasks", "retries without idempotency", "transactions and the order of messages"]),
-        new(AuditProfiles.Reliability, SourceLanguage.TypeScript, 1,
+        new(AuditProfiles.Reliability, SourceLanguage.TypeScript, 2,
             ["answers that arrive out of order", "requests that are not cancelled", "endless retries", "work after unmount"]),
-        new(AuditProfiles.Security, SourceLanguage.CSharp, 1,
+        new(AuditProfiles.Security, SourceLanguage.CSharp, 2,
             ["missing checks of the tenant or the owner", "input in SQL, paths and addresses", "secrets in code, logs and answers"]),
-        new(AuditProfiles.Security, SourceLanguage.TypeScript, 1,
+        new(AuditProfiles.Security, SourceLanguage.TypeScript, 2,
             ["input written into HTML", "tokens that a script can read", "secrets of the server in the client bundle"]),
     ];
 

@@ -63,7 +63,7 @@ public sealed class AnalyzeHandler(
         }
 
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
-        var instructions = PromptCatalog.Compose(profile.Id, ("Look especially at", profile.Focus), ("Allowed values of `rule`", RuleCatalog.For(profile.Id)));
+        var instructions = Instructions(profile);
         var statement = await ReadStatementAsync(run, unit, ct);
         if (statement is not null && unit.RelatedRepository is null)
         {
@@ -102,6 +102,12 @@ public sealed class AnalyzeHandler(
                 await plans.SetUnitStatusAsync(run.Id, unit.Key, UnitStatus.Checked, null, token);
             });
     }
+
+    internal static AgentInstructions Instructions(ProfileDefinition profile) => PromptCatalog.Compose(
+        profile.Id,
+        ("Look especially at", profile.Focus),
+        ("Allowed values of `rule`", RuleCatalog.For(profile.Id)),
+        ("An answer is only accepted when", AgentAnswer.CandidateRequirements));
 
     /// <summary>
     /// What external sources say, and for a link its sides and what a program found in the descriptions of the contract. The verifier gets
