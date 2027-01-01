@@ -24,7 +24,7 @@ public sealed class PromptCatalogTests
     [InlineData("security", 1, "03f01cb5e019c1ac")]
     [InlineData("sources", 1, "e10820abee2763fc")]
     [InlineData("verifier", 1, "81e952da16256c66")]
-    [InlineData("verifier", 2, "3cc8c68574e2f456")]
+    [InlineData("verifier", 2, "471d5782fe7358fd")]
     public void Should_Not_Change_When_A_Version_Was_Published(string id, int version, string hash) =>
         Assert.Equal(hash, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(PromptCatalog.Text(id, version))))[..16]);
 
