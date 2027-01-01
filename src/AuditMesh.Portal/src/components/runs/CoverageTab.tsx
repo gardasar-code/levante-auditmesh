@@ -6,15 +6,15 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
+import { Filter } from '@/components/design/Filter';
+import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
+import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetContext, useGetCoverage, useGetRunAlerts, useListUnits } from '@/lib/generated/api';
-import type { UnitStatus } from '@/lib/generated/model';
 
 import type { TabProps } from './tab';
-
-const unitLimit = 50;
 
 export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
   const { t } = useTranslation();
@@ -41,14 +41,29 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
         </QueryState>
       </Section>
       <Section title={t('coverage.open')}>
-        {coverage.data?.units.deferred === 0 && coverage.data.units.failed === 0 ? (
-          <Typography>{coverage.data.units.planned === 0 ? t('coverage.noOpen') : `${t('coverage.planned')}: ${coverage.data.units.planned}`}</Typography>
-        ) : (
-          <>
-            <OpenUnits workspace={workspace} run={run} live={live} status="deferred" />
-            <OpenUnits workspace={workspace} run={run} live={live} status="failed" />
-          </>
-        )}
+        <QueryState query={coverage}>
+          {({ units, open = [] }) =>
+            units.deferred + units.failed === 0 ? (
+              <Typography>{units.planned === 0 ? t('coverage.noOpen') : `${t('coverage.planned')}: ${units.planned}`}</Typography>
+            ) : (
+              <>
+                <DataTable
+                  label={t('coverage.reasons')}
+                  rows={open}
+                  rowKey={(item) => `${item.status} ${item.reason}`}
+                  columns={[
+                    { title: t('coverage.reason'), cell: (item) => <span lang="en">{item.reason}</span> },
+                    { title: t('runs.status'), cell: (item) => <StatusChip kind="unit" value={item.status} /> },
+                    { title: t('coverage.count'), numeric: true, cell: (item) => item.units },
+                    { title: t('coverage.example'), cell: (item) => item.example },
+                  ]}
+                />
+                {open.some((item) => item.status === 'deferred') ? <Typography color="textSecondary" sx={{ maxWidth: '75ch' }}>{t('coverage.openHelp')}</Typography> : null}
+                <OpenUnits workspace={workspace} run={run} live={live} />
+              </>
+            )
+          }
+        </QueryState>
       </Section>
       <Section title={t('coverage.gaps')}>
         <QueryState query={coverage}>
@@ -120,28 +135,43 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
   );
 }
 
-function OpenUnits({ workspace, run, live, status }: Readonly<TabProps & { status: UnitStatus }>) {
+function OpenUnits({ workspace, run, live }: Readonly<TabProps>) {
   const { t } = useTranslation();
-  const units = useListUnits(workspace, run.id, { status, limit: unitLimit }, { query: { refetchInterval: live, queryKey: ['units', workspace, run.id, run.status, status] } });
+  const { params, change } = useQueryParams();
+  const status = (['deferred', 'failed'] as const).find((item) => item === params.get('units'));
+  const cursor = params.get('cursor') ?? undefined;
+  const units = useListUnits(workspace, run.id, { status, cursor, limit: 50 }, { query: { enabled: status !== undefined, refetchInterval: live, queryKey: ['units', workspace, run.id, run.status, status, cursor] } });
   return (
-    <QueryState query={units}>
-      {(page) =>
-        page.items.length === 0 ? null : (
-          <>
-            <DataTable
-              label={t(`coverage.${status as 'deferred'}`)}
-              rows={page.items}
-              rowKey={(unit) => unit.key}
-              columns={[
-                { title: t('coverage.unit'), cell: (unit) => unit.key },
-                { title: t('runs.status'), cell: (unit) => <StatusChip kind="unit" value={unit.status} /> },
-                { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
-              ]}
-            />
-            {page.nextCursor ? <Typography color="textSecondary">{t('coverage.more', { count: unitLimit })}</Typography> : null}
-          </>
-        )
-      }
-    </QueryState>
+    <>
+      <Stack direction="row">
+        <Filter
+          id="units"
+          label={t('coverage.each')}
+          value={status ?? ''}
+          onChange={(value) => change({ units: value, cursor: null })}
+          options={[['', t('coverage.hidden')], ['deferred', t('coverage.deferred')], ['failed', t('coverage.failed')]]}
+        />
+      </Stack>
+      {status ? (
+        <QueryState query={units}>
+          {(page) => (
+            <>
+              {page.items.length === 0 ? <Typography>{t('coverage.noneOfThese')}</Typography> : (
+                <DataTable
+                  label={t(`coverage.${status}`)}
+                  rows={page.items}
+                  rowKey={(unit) => unit.key}
+                  columns={[
+                    { title: t('coverage.unit'), cell: (unit) => unit.key },
+                    { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
+                  ]}
+                />
+              )}
+              <Pager next={page.nextCursor} />
+            </>
+          )}
+        </QueryState>
+      ) : null}
+    </>
   );
 }

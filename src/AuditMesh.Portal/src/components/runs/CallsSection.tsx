@@ -13,6 +13,7 @@ import { duration, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useListExecutions } from '@/lib/generated/api';
 
+import { PartName } from './PartName';
 import type { TabProps } from './tab';
 
 /** Every call on its own: which step asked, who answered, how long it took and why it failed. */
@@ -42,7 +43,7 @@ export function CallsSection({ workspace, run, live }: Readonly<TabProps>) {
                 columns={[
                   { title: t('work.started'), cell: (item) => <Time value={item.startedAt} /> },
                   { title: t('usage.stage'), cell: (item) => t(`stage.${item.stage}`) },
-                  { title: t('work.task'), cell: (item) => item.task },
+                  { title: t('work.task'), cell: (item) => <PartName workspace={workspace} part={item.task} /> },
                   { title: t('usage.agent'), cell: (item) => (item.model ? `${item.provider}, ${item.model}` : item.provider) },
                   { title: t('usage.prompt'), cell: (item) => `${item.prompt} ${item.promptVersion}` },
                   { title: t('work.duration'), numeric: true, cell: (item) => (item.finishedAt ? duration(item.startedAt, item.finishedAt, 0) : t('work.noEnd')) },

@@ -89,20 +89,94 @@ test('a reviewer sees no commands for runs', async () => {
 });
 
 test('gaps, units without a result and silent sources are listed', async () => {
-  address.query = 'tab=coverage';
+  address.query = 'tab=coverage&units=deferred';
   runApi({}, {
-    [`GET ${w}/runs/run-1/coverage`]: { body: data.coverage({ deferred: 1 }) },
+    [`GET ${w}/runs/run-1/coverage`]: { body: { ...data.coverage({ deferred: 60 }), open: [{ status: 'deferred', reason: 'The limit is reached.', units: 60, example: 'orders-api/src' }] } },
     [`GET ${w}/runs/run-1/units`]: { body: { items: [{ key: 'orders-api/src', status: 'deferred', reason: 'The limit is reached.' }], nextCursor: 'more' } },
     [`GET ${w}/runs/run-1/context`]: { body: [{ server: 'schema', capability: 'get', arguments: { subject: 'orders' }, status: 'unavailable', reason: 'No answer in time.' }] },
     [`GET ${w}/runs/run-1/alerts`]: { body: [{ repository: 'orders-api', source: 'ci', tool: 'lint', toolVersion: '3', commit: 'a'.repeat(40), current: 12, matched: 5, stale: 7, outside: 0, duplicates: 0, reason: null }] },
   });
   show(runScreen);
 
-  expect((await screen.findAllByText('The limit is reached.')).length).toBeGreaterThan(0);
-  expect(screen.getAllByText('Only the first 50 are shown.').length).toBeGreaterThan(0);
+  const reasons = await screen.findByRole('region', { name: 'Reasons' });
+  expect(within(reasons).getByRole('row', { name: 'The limit is reached. Deferred 60 orders-api/src' })).toBeInTheDocument();
+  expect(within(await screen.findByRole('region', { name: 'Deferred' })).getByText('orders-api/src')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument();
   expect(await screen.findByText('No parser for this language.')).toBeInTheDocument();
   expect(await screen.findByText('Unavailable')).toBeInTheDocument();
   expect(await screen.findByRole('row', { name: 'orders-api lint 3 ci aaaaaaaaaaaa 12 5 7 0' })).toBeInTheDocument();
+});
+
+test('a partial run says in numbers how much was checked and leads to the gaps and its findings', async () => {
+  runApi({ status: 'partial', results: { checked: 2, units: 115, findings: 2 } }, { [`GET ${w}/runs/run-1/coverage`]: { body: { ...data.coverage(), candidates: { pending: 0, rejected: 0, confirmed: 2, refuted: 0, inconclusive: 1, gone: 0 } } } });
+  show(runScreen);
+
+  expect(await screen.findByText(/113 units of code were not checked/)).toBeInTheDocument();
+  expect(screen.getByRole('progressbar', { name: 'Units of code checked' })).toHaveAttribute('aria-valuetext', '2 of 115');
+  expect(screen.getByRole('link', { name: 'Show what was not checked and why' })).toHaveAttribute('href', '/w/shop/runs/run-1?tab=coverage');
+  expect(screen.getByRole('link', { name: 'Show 2 findings of this audit' })).toHaveAttribute('href', '/w/shop/findings?status=all&run=run-1');
+  expect(await screen.findByRole('link', { name: 'Undecided: 1, show the statements' })).toHaveAttribute('href', '/w/shop/runs/run-1?tab=statements&verdict=inconclusive');
+  expect(screen.getByRole('link', { name: 'Audits' })).toHaveAttribute('href', '/w/shop/runs');
+});
+
+test('a running audit does not call the work that is left a gap', async () => {
+  runApi({ status: 'running', results: { checked: 2, units: 115, findings: 0 } });
+  show(runScreen);
+  expect(await screen.findByText('2 of 115')).toBeInTheDocument();
+  expect(screen.queryByText(/were not checked/)).not.toBeInTheDocument();
+});
+
+test('an undecided statement shows its reason, and its texts stay text', async () => {
+  address.query = 'tab=statements&verdict=inconclusive';
+  const statement = {
+    id: 's-1', status: 'inconclusive', unit: 'orders-api/src', finding: 'finding-1', rule: 'correctness.other', title: 'The list `items` can be empty', severity: 'medium',
+    rootCause: '<img src=x>', trigger: 't', impact: 'i', reason: 'The caller is [not shown](http://x).', missing: ['The code of the caller.'],
+    places: [{ repository: 'orders-api', commit: 'a'.repeat(40), path: 'src/a.cs', symbol: null, startLine: 3, endLine: 5, sha256: 'b'.repeat(64) }],
+  };
+  const calls = runApi({}, { [`GET ${w}/runs/run-1/statements`]: { body: { items: [statement], nextCursor: null } } });
+  const user = show(runScreen);
+
+  const article = await screen.findByRole('article', { name: 'The list items can be empty' });
+  expect(within(article).getByText('items').tagName).toBe('CODE');
+  expect(within(article).getByText('The caller is [not shown](http://x).')).toBeInTheDocument();
+  expect(within(article).getByText('The code of the caller.')).toBeInTheDocument();
+  expect(within(article).getByText('orders-api: src/a.cs, lines 3–5')).toBeInTheDocument();
+  expect(within(article).getAllByRole('link')).toHaveLength(1);
+  expect(document.querySelector('img')).toBeNull();
+  expect(calls.find((call) => call.path.includes('/statements'))!.path).toContain('status=inconclusive');
+  await user.selectOptions(screen.getByLabelText('Result of the check'), 'refuted');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=statements&verdict=refuted', { scroll: false });
+});
+
+test('the list of audits tells them apart by what they checked and found', async () => {
+  const results = { checked: 2, units: 115, findings: 0 };
+  stubApi({ [`GET ${w}/runs`]: { body: { items: [data.run({ results }), data.run({ id: 'run-2', proposal: 7, results: { ...results, findings: null } }), data.run({ id: 'run-3', results: null })], nextCursor: null } } });
+  show(<RunsScreen workspace="shop" />);
+  const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(2, 4).map((cell) => cell.textContent));
+  expect(rows).toEqual([['2 of 115', '0'], ['2 of 115', 'in the report'], ['', '']]);
+});
+
+test('the findings of one audit are a filter that can be removed', async () => {
+  address.path = '/w/shop/findings';
+  address.query = 'status=all&run=run-1';
+  const calls = stubApi({ [`GET ${w}/findings`]: empty, [`GET ${w}`]: { body: data.workspace } });
+  const user = show(<FindingsScreen workspace="shop" />);
+  expect(await screen.findByText('Confirmed by one audit')).toBeInTheDocument();
+  expect(calls.find((call) => call.path.includes('/findings'))!.path).toContain('run=run-1');
+  screen.getByText('Confirmed by one audit').parentElement!.focus();
+  await user.keyboard('{Delete}');
+  expect(router.replace).toHaveBeenLastCalledWith('/w/shop/findings?status=all', { scroll: false });
+});
+
+test('waiting approvals are seen from every page, and the menu of a phone closes itself', async () => {
+  const request = { id: 'a', canDecide: true };
+  stubApi({ [`GET ${w}/approvals`]: { body: { items: [request, { ...request, id: 'b' }, { ...request, id: 'c', canDecide: false }], nextCursor: null } } });
+  const user = show(<Shell caller={data.caller('operator')}>content</Shell>);
+  expect(await screen.findByRole('link', { name: 'Approvals 2 waiting' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Sections', hidden: true }));
+  const menu = await screen.findByRole('dialog', { name: 'Sections' });
+  await user.click(within(menu).getByRole('link', { name: 'Findings' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 test('full coverage says it in words', async () => {

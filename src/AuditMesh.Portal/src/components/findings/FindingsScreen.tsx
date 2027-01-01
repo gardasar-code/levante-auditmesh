@@ -2,12 +2,14 @@
 
 import NextLink from 'next/link';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import { AgentText } from '@/components/design/AgentText';
 import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
@@ -30,6 +32,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const severity = params.get('severity') ?? '';
   const repository = params.get('repository') ?? '';
   const text = params.get('text') ?? '';
+  const run = params.get('run') ?? '';
   const sort = params.get('sort') === 'severity' ? ListFindingsSort.severity : ListFindingsSort.newest;
   const known = Object.values(FindingStatus).find((item) => item === status);
   const filter: ListFindingsParams = {
@@ -39,6 +42,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
     text: text || undefined,
     newSince: readSince(params, 'newSince'),
     changedSince: readSince(params, 'changedSince'),
+    run: run || undefined,
     sort: sort === ListFindingsSort.newest ? undefined : sort,
     cursor: params.get('cursor') ?? undefined,
     limit: 25,
@@ -80,6 +84,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
         <SavedFilters workspace={workspace} screen="findings" />
         <Since name="newSince" />
         <Since name="changedSince" />
+        {run ? <Chip label={t('filter.run')} onDelete={() => change({ run: null, cursor: null })} sx={{ alignSelf: 'end' }} /> : null}
         <Stack
           component="form"
           role="search"
@@ -113,8 +118,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   {
                     title: t('findings.finding'),
                     cell: (item) => (
-                      <Link component={NextLink} href={`/w/${workspace}/findings/${item.id}`} lang="en">
-                        {item.title}
+                      <Link component={NextLink} href={`/w/${workspace}/findings/${item.id}`}>
+                        <AgentText>{item.title}</AgentText>
                       </Link>
                     ),
                   },

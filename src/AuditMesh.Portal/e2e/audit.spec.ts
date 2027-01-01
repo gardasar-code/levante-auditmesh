@@ -75,7 +75,7 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(page.getByText(/^Independent check/)).toBeVisible();
   await look(page, 'run');
 
-  for (const tab of ['Steps', 'Coverage', 'Links', 'Usage']) {
+  for (const tab of ['Statements', 'Steps', 'Coverage', 'Links', 'Usage']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tabpanel', { name: tab }).getByRole('heading').first()).toBeVisible();
     await expect(page.getByRole('status', { name: 'Loading…' })).toHaveCount(0);
@@ -336,7 +336,15 @@ test('every screen fits, in both themes and languages', async ({ page }) => {
   const finding = await page.getByRole('link', { name: contractFinding }).first().getAttribute('href');
   await page.goto('/w/demo/runs');
   const run = await page.getByRole('table').getByRole('link').first().getAttribute('href');
-  const screens = { approvals: '/w/demo/approvals', schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', trends: '/w/demo/trends', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, usage: `${run}?tab=usage`, compare: `${run}?tab=compare`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+  const screens = { approvals: '/w/demo/approvals', schedules: '/w/demo/schedules', system: '/w/demo/system', overview: '/w/demo', trends: '/w/demo/trends', repositories: '/w/demo/repositories', runs: '/w/demo/runs', run: `${run}`, statements: `${run}?tab=statements`, work: `${run}?tab=work`, coverage: `${run}?tab=coverage`, graph: `${run}?tab=graph`, usage: `${run}?tab=usage`, compare: `${run}?tab=compare`, findings: '/w/demo/findings?status=all', finding: `${finding}` };
+
+  // On a phone the sections are behind a button.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.getByRole('button', { name: 'Sections' }).click();
+  await look(page, 'sections-320');
+  await page.getByRole('dialog', { name: 'Sections' }).getByRole('link', { name: 'Findings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   for (const [width, colorScheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1366, 'dark'], [1920, 'light']] as const) {
     await page.setViewportSize({ width, height: 900 });

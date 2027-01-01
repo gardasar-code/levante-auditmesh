@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import NextLink from 'next/link';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -14,8 +17,10 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { BackLink } from '@/components/design/BackLink';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
+import { Meter } from '@/components/design/Meter';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
 import { duration, Time } from '@/components/design/Time';
@@ -30,10 +35,11 @@ import { CompareTab } from './CompareTab';
 import { CoverageTab } from './CoverageTab';
 import { GraphTab } from './GraphTab';
 import { OverviewTab } from './OverviewTab';
+import { StatementsTab } from './StatementsTab';
 import { UsageTab } from './UsageTab';
 import { WorkTab } from './WorkTab';
 
-const tabs = ['overview', 'work', 'coverage', 'graph', 'usage', 'compare'] as const;
+const tabs = ['overview', 'statements', 'coverage', 'work', 'graph', 'usage', 'compare'] as const;
 const pollMs = 2_000;
 
 const messages: Record<RunStatus, 'info' | 'warning' | 'error' | 'success'> = {
@@ -54,13 +60,14 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         return (
           <Stack spacing={4}>
             <Header workspace={workspace} run={details.run} seenAt={query.dataUpdatedAt} />
-            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null, cluster: null, page: null, failed: null, base: null, findings: null, links: null })} variant="scrollable" aria-label={t('run.sections')}>
+            <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null, cluster: null, page: null, failed: null, base: null, findings: null, links: null, verdict: null, units: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
               ))}
             </Tabs>
             <div role="tabpanel" id="run-panel" aria-labelledby={`tab-${tab}`}>
               {tab === 'overview' ? <OverviewTab {...shared} details={details} /> : null}
+              {tab === 'statements' ? <StatementsTab {...shared} /> : null}
               {tab === 'work' ? <WorkTab {...shared} /> : null}
               {tab === 'coverage' ? <CoverageTab {...shared} /> : null}
               {tab === 'graph' ? <GraphTab {...shared} /> : null}
@@ -87,8 +94,13 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
     },
   });
 
+  // A running audit has gaps too, but they are only the work that is left.
+  const open = run.results && isFinal(run.status) ? run.results.units - run.results.checked : 0;
+  const gaps = run.status === 'partial' || open > 0;
+
   return (
     <Stack spacing={3}>
+      <BackLink href={`/w/${workspace}/runs`}>{t('app.runs')}</BackLink>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
         <Typography variant="h1">{t('run.title')}</Typography>
         <StatusChip kind="run" value={run.status} />
@@ -113,13 +125,28 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
       <Alert severity={messages[run.status]} role="status">
         {/* "Everything was checked" would be wrong for a run that checks nothing. */}
         {run.repair !== null && run.status === 'succeeded' ? null : t(`runMessage.${run.status}`)}
-        {/* The reason is a text of the API and is not translated. */}
-        {run.statusReason ? <Typography lang="en">{run.statusReason}</Typography> : null}
+        {open > 0 ? <Typography>{t('run.unchecked', { count: open })}</Typography> : null}
+        {/* The reason is a text of the API and is not translated. The plain count is said above already. */}
+        {run.statusReason && run.statusReason !== `Not checked: ${open} unit(s) and 0 more file(s).` ? <Typography lang="en">{run.statusReason}</Typography> : null}
         {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}
         {run.repair === null ? null : <Typography>{t('run.repair')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
+        {gaps ? (
+          <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}?tab=coverage`} color="inherit">
+            {t('run.showGaps')}
+          </Link>
+        ) : null}
       </Alert>
+      {run.results && run.repair === null ? (
+        <Box sx={{ maxWidth: 640 }}>
+          <Meter
+            label={t('run.coverage')} value={t('run.stageCount', { done: run.results.checked, total: run.results.units })}
+            done={run.results.checked} total={run.results.units} warning={gaps}
+          />
+        </Box>
+      ) : null}
       <Facts
+        inline
         items={[
           [t('runs.by'), startedBy(run, t)],
           [t('runs.repositories'), run.repositories.join(', ')],

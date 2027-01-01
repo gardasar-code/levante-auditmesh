@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import { Disclosure } from '@/components/design/Disclosure';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
@@ -29,7 +30,7 @@ export function Evidence({ workspace, finding, artifact }: Readonly<{ workspace:
           {(file) => {
             const places = groupPlaces(file.places);
             return (
-              <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: places.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' } }}>
+              <Box sx={{ display: 'grid', gap: 4, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: places.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' } }}>
                 {places.map((item) => (
                   <PlaceCard key={JSON.stringify(item.place.anchor)} cited={item} />
                 ))}
@@ -72,6 +73,7 @@ function PlaceCard({ cited: { place: { anchor, excerpt }, roles } }: Readonly<{ 
               </Box>
             ))}
           </Box>
+          <Disclosure title={t('finding.exactPlace')}>
           <Facts
             items={[
               [t('run.commit'), <code key="commit">{anchor.commit}</code>],
@@ -79,6 +81,7 @@ function PlaceCard({ cited: { place: { anchor, excerpt }, roles } }: Readonly<{ 
               ['SHA-256', <code key="hash">{anchor.sha256}</code>],
             ]}
           />
+          </Disclosure>
         </Stack>
       </CardContent>
     </Card>

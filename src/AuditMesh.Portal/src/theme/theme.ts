@@ -58,6 +58,8 @@ export const theme = createTheme({
     easing: { easeOut: 'cubic-bezier(0,0,0,1)', easeIn: 'cubic-bezier(1,0,1,1)', easeInOut: 'cubic-bezier(0.33,0,0.67,1)' },
   },
   components: {
+      // Without it the rows of a wrapped stack touch and start at different places.
+      MuiStack: { defaultProps: { useFlexGap: true } },
     MuiCssBaseline: {
       styleOverrides: {
         'code, pre': { fontFamily: 'ui-monospace, Menlo, Consolas, monospace' },

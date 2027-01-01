@@ -15,7 +15,7 @@ import { QueryState } from '@/components/design/QueryState';
 import { readSince, Since } from '@/components/design/Since';
 import { SavedFilters } from '@/components/design/SavedFilters';
 import { StatusChip } from '@/components/design/StatusChip';
-import { formatTime } from '@/components/design/Time';
+import { formatTime, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
 import { useGetWorkspace, useListRuns } from '@/lib/generated/api';
@@ -81,11 +81,13 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
                     title: t('runs.created'),
                     cell: (run) => (
                       <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}`} aria-label={t('runs.open', { time: formatTime(run.createdAt, i18n.language) })}>
-                        {formatTime(run.createdAt, i18n.language)}
+                        <Time value={run.createdAt} />
                       </Link>
                     ),
                   },
                   { title: t('runs.status'), cell: (run) => <StatusChip kind="run" value={run.status} /> },
+                  { title: t('runs.checked'), numeric: true, cell: (run) => (run.results && run.repair === null ? t('run.stageCount', { done: run.results.checked, total: run.results.units }) : null) },
+                  { title: t('runs.findings'), numeric: true, cell: (run) => (run.results?.findings ?? (run.proposal === null ? null : t('runs.inReport'))) },
                   { title: t('runs.mode'), cell: (run) => t(`mode.${run.mode}`) },
                   { title: t('runs.repositories'), cell: (run) => run.repositories.join(', ') },
                   { title: t('runs.by'), cell: (run) => startedBy(run, t) },
