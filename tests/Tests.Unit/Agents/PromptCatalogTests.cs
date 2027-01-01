@@ -43,13 +43,31 @@ public sealed class PromptCatalogTests
         }
     }
 
+    /// <summary>A real model reported an ignored cancellation three times: as reliability, as correctness and as security.</summary>
+    [Fact]
+    public void Should_Leave_A_Defect_To_The_Profile_That_Looks_For_It()
+    {
+        const string Title = "Other tasks look for the following in the same files";
+        var security = ProfileCatalog.Find(AuditProfiles.Security, SourceLanguage.CSharp)!;
+
+        var together = AnalyzeHandler.Instructions(security, AuditProfiles.All).Text;
+        var alone = AnalyzeHandler.Instructions(security, [AuditProfiles.Security]).Text;
+        var link = AnalyzeHandler.Instructions(ProfileCatalog.Contracts, AuditProfiles.All).Text;
+
+        Assert.Contains("- cancellation, timeouts and lifetime of tasks\n", together[together.IndexOf(Title, StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.DoesNotContain("stale closures", together, StringComparison.Ordinal);
+        Assert.Single(together.Split('\n'), static line => line == "- input in SQL, paths and addresses");
+        Assert.DoesNotContain(Title, alone, StringComparison.Ordinal);
+        Assert.DoesNotContain(Title, link, StringComparison.Ordinal);
+    }
+
     /// <summary>A real model left <c>counterEvidence</c> empty, nobody had told it, and every defect it found was lost.</summary>
     [Fact]
     public void Should_Name_Every_Requirement_When_The_Schema_Cannot_Say_It()
     {
         foreach (var profile in ProfileCatalog.All)
         {
-            var text = AnalyzeHandler.Instructions(profile).Text;
+            var text = AnalyzeHandler.Instructions(profile, AuditProfiles.All).Text;
 
             Assert.All(
                 ["`schemaVersion` is 1", "never empty", "at most 4000 characters", "`counterEvidence` of every candidate has at least one entry", "1 to 20 places",

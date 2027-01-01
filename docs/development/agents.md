@@ -24,6 +24,8 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
 - An answer is refused as a whole when something is missing, unknown, repeated or too long. The message names the place, not the value.
 - Whatever is refused is told first. What the schema cannot say stands in the instructions: `AgentAnswer.CandidateRequirements` for an analysis,
   the prompts for the rest. A new requirement needs a line there and a new version of the profiles or of the prompt.
+- **A defect belongs to one profile.** Every profile is told what the other enabled ones look for in the same files and leaves it to them. Before, a real
+  model reported one ignored cancellation as reliability, correctness and security.
 - A candidate is rejected when one of its places does not exist in the evidence of that call. Rejected ones are kept to measure agents.
 - An empty answer is a result. No prompt names an expected number of defects.
 - Every call is stored with the provider, its version and model as reported, versions of prompt, schema and profile, and hashes of what was sent.

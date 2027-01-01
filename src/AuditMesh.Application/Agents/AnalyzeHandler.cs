@@ -63,7 +63,7 @@ public sealed class AnalyzeHandler(
         }
 
         var profile = unit.Profile == AuditProfiles.Contracts ? ProfileCatalog.Contracts : ProfileCatalog.Find(unit.Profile, FileClassifier.LanguageOf(unit.Files[0])!.Value)!;
-        var instructions = Instructions(profile);
+        var instructions = Instructions(profile, settings.Repositories.First(item => item.Id == unit.Repository).Profiles);
         var statement = await ReadStatementAsync(run, unit, ct);
         if (statement is not null && unit.RelatedRepository is null)
         {
@@ -120,12 +120,22 @@ public sealed class AnalyzeHandler(
             });
     }
 
-    internal static AgentInstructions Instructions(ProfileDefinition profile) => PromptCatalog.Compose(
-        profile.Id,
-        ("Look especially at", profile.Focus),
-        ("Allowed values of `rule`", RuleCatalog.For(profile.Id)),
-        ("Order of the work", AgentAnswer.OrderOfWork),
-        ("An answer is only accepted when", AgentAnswer.CandidateRequirements));
+    /// <summary>What the other enabled profiles look for is left to them: a defect that three profiles report becomes three findings.</summary>
+    internal static AgentInstructions Instructions(ProfileDefinition profile, IReadOnlyList<string> enabled)
+    {
+        var others = ProfileCatalog.Besides(profile, enabled);
+        return PromptCatalog.Compose(
+            profile.Id,
+            [
+                ("Look especially at", profile.Focus),
+                .. others.Count == 0
+                    ? (ReadOnlySpan<(string, IReadOnlyList<string>)>)[]
+                    : [("Other tasks look for the following in the same files. Do not report it, even if one of your rules would fit", others)],
+                ("Allowed values of `rule`", RuleCatalog.For(profile.Id)),
+                ("Order of the work", AgentAnswer.OrderOfWork),
+                ("An answer is only accepted when", AgentAnswer.CandidateRequirements),
+            ]);
+    }
 
     /// <summary>
     /// What external sources say, and for a link its sides and what a program found in the descriptions of the contract. The verifier gets
