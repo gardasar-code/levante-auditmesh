@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using System.Text.Json.Serialization;
 
 namespace Levante.AuditMesh.Application.Agents;
 
@@ -43,9 +44,12 @@ public static class AgentAnswer
         AllowDuplicateProperties = false,
         RespectNullableAnnotations = true,
         MaxDepth = 16,
-        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict,
+        NumberHandling = JsonNumberHandling.Strict,
         PropertyNameCaseInsensitive = false,
     };
+
+    /// <summary>Not for the schema: a converter of our own hides from the exporter which texts can be null.</summary>
+    private static readonly JsonSerializerOptions AnswerOptions = new(Options) { Converters = { new PlainTextConverter() } };
 
     /// <summary>
     /// For the agent. It holds the structure; lengths and references are checked here after the answer. Providers that enforce a schema
@@ -90,7 +94,7 @@ public static class AgentAnswer
 
         try
         {
-            return JsonSerializer.Deserialize<T>(json, Options) ?? throw new MalformedAnswerException("The answer is empty.");
+            return JsonSerializer.Deserialize<T>(json, AnswerOptions) ?? throw new MalformedAnswerException("The answer is empty.");
         }
         catch (JsonException exception)
         {
@@ -175,5 +179,22 @@ public static class AgentAnswer
         {
             throw new MalformedAnswerException($"The answer is not acceptable at {path}.");
         }
+    }
+
+    /// <summary>
+    /// Models sometimes put control characters between the words. PostgreSQL cannot store U+0000, and nobody can read the others. The rest of
+    /// the answer is as good as without them.
+    /// </summary>
+    private sealed class PlainTextConverter : JsonConverter<string>
+    {
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            var text = reader.TokenType == JsonTokenType.String ? reader.GetString()! : throw new JsonException();
+            return text.Any(IsNoise) ? string.Concat(text.Where(static symbol => !IsNoise(symbol))) : text;
+        }
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
+
+        private static bool IsNoise(char symbol) => symbol is < ' ' and not ('\t' or '\n' or '\r' or '\f') or '\u007f';
     }
 }

@@ -81,6 +81,19 @@ public sealed class AnalyzeTests(PostgresFixture postgres)
         Assert.Equal((CandidateStatus.Rejected, "The file is not in the evidence."), (candidate.Status, candidate.Reason));
     }
 
+    /// <summary>A real model did this after 40 minutes of work, and PostgreSQL refused the whole answer.</summary>
+    [Fact]
+    public async Task Should_Store_The_Answer_When_It_Holds_Control_Characters()
+    {
+        var recorder = new RecordingProvider { Answer = Invented().Replace("\"rootCause\":\"r\"", "\"rootCause\":\"a\\u0000b\\u0003\\nc\"", StringComparison.Ordinal) };
+        await using var pipeline = await CreateAsync(recorder);
+
+        var run = await pipeline.RunAsync(Ct, repositories: "orders-worker");
+
+        var candidate = Assert.Single(await pipeline.QueryAsync(database => database.Candidates.Where(row => row.RunId == run.Id), Ct));
+        Assert.Equal("ab\nc", Details(candidate).Statement.RootCause);
+    }
+
     private static CandidateDetails Details(Candidate candidate) => JsonSerializer.Deserialize<CandidateDetails>(candidate.Details, AuditMeshJson.Options)!;
 
     private Task<AuditPipeline> CreateAsync(RecordingProvider provider) => AuditPipeline.CreateAsync(
