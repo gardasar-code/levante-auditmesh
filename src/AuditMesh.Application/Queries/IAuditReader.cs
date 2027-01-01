@@ -18,9 +18,10 @@ public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repositor
 /// <param name="Sort">Order of the list.</param>
 /// <param name="NewSince">Seen for the first time then or later.</param>
 /// <param name="ChangedSince">In its current state since then or later.</param>
+/// <param name="Run">Confirmed by this run.</param>
 public sealed record FindingFilter(
     IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null,
-    string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null)
+    string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null, Guid? Run = null)
 {
     public const int MaxText = 100;
 }
@@ -47,6 +48,9 @@ public interface IAuditReader
     Task<IReadOnlyList<AuditRun>> ListRunsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, RunFilter filter, PageRequest page, CancellationToken ct);
 
+    /// <summary>What the runs checked and found. A run that planned nothing yet is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, RunResults>> CountResultsAsync(IReadOnlyCollection<Guid> runs, CancellationToken ct);
+
     Task<IReadOnlyList<Finding>> ListFindingsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter, PageRequest page, CancellationToken ct);
 
@@ -58,6 +62,12 @@ public interface IAuditReader
     Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>Units without a result by reason, the most frequent first.</summary>
+    Task<IReadOnlyList<OpenUnitsView>> ListOpenUnitsAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>Statements of the agents, in the order they were made.</summary>
+    Task<IReadOnlyList<Candidate>> ListCandidatesAsync(Guid runId, CandidateStatus? status, PageRequest page, CancellationToken ct);
 
     Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct);
 

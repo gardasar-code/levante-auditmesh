@@ -15,7 +15,8 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/` | Repositories, groups, schedules, agents to choose from |
 | `/overview`, `/repositories` | The state in numbers for the last `days`; every repository with its last audit |
 | `/runs`, `/runs/{id}` | Audits; `POST /runs` starts one, `/cancel` and `/resume` control it |
-| `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not |
+| `/runs/{id}/tasks`, `/units`, `/coverage` | Work of the run, what was checked and what was not; `/coverage` groups the units without a result by reason |
+| `/runs/{id}/statements` | What the agents said and what the check made of it; `status=inconclusive` lists what could not be decided |
 | `/runs/{id}/tasks/{task}/attempts` | Every attempt of one step and why it failed |
 | `/runs/{id}/graph` | [Links between repositories](graph.md); `changed=<repository>` adds the consumers a change can reach |
 | `/runs/{id}/context` | Questions to [external sources](context.md) and their results |
@@ -25,7 +26,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Calls and tokens; every call on its own |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | The audit and an earlier one over the repositories of both; the same as Markdown |
 | `/runs/{id}/report` | The report, `format=json`, `markdown` or `sarif` |
-| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
+| `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first, `run=<id>` shows what one audit confirmed; `/triage` records a decision, `/recheck` starts a full audit of its repositories |
 | `/artifacts/{sha256}` | An evidence file or a report by its hash |
 | `/schedules` | Schedules with their next moments and last audit. `PUT` and `DELETE /schedules/{id}` change those of operators, `/pause` works for all, `/schedules/preview` tries an expression |
 | `/connections` | [External sources](context.md) and what is approved; `/{id}/probe` asks what a server offers, `/{id}/suspend` stops it. For administrators |

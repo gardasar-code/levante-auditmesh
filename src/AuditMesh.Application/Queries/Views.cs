@@ -89,6 +89,9 @@ public sealed record RunView
     /// <summary>The trace of the audit in the telemetry of the installation. Null when it was not recorded.</summary>
     public required string? TraceId { get; init; }
 
+    /// <summary>Null while nothing is planned, and where a run is only mentioned.</summary>
+    public RunResults? Results { get; init; }
+
     public static RunView From(AuditRun run) => new()
     {
         Id = run.Id,
@@ -109,6 +112,12 @@ public sealed record RunView
         TraceId = ActivityContext.TryParse(run.TraceParent, null, out var trace) && trace.TraceFlags.HasFlag(ActivityTraceFlags.Recorded) ? trace.TraceId.ToHexString() : null,
     };
 }
+
+/// <summary>What a run has checked and found so far.</summary>
+/// <param name="Checked">Units with a result, also those that have not changed since an earlier check.</param>
+/// <param name="Units">All units of the plan.</param>
+/// <param name="Findings">Findings the run confirmed. Null for the audit of a proposed change: its results are only in the report.</param>
+public sealed record RunResults(int Checked, int Units, int? Findings);
 
 public sealed record RunDetails(RunView Run, IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<ReportView> Reports, BudgetView Budget);
 
@@ -154,6 +163,9 @@ public sealed record CoverageView
     public required UnitCounts Units { get; init; }
 
     public required CandidateCounts Candidates { get; init; }
+
+    /// <summary>Units without a result by reason, the most frequent first. At most 50 reasons.</summary>
+    public IReadOnlyList<OpenUnitsView> Open { get; init; } = [];
 
     public required IReadOnlyList<GapView> Gaps { get; init; }
 
@@ -257,6 +269,12 @@ public sealed record AlertUseView
 }
 
 public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferred, int Failed);
+
+/// <param name="Status">Deferred or failed.</param>
+/// <param name="Reason">Why there is no result.</param>
+/// <param name="Units">How many units.</param>
+/// <param name="Example">Key of the first one.</param>
+public sealed record OpenUnitsView(UnitStatus Status, string? Reason, int Units, string Example);
 
 /// <summary>Statements of the agents by the result of their check. Only confirmed ones become findings.</summary>
 public sealed record CandidateCounts(int Pending, int Rejected, int Confirmed, int Refuted, int Inconclusive, int Gone);
@@ -428,6 +446,62 @@ public sealed record StatementView
         Artifact = details.Artifact,
         Test = details.Verification.Test,
     };
+}
+
+/// <summary>A statement of an agent in a run and what the independent check said about it. Only a confirmed one is a finding.</summary>
+public sealed record RunStatementView
+{
+    public required Guid Id { get; init; }
+
+    public required CandidateStatus Status { get; init; }
+
+    /// <summary>The unit it was made about, or <c>finding/id</c> when a known finding was checked again.</summary>
+    public required string Unit { get; init; }
+
+    /// <summary>The known finding that was checked again.</summary>
+    public required Guid? Finding { get; init; }
+
+    public required string Rule { get; init; }
+
+    public required string Title { get; init; }
+
+    /// <summary>As the agent that made the statement judged it.</summary>
+    public required Severity Severity { get; init; }
+
+    public required string RootCause { get; init; }
+
+    public required string Trigger { get; init; }
+
+    public required string Impact { get; init; }
+
+    /// <summary>Why it has this status: the reasoning of the check, or what was wrong with the statement.</summary>
+    public required string? Reason { get; init; }
+
+    /// <summary>What would settle the question.</summary>
+    public required IReadOnlyList<string> Missing { get; init; }
+
+    public required IReadOnlyList<EvidenceAnchor> Places { get; init; }
+
+    public static RunStatementView From(Candidate row)
+    {
+        var details = JsonSerializer.Deserialize<Agents.CandidateDetails>(row.Details, AuditMeshJson.Options)!;
+        return new RunStatementView
+        {
+            Id = row.Id,
+            Status = row.Status,
+            Unit = row.UnitKey,
+            Finding = row.FindingId,
+            Rule = row.Rule,
+            Title = details.Statement.Title,
+            Severity = details.Statement.Severity,
+            RootCause = details.Statement.RootCause,
+            Trigger = details.Statement.Trigger,
+            Impact = details.Statement.Impact,
+            Reason = row.Reason,
+            Missing = row.Verification is { } check ? JsonSerializer.Deserialize<Agents.VerificationDetails>(check, AuditMeshJson.Options)!.Missing : [],
+            Places = details.Anchors,
+        };
+    }
 }
 
 public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt);

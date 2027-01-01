@@ -7,6 +7,7 @@
 import type { CandidateCounts } from './candidateCounts';
 import type { ContextCounts } from './contextCounts';
 import type { GapView } from './gapView';
+import type { OpenUnitsView } from './openUnitsView';
 import type { UnitCounts } from './unitCounts';
 
 /**
@@ -15,6 +16,8 @@ import type { UnitCounts } from './unitCounts';
 export interface CoverageView {
   units: UnitCounts;
   candidates: CandidateCounts;
+  /** Units without a result by reason, the most frequent first. At most 50 reasons. */
+  open?: OpenUnitsView[];
   gaps: GapView[];
   /** Questions to external sources. What is missing was not taken into account. */
   context: ContextCounts;

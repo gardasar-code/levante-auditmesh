@@ -15,7 +15,8 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/` | Репозитории, группы, расписания, агенты на выбор |
 | `/overview`, `/repositories` | Состояние в числах за последние `days` дней; каждый репозиторий с последним аудитом |
 | `/runs`, `/runs/{id}` | Аудиты; `POST /runs` запускает, `/cancel` и `/resume` управляют |
-| `/runs/{id}/tasks`, `/units`, `/coverage` | Работа прогона, что проверено и что нет |
+| `/runs/{id}/tasks`, `/units`, `/coverage` | Работа прогона, что проверено и что нет; `/coverage` группирует единицы без результата по причинам |
+| `/runs/{id}/statements` | Что утверждали агенты и что показала проверка; `status=inconclusive` — то, что решить не удалось |
 | `/runs/{id}/tasks/{task}/attempts` | Все попытки одного шага и причины неудач |
 | `/runs/{id}/graph` | [Связи между репозиториями](graph.ru.md); `changed=<репозиторий>` добавляет потребителей, до которых дойдёт изменение |
 | `/runs/{id}/context` | Вопросы к [внешним источникам](context.ru.md) и их результаты |
@@ -25,7 +26,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Вызовы и токены; каждый вызов отдельно |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | Аудит и более ранний по общим репозиториям; то же в Markdown |
 | `/runs/{id}/report` | Отчёт, `format=json`, `markdown` или `sarif` |
-| `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми; `/triage` записывает решение, `/recheck` запускает полный аудит её репозиториев |
+| `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми, `run=<id>` показывает подтверждённое одним аудитом; `/triage` записывает решение, `/recheck` запускает полный аудит её репозиториев |
 | `/artifacts/{sha256}` | Файл доказательств или отчёт по хешу |
 | `/schedules` | Расписания с ближайшими моментами и последним аудитом. `PUT` и `DELETE /schedules/{id}` меняют расписания операторов, `/pause` работает для всех, `/schedules/preview` проверяет выражение |
 | `/connections` | [Внешние источники](context.ru.md) и что им разрешено; `/{id}/probe` спрашивает, что сервер предлагает, `/{id}/suspend` останавливает его. Для администраторов |

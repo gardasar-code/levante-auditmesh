@@ -26,7 +26,8 @@ internal static class AuditFilters
         .If(filter.Rule is not null, row => row.Rule == filter.Rule)
         .If(filter.Text is not null, row => EF.Functions.ILike(row.Title, Pattern(filter.Text!), "\\") || EF.Functions.ILike(row.Rule, Pattern(filter.Text!), "\\"))
         .If(filter.NewSince is not null, row => row.FirstObservedAt >= filter.NewSince)
-        .If(filter.ChangedSince is not null, row => database.FindingEvents.Any(change => change.FindingId == row.Id && change.Version == row.Version && change.At >= filter.ChangedSince));
+        .If(filter.ChangedSince is not null, row => database.FindingEvents.Any(change => change.FindingId == row.Id && change.Version == row.Version && change.At >= filter.ChangedSince))
+        .If(filter.Run is not null, row => database.FindingOccurrences.Any(seen => seen.RunId == filter.Run && seen.FindingId == row.Id));
 
     public static IQueryable<T> If<T>(this IQueryable<T> rows, bool condition, Expression<Func<T, bool>> filter) => condition ? rows.Where(filter) : rows;
 

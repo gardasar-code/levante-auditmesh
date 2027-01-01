@@ -103,6 +103,14 @@ internal static class AuditTools
         [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
         queries.ListUnitsAsync(access, Workspace(workspace), Id(run, "run"), status, PageRequest.Create(cursor, limit), ct);
 
+    [McpServerTool(Name = "list_statements", Title = "List statements of a run", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Returns what the agents said in a run and what the independent check made of it. Only confirmed statements are findings. "
+        + "With status inconclusive: what nobody could decide, with the reason and what would settle it.")]
+    public static Task<Page<RunStatementView>> ListStatementsAsync(
+        AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CandidateStatus? status = null,
+        [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
+        queries.ListStatementsAsync(access, Workspace(workspace), Id(run, "run"), status, PageRequest.Create(cursor, limit), ct);
+
     [McpServerTool(Name = "get_run_report", Title = "Get run report", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the report of a finished run: findings, coverage, links and hashes of the evidence. It does not change with later decisions.")]
     public static Task<RunReport> GetRunReportAsync(
@@ -125,9 +133,10 @@ internal static class AuditTools
         [Description("A part of the title or the rule.")] string? text = null, FindingSort sort = FindingSort.Newest,
         [Description("Seen for the first time then or later.")] DateTimeOffset? newSince = null,
         [Description("In its current state since then or later.")] DateTimeOffset? changedSince = null,
+        [Description("Id of a run: only findings it confirmed.")] string? run = null,
         [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
         queries.ListFindingsAsync(
-            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime()),
+            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime(), run is null ? null : Id(run, "run")),
             PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]

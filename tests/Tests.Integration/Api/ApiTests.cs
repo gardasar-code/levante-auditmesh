@@ -73,6 +73,64 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Say_What_Was_Checked_And_Found_When_A_Run_Has_Gaps()
+    {
+        var complete = await _host.RunAsync(Ct);
+        await _host.ApplyAsync(static settings => settings with { Limits = settings.Limits with { MaxUnits = 2 } }, Ct);
+        var partial = await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+
+        var runs = (await GetAsync<Page<RunView>>(client, Runs)).Items;
+        Assert.Equal([partial, complete], runs.Select(static run => run.Id.ToString()));
+        foreach (var run in runs)
+        {
+            var coverage = await GetAsync<CoverageView>(client, $"{Runs}/{run.Id}/coverage");
+            var units = coverage.Units;
+            var found = (await GetAsync<Page<FindingView>>(client, $"{Findings}?run={run.Id}")).Items;
+            Assert.Equal(new RunResults(units.Checked + units.Reused, units.Checked + units.Reused + units.Deferred + units.Failed + units.Planned, found.Count), run.Results);
+            Assert.Equal(run.Results, (await GetAsync<RunDetails>(client, $"{Runs}/{run.Id}")).Run.Results);
+            Assert.Equal(units.Deferred + units.Failed, coverage.Open.Sum(static item => item.Units));
+            var report = await GetAsync<RunReport>(client, $"{Runs}/{run.Id}/report");
+            Assert.Equal(report.Findings.Where(static item => item.Change != FindingChange.Resolved).Select(static item => item.Finding.Id).Order(), found.Select(static item => item.Id).Order());
+        }
+
+        Assert.NotEmpty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={complete}")).Items);
+        var open = Assert.Single((await GetAsync<CoverageView>(client, $"{Runs}/{partial}/coverage")).Open);
+        Assert.Equal((UnitStatus.Deferred, "The limit of 2 units is reached."), (open.Status, open.Reason));
+        Assert.Equal((await GetAsync<Page<UnitView>>(client, $"{Runs}/{partial}/units?status=deferred&limit=1")).Items[0].Key, open.Example);
+        Assert.Empty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={Guid.NewGuid()}")).Items);
+    }
+
+    [Fact]
+    public async Task Should_Show_Undecided_Statements_When_The_Caller_May_See_The_Run()
+    {
+        var id = await _host.RunAsync(Ct);
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var rows = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>().Candidates;
+            var first = await rows.OrderBy(static row => row.Id).Select(static row => row.Id).FirstAsync(Ct);
+            await rows.Where(row => row.Id == first).ExecuteUpdateAsync(
+                static row => row.SetProperty(static item => item.Status, CandidateStatus.Inconclusive).SetProperty(static item => item.Reason, "The caller is not shown."), Ct);
+        }
+
+        using var client = _host.Client("viewer");
+        var undecided = Assert.Single((await GetAsync<Page<RunStatementView>>(client, $"{Runs}/{id}/statements?status=inconclusive")).Items);
+        Assert.Equal((CandidateStatus.Inconclusive, "The caller is not shown."), (undecided.Status, undecided.Reason));
+        Assert.NotEmpty(undecided.Title);
+        Assert.NotEmpty(undecided.Places);
+        var all = (await GetAsync<Page<RunStatementView>>(client, $"{Runs}/{id}/statements")).Items;
+        var counts = (await GetAsync<CoverageView>(client, $"{Runs}/{id}/coverage")).Candidates;
+        Assert.Equal(counts.Confirmed + counts.Inconclusive + counts.Refuted + counts.Rejected + counts.Pending + counts.Gone, all.Count);
+
+        foreach (var name in (string[])["api-only", "stranger"])
+        {
+            using var other = _host.Client(name);
+            using var response = await other.GetAsync($"{Runs}/{id}/statements", Ct);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Should_Not_Show_Secrets_Or_Paths_Of_The_Server_When_Everything_Is_Read()
     {
         await File.WriteAllTextAsync(
@@ -85,7 +143,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         StringBuilder all = new();
         foreach (var path in (string[])[
-            "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage",
+            "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage", $"{Runs}/{id}/statements",
             $"{Runs}/{id}/usage", $"{Runs}/{id}/context", $"{Runs}/{id}/graph", $"{Runs}/{id}/report", $"{Runs}/{id}/report?format=markdown", Findings, $"{Findings}/{finding}"])
         {
             all.Append(await client.GetStringAsync(path, Ct));
