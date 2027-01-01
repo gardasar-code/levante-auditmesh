@@ -50,10 +50,10 @@ const anthropic = new Map(Object.entries({
 
 // Servers of many authors use this API. The errors are those of vLLM.
 const chat = new Map(Object.entries({
-  answer: response => choice(response, { content: answer }, 'stop'),
-  refusal: response => choice(response, { content: null, refusal: 'No.' }, 'stop'),
-  filtered: response => choice(response, { content: '' }, 'content_filter'),
-  length: response => choice(response, { content: answer.slice(0, 20) }, 'length'),
+  answer: (response, streamed) => choice(response, { content: answer }, 'stop', streamed),
+  refusal: (response, streamed) => choice(response, { content: null, refusal: 'No.' }, 'stop', streamed),
+  filtered: (response, streamed) => choice(response, { content: '' }, 'content_filter', streamed),
+  length: (response, streamed) => choice(response, { content: answer.slice(0, 20) }, 'length', streamed),
   account: response => json(response, 401, { error: 'Unauthorized' }),
   quota: response => json(response, 429, { error: { message: 'You exceeded your current quota.', type: 'insufficient_quota', code: 'insufficient_quota' } }),
   rate: response => json(response, 429, { error: { message: 'Too many requests.', type: 'requests', code: null } }, { 'retry-after': '120' }),
@@ -67,7 +67,17 @@ const chat = new Map(Object.entries({
   silence: () => {},
 }));
 
-function choice(response, content, reason) {
+function choice(response, content, reason, streamed) {
+  if (streamed) {
+    const chunk = { id: 'c1', object: 'chat.completion.chunk', model: 'real-model-1' };
+    response.writeHead(200, { 'content-type': 'text/event-stream' });
+    for (const event of [
+      { ...chunk, choices: [{ index: 0, delta: { role: 'assistant', ...content }, finish_reason: null }] },
+      { ...chunk, choices: [{ index: 0, delta: {}, finish_reason: reason }] },
+      { ...chunk, choices: [], usage: { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens: 7, total_tokens: 107 } },
+    ]) response.write(`data: ${JSON.stringify(event)}\n\n`);
+    return response.end('data: [DONE]\n\n');
+  }
   json(response, 200, {
     id: 'c1', object: 'chat.completion', model: 'real-model-1', choices: [{ index: 0, message: { role: 'assistant', ...content }, finish_reason: reason }],
     usage: { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens: 7, total_tokens: 107 },
@@ -118,6 +128,6 @@ http.createServer((request, response) => {
     last = { calls: (last.calls ?? 0) + 1, path: request.url, headers: request.headers, body };
     const scenario = (request.url.startsWith('/v1/messages') ? anthropic : request.url === '/v1/chat/completions' ? chat : openai).get(body.model);
     if (typeof scenario !== 'function') return json(response, 404, { error: { message: 'No such model.' } });
-    scenario(response);
+    scenario(response, body.stream === true);
   });
 }).listen(8080);

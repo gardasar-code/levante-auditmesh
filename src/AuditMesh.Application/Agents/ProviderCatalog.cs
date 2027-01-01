@@ -55,6 +55,7 @@ public static class ProviderCatalog
     public const string Codex = "codex";
     public const string Claude = "claude";
     public const string ModelServer = "modelserver";
+    public const string OpenCode = "opencode";
 
     public static IReadOnlyList<ProviderTraits> All { get; } =
     [
@@ -63,6 +64,8 @@ public static class ProviderCatalog
         new(Claude, ProviderKind.Program, [ProviderGap.RetryTimeUnknown]),
         new(ModelServer, ProviderKind.Api,
             [ProviderGap.ModelRequired, ProviderGap.SchemaNotGuaranteed, ProviderGap.UsageNotGuaranteed, ProviderGap.TruncationNotReported, ProviderGap.NoUpdates]),
+        new(OpenCode, ProviderKind.Program,
+            [ProviderGap.ModelRequired, ProviderGap.ModelNotReported, ProviderGap.SchemaNotGuaranteed, ProviderGap.UsageNotGuaranteed, ProviderGap.RefusalNotReported, ProviderGap.TruncationNotReported]),
     ];
 
     public static IReadOnlyList<string> Ids { get; } = [.. All.Select(static item => item.Id)];

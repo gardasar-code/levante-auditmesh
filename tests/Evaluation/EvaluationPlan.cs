@@ -28,6 +28,9 @@ public sealed record EvaluationPlan
     /// <summary>How long one audit may take, also when it waits for a quota.</summary>
     public int MaxMinutes { get; init; } = 60;
 
+    /// <summary>Questions at the same time. More than one helps a server that answers several together.</summary>
+    public int Parallel { get; init; } = 1;
+
     /// <summary>What a model server reads and writes in one call, as <see cref="ProviderLimits.ContextTokens"/>. Needed for a provider that can cut a question.</summary>
     public int? ContextTokens { get; init; }
 
@@ -49,7 +52,7 @@ public sealed record EvaluationPlan
     public AgentOptions Agents(IReadOnlyCollection<string> allowed) => new()
     {
         Enabled = [.. RealProviders.Where(allowed.Contains)],
-        Limits = RealProviders.ToDictionary(static name => name, _ => new ProviderLimits { ContextTokens = ContextTokens }),
+        Limits = RealProviders.ToDictionary(static name => name, _ => new ProviderLimits { ContextTokens = ContextTokens, MaxConcurrent = Math.Max(1, Parallel) }),
     };
 
     public static EvaluationPlan Read(string json) => JsonSerializer.Deserialize<EvaluationPlan>(json, AuditMeshJson.Options)
@@ -72,6 +75,11 @@ public sealed record EvaluationPlan
         if (MaxMinutes is < 1 or > 1440)
         {
             yield return "maxMinutes is from 1 to 1440.";
+        }
+
+        if (Parallel is < 1 or > 16)
+        {
+            yield return "parallel is from 1 to 16.";
         }
 
         if (Limits is not { MaxUnits: >= 1, MaxCalls: >= 1, MaxTokens: >= 1 })

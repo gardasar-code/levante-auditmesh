@@ -36,7 +36,7 @@ is an error. A change needs a restart.
 | `notifications[]` | [Receivers](webhooks.md#messages) of short messages |
 | `schedules[]` | `cron` in the Quartz format with seconds, `timeZone`, `mode` (`full`, `incremental`, `crossRepository`), `group` or `repositories`, `enabled` |
 
-Providers are `fake`, which calls no model, `codex`, `claude` and `modelserver`. The last one needs a `model`. The real ones also have to be [enabled](agents.md#enable-an-agent) in the installation.
+Providers are `fake`, which calls no model, `codex`, `claude`, `opencode` and `modelserver`. The last two need a `model`. The real ones also have to be [enabled](agents.md#enable-an-agent) in the installation.
 
 ## Access to sources
 

@@ -59,6 +59,7 @@ A caller names a recipe and sends files. Everything else is written by you, unde
 | `Provider__CredentialFile` | required | File with the credential. It never gets into the sandbox |
 | `Provider__Header`, `Provider__Prefix` | `Authorization`, `Bearer ` | How the provider wants it |
 | `Provider__Private` | `false` | The service is in your network: a private address and http are allowed |
+| `Provider__SingleCall` | `false` | One call for one job, and a failure in a form the program does not repeat. Required for [OpenCode](agents.md#opencode) |
 
 The files of the job are in `/input`, read-only.
 

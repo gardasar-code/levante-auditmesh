@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Levante.AuditMesh.Sandbox;
 
 namespace Levante.AuditMesh.Executor;
 
@@ -9,7 +10,10 @@ namespace Levante.AuditMesh.Executor;
 /// </summary>
 internal sealed partial class AgentProgram
 {
+    public const string OpenCode = "opencode";
+
     private const string Answer = """{"answer":"42"}""";
+    private const string OpenCodeTokens = """{"total":107,"input":60,"output":7,"reasoning":0,"cache":{"write":0,"read":40}}""";
     private const string Json = "application/json";
     private const string Events = "text/event-stream";
 
@@ -56,6 +60,26 @@ internal sealed partial class AgentProgram
                 && (Number(item, "input_tokens"), Number(item, "cache_read_input_tokens"), Number(item, "cache_creation_input_tokens"), Number(item, "output_tokens")) == (50, 40, 10, 7)),
             IsRefusal = static items => items.Any(static item => Text(item, "type") == "result" && IsError(item)
                 && item.TryGetProperty("api_error_status", out var status) && status.ValueKind == JsonValueKind.Number && status.GetInt32() == 401),
+        },
+        [OpenCode] = new()
+        {
+            Package = "opencode-ai",
+            // The build for older processors runs on all of them.
+            Platform = static (version, architecture) => ($"opencode-linux-{architecture}{(architecture == "x64" ? "-baseline" : "")}-musl", version),
+            IsProgram = static path => path == "package/bin/opencode",
+            Target = OpenCode,
+            Lowest = new Version(1, 19, 6),
+            Below = new Version(2, 0, 0),
+            Success = new CannedAnswer(200, Events, ChatStream(
+                """{"id":"c1","object":"chat.completion.chunk","model":"rehearsal","choices":[{"index":0,"delta":{"role":"assistant","content":"{\"answer\":\"42\"}"},"finish_reason":null}]}""",
+                """{"id":"c1","object":"chat.completion.chunk","model":"rehearsal","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}""",
+                """{"id":"c1","object":"chat.completion.chunk","model":"rehearsal","choices":[],"usage":{"prompt_tokens":100,"prompt_tokens_details":{"cached_tokens":40},"completion_tokens":7,"total_tokens":107}}""")),
+            Refusal = new CannedAnswer(401, Json, """{"error":{"message":"Incorrect API key provided.","code":"invalid_api_key"}}"""),
+            ReadVersion = static lines => lines.FirstOrDefault(static line => PlainVersion().IsMatch(line)),
+            IsSuccess = static items => items.Any(static item => Text(item, "type") == "text" && IsAnswer(Text(item, "part", "text") ?? string.Empty))
+                && items.Any(static item => Text(item, "type") == "step_finish" && Text(item, "part", "reason") == "stop"
+                    && item.GetProperty("part").TryGetProperty("tokens", out var tokens) && JsonElement.DeepEquals(tokens, JsonElement.Parse(OpenCodeTokens))),
+            IsRefusal = static items => items.Any(static item => Text(item, "type") == "error" && ProviderFailure.Unwrap(Text(item, "error", "data", "message"))?.Status == 401),
         },
     };
 
@@ -122,6 +146,8 @@ internal sealed partial class AgentProgram
     }
 
     private static string Stream(params string[] events) => string.Concat(events.Select(static item => $"event: {JsonElement.Parse(item).GetProperty("type").GetString()}\ndata: {item}\n\n"));
+
+    private static string ChatStream(params string[] chunks) => string.Concat(chunks.Append("[DONE]").Select(static chunk => $"data: {chunk}\n\n"));
 
     private static bool IsAnswer(string text) => Parse([text]) is [var item] && JsonElement.DeepEquals(item, JsonElement.Parse(Answer));
 

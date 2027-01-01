@@ -18,6 +18,7 @@ internal sealed class Gateway : IDisposable
     public const string Variable = "AUDITMESH_GATEWAY";
 
     private const long MaxRequestBytes = 32 * 1024 * 1024;
+    private const int MaxFailureBytes = 64 * 1024;
 
     // Host and length are set by the client. Everything that can carry an account is removed: only the credential below counts.
     private static readonly HashSet<string> NotForwarded = new(StringComparer.OrdinalIgnoreCase)
@@ -34,6 +35,7 @@ internal sealed class Gateway : IDisposable
     private readonly GatewaySettings _settings;
     private readonly HttpClient _http;
     private readonly byte[] _token;
+    private int _calls;
 
     public Gateway(GatewaySettings settings)
     {
@@ -88,9 +90,22 @@ internal sealed class Gateway : IDisposable
         if (_settings.Canned is { } canned)
         {
             await context.Request.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+            if (_settings.SingleCall && canned.Status >= 400)
+            {
+                await WriteFailureAsync(context, ProviderFailure.Create(canned.Status, null, Encoding.UTF8.GetBytes(canned.Body)));
+                return;
+            }
+
             context.Response.StatusCode = canned.Status;
             context.Response.ContentType = canned.ContentType;
             await context.Response.WriteAsync(canned.Body, context.RequestAborted);
+            return;
+        }
+
+        // Whatever the program wants with a second call: it was not reserved in any budget.
+        if (_settings.SingleCall && Interlocked.Increment(ref _calls) > 1)
+        {
+            await WriteFailureAsync(context, new ProviderFailure(StatusCodes.Status502BadGateway, null, null));
             return;
         }
 
@@ -110,6 +125,12 @@ internal sealed class Gateway : IDisposable
         try
         {
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+            if (_settings.SingleCall && !response.IsSuccessStatusCode)
+            {
+                await WriteFailureAsync(context, ProviderFailure.Create((int)response.StatusCode, SecondsToWait(response), await ReadStartAsync(response.Content, context.RequestAborted)));
+                return;
+            }
+
             if ((int)response.StatusCode is >= 300 and < 400)
             {
                 context.Response.StatusCode = StatusCodes.Status502BadGateway;
@@ -128,6 +149,12 @@ internal sealed class Gateway : IDisposable
         }
         catch (HttpRequestException) when (!context.Response.HasStarted)
         {
+            if (_settings.SingleCall)
+            {
+                await WriteFailureAsync(context, new ProviderFailure(StatusCodes.Status502BadGateway, null, null));
+                return;
+            }
+
             context.Response.StatusCode = StatusCodes.Status502BadGateway;
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
@@ -136,6 +163,27 @@ internal sealed class Gateway : IDisposable
     }
 
     public void Dispose() => _http.Dispose();
+
+    private static Task WriteFailureAsync(HttpContext context, ProviderFailure failure)
+    {
+        context.Response.StatusCode = ProviderFailure.WrappedStatus;
+        context.Response.ContentType = "application/json";
+        return context.Response.WriteAsync(failure.Wrap(), context.RequestAborted);
+    }
+
+    private static long? SecondsToWait(HttpResponseMessage response) => response.Headers.RetryAfter switch
+    {
+        { Delta: { } delta } => (long)delta.TotalSeconds,
+        { Date: { } date } => (long)(date - DateTimeOffset.UtcNow).TotalSeconds,
+        _ => null,
+    };
+
+    private static async Task<byte[]> ReadStartAsync(HttpContent content, CancellationToken ct)
+    {
+        await using var source = await content.ReadAsStreamAsync(ct);
+        var buffer = new byte[MaxFailureBytes];
+        return buffer[..await source.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct)];
+    }
 
     /// <summary>Clients send their key in different headers.</summary>
     private bool HasToken(IHeaderDictionary headers)
@@ -154,4 +202,5 @@ internal sealed class Gateway : IDisposable
 /// <param name="Token">The key of this job.</param>
 /// <param name="Seconds">How long the gateway lives.</param>
 /// <param name="Canned">Set for a rehearsal: this is said, and nobody is asked.</param>
-internal sealed record GatewaySettings(Uri Url, string[] Paths, string Header, string Credential, bool Private, string Token, int Seconds, CannedAnswer? Canned = null);
+/// <param name="SingleCall">See <see cref="ProviderAccess.SingleCall"/>.</param>
+internal sealed record GatewaySettings(Uri Url, string[] Paths, string Header, string Credential, bool Private, string Token, int Seconds, CannedAnswer? Canned = null, bool SingleCall = false);

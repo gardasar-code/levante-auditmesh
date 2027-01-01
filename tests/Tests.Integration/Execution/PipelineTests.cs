@@ -86,6 +86,24 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
         Assert.Empty(await executor.LeftoversAsync(Ct));
     }
 
+    [Fact]
+    public async Task Should_Find_The_Same_As_The_Fake_Agent_When_OpenCode_Answers()
+    {
+        var id = await ExecutorImage.DockerAsync(Ct, "build", "--quiet", Path.Combine(ExecutorImage.Root, "build", "agents", "opencode"));
+        await using var executor = await ExecutorProcess.StartAsync(image.Executor, Recipes(new() { ["opencode"] = id }), Ct, _installation);
+        await using var pipeline = await CreateAsync(executor, ["opencode"], static settings => settings with { Provider = "opencode", Model = "coder" }, contextTokens: 200_000);
+
+        var run = await pipeline.RunAsync(Ct);
+
+        Assert.Equal((RunStatus.Succeeded, null), (run.Status, run.StatusReason));
+        await AssertUndisturbedAsync(pipeline, run);
+        var calls = await CallsAsync(pipeline, run);
+        Assert.Equal([("opencode", "1.19.6", null, "coder")], calls.Select(static call => (call.Provider, call.ProviderVersion, call.Model, call.RequestedModel)).Distinct());
+        // Every question was asked once: what the budget counted is what the provider saw.
+        Assert.Equal(calls.Count, _model.Calls);
+        Assert.Empty(await executor.LeftoversAsync(Ct));
+    }
+
     /// <summary>Codex is enabled and would answer. It is not asked, because nobody chose it.</summary>
     [Theory]
     [InlineData(404, RunStatus.Blocked, "The provider does not know the model or a part of the request. Check the settings.")]
@@ -305,7 +323,8 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
             settings[$"{recipe}:Environment:PROVIDER_KEY"] = "{token}";
             settings[$"{recipe}:Provider:Url"] = $"http://{image.MachineAddress}:{_model.Port}";
             settings[$"{recipe}:Provider:Private"] = "true";
-            settings[$"{recipe}:Provider:Paths:0"] = agent == "codex" ? "/v1/responses" : "/v1/messages";
+            settings[$"{recipe}:Provider:Paths:0"] = agent switch { "codex" => "/v1/responses", "claude" => "/v1/messages", _ => "/v1/chat/completions" };
+            settings[$"{recipe}:Provider:SingleCall"] = agent == "opencode" ? "true" : "false";
             settings[$"{recipe}:Provider:CredentialFile"] = _directory.Combine("credential");
             if (agent == "claude")
             {
@@ -325,7 +344,7 @@ public sealed class PipelineTests(ExecutorImage image, PostgresFixture postgres)
             settings = settings with { Provider = "codex" };
             return change?.Invoke(settings) ?? settings;
         },
-        limits: new AgentOptions { Enabled = enabled ?? ["codex"], Limits = contextTokens is null ? [] : new() { ["modelserver"] = new ProviderLimits { ContextTokens = contextTokens } } },
+        limits: new AgentOptions { Enabled = enabled ?? ["codex"], Limits = contextTokens is null ? [] : (enabled ?? []).ToDictionary(static name => name, _ => new ProviderLimits { ContextTokens = contextTokens }) },
         sandbox: executor?.Options);
 
     /// <summary>Lets the pauses pass until the run has an end.</summary>

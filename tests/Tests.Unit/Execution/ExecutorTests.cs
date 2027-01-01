@@ -40,6 +40,17 @@ public sealed class ExecutorTests
     public void Should_Name_The_Recipe_When_It_Is_Open(string mistake) =>
         Assert.StartsWith("Recipes:test: ", Assert.Single(Options(Wrong[mistake]).Validate()), StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Should_Need_A_Single_Call_When_The_Program_Repeats_By_Itself(bool singleCall)
+    {
+        var recipe = Valid with { Provider = Provider with { SingleCall = singleCall } };
+        var options = Options(recipe) with { Recipes = new() { ["opencode"] = recipe } };
+
+        Assert.Equal(singleCall ? [] : ["Recipes:opencode: OpenCode repeats failed calls by itself: Provider:SingleCall=true is required."], options.Validate());
+    }
+
     [Fact]
     public void Should_Ask_With_Its_Own_Image_When_The_Recipe_Names_An_Api()
     {

@@ -120,7 +120,7 @@ public sealed class EvaluationRunner(Func<CancellationToken, Task<string>> creat
             CreatedAt = DateTimeOffset.UtcNow,
         };
         var clock = Stopwatch.StartNew();
-        run = await WorkAsync(services, settings, run, TimeSpan.FromMinutes(plan.MaxMinutes), ct);
+        run = await WorkAsync(services, settings, run, TimeSpan.FromMinutes(plan.MaxMinutes), plan.Parallel, ct);
         clock.Stop();
 
         await using var scope = services.CreateAsyncScope();
@@ -162,7 +162,7 @@ public sealed class EvaluationRunner(Func<CancellationToken, Task<string>> creat
         };
     }
 
-    private static async Task<AuditRun> WorkAsync(ServiceProvider services, WorkspaceSettings settings, AuditRun run, TimeSpan limit, CancellationToken ct)
+    private static async Task<AuditRun> WorkAsync(ServiceProvider services, WorkspaceSettings settings, AuditRun run, TimeSpan limit, int parallel, CancellationToken ct)
     {
         await using (var scope = services.CreateAsyncScope())
         {
@@ -172,10 +172,15 @@ public sealed class EvaluationRunner(Func<CancellationToken, Task<string>> creat
         }
 
         var clock = Stopwatch.StartNew();
+        return (await Task.WhenAll(Enumerable.Range(1, parallel).Select(number => WorkAsync(services, run, clock, limit, $"evaluation-{number}", ct))))[0];
+    }
+
+    private static async Task<AuditRun> WorkAsync(ServiceProvider services, AuditRun run, Stopwatch clock, TimeSpan limit, string worker, CancellationToken ct)
+    {
         while (true)
         {
             await using var scope = services.CreateAsyncScope();
-            if (clock.Elapsed < limit && await scope.ServiceProvider.GetRequiredService<QueueProcessor>().ProcessNextAsync("evaluation", ct) is not null)
+            if (clock.Elapsed < limit && await scope.ServiceProvider.GetRequiredService<QueueProcessor>().ProcessNextAsync(worker, ct) is not null)
             {
                 continue;
             }
@@ -200,7 +205,7 @@ public sealed class EvaluationRunner(Func<CancellationToken, Task<string>> creat
             .AddAuditPipeline(
                 new SourceOptions { CacheDirectory = Path.Combine(home, "cache"), LocalRoots = [Path.Combine(home, "sources")] },
                 new ArtifactOptions { Directory = Artifacts(home) },
-                new QueueOptions(),
+                new QueueOptions { Workers = plan.Parallel, AgentLimit = plan.Parallel },
                 new ContextOptions(),
                 plan.Executor is { } executor ? new SandboxOptions { Url = executor.Url, TokenFile = executor.TokenFile } : new SandboxOptions(),
                 plan.Agents(allowed));

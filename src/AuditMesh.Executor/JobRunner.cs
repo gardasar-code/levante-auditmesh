@@ -313,7 +313,7 @@ internal sealed partial class JobRunner(DockerEngine docker, Workspace workspace
             {
                 network = await workspace.CreateNetworkAsync(id, steady);
                 await workspace.StartGatewayAsync(id, network,
-                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60, canned), steady);
+                    new GatewaySettings(provider.Url!, provider.Paths, provider.Header, credential!, provider.Private, token, recipe.TimeoutSeconds + 60, canned, provider.SingleCall), steady);
                 ct.ThrowIfCancellationRequested();
             }
 
