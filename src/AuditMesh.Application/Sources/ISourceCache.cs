@@ -12,5 +12,6 @@ public interface ISourceCache
 
     /// <summary>Removes the mirrors nobody has used since the given moment. One that is in use stays.</summary>
     /// <returns>Number of removed mirrors.</returns>
+    /// <exception cref="IOException">Something could not be removed. Everything else was.</exception>
     int RemoveUnused(DateTimeOffset before, CancellationToken ct);
 }

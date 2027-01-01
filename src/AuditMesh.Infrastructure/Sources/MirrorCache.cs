@@ -10,6 +10,8 @@ public sealed class MirrorCache(SourceOptions options) : ISourceCache
 {
     private const string LockSuffix = ".lock";
 
+    private const int Attempts = 1200;
+
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(50);
     private static readonly EnumerationOptions All = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
 
@@ -20,17 +22,27 @@ public sealed class MirrorCache(SourceOptions options) : ISourceCache
     {
         Directory.CreateDirectory(Path.GetDirectoryName(mirror)!);
         var file = mirror + LockSuffix;
-        while (true)
+        for (var attempt = 0; attempt < Attempts; attempt++)
         {
             if (TryOpen(file, FileShare.ReadWrite) is { } held)
             {
-                File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
-                return held;
+                try
+                {
+                    File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
+                    return held;
+                }
+                catch
+                {
+                    await held.DisposeAsync();
+                    throw;
+                }
             }
 
             // Somebody removes the mirror right now, which is one rename.
             await Task.Delay(Pause, ct);
         }
+
+        throw new SourceException("The mirror of the repository is locked for too long.", retryable: true);
     }
 
     public SourceCacheState Measure(CancellationToken ct)
@@ -54,22 +66,36 @@ public sealed class MirrorCache(SourceOptions options) : ISourceCache
     public int RemoveUnused(DateTimeOffset before, CancellationToken ct)
     {
         var removed = 0;
+        List<Exception> problems = [];
         foreach (var directory in ListWorkspaces())
         {
             foreach (var mirror in directory.GetDirectories("*.git"))
             {
                 ct.ThrowIfCancellationRequested();
-                removed += RemoveUnused(mirror.FullName, before) ? 1 : 0;
+                Try(() => removed += RemoveUnused(mirror.FullName, before) ? 1 : 0);
             }
 
             // What is left of a removal or of a new mirror when a process was killed.
             foreach (var rest in directory.GetDirectories("*.git.*").Where(item => item.LastWriteTimeUtc < before.UtcDateTime))
             {
-                Delete(rest.FullName);
+                Try(() => Delete(rest.FullName));
             }
         }
 
-        return removed;
+        // One directory that cannot be removed must not keep the others.
+        return problems.Count == 0 ? removed : throw new IOException($"{problems.Count} directories of the mirrors cannot be removed.", problems[0]);
+
+        void Try(Action remove)
+        {
+            try
+            {
+                remove();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                problems.Add(exception);
+            }
+        }
     }
 
     private static bool RemoveUnused(string mirror, DateTimeOffset before)
