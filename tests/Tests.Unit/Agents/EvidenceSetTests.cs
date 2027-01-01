@@ -21,6 +21,7 @@ public sealed class EvidenceSetTests
     [InlineData("api", "src/Stock.cs", null, 5, 6, "lines do not exist")]
     [InlineData("api", "src/Stock.cs", null, 4, 4, "empty")]
     [InlineData("api", "src/Stock.cs", "Stock.Return", 3, 3, "symbol")]
+    [InlineData("api", "src/Stock.cs", "<top level>", 3, 3, null)]
     public void Should_Find_The_Place_Or_Say_Why_Not_When_An_Agent_Quotes_It(string repository, string path, string? symbol, int start, int end, string? problem)
     {
         var result = _evidence.Check(new EvidenceClaim { Repository = RepositoryId.Parse(repository), Path = path, Symbol = symbol, StartLine = start, EndLine = end });

@@ -22,6 +22,9 @@ public enum CandidateStatus
 /// <summary>A place in a snapshot. The hash makes it possible to check it later.</summary>
 public sealed record EvidenceAnchor
 {
+    /// <summary>The symbol of C# statements that belong to no declaration, for example the routes of a small web application.</summary>
+    public const string TopLevel = "<top level>";
+
     public required RepositoryId Repository { get; init; }
 
     public required CommitSha Commit { get; init; }

@@ -47,6 +47,15 @@ public sealed class FindingIdentityTests
     }
 
     [Fact]
+    public void Should_Differ_When_Two_Programs_Have_Code_Outside_Of_Declarations()
+    {
+        var routes = _anchor with { Path = "src/Api/Program.cs", Symbol = EvidenceAnchor.TopLevel };
+
+        Assert.NotEqual(Identity(routes), Identity(routes with { Path = "src/Admin/Program.cs" }));
+        Assert.Equal(Identity(routes), Identity(routes with { StartLine = 3, Sha256 = "y" }));
+    }
+
+    [Fact]
     public void Should_Know_The_Profile_When_A_Rule_Is_Given() =>
         Assert.All(AuditProfiles.All, static profile => Assert.All(RuleCatalog.For(profile), rule => Assert.Equal(profile, RuleCatalog.ProfileOf(rule))));
 

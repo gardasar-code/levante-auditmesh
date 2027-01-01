@@ -26,7 +26,7 @@ public static class AgentAnswer
     [
         "`counterEvidence` of every candidate has at least one entry: an objection you looked for, and why it does not hold.",
         $"`evidence` of every candidate has 1 to {MaxItems} places that exist in the documents, each with at most {MaxAnchorLines} lines.",
-        "At least one place of every candidate has a `symbol`: the plain name of the declaration these lines belong to, for example the method, without parameters. Where you are not sure, `symbol` is null.",
+        "At least one place of every candidate has a `symbol`: the plain name of the declaration these lines belong to, for example the method, without parameters. For C# statements outside of any declaration it is `<top level>`. Where you are not sure, `symbol` is null.",
         $"`title` has at most {MaxTitle} characters.",
         $"`assumptions`, `counterEvidence` and `openQuestions` have at most {MaxItems} entries, `candidates` at most {MaxCandidates}.",
     ];

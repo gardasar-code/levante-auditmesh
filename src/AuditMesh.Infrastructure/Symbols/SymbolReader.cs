@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Planning;
+using Levante.AuditMesh.Domain.Findings;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -14,10 +15,15 @@ public sealed class SymbolReader : ISymbolReader
         if (FileClassifier.LanguageOf(path) != SourceLanguage.CSharp)
         {
             // There is no parser for other languages yet. The name was already found in the text.
-            return symbol;
+            return symbol == EvidenceAnchor.TopLevel ? null : symbol;
         }
 
         var tree = CSharpSyntaxTree.ParseText(text);
+        if (symbol == EvidenceAnchor.TopLevel)
+        {
+            return Statements(tree).Any(node => Touches(tree.GetLineSpan(node.Span), startLine, endLine)) ? symbol : null;
+        }
+
         var wanted = symbol.Split('.', StringSplitOptions.RemoveEmptyEntries);
         return tree.GetRoot().DescendantNodes()
             .Where(node => Name(node) is not null && Touches(tree.GetLineSpan(node.FullSpan), startLine, endLine))
@@ -40,6 +46,13 @@ public sealed class SymbolReader : ISymbolReader
         }
 
         var tree = CSharpSyntaxTree.ParseText(text);
+        if (symbol == EvidenceAnchor.TopLevel)
+        {
+            return Statements(tree) is [var first, ..] and [.., var last]
+                ? (tree.GetLineSpan(first.Span).StartLinePosition.Line + 1, tree.GetLineSpan(last.Span).EndLinePosition.Line + 1)
+                : null;
+        }
+
         var node = tree.GetRoot().DescendantNodes().FirstOrDefault(item => Name(item) is not null
             && FullName(item) == symbol);
         if (node is null)
@@ -50,6 +63,10 @@ public sealed class SymbolReader : ISymbolReader
         var span = tree.GetLineSpan(node.Span);
         return (span.StartLinePosition.Line + 1, span.EndLinePosition.Line + 1);
     }
+
+    /// <summary>Local functions have a name of their own.</summary>
+    private static List<GlobalStatementSyntax> Statements(SyntaxTree tree) =>
+        [.. tree.GetRoot().ChildNodes().OfType<GlobalStatementSyntax>().Where(static item => item.Statement is not LocalFunctionStatementSyntax)];
 
     private static bool Touches(FileLinePositionSpan span, int startLine, int endLine) =>
         span.StartLinePosition.Line + 1 <= endLine && span.EndLinePosition.Line + 1 >= startLine;
