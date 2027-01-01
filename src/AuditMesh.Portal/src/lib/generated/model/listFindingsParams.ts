@@ -21,6 +21,8 @@ export type ListFindingsParams = {
   newSince?: string;
   /** In its current state since then or later. */
   changedSince?: string;
+  /** Confirmed by this run. */
+  run?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

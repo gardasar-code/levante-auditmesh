@@ -67,8 +67,9 @@ public sealed class AuditQueries(
     public async Task<Page<RunView>> ListRunsAsync(AccessContext access, WorkspaceId workspace, RunFilter filter, PageRequest page, CancellationToken ct)
     {
         access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
-        return page.Cut(
-            await reader.ListRunsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static run => run.Id.ToString()).Select(RunView.From);
+        var found = page.Cut(await reader.ListRunsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct), static run => run.Id.ToString());
+        var results = await reader.CountResultsAsync([.. found.Items.Select(static run => run.Id)], ct);
+        return found.Select(run => RunView.From(run) with { Results = results.GetValueOrDefault(run.Id) });
     }
 
     /// <summary>With the next moments and the last audit. Empty for a caller who is limited to some repositories.</summary>
@@ -91,7 +92,7 @@ public sealed class AuditQueries(
         var frozen = WorkspaceSettings.FromJson(run.Configuration);
         var (calls, tokens) = await reader.CountExecutionsAsync(id, ct);
         return new RunDetails(
-            RunView.From(run),
+            RunView.From(run) with { Results = (await reader.CountResultsAsync([id], ct)).GetValueOrDefault(id) },
             [.. (await runs.ListSnapshotsAsync(id, ct)).Select(SnapshotView.From)],
             await reader.ListReportStatesAsync(run, ct),
             new BudgetView(new AgentChoice { Provider = frozen.Provider, Model = frozen.Model }, calls, frozen.Limits.MaxCalls, tokens, frozen.Limits.MaxTokens));
@@ -119,6 +120,14 @@ public sealed class AuditQueries(
         return page.Cut(await reader.ListUnitsAsync(runId, status, page, ct), static unit => unit.Key).Select(static unit => new UnitView(
             unit.Key, unit.Repository, unit.RelatedRepository, unit.Profile, unit.ProfileVersion, unit.Files.Count + unit.RelatedFiles.Count, unit.Bytes, unit.Risk, unit.Status,
             unit.Reason));
+    }
+
+    /// <summary>What the agents said, also what was not confirmed: a person can decide what a check could not.</summary>
+    public async Task<Page<RunStatementView>> ListStatementsAsync(
+        AccessContext access, WorkspaceId workspace, Guid runId, CandidateStatus? status, PageRequest page, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        return page.Cut(await reader.ListCandidatesAsync(runId, status, page, ct), static item => item.Id.ToString()).Select(RunStatementView.From);
     }
 
     public async Task<CoverageView> GetCoverageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
@@ -251,6 +260,7 @@ public sealed class AuditQueries(
             Candidates = new CandidateCounts(
                 By(CandidateStatus.Pending), By(CandidateStatus.Rejected), By(CandidateStatus.Confirmed), By(CandidateStatus.Refuted), By(CandidateStatus.Inconclusive),
                 By(CandidateStatus.Gone)),
+            Open = await reader.ListOpenUnitsAsync(runId, ct),
             Gaps = [.. (await plans.ListGapsAsync(runId, ct)).Select(static gap => new GapView(gap.Repository, gap.Kind, gap.Reason, gap.Files, gap.Examples))],
             Context = new ContextCounts(received, context.Count - received),
         };

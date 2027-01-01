@@ -61,6 +61,7 @@ import type {
   ListNotificationsParams,
   ListPublicationsParams,
   ListRunsParams,
+  ListStatementsParams,
   ListTasksParams,
   ListUnitsParams,
   OverviewView,
@@ -71,6 +72,7 @@ import type {
   PageOfFindingView,
   PageOfNotificationView,
   PageOfPublicationSummary,
+  PageOfRunStatementView,
   PageOfRunView,
   PageOfTaskView,
   PageOfTrailEntry,
@@ -4705,6 +4707,131 @@ export function useListUnits<TData = Awaited<ReturnType<typeof listUnits>>, TErr
   const queryOptions = getListUnitsQueryOptions(workspace,id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUnits>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListStatementsUrl = (workspace: string,
+    id: string,
+    params?: ListStatementsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspaces/${workspace}/runs/${id}/statements?${stringifiedParams}` : `/api/v1/workspaces/${workspace}/runs/${id}/statements`
+}
+
+/**
+ * @summary What the agents said and what the independent check made of it. Only confirmed statements are findings.
+ */
+export const listStatements = async (workspace: string,
+    id: string,
+    params?: ListStatementsParams, options?: Parameters<typeof request>[1]): Promise<PageOfRunStatementView> => {
+
+  return request<PageOfRunStatementView>(getListStatementsUrl(workspace,id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStatementsQueryKey = (workspace: string,
+    id: string,
+    params?: ListStatementsParams,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/statements`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listStatements>>, ProblemDetails>;
+    }
+
+
+export const getListStatementsQueryOptions = <TData = Awaited<ReturnType<typeof listStatements>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    params?: ListStatementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStatementsQueryKey(workspace,id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStatements>>> = ({ signal }) => listStatements(workspace,id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> }
+}
+
+export type ListStatementsQueryResult = NonNullable<Awaited<ReturnType<typeof listStatements>>>
+export type ListStatementsQueryError = ProblemDetails
+
+
+/** @summary What the agents said and what the independent check made of it. Only confirmed statements are findings. */
+export function useListStatements<TData = Awaited<ReturnType<typeof listStatements>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params: undefined |  ListStatementsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listStatements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> }
+/** @summary What the agents said and what the independent check made of it. Only confirmed statements are findings. */
+export function useListStatements<TData = Awaited<ReturnType<typeof listStatements>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListStatementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listStatements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> }
+/** @summary What the agents said and what the independent check made of it. Only confirmed statements are findings. */
+export function useListStatements<TData = Awaited<ReturnType<typeof listStatements>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListStatementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> }
+/** @summary What the agents said and what the independent check made of it. Only confirmed statements are findings. */
+export function useListStatements<TData = Awaited<ReturnType<typeof listStatements>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    params?: ListStatementsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStatements>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> } {
+
+  const queryOptions = getListStatementsQueryOptions(workspace,id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

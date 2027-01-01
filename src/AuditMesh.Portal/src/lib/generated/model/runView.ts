@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { RunMode } from './runMode';
+import type { RunResults } from './runResults';
 import type { RunStatus } from './runStatus';
 import type { RunTrigger } from './runTrigger';
 
@@ -45,4 +46,5 @@ export interface RunView {
      * @nullable
      */
   traceId: string | null;
+  results?: null | RunResults;
 }

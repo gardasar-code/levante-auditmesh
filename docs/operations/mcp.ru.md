@@ -49,6 +49,7 @@
 | `list_repositories`, `get_repository` | Репозитории, их последний аудит и открытые находки |
 | `list_schedules` | Расписания с ближайшими моментами и последним аудитом |
 | `list_runs`, `get_run`, `get_coverage`, `list_units` | Аудиты, их коммиты, что проверено и что нет |
+| `list_statements` | Что агенты утверждали в аудите, в том числе опровергнутое и нерешённое |
 | `get_run_report` | Отчёт завершённого прогона |
 | `get_dependency_graph` | [Связи между репозиториями](graph.ru.md) и потребители, до которых может дойти изменение |
 | `list_findings`, `get_finding`, `get_finding_evidence` | [Находки](findings.ru.md), их история и строки, которые их доказывают |

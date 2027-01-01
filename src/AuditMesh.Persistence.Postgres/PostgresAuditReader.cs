@@ -9,10 +9,22 @@ namespace Levante.AuditMesh.Persistence.Postgres;
 
 internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditReader
 {
+    private const int MaxReasons = 50;
+
     public async Task<IReadOnlyList<AuditRun>> ListRunsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, RunFilter filter, PageRequest page, CancellationToken ct) => await database
         .FilterRuns(workspace, visible, filter).If(page.AfterId is not null, row => row.Id < page.AfterId)
         .OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, RunResults>> CountResultsAsync(IReadOnlyCollection<Guid> runs, CancellationToken ct)
+    {
+        var units = await database.Units.Where(row => runs.Contains(row.RunId)).GroupBy(static row => row.RunId)
+            .Select(static group => new { group.Key, All = group.Count(), Done = group.Count(static row => row.Status == UnitStatus.Checked || row.Status == UnitStatus.Reused) }).ToListAsync(ct);
+        var found = await database.FindingOccurrences.Where(row => runs.Contains(row.RunId)).GroupBy(static row => row.RunId)
+            .Select(static group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
+        var proposals = await database.Runs.Where(row => runs.Contains(row.Id) && row.Proposal != null).Select(static row => row.Id).ToListAsync(ct);
+        return units.ToDictionary(static item => item.Key, item => new RunResults(item.Done, item.All, proposals.Contains(item.Key) ? null : found.GetValueOrDefault(item.Key)));
+    }
 
     public async Task<IReadOnlyList<Finding>> ListFindingsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter, PageRequest page, CancellationToken ct)
@@ -53,6 +65,16 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
     public async Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct) => await database.Units
         .Where(row => row.RunId == runId).GroupBy(static row => row.Status).Select(static group => new { group.Key, Count = group.Count() })
         .ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
+
+    public async Task<IReadOnlyList<OpenUnitsView>> ListOpenUnitsAsync(Guid runId, CancellationToken ct) => (await database.Units
+            .Where(row => row.RunId == runId && (row.Status == UnitStatus.Deferred || row.Status == UnitStatus.Failed)).GroupBy(static row => new { row.Status, row.Reason })
+            .Select(static group => new { group.Key.Status, group.Key.Reason, Count = group.Count(), Example = group.Min(static row => row.Key) })
+            .OrderByDescending(static item => item.Count).ThenBy(static item => item.Example).Take(MaxReasons).ToListAsync(ct))
+        .ConvertAll(static item => new OpenUnitsView(item.Status, item.Reason, item.Count, item.Example!));
+
+    public async Task<IReadOnlyList<Candidate>> ListCandidatesAsync(Guid runId, CandidateStatus? status, PageRequest page, CancellationToken ct) => await database.Candidates
+        .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status).If(page.AfterId is not null, row => row.Id > page.AfterId)
+        .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct) => await database.Candidates
         .Where(row => row.RunId == runId).GroupBy(static row => row.Status).Select(static group => new { group.Key, Count = group.Count() })

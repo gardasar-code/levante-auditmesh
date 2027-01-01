@@ -4627,6 +4627,118 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/statements": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "What the agents said and what the independent check made of it. Only confirmed statements are findings.",
+        "operationId": "listStatements",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "rejected",
+                "confirmed",
+                "refuted",
+                "inconclusive",
+                "gone"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 200, 50 by default.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfRunStatementView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/coverage": {
       "get": {
         "tags": [
@@ -5526,6 +5638,15 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "run",
+            "in": "query",
+            "description": "Confirmed by this run.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -6649,6 +6770,16 @@
         "additionalProperties": false,
         "description": "Statements of the agents by the result of their check. Only confirmed ones become findings."
       },
+      "CandidateStatus": {
+        "enum": [
+          "pending",
+          "rejected",
+          "confirmed",
+          "refuted",
+          "inconclusive",
+          "gone"
+        ]
+      },
       "CapabilityApproval": {
         "enum": [
           "none",
@@ -7190,6 +7321,13 @@
           },
           "candidates": {
             "$ref": "#/components/schemas/CandidateCounts"
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenUnitsView"
+            },
+            "description": "Units without a result by reason, the most frequent first. At most 50 reasons."
           },
           "gaps": {
             "type": "array",
@@ -8309,6 +8447,38 @@
         },
         "additionalProperties": false
       },
+      "OpenUnitsView": {
+        "required": [
+          "status",
+          "reason",
+          "units",
+          "example"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Deferred or failed.",
+            "$ref": "#/components/schemas/UnitStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why there is no result."
+          },
+          "units": {
+            "type": "integer",
+            "description": "How many units.",
+            "format": "int32"
+          },
+          "example": {
+            "type": "string",
+            "description": "Key of the first one."
+          }
+        },
+        "additionalProperties": false
+      },
       "OverviewView": {
         "required": [
           "since",
@@ -8524,6 +8694,30 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicationSummary"
+            },
+            "description": "In a fixed order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null on the last page. The text has no meaning for the caller."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageOfRunStatementView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStatementView"
             },
             "description": "In a fixed order."
           },
@@ -10168,6 +10362,36 @@
         "additionalProperties": false,
         "description": "The result of one run, version 1. It is written once and does not change with later decisions. It says what was not checked in the\nsame place as what was found: without it an empty list would look like a promise."
       },
+      "RunResults": {
+        "required": [
+          "checked",
+          "units",
+          "findings"
+        ],
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "description": "Units with a result, also those that have not changed since an earlier check.",
+            "format": "int32"
+          },
+          "units": {
+            "type": "integer",
+            "description": "All units of the plan.",
+            "format": "int32"
+          },
+          "findings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Findings the run confirmed. Null for the audit of a proposed change: its results are only in the report.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a run has checked and found so far."
+      },
       "RunStage": {
         "enum": [
           "acquire",
@@ -10179,6 +10403,86 @@
           "repair"
         ],
         "description": "Stages of a run in the order of execution."
+      },
+      "RunStatementView": {
+        "required": [
+          "id",
+          "status",
+          "unit",
+          "finding",
+          "rule",
+          "title",
+          "severity",
+          "rootCause",
+          "trigger",
+          "impact",
+          "reason",
+          "missing",
+          "places"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CandidateStatus"
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit it was made about, or \u0060finding/id\u0060 when a known finding was checked again."
+          },
+          "finding": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The known finding that was checked again.",
+            "format": "uuid"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "description": "As the agent that made the statement judged it.",
+            "$ref": "#/components/schemas/Severity"
+          },
+          "rootCause": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it has this status: the reasoning of the check, or what was wrong with the statement."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What would settle the question."
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAnchor"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "A statement of an agent in a run and what the independent check said about it. Only a confirmed one is a finding."
       },
       "RunStatus": {
         "enum": [
@@ -10303,6 +10607,17 @@
               "string"
             ],
             "description": "The trace of the audit in the telemetry of the installation. Null when it was not recorded."
+          },
+          "results": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null while nothing is planned, and where a run is only mentioned.",
+                "$ref": "#/components/schemas/RunResults"
+              }
+            ]
           }
         },
         "additionalProperties": false
