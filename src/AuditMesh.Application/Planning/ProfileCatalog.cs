@@ -25,20 +25,26 @@ public static class ProfileCatalog
     public static IReadOnlyList<ProfileDefinition> All { get; } =
     [
         Contracts,
-        new(AuditProfiles.Correctness, SourceLanguage.CSharp, 2,
+        new(AuditProfiles.Correctness, SourceLanguage.CSharp, 3,
             ["null values that the types do not show", "boundary conditions and empty collections", "arithmetic, rounding and overflow", "serialization and dates"]),
-        new(AuditProfiles.Correctness, SourceLanguage.TypeScript, 2,
+        new(AuditProfiles.Correctness, SourceLanguage.TypeScript, 3,
             ["values that are absent at run time although the type says otherwise", "stale closures and derived state", "server and client rendering that differ", "dates and time zones"]),
-        new(AuditProfiles.Reliability, SourceLanguage.CSharp, 2,
+        new(AuditProfiles.Reliability, SourceLanguage.CSharp, 3,
             ["shared state without synchronization", "cancellation, timeouts and lifetime of tasks", "retries without idempotency", "transactions and the order of messages"]),
-        new(AuditProfiles.Reliability, SourceLanguage.TypeScript, 2,
+        new(AuditProfiles.Reliability, SourceLanguage.TypeScript, 3,
             ["answers that arrive out of order", "requests that are not cancelled", "endless retries", "work after unmount"]),
-        new(AuditProfiles.Security, SourceLanguage.CSharp, 2,
+        new(AuditProfiles.Security, SourceLanguage.CSharp, 3,
             ["missing checks of the tenant or the owner", "input in SQL, paths and addresses", "secrets in code, logs and answers"]),
-        new(AuditProfiles.Security, SourceLanguage.TypeScript, 2,
+        new(AuditProfiles.Security, SourceLanguage.TypeScript, 3,
             ["input written into HTML", "tokens that a script can read", "secrets of the server in the client bundle"]),
     ];
 
     public static ProfileDefinition? Find(string id, SourceLanguage language) =>
         All.FirstOrDefault(item => item.Id == id && item.Language == language);
+
+    /// <summary>What the other enabled profiles look for in the same files. A link belongs to one profile alone.</summary>
+    public static IReadOnlyList<string> Besides(ProfileDefinition profile, IReadOnlyList<string> enabled) =>
+        profile.Language is null
+            ? []
+            : [.. All.Where(item => item.Language == profile.Language && item.Id != profile.Id && enabled.Contains(item.Id)).SelectMany(static item => item.Focus)];
 }
