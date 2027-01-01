@@ -171,9 +171,9 @@ function FindFile({ workspace, run, live }: Readonly<TabProps>) {
                   rows={page.items}
                   rowKey={(unit) => unit.key}
                   columns={[
+                    { title: t('runs.status'), cell: (unit) => <StatusChip kind="unit" value={unit.status} /> },
                     { title: t('coverage.files'), cell: (unit) => unit.matches?.map((path) => <div key={path}><code>{path}</code></div>) },
                     { title: t('run.repository'), cell: (unit) => unit.repository },
-                    { title: t('runs.status'), cell: (unit) => <StatusChip kind="unit" value={unit.status} /> },
                     { title: t('coverage.profile'), cell: (unit) => unit.profile },
                     { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
                   ]}

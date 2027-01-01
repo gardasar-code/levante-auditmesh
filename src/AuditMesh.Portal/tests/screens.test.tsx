@@ -92,7 +92,7 @@ test('a person finds out whether a file was checked', async () => {
   address.query = 'tab=coverage&file=Orders';
   const calls = runApi({}, { [`GET ${w}/runs/run-1/units`]: { body: { items: [{ key: 'orders-api/src', repository: 'orders-api', profile: 'correctness', status: 'checked', reason: null, matches: ['src/Orders.cs'] }], nextCursor: null } } });
   const user = show(runScreen);
-  expect(await screen.findByRole('row', { name: 'src/Orders.cs orders-api Checked correctness' })).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: 'Checked src/Orders.cs orders-api correctness' })).toBeInTheDocument();
   expect(calls.some((call) => call.path.includes('file=Orders'))).toBe(true);
   const field = screen.getByRole('searchbox', { name: 'A part of the path' });
   await user.clear(field);
