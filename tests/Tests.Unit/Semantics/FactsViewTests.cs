@@ -2,6 +2,7 @@ using System.Text.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Semantics;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Infrastructure.Semantics;
 
 namespace Levante.AuditMesh.Tests.Unit.Semantics;
@@ -24,6 +25,24 @@ public sealed class FactsViewTests
         Assert.Equal(("core/A.cs", "tool 1"), (file.GetProperty("path").GetString(), file.GetProperty("tool").GetString()));
         Assert.Equal("api/B.cs:12 B.Run", file.GetProperty("members")[0].GetProperty("calledBy")[0].GetString());
         Assert.Equal(0, view.GetProperty("omitted").GetInt32());
+    }
+
+    /// <summary>A name that is a slug by its type was reported as a path, because nobody saw the type.</summary>
+    [Fact]
+    public void Should_Find_The_Types_And_The_Callers_When_A_Place_Is_Checked()
+    {
+        CodeFacts[] facts =
+        [
+            Module("domain", File("domain/SecretRef.cs", Member("SecretRef.Name"), Member("SecretRef.TryParse")), File("domain/Other.cs", Member("Other.Name"))),
+            Module("api", File("api/FileSecrets.cs",
+                Member("FileSecrets.Find", new PlaceFacts(3, "api/Reader.cs", "Reader.Read")) with { State = [new StateFacts(2, "SecretRef.Name", Writes: false)] },
+                Member("FileSecrets.Other", new PlaceFacts(20, "api/Unrelated.cs", "Unrelated.Do")) with { StartLine = 20, EndLine = 25 })),
+            Module("web", File("web/Client.cs", Member("Client.Send", new PlaceFacts(4, "api/FileSecrets.cs", "FileSecrets.Find"))), File("tests/SecretsTests.cs", Member("SecretsTests.Finds", new PlaceFacts(4, "api/FileSecrets.cs", "FileSecrets.Find")))),
+        ];
+
+        var related = FactsView.Related(facts, [new EvidenceAnchor { Repository = Api, Commit = CommitSha.Parse(new string('a', 40)), Path = "api/FileSecrets.cs", StartLine = 2, EndLine = 3, Sha256 = "x" }]);
+
+        Assert.Equal(["domain/SecretRef.cs", "api/Reader.cs", "web/Client.cs"], related);
     }
 
     [Fact]

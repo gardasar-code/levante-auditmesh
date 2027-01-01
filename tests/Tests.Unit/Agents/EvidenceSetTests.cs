@@ -95,6 +95,16 @@ public sealed class EvidenceSetTests
         Assert.Equal(["README.md", "docs/ADR-001.de.md", "docs/changelog/rules.md", "docs/orders.md", "docs/v1.0.md"], selected.Select(static item => item.Path));
     }
 
+    [Fact]
+    public void Should_Add_Related_Code_In_Its_Order_And_Never_What_Is_Excluded()
+    {
+        SourceEntry[] entries = [Entry("a.cs"), Entry("b.cs"), Entry("c.cs", EvidenceSet.MaxContextBytes), Entry("internal/d.cs"), Entry("e.cs")];
+
+        var selected = EvidenceSet.Related(entries, new HashSet<string> { "a.cs" }, ["internal/**"], ["e.cs", "a.cs", "c.cs", "internal/d.cs", "gone.cs", "b.cs"]);
+
+        Assert.Equal(["e.cs", "b.cs"], selected.Select(static item => item.Path));
+    }
+
     private static EvidenceDocument Document(string path, bool subject, string text) => new(Api, CommitSha.Parse(new string('a', 40)), path, subject, text);
 
     private static SourceEntry Entry(string path, long size = 10, SourceEntryKind kind = SourceEntryKind.File) => new(path, kind, "id", size);
