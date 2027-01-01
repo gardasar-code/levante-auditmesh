@@ -32,7 +32,11 @@ repository may be hostile: hooks, symlinks, submodules, configuration.
 ## Consequences
 
 - Uncommitted changes are never audited. The interface has to say so.
-- Mirrors take disk space and need a quota and cleanup.
+- Mirrors take disk space. One nobody used for 30 days is removed, and an alert comes before the disk is full (#113). Use decides and not the
+  settings: a waiting run keeps its own settings, and a new address leaves the old mirror behind. A lock on a file next to the mirror
+  protects one in use.
+- Trees and facts are read again by every task and not cached. Measured on this repository with 1106 files: 32 ms for the tree and 5 ms for
+  the largest facts, next to 96 seconds of a task with an agent.
 
 ## Revisit when
 

@@ -48,7 +48,8 @@ The installation decides what can be read at all. Without these settings every s
 | `Sources__AllowedHosts__0` | A git server, with a port when it is not the usual one |
 | `Sources__SecretsDirectory` | One file per credential, named like it. For https it holds a token or `user:token`, for ssh a private key |
 | `Sources__CertificateAuthorityFile`, `Sources__KnownHostsFile` | Certificates of a private authority; public keys of ssh servers |
-| `Sources__CacheDirectory` | Mirrors. Can be deleted while the Host is stopped, they are filled again |
+| `Sources__CacheDirectory` | Mirrors. Every machine needs a directory of its own on a local disk. Can be deleted while the Host is stopped, they are filled again |
+| `Sources__UnusedDays` | [A mirror nobody used](monitoring.md#mirrors-of-repositories) for so many days is removed. 30 |
 | `Sources__Timeout` | Limit of one git call, `00:10:00` |
 
 - Only **committed** files of the branch are audited. The source itself is never changed, not even by a fetch.

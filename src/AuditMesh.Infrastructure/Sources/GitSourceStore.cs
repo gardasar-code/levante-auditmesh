@@ -19,6 +19,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
 
     public async Task<SourceRevision> AcquireAsync(WorkspaceId workspace, RepositorySettings repository, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         // The branch can move at any moment: what was fetched counts, not what was listed.
         var fetched = await FetchAsync(workspace, repository, BranchOf(repository), NoBranch(repository), ct);
         return await KeepAsync(workspace, repository, repository.Branch, fetched, ct);
@@ -26,6 +27,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
 
     public async Task<SourceRevision> AcquireCommitAsync(WorkspaceId workspace, RepositorySettings repository, string reference, CommitSha commit, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         var head = await FetchAsync(workspace, repository, reference, new SourceException("The branch or the change of this event does not exist.", retryable: true), ct);
         return (await _git.TryRunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "merge-base", "--is-ancestor", commit.Value, head.Value)).Code == 0
             ? await KeepAsync(workspace, repository, reference == BranchOf(repository) ? repository.Branch : reference, commit, ct)
@@ -35,6 +37,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
 
     public async Task<CommitSha?> FindCommonAsync(WorkspaceId workspace, RepositorySettings repository, CommitSha commit, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         var head = await FetchAsync(workspace, repository, BranchOf(repository), NoBranch(repository), ct);
         var (code, output, _) = await _git.TryRunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "merge-base", commit.Value, head.Value);
         return code == 0 ? CommitSha.Parse(output.Split('\n')[0]) : null;
@@ -43,6 +46,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<string?> FindBaselineProblemAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha baseline, CommitSha commit, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         await EnsureAsync(workspace, repository, commit, ct);
         var mirror = GitDirectory(Mirror(workspace, repository));
         if ((await _git.TryRunAsync(null, ct, mirror, "cat-file", "-e", $"{baseline}^{{commit}}")).Code != 0)
@@ -58,6 +62,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<IReadOnlyList<SourceEntry>> ListAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha commit, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         await EnsureAsync(workspace, repository, commit, ct);
         var output = await _git.RunAsync(null, ct, GitDirectory(Mirror(workspace, repository)), "ls-tree", "-r", "-z", "--long", "--full-tree", commit.Value);
         return [.. output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(ParseEntry).OrderBy(static item => item.Path, StringComparer.Ordinal)];
@@ -66,6 +71,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async Task<IReadOnlyList<string>> ListChangesAsync(
         WorkspaceId workspace, RepositorySettings repository, CommitSha baseline, CommitSha commit, CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         await EnsureAsync(workspace, repository, commit, ct);
         var output = await _git.RunAsync(
             null, ct, GitDirectory(Mirror(workspace, repository)), "diff-tree", "-r", "-z", "--name-only", "--no-renames", baseline.Value, commit.Value);
@@ -75,6 +81,7 @@ public sealed class GitSourceStore(SourceOptions options) : ISourceStore
     public async IAsyncEnumerable<SourceContent> ReadAsync(
         WorkspaceId workspace, RepositorySettings repository, IReadOnlyList<SourceEntry> entries, [EnumeratorCancellation] CancellationToken ct)
     {
+        using var held = await MirrorCache.UseAsync(Mirror(workspace, repository), ct);
         using var process = _git.Start(null, GitDirectory(Mirror(workspace, repository)), "cat-file", "--batch");
         try
         {

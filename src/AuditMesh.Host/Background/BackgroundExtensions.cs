@@ -35,6 +35,7 @@ internal static class BackgroundExtensions
         builder.Services.AddSingleton<StartupGate>();
         builder.Services.AddScoped<WorkerAdmission>();
         builder.Services.AddSingleton<WorkerService>();
+        builder.Services.AddSingleton<SourceCacheWatch>();
         builder.Services.AddScoped<RunCommands>();
         builder.Services.AddScoped<ScheduleCommands>();
         builder.Services.AddScoped<FindingCommands>();
@@ -51,7 +52,7 @@ internal static class BackgroundExtensions
         builder.Services.AddScoped<HistoryQueries>();
         builder.Services.AddSingleton(ReadRetention(builder.Configuration));
         builder.Services.AddAuditPipeline(
-            builder.Configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions(),
+            ReadSources(builder.Configuration),
             builder.Configuration.GetSection("Artifacts").Get<ArtifactOptions>() ?? new ArtifactOptions(),
             ReadQueue(builder.Configuration, role),
             builder.Configuration.GetSection("Context").Get<ContextOptions>() ?? new ContextOptions(),
@@ -67,6 +68,7 @@ internal static class BackgroundExtensions
         }
 
         builder.Services.AddQuartz(quartz => Configure(quartz, connectionString));
+        builder.Services.AddHostedService(static services => services.GetRequiredService<SourceCacheWatch>());
         builder.Services.AddHostedService(static services => services.GetRequiredService<WorkerService>());
         builder.Services.AddHostedService<SchedulerService>();
         builder.Services.AddHostedService<QueueWorker>();
@@ -105,6 +107,13 @@ internal static class BackgroundExtensions
     private static RetentionOptions ReadRetention(ConfigurationManager configuration)
     {
         var options = configuration.GetSection("Retention").Get<RetentionOptions>(static bind => bind.ErrorOnUnknownConfiguration = true) ?? new RetentionOptions();
+        var problems = options.Validate().ToList();
+        return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
+    }
+
+    private static SourceOptions ReadSources(ConfigurationManager configuration)
+    {
+        var options = configuration.GetSection("Sources").Get<SourceOptions>() ?? new SourceOptions();
         var problems = options.Validate().ToList();
         return problems.Count == 0 ? options : throw new InvalidOperationException(string.Join('\n', problems));
     }

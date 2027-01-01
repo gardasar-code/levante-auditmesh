@@ -11105,6 +11105,35 @@
         },
         "additionalProperties": false
       },
+      "SourceCacheState": {
+        "required": [
+          "mirrors",
+          "bytes",
+          "freeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "mirrors": {
+            "type": "integer",
+            "description": "Copies of repositories.",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "Their size.",
+            "format": "int64"
+          },
+          "freeBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Free space where they are. Null: not known.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "StageView": {
         "required": [
           "stage",
@@ -11920,7 +11949,8 @@
           "slots",
           "seenAt",
           "problem",
-          "agrees"
+          "agrees",
+          "cache"
         ],
         "type": "object",
         "properties": {
@@ -11956,6 +11986,17 @@
           "agrees": {
             "type": "boolean",
             "description": "It has the same version and the same common limits as the process that was started last."
+          },
+          "cache": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Its copies of repositories. Processes of one machine can share them. Null: not measured.",
+                "$ref": "#/components/schemas/SourceCacheState"
+              }
+            ]
           }
         },
         "additionalProperties": false

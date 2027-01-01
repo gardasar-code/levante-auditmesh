@@ -295,10 +295,11 @@ test('a lost worker, a silent scheduler and a wrong schema are said in words', a
 
 test('every process says whether it takes work', async () => {
   address.query = 'tab=state';
-  const process = { version: '1.2.0', slots: 2, seenAt: data.at, problem: null, agrees: true };
-  stubApi({ 'GET /api/v1/system/state': { body: { ...state, workers: [{ ...process, name: 'a/1' }, { ...process, name: 'b/1', agrees: false }, { ...process, name: 'c/1', problem: 'storageDifferent' }], alerts: ['workerRefused', 'workersDiffer'] } } });
+  const process = { version: '1.2.0', slots: 2, seenAt: data.at, problem: null, agrees: true, cache: null };
+  stubApi({ 'GET /api/v1/system/state': { body: { ...state, workers: [{ ...process, name: 'a/1', cache: { mirrors: 3, bytes: 2_500_000, freeBytes: 9e9 } }, { ...process, name: 'b/1', agrees: false }, { ...process, name: 'c/1', problem: 'storageDifferent' }], alerts: ['workerRefused', 'workersDiffer'] } } });
   show(<SystemScreen workspace="shop" />);
   expect(await screen.findByRole('row', { name: /a\/1 1\.2\.0 2 .* Takes work$/ })).toBeInTheDocument();
+  expect(screen.getByText('2.5 MB, free: 9 GB')).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /b\/1 .* differs from the newest process/ })).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /c\/1 .* does not see the evidence files/ })).toBeInTheDocument();
   expect(screen.getByText(/runs but takes no work/)).toBeInTheDocument();

@@ -104,9 +104,13 @@ public sealed class WorkerTests(PostgresFixture postgres) : IDisposable
     {
         await using var host = await AuditHost.CreateAsync(postgres, Ct);
         await host.Services.GetRequiredService<WorkerService>().CheckAsync(Ct);
+        host.Services.GetRequiredService<SourceCacheWatch>().Check(Ct);
+        await host.Services.GetRequiredService<WorkerService>().CheckAsync(Ct);
         using var admin = host.Client("admin");
         var worker = Assert.Single((await StateAsync()).GetProperty("workers").EnumerateArray());
         Assert.Equal((WorkerService.Name, 0, true), (worker.GetProperty("name").GetString(), worker.GetProperty("slots").GetInt32(), worker.GetProperty("agrees").GetBoolean()));
+        Assert.Equal(0, worker.GetProperty("cache").GetProperty("mirrors").GetInt32());
+        Assert.True(worker.GetProperty("cache").GetProperty("freeBytes").GetInt64() > 0);
 
         // Another process with another limit.
         await using var scope = host.Services.CreateAsyncScope();
