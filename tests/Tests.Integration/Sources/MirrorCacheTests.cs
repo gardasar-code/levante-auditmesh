@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
@@ -93,6 +94,27 @@ public sealed class MirrorCacheTests : IAsyncLifetime
         Assert.Equal((1, false, true), (_cache.Measure(Ct).Mirrors, Directory.Exists(rest.FullName), Directory.Exists(fresh.FullName)));
         Age(Lock("used"));
         Assert.Equal(1, _cache.RemoveUnused(LongAgo, Ct));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Should_Remove_The_Others_And_Say_So_When_One_Cannot_Be_Removed()
+    {
+        await _store.AcquireAsync(TestData.Shop, Repository("used"), Ct);
+        Age(Lock("used"));
+        var rest = Directory.CreateDirectory(_temporary.Combine("cache", "earlier", "a.git.0123"));
+        await File.WriteAllTextAsync(Path.Combine(rest.FullName, "HEAD"), "", Ct);
+        rest.LastWriteTimeUtc = LongAgo.AddDays(-1).UtcDateTime;
+        File.SetUnixFileMode(rest.FullName, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            Assert.Throws<IOException>(() => _cache.RemoveUnused(LongAgo, Ct));
+            Assert.Equal(0, _cache.Measure(Ct).Mirrors);
+        }
+        finally
+        {
+            File.SetUnixFileMode(rest.FullName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
     }
 
     public ValueTask DisposeAsync()
