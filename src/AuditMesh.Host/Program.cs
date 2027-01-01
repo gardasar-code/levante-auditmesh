@@ -13,6 +13,13 @@ using Levante.AuditMesh.Host.Mcp;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.ServiceDefaults;
 
+if (HostCommand.Problem(args) is { } problem)
+{
+    await Console.Error.WriteLineAsync(problem);
+    Environment.ExitCode = 2;
+    return;
+}
+
 // Runs next to a client that starts its servers as processes. It needs no database and no settings.
 if (args is ["mcp-bridge", ..])
 {
