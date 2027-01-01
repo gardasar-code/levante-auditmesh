@@ -1,11 +1,17 @@
+using System.Data.Common;
 using System.Diagnostics;
 using Levante.AuditMesh.Domain.Runs;
 
 namespace Levante.AuditMesh.Application.Runs;
 
-/// <summary>Executes one task: keeps the lease, limits the time and turns an unexpected error into a retry.</summary>
+/// <summary>
+/// Executes one task: keeps the lease, limits the time and turns an unexpected error into a retry. An answer of an agent was paid for, so a
+/// short failure of the database does not throw it away.
+/// </summary>
 public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerable<IStageHandler> handlers, QueueOptions options)
 {
+    private const int StoreAttempts = 4;
+
     /// <returns>The outcome, or null when there was nothing to do or the task was lost.</returns>
     public async Task<(ClaimedTask Task, TaskOutcome? Outcome)?> ProcessNextAsync(string worker, CancellationToken ct)
     {
@@ -48,7 +54,13 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
 
         var state = await heartbeat;
         outcome = state == LeaseState.CancelRequested ? new TaskOutcome.Cancelled() : outcome;
-        var kept = state != LeaseState.Lost && await queue.FinishAsync(claimed.Task, outcome, ct);
+        var kept = false;
+        if (state != LeaseState.Lost)
+        {
+            (outcome, kept, var problem) = await StoreAsync(claimed.Task, outcome, ct);
+            error ??= problem;
+        }
+
         AuditTelemetry.EndTask(activity, claimed.Task.Stage, kept ? outcome : null, error, Stopwatch.GetElapsedTime(started));
         return (claimed, kept ? outcome : null);
     }
@@ -57,14 +69,56 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
     public static TimeSpan Backoff(AuditTask task) => TimeSpan.FromSeconds(
         Math.Min(600, 5 * Math.Pow(4, Math.Max(0, task.Attempts - 1))) * (0.8 + (Random.Shared.NextDouble() * 0.4)));
 
+    /// <summary>Stores the outcome. When that is impossible, the task at least says so and waits for its next attempt.</summary>
+    private async Task<(TaskOutcome Outcome, bool Kept, string? Error)> StoreAsync(AuditTask task, TaskOutcome outcome, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return (outcome, await queue.FinishAsync(task, outcome, ct), null);
+            }
+            catch (Exception exception) when (attempt < StoreAttempts && IsTransient(exception))
+            {
+                // Nobody renews the lease now, so these waits stay far below it.
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), ct);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException && outcome is TaskOutcome.Completed)
+            {
+                var error = exception.GetType().Name;
+                outcome = new TaskOutcome.Retry($"The result could not be stored: {error}.", Backoff(task));
+                return (outcome, await queue.FinishAsync(task, outcome, ct), error);
+            }
+        }
+    }
+
+    private static bool IsTransient(Exception? exception) => exception is not null && (exception is DbException { IsTransient: true } || IsTransient(exception.InnerException));
+
+    /// <summary>A failed renewal is tried again while the lease is valid. After that another worker may have the task.</summary>
     private async Task<LeaseState> KeepAsync(AuditTask task, CancellationTokenSource work, CancellationToken stop)
     {
+        var renewed = Stopwatch.GetTimestamp();
+        var wait = options.Lease / 3;
         try
         {
             while (true)
             {
-                await Task.Delay(options.Lease / 3, stop);
-                var state = await lease.RenewAsync(task, options.Lease, stop);
+                await Task.Delay(wait, stop);
+                LeaseState state;
+                try
+                {
+                    var asked = Stopwatch.GetTimestamp();
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                    limit.CancelAfter(Left());
+                    state = await lease.RenewAsync(task, options.Lease, limit.Token);
+                    (renewed, wait) = (asked, options.Lease / 3);
+                }
+                catch (Exception) when (!stop.IsCancellationRequested)
+                {
+                    wait = options.Lease / 12;
+                    state = Left() > wait ? LeaseState.Held : LeaseState.Lost;
+                }
+
                 if (state != LeaseState.Held)
                 {
                     await work.CancelAsync();
@@ -76,6 +130,8 @@ public sealed class QueueProcessor(ITaskQueue queue, ITaskLease lease, IEnumerab
         {
             return LeaseState.Held;
         }
+
+        TimeSpan Left() => options.Lease - Stopwatch.GetElapsedTime(renewed) is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 }
 
