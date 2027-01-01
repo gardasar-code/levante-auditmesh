@@ -58,6 +58,8 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Context for ordinary files:** besides schemas, an audit can ask approved servers about [documents of the team and an index of the code](docs/operations/context.md#kinds-of-sources). Such an approval names the version, the license, the repositories and its last day. Two servers can no longer share a credential: such settings are refused (#50).
 - **P2 checked as a whole:** [what is proven and what is not](docs/roadmap/p2-readiness.md). A repair whose publication failed half way can be withdrawn completely, its approval also covers the branch the request goes to, and characters that nobody can see are refused. Upgrades from releases of P0 and P1 are tested with their own files (#51).
 - **OpenCode:** the provider `opencode` asks [your own models](docs/operations/agents.md#opencode) through OpenCode 1.19.6, also those that think before they answer. The gateway lets it ask once per job, so no repeated call escapes the budget (#107).
+- **Model server:** an answer is limited to 16000 tokens by default. Before, a model that repeated itself kept the server busy for 15 minutes (#107).
+- **Commands of the Host:** a mistyped command or `validate` without a file is explained. Before, it started the whole server (#107).
 - **Instructions:** agents are told every requirement their answer is checked for. Before, a real model lost all defects it had found because it left `counterEvidence` empty. All files are checked again once (#107).
 
 ### Security

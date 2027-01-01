@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
@@ -15,17 +16,34 @@ internal static class ModelQuestion
     public const string Command = "ask";
     public const string KeyVariable = "PROVIDER_KEY";
 
+    /// <summary>The longest answer, with the thinking.</summary>
+    public const string TokensVariable = "ANSWER_TOKENS";
+
+    /// <summary>Servers of different authors name the limit differently, and some refuse the other name.</summary>
+    public const string FieldVariable = "ANSWER_TOKENS_FIELD";
+    public const int MostTokens = 1_000_000;
+    private const int DefaultTokens = 16_000;
+
     private const int MaxAnswerBytes = 8 * 1024 * 1024;
+
+    public static IReadOnlyList<string> Fields { get; } = ["max_tokens", "max_completion_tokens"];
+
+    public static bool Accepts(string variable, string value) => variable switch
+    {
+        TokensVariable => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var tokens) && tokens is > 0 and <= MostTokens,
+        FieldVariable => Fields.Contains(value),
+        _ => false,
+    };
 
     public static async Task<int> RunAsync(string path)
     {
         // The time limit of the job ends it: a model may think for minutes.
         using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = MaxAnswerBytes };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable(KeyVariable));
-        return await RunAsync(http, new Uri($"http://{Gateway.Alias}:{Gateway.Port}{path}"), "/input", Console.Out);
+        return await RunAsync(http, new Uri($"http://{Gateway.Alias}:{Gateway.Port}{path}"), "/input", Console.Out, Environment.GetEnvironmentVariable(TokensVariable), Environment.GetEnvironmentVariable(FieldVariable));
     }
 
-    internal static async Task<int> RunAsync(HttpClient http, Uri url, string input, TextWriter output)
+    internal static async Task<int> RunAsync(HttpClient http, Uri url, string input, TextWriter output, string? tokens = null, string? field = null)
     {
         await WriteAsync(new JsonObject
         {
@@ -43,6 +61,8 @@ internal static class ModelQuestion
                 ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = JsonNode.Parse(await ReadAsync("schema.json")) },
             },
             ["stream"] = false,
+            // Without it a model that repeats itself keeps the server busy until the job is stopped.
+            [field ?? Fields[0]] = tokens is null ? DefaultTokens : int.Parse(tokens, CultureInfo.InvariantCulture),
         };
         try
         {

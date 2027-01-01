@@ -47,7 +47,7 @@ dotnet src/AuditMesh.Executor/bin/Release/net11.0/Levante.AuditMesh.Executor.dll
 
 | Ключ | По умолчанию | Значение |
 |---|---|---|
-| `Api` | нет | `ChatCompletions`: исполнитель сам обращается к [серверу моделей](agents.ru.md#сервер-моделей). Тогда `Image`, `Command` и `Environment` не нужны |
+| `Api` | нет | `ChatCompletions`: исполнитель сам обращается к [серверу моделей](agents.ru.md#сервер-моделей). Тогда `Image` и `Command` не нужны, а в `Environment` бывают только `ANSWER_TOKENS` и `ANSWER_TOKENS_FIELD` |
 | `Image` | обязателен | По digest. Скачайте образ сами: задание ничего не загружает. Образ с `VOLUME` не принимается |
 | `Command__0`, `__1`… | обязателен | Программа и аргументы, без оболочки |
 | `Environment__<ИМЯ>` | нет | `{gateway}` — адрес провайдера для песочницы, `{token}` — ключ только для этого задания |
