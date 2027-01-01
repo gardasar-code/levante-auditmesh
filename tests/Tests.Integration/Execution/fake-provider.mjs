@@ -1,7 +1,7 @@
 // The APIs of three kinds of model providers without a model. The name of the model in the request chooses the answer. GET /last returns the last request.
 import http from 'node:http';
 
-const answer = '{"schemaVersion":1,"candidates":[],"openQuestions":[],"notInspected":[]}';
+const answer = '{"schemaVersion":1,"considered":[],"candidates":[],"openQuestions":[],"notInspected":[]}';
 let last = {};
 
 const openai = new Map(Object.entries({
