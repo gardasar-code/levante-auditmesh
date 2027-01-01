@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Security;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Application.Sources;
@@ -32,9 +35,15 @@ public sealed record EvidenceDocument(RepositoryId Repository, CommitSha Commit,
 }
 
 /// <summary>What one agent call gets to see. Places outside of it do not count as evidence.</summary>
-public sealed class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
+public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
 {
     public const int MaxContextBytes = 64 * 1024;
+
+    /// <summary>
+    /// Only what JSON itself needs is escaped. Otherwise every letter of a language other than English and every bracket of a generic type takes
+    /// six characters, which costs tokens and is hard to read.
+    /// </summary>
+    private static readonly JsonSerializerOptions Readable = new(AuditMeshJson.Options) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public IReadOnlyList<EvidenceDocument> Documents { get; } = documents;
 
@@ -57,7 +66,23 @@ public sealed class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
                 text = string.Join('\n', Split(Redactor.Redact(item.Text)).Select(static (line, index) => $"{index + 1}\t{line}")),
             }),
         },
-        AuditMeshJson.Options);
+        Readable);
+
+    /// <summary>Leaves documentation out until the question fits. What is to be analyzed always stays: without it the answer would be wrong.</summary>
+    /// <param name="maxBytes">Null: there is no limit.</param>
+    /// <param name="render">Makes the question.</param>
+    public (EvidenceSet Shown, string Question) Fit(long? maxBytes, Func<EvidenceSet, string> render)
+    {
+        var shown = this;
+        var question = render(shown);
+        while (Encoding.UTF8.GetByteCount(question) > maxBytes && shown.Documents.LastOrDefault(static item => !item.Subject) is { } last)
+        {
+            shown = new EvidenceSet([.. shown.Documents.Where(item => item != last)]);
+            question = render(shown);
+        }
+
+        return (shown, question);
+    }
 
     /// <returns>The checked place, or the reason why it does not exist.</returns>
     public (EvidenceAnchor? Anchor, string? Problem) Check(EvidenceClaim claim)
@@ -103,18 +128,7 @@ public sealed class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
     {
         var entries = await sources.ListAsync(workspace, repository, snapshot.Commit, ct);
         var wanted = subjects.ToHashSet(StringComparer.Ordinal);
-        List<SourceEntry> selected = [.. entries.Where(entry => entry.Kind == SourceEntryKind.File && wanted.Contains(entry.Path))];
-        long size = 0;
-        foreach (var entry in entries.Where(entry => entry.Kind == SourceEntryKind.File && !wanted.Contains(entry.Path) && IsDocumentation(entry.Path)))
-        {
-            if ((size += entry.Size) > MaxContextBytes)
-            {
-                break;
-            }
-
-            selected.Add(entry);
-        }
-
+        List<SourceEntry> selected = [.. entries.Where(entry => entry.Kind == SourceEntryKind.File && wanted.Contains(entry.Path)), .. Documentation(entries, wanted, repository.Exclude)];
         List<EvidenceDocument> documents = [];
         await foreach (var (entry, bytes) in sources.ReadAsync(workspace, repository, selected, ct))
         {
@@ -124,10 +138,36 @@ public sealed class EvidenceSet(IReadOnlyList<EvidenceDocument> documents)
         return documents;
     }
 
+    /// <summary>What can explain the intention of the code. Excluded files are never sent, whatever they are.</summary>
+    internal static IReadOnlyList<SourceEntry> Documentation(IReadOnlyList<SourceEntry> entries, IReadOnlySet<string> subjects, IReadOnlyList<string> exclude)
+    {
+        List<GlobPattern> excluded = [.. exclude.Select(static pattern => new GlobPattern(pattern))];
+        var paths = entries.Select(static entry => entry.Path).ToHashSet(StringComparer.Ordinal);
+        List<SourceEntry> selected = [];
+        long size = 0;
+        foreach (var entry in entries.Where(entry => entry.Kind == SourceEntryKind.File && !subjects.Contains(entry.Path) && IsDocumentation(entry.Path, paths)
+            && !excluded.Any(pattern => pattern.IsMatch(entry.Path))))
+        {
+            if (size + entry.Size <= MaxContextBytes)
+            {
+                size += entry.Size;
+                selected.Add(entry);
+            }
+        }
+
+        return selected;
+    }
+
     private static string Decode(byte[] bytes) => Encoding.UTF8.GetString(bytes.AsSpan().StartsWith("\uFEFF"u8) ? bytes.AsSpan(3) : bytes).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-    private static bool IsDocumentation(string path) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
-        && (!path.Contains('/', StringComparison.Ordinal) || path.StartsWith("docs/", StringComparison.OrdinalIgnoreCase));
+    /// <summary>A list of changes says what was, and a translation repeats another file: neither explains what the code is meant to do.</summary>
+    private static bool IsDocumentation(string path, HashSet<string> paths) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+        && (!path.Contains('/', StringComparison.Ordinal) || path.StartsWith("docs/", StringComparison.OrdinalIgnoreCase))
+        && !path[(path.LastIndexOf('/') + 1)..].StartsWith("CHANGELOG", StringComparison.OrdinalIgnoreCase)
+        && !(Translation().Match(path) is { Success: true } match && paths.Contains(match.Groups[1].Value + match.Groups[2].Value));
+
+    [GeneratedRegex(@"\A(.+)\.[a-z]{2}(?:-[A-Za-z]{2,4})?(\.md)\z", RegexOptions.NonBacktracking)]
+    private static partial Regex Translation();
 
     private static string[] Split(string text) => text is [.. var body, '\n'] ? body.Split('\n') : text.Split('\n');
 }

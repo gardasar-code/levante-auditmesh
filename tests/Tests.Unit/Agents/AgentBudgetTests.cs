@@ -156,6 +156,18 @@ public sealed class AgentBudgetTests
     }
 
     [Fact]
+    public void Should_Plan_Smaller_Units_When_The_Model_Reads_Less()
+    {
+        var limits = new LimitSettings();
+
+        Assert.Equal(limits.MaxUnitBytes, AgentBudget.Narrow(limits, [new ProviderLimits()]).MaxUnitBytes);
+        Assert.Equal(limits.MaxUnitBytes, AgentBudget.Narrow(limits, [new ProviderLimits { ContextTokens = 1_000_000 }]).MaxUnitBytes);
+        Assert.Equal(99_072, AgentBudget.Narrow(limits, [new ProviderLimits { ContextTokens = 65_536 }, new ProviderLimits { ContextTokens = 200_000 }, new ProviderLimits()]).MaxUnitBytes);
+        Assert.True(AgentBudget.Room(new ProviderLimits { ContextTokens = 65_536 }, "Rules") > 99_072);
+        Assert.Null(AgentBudget.Room(new ProviderLimits(), "Rules"));
+    }
+
+    [Fact]
     public void Should_Need_To_Know_How_Much_The_Model_Reads_When_The_Provider_Can_Cut_A_Question()
     {
         Assert.Contains("ContextTokens is required", Assert.Single(new AgentOptions { Enabled = [ProviderCatalog.ModelServer] }.Validate()));

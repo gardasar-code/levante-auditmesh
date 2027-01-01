@@ -40,7 +40,7 @@ public interface IPlanStore
 /// <summary>Describes the snapshots and decides what is analyzed. No model takes part.</summary>
 public sealed class PlanHandler(
     ISourceStore sources, IRunStore runs, IPlanStore plans, IFindingStore findings, ContextCollector collector, CodeIndexer indexer, ICodeFactsStore facts,
-    AlertSelector selector, IAlertStore alerts, IArtifactStore artifacts, IYamlDocuments yaml) : IStageHandler
+    AlertSelector selector, IAlertStore alerts, IArtifactStore artifacts, IYamlDocuments yaml, AgentOptions agents) : IStageHandler
 {
     public RunStage Stage => RunStage.Plan;
 
@@ -78,7 +78,8 @@ public sealed class PlanHandler(
                 : new TaskOutcome.Blocked(exception.Message);
         }
 
-        var created = AuditPlanner.Create(run, settings.Limits, plan, incremental, GraphBuilder.Build(run.Id, settings, graph));
+        var created = AuditPlanner.Create(
+            run, AgentBudget.Narrow(settings.Limits, settings.Repositories.SelectMany(static item => item.Profiles).Distinct().Select(profile => agents.For(settings.AgentFor(profile).Provider))), plan, incremental, GraphBuilder.Build(run.Id, settings, graph));
         var context = await collector.CollectAsync(run, settings, created, graph.ToDictionary(static item => item.Snapshot.Repository, static item => item.Snapshot.Commit), ct);
         return new TaskOutcome.Completed(
             JsonSerializer.Serialize(

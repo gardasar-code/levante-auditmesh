@@ -88,6 +88,19 @@ public static class AgentBudget
         return (bytes / 3) + AnswerTokens;
     }
 
+    /// <summary>How many bytes of evidence a question can have.</summary>
+    public static long? Room(ProviderLimits account, params ReadOnlySpan<string> others) =>
+        account.ContextTokens is { } tokens ? Math.Max(0, (tokens - Estimate(others)) * 3) : null;
+
+    /// <summary>
+    /// A unit that the model cannot read would be planned, refused and reported as not checked. Two thirds of a question are for the code: line
+    /// numbers, what the compiler says and the instructions need the rest.
+    /// </summary>
+    public static LimitSettings Narrow(LimitSettings limits, IEnumerable<ProviderLimits> accounts) =>
+        accounts.Min(static account => account.ContextTokens) is { } tokens
+            ? limits with { MaxUnitBytes = (int)Math.Clamp((tokens - AnswerTokens) * 2, 1, limits.MaxUnitBytes) }
+            : limits;
+
     /// <summary>What a finished call counts for the limits.</summary>
     public static long Count(AgentUsage? usage, AgentFailureKind? failure, long estimate) => (usage, failure) switch
     {

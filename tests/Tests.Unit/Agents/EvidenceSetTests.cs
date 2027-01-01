@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Sources;
 using Levante.AuditMesh.Domain;
 
 namespace Levante.AuditMesh.Tests.Unit.Agents;
@@ -45,4 +46,43 @@ public sealed class EvidenceSetTests
         Assert.Equal("6\tlast", lines[^1]);
         Assert.DoesNotContain("abc", document.GetProperty("text").GetString());
     }
+
+    [Fact]
+    public void Should_Stay_Readable_When_The_Text_Has_Generic_Types_And_Other_Languages()
+    {
+        var question = new EvidenceSet([Document("a.cs", subject: true, "List<string> цены = []; // \"итог\" & 'всё'")]).Render();
+
+        Assert.Contains("List<string> цены = []; // \\\"итог\\\" & 'всё'", question, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Leave_Out_Documentation_And_Never_Code_When_The_Question_Is_Too_Long()
+    {
+        var evidence = new EvidenceSet([Document("a.cs", subject: true, new string('a', 1000)), Document("README.md", subject: false, new string('b', 1000)), Document("docs/x.md", subject: false, new string('c', 1000))]);
+
+        Assert.Equal(3, Shown(null).Length);
+        Assert.Equal(["a.cs", "README.md"], Shown(2500));
+        Assert.Equal(["a.cs"], Shown(1));
+
+        string[] Shown(long? most) => [.. evidence.Fit(most, static shown => shown.Render()).Shown.Documents.Select(static item => item.Path)];
+    }
+
+    [Fact]
+    public void Should_Choose_Documentation_That_Explains_The_Code_And_Is_Not_Excluded()
+    {
+        SourceEntry[] entries =
+        [
+            Entry("CHANGELOG.md"), Entry("README.md"), Entry("README.ru.md"), Entry("docs/ADR-001.de.md"), Entry("docs/big.md", EvidenceSet.MaxContextBytes), Entry("docs/changelog/rules.md"),
+            Entry("docs/internal/prices.md"), Entry("docs/link.md", kind: SourceEntryKind.SymbolicLink), Entry("docs/orders.md"), Entry("docs/v1.0.md"), Entry("src/notes.md"), Entry("src/a.cs"),
+        ];
+
+        var selected = EvidenceSet.Documentation(entries, new HashSet<string> { "src/a.cs" }, ["docs/internal/**"]);
+
+        // A translation without its original is the only text there is.
+        Assert.Equal(["README.md", "docs/ADR-001.de.md", "docs/changelog/rules.md", "docs/orders.md", "docs/v1.0.md"], selected.Select(static item => item.Path));
+    }
+
+    private static EvidenceDocument Document(string path, bool subject, string text) => new(Api, CommitSha.Parse(new string('a', 40)), path, subject, text);
+
+    private static SourceEntry Entry(string path, long size = 10, SourceEntryKind kind = SourceEntryKind.File) => new(path, kind, "id", size);
 }

@@ -30,6 +30,11 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
     /// <summary>A call that began earlier and has no end belongs to a worker that disappeared.</summary>
     private static readonly TimeSpan Lost = Timeout + TimeSpan.FromMinutes(5);
 
+    /// <summary>The evidence with as much documentation as the model can read, and the question made of it.</summary>
+    /// <typeparam name="T">The answer.</typeparam>
+    public (EvidenceSet Shown, string Question) Fit<T>(AgentChoice agent, AgentInstructions instructions, EvidenceSet evidence, Func<EvidenceSet, string> render) =>
+        evidence.Fit(AgentBudget.Room(options.For(agent.Provider), instructions.Text, AgentAnswer.Schema<T>()), render);
+
     /// <param name="task">The task that needs the answer.</param>
     /// <param name="settings">Settings of the run.</param>
     /// <param name="agent">Who is asked.</param>
