@@ -54,10 +54,8 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
     public string Render(object? statement = null, object? analysis = null, object? alerts = null) => JsonSerializer.Serialize(
         new
         {
-            statement,
-            analysis,
-            alerts,
-            documents = Documents.Select(static item => new
+            // What all questions about a repository have in common goes first: servers that remember the beginning of a question read it once.
+            documents = Documents.OrderBy(static item => item.Subject).Select(static item => new
             {
                 item.Repository,
                 item.Commit,
@@ -65,13 +63,16 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
                 role = item.Subject ? "subject" : "context",
                 text = string.Join('\n', Split(Redactor.Redact(item.Text)).Select(static (line, index) => $"{index + 1}\t{line}")),
             }),
+            analysis,
+            alerts,
+            statement,
         },
         Readable);
 
     /// <summary>Leaves documentation out until the question fits. What is to be analyzed always stays: without it the answer would be wrong.</summary>
     /// <param name="maxBytes">Null: there is no limit.</param>
     /// <param name="render">Makes the question.</param>
-    public (EvidenceSet Shown, string Question) Fit(long? maxBytes, Func<EvidenceSet, string> render)
+    public (EvidenceSet Shown, string Question, bool Fits) Fit(long? maxBytes, Func<EvidenceSet, string> render)
     {
         var shown = this;
         var question = render(shown);
@@ -81,7 +82,7 @@ public sealed partial class EvidenceSet(IReadOnlyList<EvidenceDocument> document
             question = render(shown);
         }
 
-        return (shown, question);
+        return (shown, question, !(Encoding.UTF8.GetByteCount(question) > maxBytes));
     }
 
     /// <returns>The checked place, or the reason why it does not exist.</returns>

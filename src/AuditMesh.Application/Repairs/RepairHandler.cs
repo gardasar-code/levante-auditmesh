@@ -94,7 +94,7 @@ public sealed class RepairHandler(
         var evidence = new EvidenceSet(await EvidenceSet.ReadAsync(sources, patch.Workspace, repository, snapshot, paths, ct));
         var statement = details.Statement;
         var instructions = PromptCatalog.Compose(PromptCatalog.Repair);
-        var (_, question) = agents.Fit<RepairProposal>(settings.DefaultAgent, instructions, evidence, shown => shown.Render(
+        var (_, question, _) = agents.Fit<RepairProposal>(settings.DefaultAgent, instructions, evidence, shown => shown.Render(
             new { statement.Rule, statement.Title, statement.RootCause, statement.Trigger, statement.Expected, statement.Observed, places = details.Anchors }));
         var (proposal, failure) = await agents.AskAsync(
             task,

@@ -72,7 +72,14 @@ public sealed class AnalyzeHandler(
 
         var agent = settings.AgentFor(profile.Id);
         var (analysis, opinions) = (await facts.ReadAsync(run, unit, ct), await alerts.ReadAsync(run, unit, ct));
-        (evidence, var question) = agents.Fit<CandidateBatch>(agent, instructions, evidence, shown => shown.Render(statement, analysis, opinions));
+        var (shown, question, fits) = agents.Fit<CandidateBatch>(agent, instructions, evidence, set => set.Render(statement, analysis, opinions));
+        if (!fits)
+        {
+            // What the compiler says is a help, the code is the task.
+            (shown, question, _) = agents.Fit<CandidateBatch>(agent, instructions, evidence, set => set.Render(statement, analysis: null, opinions));
+        }
+
+        evidence = shown;
         var (batch, failure) = await agents.AskAsync(
             task, settings, agent, instructions, question, CandidateBatch.CurrentVersion, profile.Version,
             json => AgentAnswer.ParseCandidates(json, profile.Id), ct);

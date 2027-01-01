@@ -63,8 +63,21 @@ public sealed class EvidenceSetTests
         Assert.Equal(3, Shown(null).Length);
         Assert.Equal(["a.cs", "README.md"], Shown(2500));
         Assert.Equal(["a.cs"], Shown(1));
+        Assert.Equal((true, true, false), (evidence.Fit(null, static set => set.Render()).Fits, evidence.Fit(2500, static set => set.Render()).Fits, evidence.Fit(1, static set => set.Render()).Fits));
 
         string[] Shown(long? most) => [.. evidence.Fit(most, static shown => shown.Render()).Shown.Documents.Select(static item => item.Path)];
+    }
+
+    [Fact]
+    public void Should_Begin_With_What_All_Questions_Share_When_A_Repository_Has_Documentation()
+    {
+        var readme = Document("README.md", subject: false, "What it does");
+        var (first, second) = (
+            new EvidenceSet([Document("a.cs", subject: true, "class A;"), readme]).Render(analysis: new { files = 1 }), new EvidenceSet([Document("b.cs", subject: true, "class B;"), readme]).Render(new { rule = "x" }));
+
+        var common = first.Zip(second).TakeWhile(static pair => pair.First == pair.Second).Count();
+
+        Assert.Contains("What it does", first[..common], StringComparison.Ordinal);
     }
 
     [Fact]
