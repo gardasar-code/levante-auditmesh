@@ -26,10 +26,10 @@ import { StatusChip } from '@/components/design/StatusChip';
 import { duration, Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
-import { cancelRun, resumeRun, useGetRun } from '@/lib/generated/api';
+import { cancelRun, finishRun, resumeRun, useGetRun } from '@/lib/generated/api';
 import type { RunStatus, RunView } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
-import { canCancel, canResume, isFinal, startedBy } from '@/lib/runs';
+import { canCancel, canFinish, canResume, isFinal, startedBy } from '@/lib/runs';
 
 import { CompareTab } from './CompareTab';
 import { CoverageTab } from './CoverageTab';
@@ -108,10 +108,15 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
           <Time value={run.createdAt} />, {t(`mode.${run.mode}`)}
         </Typography>
         {canManageRuns(caller.role) && !run.cancelRequested ? (
-          <Stack direction="row" spacing={2} sx={{ marginInlineStart: 'auto' }}>
+          <Stack direction="row" spacing={2} sx={{ marginInlineStart: 'auto', flexWrap: 'wrap' }}>
             {canResume(run.status) ? (
               <Button variant="contained" loading={act.isPending} onClick={() => act.mutate(resumeRun)}>
                 {t('run.resume')}
+              </Button>
+            ) : null}
+            {canFinish(run) ? (
+              <Button variant="outlined" loading={act.isPending} onClick={() => act.mutate(finishRun)}>
+                {t('run.finish')}
               </Button>
             ) : null}
             {canCancel(run.status) ? (
@@ -131,6 +136,7 @@ function Header({ workspace, run, seenAt }: Readonly<{ workspace: string; run: R
         {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}
         {run.repair === null ? null : <Typography>{t('run.repair')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
+        {canFinish(run) ? <Typography>{t('run.finishHelp')}</Typography> : null}
         {gaps ? (
           <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}?tab=coverage`} color="inherit">
             {t('run.showGaps')}

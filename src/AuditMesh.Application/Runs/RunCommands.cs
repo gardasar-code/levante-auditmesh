@@ -83,6 +83,16 @@ public sealed record ResumeRun(string IdempotencyKey, WorkspaceId Workspace, Gui
     public void Authorize(AccessContext access) => access.Demand(AccessRight.ManageRuns, Workspace);
 }
 
+/// <summary>Ends a blocked or deferred run with the answers it has. The rest counts as not checked.</summary>
+public sealed record FinishRun(string IdempotencyKey, WorkspaceId Workspace, Guid RunId) : ICommand
+{
+    public static string Name => "run.finish";
+
+    public string Subject => $"{Workspace}/{RunId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.ManageRuns, Workspace);
+}
+
 /// <summary>Asks to look at a finding again. The answer is an ordinary full audit of its repositories, with the same budget and the same checks.</summary>
 public sealed record RecheckFinding(string IdempotencyKey, WorkspaceId Workspace, Guid FindingId) : IApprovable
 {
@@ -199,6 +209,14 @@ public sealed class RunCommands(
 
             return Reference(await queue.ResumeRunAsync(run.Id, token));
         },
+        ct);
+
+    public Task<RunReference> FinishAsync(AccessContext access, FinishRun command, CancellationToken ct) => executor.ExecuteAsync(
+        access,
+        command,
+        async (request, token) => await queue.FinishRunAsync((await FindAsync(access, request.Workspace, request.RunId, token)).Id, token) is { } run
+            ? Reference(run)
+            : throw new InvalidCommandException("No agent has answered yet, so there is nothing to finish with. Continue or cancel the run."),
         ct);
 
     public Task<ScheduleState> PauseAsync(AccessContext access, PauseSchedule command, CancellationToken ct) => executor.ExecuteAsync(

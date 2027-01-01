@@ -4341,6 +4341,80 @@ export const useResumeRun = <TError = ProblemDetails,
       return useMutation(getResumeRunMutationOptions(options), queryClient);
     }
 
+export const getFinishRunUrl = (workspace: string,
+    id: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/finish`
+}
+
+/**
+ * @summary Ends a blocked or deferred run with the answers it has. The rest counts as not checked.
+ */
+export const finishRun = async (workspace: string,
+    id: string, options?: Parameters<typeof request>[1]): Promise<RunReference> => {
+
+  return request<RunReference>(getFinishRunUrl(workspace,id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getFinishRunMutationKey = () => ['finishRun'] as const;
+
+export const getFinishRunMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finishRun>>, TError,FinishRunMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof finishRun>>, TError,FinishRunMutationVariables, TContext> => {
+
+const mutationKey = getFinishRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof finishRun>>, FinishRunMutationVariables> = (props) => {
+          const {workspace,id} = props ?? {};
+
+          return  finishRun(workspace,id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FinishRunMutationResult = NonNullable<Awaited<ReturnType<typeof finishRun>>>
+
+    export type FinishRunMutationError = ProblemDetails
+    export type FinishRunMutationVariables = {workspace: string;id: string}
+
+    /** @summary Ends a blocked or deferred run with the answers it has. The rest counts as not checked. */
+export const useFinishRun = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finishRun>>, TError,FinishRunMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof finishRun>>,
+        TError,
+        FinishRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFinishRunMutationOptions(options), queryClient);
+    }
+
 export const getListTasksUrl = (workspace: string,
     id: string,
     params?: ListTasksParams,) => {

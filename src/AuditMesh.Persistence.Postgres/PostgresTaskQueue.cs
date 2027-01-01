@@ -210,6 +210,35 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
         },
         ct);
 
+    public Task<AuditRun?> FinishRunAsync(Guid runId, CancellationToken ct) => database.InTransactionAsync(
+        async token =>
+        {
+            var run = await LockRunAsync(runId, token);
+            if (run.Status is not (RunStatus.Blocked or RunStatus.Deferred))
+            {
+                return run;
+            }
+
+            var tasks = database.Tasks.Where(task => task.RunId == runId);
+            if (!await tasks.AnyAsync(static task => (task.Stage == RunStage.Analyze || task.Stage == RunStage.Verify) && task.Status == AuditTaskStatus.Completed, token))
+            {
+                return null;
+            }
+
+            // None of them is being worked on: otherwise the run would not be in this state.
+            await tasks.Where(static task => (task.Stage == RunStage.Analyze || task.Stage == RunStage.Verify)
+                    && (task.Status == AuditTaskStatus.Pending || task.Status == AuditTaskStatus.Blocked))
+                .ExecuteUpdateAsync(
+                    static set => set.SetProperty(static task => task.Status, AuditTaskStatus.Failed)
+                        .SetProperty(static task => task.DeferReason, (string?)null)
+                        .SetProperty(static task => task.Error, "Left out by request."),
+                    token);
+            run = run.ChangeStatus(RunStatus.Queued, null, time.GetUtcNow());
+            await SaveRunAsync(run, token);
+            return await AdvanceAsync(run, null, token);
+        },
+        ct);
+
     private Task<AuditRun> LockRunAsync(Guid id, CancellationToken ct) =>
         database.Runs.FromSql($"SELECT * FROM auditmesh.runs WHERE id = {id} FOR UPDATE").SingleAsync(ct);
 

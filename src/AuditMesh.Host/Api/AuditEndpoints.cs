@@ -114,6 +114,10 @@ internal static class AuditEndpoints
                 WorkspaceId workspace, Guid id, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, RunCommands commands, CancellationToken ct) =>
                 commands.ResumeAsync(access, new ResumeRun(key, workspace, id), ct))
             .WithName("resumeRun").WithSummary("Continues a blocked or deferred run.").ProducesConflicts();
+        runs.MapPost("/{id:guid}/finish", static (
+                WorkspaceId workspace, Guid id, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, RunCommands commands, CancellationToken ct) =>
+                commands.FinishAsync(access, new FinishRun(key, workspace, id), ct))
+            .WithName("finishRun").WithSummary("Ends a blocked or deferred run with the answers it has. The rest counts as not checked.").ProducesConflicts();
         runs.MapGet("/{id:guid}/tasks", static (
                 WorkspaceId workspace, Guid id, Choice<AuditTaskStatus>? status, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>
