@@ -675,6 +675,44 @@ test('another agent is a choice with a warning, and two clicks are one audit', a
   expect(posts[0]).toMatchObject({ body: { agent: { provider: 'codex' } } });
 });
 
+test.each([
+  [{ enabled: false, available: false, pause: null }, /is not enabled in this installation/, true],
+  [{ enabled: true, available: false, pause: null }, /does not answer now/, false],
+  [{ enabled: true, available: true, pause: { reason: 'quota', retryAt: null } }, /are held back now/, false],
+])('an agent that does not work says so before the start: %j', async (health, words, closed) => {
+  stubApi({ [`GET ${w}/runs`]: empty, [`GET ${w}`]: { body: data.workspace }, 'GET /api/v1/providers': { body: [{ id: 'fake', enabled: true, available: true, pause: null }, { id: 'codex', ...health }] } });
+  const user = show(<RunsScreen workspace="shop" />);
+  await user.click(await screen.findByRole('button', { name: 'Start an audit' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  await user.selectOptions(await dialog.findByLabelText('Agent'), '1');
+  expect(await dialog.findByText(words)).toBeInTheDocument();
+  expect(dialog.getByRole('button', { name: 'Start' }).hasAttribute('disabled')).toBe(closed);
+});
+
+test('the overview begins with what needs a person, and only with that', async () => {
+  const api = {
+    [`GET ${w}/overview`]: { body: data.overview() }, [`GET ${w}`]: { body: data.workspace }, [`GET ${w}/approvals`]: { body: { items: [{ id: 'a', canDecide: true }, { id: 'b', canDecide: false }], nextCursor: null } },
+    'GET /api/v1/providers': { body: [{ id: 'codex', enabled: true, available: false, pause: null }, { id: 'claude', enabled: false, available: false, pause: null }] },
+    'GET /api/v1/system/state': { body: { alerts: ['runsBlocked', 'lowSpace'] } },
+  };
+  stubApi(api);
+  show(<OverviewScreen workspace="shop" />, { role: 'operator' });
+  const list = within(await screen.findByRole('region', { name: 'Needs attention' }));
+  expect(await list.findByRole('link', { name: /Less than 2 GB is free/ })).toHaveAttribute('href', '/w/shop/system?tab=state');
+  expect(list.getByRole('link', { name: '1 audit needs an operator' })).toHaveAttribute('href', '/w/shop/runs?status=blocked');
+  expect(await list.findByRole('link', { name: '1 request waits for your decision' })).toHaveAttribute('href', '/w/shop/approvals');
+  // The workspace does not use the other agent.
+  expect(await list.findByRole('link', { name: 'The agent codex: Does not work' })).toHaveAttribute('href', '/w/shop/system');
+  expect(list.getAllByRole('link')).toHaveLength(4);
+  cleanup();
+
+  const calls = stubApi({ ...api, [`GET ${w}/overview`]: { body: data.overview({ runs: [] }) }, 'GET /api/v1/providers': { body: [] } });
+  show(<OverviewScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText('There was no audit in this period.')).toBeInTheDocument();
+  expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  expect(calls.some((call) => call.path.includes('system/state') || call.path.includes('approvals'))).toBe(false);
+});
+
 test('filters of the audits live in the address', async () => {
   address.query = 'status=partial&repository=orders-api&cursor=old';
   const calls = stubApi({ [`GET ${w}/runs`]: empty, [`GET ${w}`]: { body: data.workspace } });

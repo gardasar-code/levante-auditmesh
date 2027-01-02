@@ -17,7 +17,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102082812_Resolutions";
+    public override string LastMigrationId => "20270102083228_AlertPeriods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,29 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Levante.AuditMesh.Application.Queries.AlertPeriod", b =>
+            {
+                b.Property<string>("Alert")
+                    .HasColumnType("text")
+                    .HasColumnName("alert");
+
+                b.Property<DateTimeOffset>("BeganAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("began_at");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.HasKey("Alert", "BeganAt");
+
+                b.HasIndex("Alert")
+                    .IsUnique()
+                    .HasFilter("ended_at IS NULL");
+
+                b.ToTable("alert_periods", "auditmesh");
+            });
 
         modelBuilder.Entity("Levante.AuditMesh.Application.Workers.WorkerProcess", b =>
             {

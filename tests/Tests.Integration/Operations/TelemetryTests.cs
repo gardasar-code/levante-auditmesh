@@ -163,6 +163,14 @@ public sealed class TelemetryTests(PostgresFixture postgres) : IAsyncLifetime
         await watch.MeasureAsync(Ct);
         Assert.Contains("Alert AgentPaused ended", string.Join('\n', _logs.Lines));
 
+        // What ended in the night is still seen in the morning, and every new look does not begin it again.
+        await SetAsync("INSERT INTO auditmesh.provider_states (provider, reason, failures, changed_at) VALUES ('codex', 'Quota', 1, now())");
+        await watch.MeasureAsync(Ct);
+        await watch.MeasureAsync(Ct);
+        var history = (await client.GetFromJsonAsync<JsonElement>("/api/v1/system/state", Ct)).GetProperty("history").EnumerateArray().ToList();
+        Assert.Equal(["agentPaused", "agentPaused"], history.Select(static item => item.GetProperty("alert").GetString()));
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.String], history.Select(static item => item.GetProperty("endedAt").ValueKind));
+
         async Task SetAsync(string sql)
         {
             await using var scope = _host.Services.CreateAsyncScope();

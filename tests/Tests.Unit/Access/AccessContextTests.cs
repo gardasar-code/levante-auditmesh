@@ -16,11 +16,11 @@ public sealed class AccessContextTests
     [InlineData(Role.Reviewer, new[] { AccessRight.Read, AccessRight.TriageFindings })]
     [InlineData(Role.Operator, new[]
     {
-        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules,
+        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules, AccessRight.ReadSystem,
     })]
     [InlineData(Role.Admin, new[]
     {
-        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules, AccessRight.Publish, AccessRight.Remediate,
+        AccessRight.Read, AccessRight.TriageFindings, AccessRight.ManageRuns, AccessRight.ManageSchedules, AccessRight.ReadSystem, AccessRight.Publish, AccessRight.Remediate,
         AccessRight.Administer,
     })]
     public void Should_Allow_Only_The_Listed_Rights_When_The_Role_Is_Known(Role role, AccessRight[] expected) =>

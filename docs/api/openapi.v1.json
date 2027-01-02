@@ -466,7 +466,7 @@
         "tags": [
           "System"
         ],
-        "summary": "Database, queue, scheduler and storage in numbers. For administrators.",
+        "summary": "Database, queue, scheduler and storage in numbers, and when something needed a person. For operators.",
         "operationId": "getSystemState",
         "responses": {
           "200": {
@@ -6515,6 +6515,31 @@
         },
         "additionalProperties": false
       },
+      "AlertPeriod": {
+        "required": [
+          "alert",
+          "beganAt"
+        ],
+        "type": "object",
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/SystemAlert"
+          },
+          "beganAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An alert from the look that saw it first to the look that did not see it any more."
+      },
       "AlertUseView": {
         "required": [
           "repository",
@@ -11562,6 +11587,13 @@
               "$ref": "#/components/schemas/SystemAlert"
             },
             "description": "What needs a person now."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertPeriod"
+            },
+            "description": "What needed a person in the last 30 days, the newest first. The present ones have no end."
           }
         },
         "additionalProperties": false,

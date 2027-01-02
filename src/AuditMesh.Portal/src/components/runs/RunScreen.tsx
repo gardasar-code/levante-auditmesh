@@ -142,6 +142,14 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
         ) : null}
         {/* The reason is a text of the API and is not translated. The plain count is said above already. */}
         {run.statusReason && run.statusReason !== `Not checked: ${open} unit(s) and 0 more file(s).` ? <Typography lang="en">{run.statusReason}</Typography> : null}
+        {run.status === 'blocked' ? (
+          <Typography>
+            {t(canManageRuns(caller.role) ? 'run.blockedHelp' : 'run.blockedOther')}{' '}
+            <Link component={NextLink} href={`/w/${workspace}/system`} color="inherit">
+              {t('runs.showAgents')}
+            </Link>
+          </Typography>
+        ) : null}
         {run.proposal === null ? null : <Typography>{t('run.proposal')}</Typography>}
         {run.repair === null ? null : <Typography>{t('run.repair')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}

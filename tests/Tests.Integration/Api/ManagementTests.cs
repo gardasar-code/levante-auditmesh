@@ -139,7 +139,7 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData("POST", "/providers/codex/rollback", "403 403 403 403 200 200")]
     [InlineData("GET", "/workspaces/shop/connections", "403 403 403 403 404 200")]
     [InlineData("POST", "/workspaces/shop/connections/unknown/probe", "403 403 403 403 404 404")]
-    [InlineData("GET", "/system/state", "403 403 403 403 200 200")]
+    [InlineData("GET", "/system/state", "403 403 200 200 200 200")]
     [InlineData("GET", "/system/access", "403 403 403 403 200 200")]
     [InlineData("GET", "/system/audit-trail", "403 403 403 403 200 200")]
     public async Task Should_Check_The_Role_When_Something_Is_Managed(string method, string path, string expected)

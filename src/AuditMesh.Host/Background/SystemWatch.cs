@@ -53,6 +53,12 @@ internal sealed partial class SystemWatch : BackgroundService
         var state = await scope.ServiceProvider.GetRequiredService<SystemMonitor>().ReadAsync(ct);
         IReadOnlyList<SystemAlert> before = _last?.State.Alerts ?? [];
         _last = new Snapshot(state, await reader.CountRunsAsync(ct), await reader.CountFindingsAsync(ct));
+        // An older or newer schema may not have the table.
+        if (state.Schema.Current)
+        {
+            await scope.ServiceProvider.GetRequiredService<IAlertHistory>().RecordAsync(state.Alerts, state.At, state.At - SystemMonitor.History, ct);
+        }
+
         foreach (var alert in state.Alerts.Except(before))
         {
             LogBegan(alert);

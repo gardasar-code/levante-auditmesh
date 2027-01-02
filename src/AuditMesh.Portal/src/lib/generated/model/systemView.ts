@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AlertPeriod } from './alertPeriod';
 import type { DependencyState } from './dependencyState';
 import type { QueueState } from './queueState';
 import type { SchedulerState } from './schedulerState';
@@ -26,4 +27,6 @@ export interface SystemView {
   dependencies: DependencyState;
   /** What needs a person now. */
   alerts: SystemAlert[];
+  /** What needed a person in the last 30 days, the newest first. The present ones have no end. */
+  history?: AlertPeriod[];
 }

@@ -32,7 +32,7 @@ internal static class ManagementEndpoints
 
         var system = api.MapGroup("/system").WithTags("System");
         system.MapGet("/state", static (AccessContext access, SystemQueries queries, CancellationToken ct) => queries.GetAsync(access, ct))
-            .WithName("getSystemState").WithSummary("Database, queue, scheduler and storage in numbers. For administrators.");
+            .WithName("getSystemState").WithSummary("Database, queue, scheduler and storage in numbers, and when something needed a person. For operators.");
         system.MapGet("/access", static (AccessContext access, IOptionsMonitor<AccessOptions> options, McpOptions mcp) => AccessView.Create(access, options.CurrentValue, mcp))
             .WithName("getAccess").WithSummary("Who has access to the workspaces of the caller. For administrators.");
         system.MapGet("/audit-trail", static (

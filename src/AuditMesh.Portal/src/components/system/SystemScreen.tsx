@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
-import { canAdminister } from '@/lib/rights';
+import { canAdminister, canManageRuns } from '@/lib/rights';
 
 import { AccessTab } from './AccessTab';
 import { AgentsTab } from './AgentsTab';
@@ -19,11 +19,12 @@ import { TrailTab } from './TrailTab';
 
 const tabs = ['agents', 'connections', 'state', 'trail', 'access'] as const;
 
-/** Everybody can see whether the agents work. The rest is for administrators. */
+/** Everybody can see whether the agents work, and operators why audits do not go on. The rest is for administrators. */
 export function SystemScreen({ workspace }: Readonly<{ workspace: string }>) {
   const { t } = useTranslation();
   const { params, change } = useQueryParams();
-  const shown = canAdminister(useCaller().role) ? tabs : (['agents'] as const);
+  const { role } = useCaller();
+  const shown = tabs.filter((item) => item === 'agents' || canAdminister(role) || (item === 'state' && canManageRuns(role)));
   const tab = shown.find((item) => item === params.get('tab')) ?? 'agents';
   const closed = tabs.find((item) => item === params.get('tab') && item !== tab);
 
@@ -35,11 +36,11 @@ export function SystemScreen({ workspace }: Readonly<{ workspace: string }>) {
           <Tab key={item} value={item} id={`tab-${item}`} aria-controls="system-panel" label={t(`system.tabs.${item}`)} />
         ))}
       </Tabs>
-      {closed ? <Alert severity="info">{t('system.closed', { tab: t(`system.tabs.${closed}`) })}</Alert> : null}
+      {closed ? <Alert severity="info">{t(closed === 'state' ? 'system.closedState' : 'system.closed', { tab: t(`system.tabs.${closed}`) })}</Alert> : null}
       <div role="tabpanel" id="system-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'agents' ? <AgentsTab /> : null}
         {tab === 'connections' ? <ConnectionsTab workspace={workspace} /> : null}
-        {tab === 'state' ? <StateTab /> : null}
+        {tab === 'state' ? <StateTab workspace={workspace} /> : null}
         {tab === 'trail' ? <TrailTab /> : null}
         {tab === 'access' ? <AccessTab /> : null}
       </div>

@@ -14,15 +14,31 @@ test('an operator continues a blocked audit and stops it', async ({ page }) => {
   const dialog = page.getByRole('dialog');
   // This agent is a choice of the workspace, but the installation does not enable it.
   await dialog.getByLabel('Agent').selectOption('codex');
-  await expect(dialog.getByRole('alert')).toContainText('codex');
+  await expect(dialog.getByRole('alert')).toContainText('The agent codex is not enabled');
+  await expect(dialog.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
   await look(page, 'start-agent');
-  await dialog.getByRole('button', { name: 'Start', exact: true }).dblclick();
+  // The API takes it: an agent can be switched off later, too. The same request sent twice is one audit.
+  const runs = await page.evaluate(async () => {
+    const key = crypto.randomUUID();
+    const start = async () => {
+      const response = await fetch('/api/v1/workspaces/demo/runs', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key }, body: JSON.stringify({ mode: 'full', repositories: ['orders-api', 'orders-web', 'orders-worker'], agent: { provider: 'codex', model: null } }),
+      });
+      return ((await response.json()) as { id: string }).id;
+    };
+    return [await start(), await start()];
+  });
+  expect(runs[1]).toBe(runs[0]);
+  await page.goto(`/w/demo/runs/${runs[0]}`);
 
   await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
   const blocked = page.getByText('The audit needs an operator.');
   await expect(blocked).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("The provider 'codex' is not enabled in this installation.").first()).toBeVisible();
   await look(page, 'blocked');
+  await page.goto('/w/demo');
+  await page.getByRole('link', { name: '1 audit needs an operator' }).click();
+  await page.getByRole('table').getByRole('link').first().click();
 
   await page.getByRole('tab', { name: 'Steps' }).click();
   await page.getByLabel('Status').selectOption('blocked');

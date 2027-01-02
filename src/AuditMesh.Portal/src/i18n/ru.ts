@@ -1,6 +1,7 @@
 import type { Dictionary } from './en';
 
 type MorePlurals = {
+  attention: { blocked_few: string; blocked_many: string; approvals_few: string; approvals_many: string };
   run: { showFindings_few: string; showFindings_many: string; unchecked_few: string; unchecked_many: string };
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
@@ -47,6 +48,10 @@ export const ru: Dictionary & MorePlurals = {
     links: 'Изменившиеся связи', linkCounts: 'Добавлено: {{added}}, удалено: {{removed}}, изменено: {{changed}}, без изменений: {{same}}.', linksLeftOut: 'Связи, которые нельзя сравнить, потому что в аудитах разные репозитории: {{count}}.', change: 'Изменение', kinds: { added: 'Добавлена', removed: 'Удалена', changed: 'Изменена' },
     noGraph: 'Один из аудитов завершился раньше, чем прочитал связи.',
   },
+  attention: {
+    title: 'Требует внимания', blocked_one: '{{count}} аудиту нужен оператор', blocked_few: '{{count}} аудитам нужен оператор', blocked_many: '{{count}} аудитам нужен оператор', blocked_other: '{{count}} аудита ждут оператора',
+    approvals_one: '{{count}} запрос ждёт вашего решения', approvals_few: '{{count}} запроса ждут вашего решения', approvals_many: '{{count}} запросов ждут вашего решения', approvals_other: '{{count}} запроса ждут вашего решения', agent: 'Агент {{agent}}: {{state}}',
+  },
   overview: {
     title: 'Обзор', period: 'Период', periods: { 7: '7 дней', 30: '30 дней', 90: '90 дней', 365: '365 дней' },
     complete: 'Репозитории, где последний аудит проверил всё запланированное: {{done}} из {{total}}.', gaps: 'Числа ничего не говорят о том, что не проверялось.', noProof: 'Это не значит, что в коде нет дефектов.', showRepositories: 'Показать репозитории',
@@ -59,7 +64,11 @@ export const ru: Dictionary & MorePlurals = {
   },
   filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}', run: 'Подтверждены одним аудитом' },
   runs: {
-    title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', start: 'Запустить аудит', startTitle: 'Запуск аудита', startHelp: 'Аудит смотрит последний коммит каждой ветки. Исходный код не меняется.',
+    title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', showAgents: 'Показать агентов', agentState: {
+      off: 'Агент {{provider}} не включён в этой установке, и аудит не смог бы начаться. Выберите другого или включите его в настройках установки.',
+      paused: 'Вызовы {{provider}} сейчас приостановлены. Аудит подождёт и продолжится сам.', unavailable: '{{provider}} сейчас не отвечает. Аудит попробует ещё раз и может остановиться, пока его не продолжит оператор.',
+    },
+    start: 'Запустить аудит', startTitle: 'Запуск аудита', startHelp: 'Аудит смотрит последний коммит каждой ветки. Исходный код не меняется.',
     mode: 'Режим', repositories: 'Репозитории', repositoriesRequired: 'Выберите хотя бы один репозиторий.', submit: 'Запустить', busy: 'Запускаем…', status: 'Состояние', created: 'Создан', by: 'Кто запустил', schedule: 'расписание {{id}}', proposal: '{{by}}, предложенное изменение {{number}}', open: 'Аудит от {{time}}', checked: 'Проверено', findings: 'Находки', inReport: 'в отчёте',
   },
   run: {
@@ -67,6 +76,7 @@ export const ru: Dictionary & MorePlurals = {
     proposal: 'Этот аудит смотрел только на файлы предложенного изменения. Что он нашёл, написано в отчёте, а находки рабочего пространства не меняются.',
     title: 'Аудит', cancel: 'Остановить аудит', cancelTitle: 'Остановить аудит?', cancelText: 'То, что он уже нашёл, не попадёт в находки, и продолжить аудит будет нельзя.', confirmCancel: 'Остановить', cancelling: 'Останавливаем…', cancelRequested: 'Аудит остановится после текущих шагов.',
     waitRun: 'Идёт другой аудит одного из этих репозиториев. Этот начнётся после него.', waitShow: 'Показать тот аудит', waitTime: 'Продолжится сам не раньше', waitWorker: 'Все обработчики заняты, или ни один не запущен.',
+    blockedHelp: 'Устраните причину и нажмите «Продолжить»: сделанное сохранится. С той же причиной аудит остановится снова.', blockedOther: 'Устранить причину и продолжить аудит может оператор.',
     resume: 'Продолжить', finish: 'Завершить с тем, что есть', finishHelp: 'Если причина не исчезнет, завершите аудит: полученные результаты сохранятся, а остальное возьмёт следующий аудит изменений. После остановки они пропадут.', keep: 'Не останавливать', finished: 'Завершён', notStarted: 'ещё нет', started: 'Начат', elapsed: 'Длительность', tabs: { overview: 'Обзор', statements: 'Утверждения', work: 'Шаги', coverage: 'Охват', graph: 'Связи', usage: 'Расход', compare: 'Сравнение' }, sections: 'Части аудита',
     progress: 'Ход работы', stageCount: '{{done}} из {{total}}', stageFailed: 'с ошибкой: {{count}}', stageWaiting: 'не начат', commits: 'Коммиты', repository: 'Репозиторий', branch: 'Ветка', commit: 'Коммит', compared: 'Сравнение с',
     results: 'Результаты', confirmed: 'Подтверждено', undecided: 'Не решено', waiting: 'Ещё не проверено', refuted: 'Опровергнуто', rejected: 'Без настоящих доказательств', showFindings_one: 'Показать {{count}} находку этого аудита', showFindings_few: 'Показать {{count}} находки этого аудита', showFindings_many: 'Показать {{count}} находок этого аудита', showFindings_other: 'Показать {{count}} находки этого аудита', showStatements: '{{verdict}}: {{count}}, показать утверждения',
@@ -159,7 +169,7 @@ export const ru: Dictionary & MorePlurals = {
     frequencies: { daily: 'Каждый день', weekdays: 'С понедельника по пятницу', weekly: 'Раз в неделю', custom: 'Своё выражение' }, plans: { daily: 'Каждый день в {{time}}', weekdays: 'С понедельника по пятницу в {{time}}', weekly: 'Раз в неделю, {{day}}, в {{time}}' },
     preview: 'Ближайшие аудиты', yourTime: 'Ваше время: {{time}}', noTime: 'Введите время.', zoneWrong: 'Сервер не знает этого часового пояса.', tooOften: 'Между аудитами должно быть не меньше 15 минут.', noMoment: 'Такого момента в будущем нет.',
   },
-  system: { title: 'Система', sections: 'Разделы системы', tabs: { agents: 'Агенты', connections: 'Внешние источники', state: 'Состояние', trail: 'Команды', access: 'Доступ' }, closed: 'Раздел «{{tab}}» доступен администратору.' },
+  system: { title: 'Система', sections: 'Разделы системы', tabs: { agents: 'Агенты', connections: 'Внешние источники', state: 'Состояние', trail: 'Команды', access: 'Доступ' }, closed: 'Раздел «{{tab}}» доступен администратору.', closedState: 'Раздел «{{tab}}» доступен оператору и администратору.' },
   agents: {
     help: 'Агенты относятся ко всей установке, поэтому лимиты общие для всех рабочих пространств. Сутки начинаются в полночь по UTC.', state: 'Состояние', pause: 'Пауза', retryAt: 'Следующая попытка: {{time}}.', retryNext: 'Следующий вызов попробует ещё раз.', version: 'Версия', updating: 'Устанавливается', previous: 'Предыдущая версия', policy: 'Обновления',
     unreachable: {
@@ -208,6 +218,11 @@ export const ru: Dictionary & MorePlurals = {
     workers: 'Процессы', process: 'Процесс', version: 'Версия', slots: 'Шагов одновременно', seen: 'Отвечал', cache: 'Копии репозиториев', cacheSize: '{{size}}, свободно: {{free}}', takes: 'Работа', takesWork: 'Берёт работу', differs: 'Берёт работу, но отличается от самого нового процесса', noWorkers: 'За последнюю минуту ни один процесс не отвечал.',
     problem: { schemaDifferent: 'Не берёт: у базы данных другая версия', storageDifferent: 'Не берёт: не видит файлы доказательств этой установки', clockWrong: 'Не берёт: его часы расходятся с часами базы данных' },
     scheduler: 'Планировщик', triggers: 'Действующих расписаний', next: 'Следующий аудит', storage: 'Файлы', artifacts: 'Файлов доказательств и отчётов', size: 'Размер', free: 'Свободно', database: 'База данных', migration: 'Последняя миграция', migrations: 'Миграций',
+    cause: 'Показать причину', history: 'Что случилось за 30 дней', noHistory: 'За это время ничто не требовало человека.', what: 'Что', began: 'Началось', ended: 'Закончилось', now: 'продолжается',
+    short: {
+      schemaWrong: 'База данных не подходила', schedulerLate: 'Планировщик ничего не запускал', queueStopped: 'Ожидающую работу никто не выполнял', queueSlow: 'Работа ждала слишком долго', workerRefused: 'Процесс не брал работу', workersDiffer: 'Процессы различались',
+      runsBlocked: 'Аудитам был нужен оператор', agentPaused: 'Вызовы агента были приостановлены', serverFailing: 'Внешний источник не отвечал', deliveryFailed: 'Сообщение или issue не удалось отправить', lowSpace: 'Мало свободного места', retentionLate: 'Просроченные файлы не удалялись',
+    },
     backup: 'Портал не знает, есть ли резервная копия. Проверьте это там, где копии создаются.',
   },
   trail: {

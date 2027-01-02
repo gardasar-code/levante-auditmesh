@@ -35,6 +35,9 @@ export const en = {
     links: 'Links that changed', linkCounts: 'Added: {{added}}, removed: {{removed}}, changed: {{changed}}, the same: {{same}}.', linksLeftOut: 'Links that cannot be compared, because the audits have different repositories: {{count}}.', change: 'Change', kinds: { added: 'Added', removed: 'Removed', changed: 'Changed' },
     noGraph: 'One of the audits ended before it had read the links.',
   },
+  attention: {
+    title: 'Needs attention', blocked_one: '{{count}} audit needs an operator', blocked_other: '{{count}} audits need an operator', approvals_one: '{{count}} request waits for your decision', approvals_other: '{{count}} requests wait for your decision', agent: 'The agent {{agent}}: {{state}}',
+  },
   overview: {
     title: 'Overview', period: 'Period', periods: { 7: '7 days', 30: '30 days', 90: '90 days', 365: '365 days' },
     complete: 'Repositories whose last audit checked everything planned: {{done}} of {{total}}.', gaps: 'The numbers say nothing about what was not checked.', noProof: 'This does not mean that the code has no defects.', showRepositories: 'Show the repositories',
@@ -47,7 +50,11 @@ export const en = {
   },
   filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
   runs: {
-    title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
+    title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', showAgents: 'Show the agents', agentState: {
+      off: 'The agent {{provider}} is not enabled in this installation, so the audit could not begin. Choose another one, or enable it in the settings of the installation.',
+      paused: 'Calls of {{provider}} are held back now. The audit will wait and continue by itself.', unavailable: '{{provider}} does not answer now. The audit will try again, and can stop until an operator continues it.',
+    },
+    start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
     mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
@@ -55,6 +62,7 @@ export const en = {
     proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'What it has found so far does not go into the findings, and the audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
     waitRun: 'Another audit of one of these repositories is running. This one starts after it.', waitShow: 'Show that audit', waitTime: 'It goes on by itself not before', waitWorker: 'Every worker is busy, or none is running.',
+    blockedHelp: 'Remove the reason and press “Continue”: what is done stays. With the same reason the audit stops again.', blockedOther: 'An operator can remove the reason and continue it.',
     resume: 'Continue', finish: 'Finish with what is there', finishHelp: 'If the reason does not go away, finish the audit: the results so far stay, and the next audit of the changes takes the rest. Stopping throws them away.', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', statements: 'Statements', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',
     results: 'Results', confirmed: 'Confirmed', undecided: 'Undecided', waiting: 'Not checked yet', refuted: 'Refuted', rejected: 'Without real evidence', showFindings_one: 'Show {{count}} finding of this audit', showFindings_other: 'Show {{count}} findings of this audit', showStatements: '{{verdict}}: {{count}}, show the statements',
@@ -146,7 +154,7 @@ export const en = {
     frequencies: { daily: 'Every day', weekdays: 'Monday to Friday', weekly: 'Once a week', custom: 'Own expression' }, plans: { daily: 'Every day at {{time}}', weekdays: 'Monday to Friday at {{time}}', weekly: '{{day}} at {{time}}' },
     preview: 'The next audits', yourTime: 'Your time: {{time}}', noTime: 'Enter a time.', zoneWrong: 'The server does not know this time zone.', tooOften: 'Audits have to be at least 15 minutes apart.', noMoment: 'There is no such moment in the future.',
   },
-  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.' },
+  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.', closedState: 'The part "{{tab}}" is for operators and administrators.' },
   agents: {
     help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
     unreachable: {
@@ -195,6 +203,11 @@ export const en = {
     workers: 'Processes', process: 'Process', version: 'Version', slots: 'Steps at once', seen: 'Seen', cache: 'Copies of repositories', cacheSize: '{{size}}, free: {{free}}', takes: 'Work', takesWork: 'Takes work', differs: 'Takes work, but differs from the newest process', noWorkers: 'No process has reported in the last minute.',
     problem: { schemaDifferent: 'Takes none: the database has another version', storageDifferent: 'Takes none: it does not see the evidence files of this installation', clockWrong: 'Takes none: its clock differs from the clock of the database' },
     scheduler: 'Scheduler', triggers: 'Active schedules', next: 'Next audit', storage: 'Files', artifacts: 'Evidence files and reports', size: 'Size', free: 'Free space', database: 'Database', migration: 'Last migration', migrations: 'Migrations',
+    cause: 'Show the cause', history: 'What happened in 30 days', noHistory: 'Nothing needed a person in this time.', what: 'What', began: 'Began', ended: 'Ended', now: 'still goes on',
+    short: {
+      schemaWrong: 'The database did not fit', schedulerLate: 'The scheduler started nothing', queueStopped: 'Nobody did the waiting work', queueSlow: 'Work waited too long', workerRefused: 'A process took no work', workersDiffer: 'The processes differed',
+      runsBlocked: 'Audits needed an operator', agentPaused: 'Calls of an agent were held back', serverFailing: 'An external source did not answer', deliveryFailed: 'A message or an issue could not be sent', lowSpace: 'Little free space', retentionLate: 'Expired files were not removed',
+    },
     backup: 'The portal does not know whether there is a backup. Check it where the backups are made.',
   },
   trail: {

@@ -686,7 +686,7 @@ export const getGetSystemStateUrl = () => {
 }
 
 /**
- * @summary Database, queue, scheduler and storage in numbers. For administrators.
+ * @summary Database, queue, scheduler and storage in numbers, and when something needed a person. For operators.
  */
 export const getSystemState = async ( options?: Parameters<typeof request>[1]): Promise<SystemView> => {
 
@@ -733,7 +733,7 @@ export type GetSystemStateQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetSystemStateQueryError = ProblemDetails
 
 
-/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+/** @summary Database, queue, scheduler and storage in numbers, and when something needed a person. For operators. */
 export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -744,7 +744,7 @@ export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemSta
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
-/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+/** @summary Database, queue, scheduler and storage in numbers, and when something needed a person. For operators. */
 export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -755,12 +755,12 @@ export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemSta
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
-/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+/** @summary Database, queue, scheduler and storage in numbers, and when something needed a person. For operators. */
 export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>>, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSystemState>>, TError> }
-/** @summary Database, queue, scheduler and storage in numbers. For administrators. */
+/** @summary Database, queue, scheduler and storage in numbers, and when something needed a person. For operators. */
 export function useGetSystemState<TData = Awaited<ReturnType<typeof getSystemState>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSystemState>>, TError, TData>>, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient

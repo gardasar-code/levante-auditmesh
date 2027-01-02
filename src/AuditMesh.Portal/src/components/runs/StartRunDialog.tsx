@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -14,6 +15,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import FormHelperText from '@mui/material/FormHelperText';
 import FormLabel from '@mui/material/FormLabel';
+import Link from '@mui/material/Link';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -24,7 +26,8 @@ import { useTranslation } from 'react-i18next';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Filter } from '@/components/design/Filter';
 import { QueryState } from '@/components/design/QueryState';
-import { startRun, useGetWorkspace } from '@/lib/generated/api';
+import { agentHealth } from '@/lib/agents';
+import { startRun, useGetWorkspace, useListProviders } from '@/lib/generated/api';
 import { RunMode, type AgentChoice } from '@/lib/generated/model';
 
 /** @param only The one repository that is chosen in the beginning. Without it all are. */
@@ -42,6 +45,7 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
     mutationFn: ({ repositories, choice }: { repositories: string[]; choice?: AgentChoice }) => startRun(workspace, { mode, repositories, agent: choice }, { headers: { 'Idempotency-Key': key } }),
     onSuccess: (run) => router.push(`/w/${workspace}/runs/${run.id}`),
   });
+  const providers = useListProviders();
   const busy = start.isPending || start.isSuccess;
 
   return (
@@ -50,6 +54,15 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
       <QueryState query={settings}>
         {({ repositories, agents }) => {
           const chosenAgent = agents[agent]!;
+          const healthOf = (provider: string) => {
+            const found = providers.data?.find((item) => item.id === provider);
+            return found ? agentHealth(found) : null;
+          };
+          const health = healthOf(chosenAgent.provider);
+          const named = ({ provider, model }: AgentChoice) => {
+            const state = healthOf(provider);
+            return [model ? `${provider}, ${model}` : provider, ...(state && state !== 'ready' ? [t(`status.agent.${state}`)] : [])].join(' — ');
+          };
           const chosen = repositories.map((item) => item.id).filter((id) => !picked || picked.includes(id));
           return (
             <>
@@ -74,14 +87,22 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
                       label={t('runs.agent')}
                       disabled={busy}
                       value={String(agent)}
-                      options={agents.map((item, index) => [String(index), item.model ? `${item.provider}, ${item.model}` : item.provider] as const)}
+                      options={agents.map((item, index) => [String(index), named(item)] as const)}
                       onChange={(value) => {
                         setAgent(Number(value));
                         setKey(crypto.randomUUID());
                       }}
                     />
                   ) : null}
-                  {chosenAgent.provider === 'fake' ? null : <Alert severity="warning">{t('runs.leaves', { provider: chosenAgent.provider })}</Alert>}
+                  {health && health !== 'ready' ? (
+                    <Alert severity={health === 'off' ? 'error' : 'warning'}>
+                      {t(`runs.agentState.${health}`, { provider: chosenAgent.provider })}{' '}
+                      <Link component={NextLink} href={`/w/${workspace}/system`} color="inherit">
+                        {t('runs.showAgents')}
+                      </Link>
+                    </Alert>
+                  ) : null}
+                  {chosenAgent.provider === 'fake' || health === 'off' ? null : <Alert severity="warning">{t('runs.leaves', { provider: chosenAgent.provider })}</Alert>}
                   <FormControl component="fieldset" disabled={busy} error={chosen.length === 0}>
                     <FormLabel component="legend">{t('runs.repositories')}</FormLabel>
                     <FormGroup>
@@ -104,7 +125,7 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
                 <Button onClick={onClose} disabled={busy}>
                   {t('common.cancel')}
                 </Button>
-                <Button variant="contained" loading={busy} loadingPosition="start" disabled={chosen.length === 0} onClick={() => start.mutate({ repositories: chosen, choice: agent === 0 ? undefined : chosenAgent })}>
+                <Button variant="contained" loading={busy} loadingPosition="start" disabled={chosen.length === 0 || health === 'off'} onClick={() => start.mutate({ repositories: chosen, choice: agent === 0 ? undefined : chosenAgent })}>
                   {busy ? t('runs.busy') : t('runs.submit')}
                 </Button>
               </DialogActions>
