@@ -88,7 +88,8 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
   works with the keyboard.
 - The code of a finding and a proposed repair can be downloaded, the repair as a `.patch` file for `git apply`.
 - **For the logs** in the overview of an audit has its number and the number of its [trace](monitoring.md#traces). An error of the server shows its own.
-- **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed.
+- **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed. When the installation
+  [keeps them](monitoring.md#questions-and-answers-of-agents), an administrator can open the question and the answer there.
 - An action that is not possible now says why, and who can do it.
 - **Comparison** shows an earlier audit next to this one, without a choice the one right before it: only repositories of both, findings whose state changed, findings that stayed open, and links that were added,
   removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.

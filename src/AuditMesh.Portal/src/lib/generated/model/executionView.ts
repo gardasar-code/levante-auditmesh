@@ -37,4 +37,6 @@ export interface ExecutionView {
   inputTokens: number | null;
   /** @nullable */
   outputTokens: number | null;
+  /** The question and the answer were kept for administrators. Their time can be over. */
+  kept: boolean;
 }

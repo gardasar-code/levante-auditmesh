@@ -232,7 +232,7 @@ export const en = {
   settings: {
     help: 'What the next audit works with. Settings are changed in the settings file of the installation, not here. Addresses and names of credentials are not shown.',
     repositories: 'Repositories', repository: 'Repository and branch', profiles: 'Looked for', exclude: 'Not read', nothing: 'nothing', tests: 'Tests of defects', noTests: 'not allowed: its code is never run', repairs: 'Repairs', repairsPublished: 'written, after an approval as a branch', repairsRead: 'written, only to read', noRepairs: 'not allowed',
-    limits: 'Limits of one audit', maxUnits: 'Units', maxCalls: 'Calls of agents', maxTokens: 'Tokens', maxFiles: 'Files', maxFileBytes: 'Largest file', maxUnitBytes: 'Largest unit', kilobytes: '{{size}} KB', evidenceDays: 'Reports and evidence are kept', days: '{{days}} days',
+    limits: 'Limits of one audit', maxUnits: 'Units', maxCalls: 'Calls of agents', maxTokens: 'Tokens', maxFiles: 'Files', maxFileBytes: 'Largest file', maxUnitBytes: 'Largest unit', kilobytes: '{{size}} KB', evidenceDays: 'Reports and evidence are kept', exchangeDays: 'Questions and answers of agents are kept', notKept: 'no', days_one: '{{count}} day', days_other: '{{count}} days',
     agents: 'Who does what', analysis: 'Analysis', analysisOf: 'Analysis: {{profile}}', verification: 'Independent check', sameAgent: 'the same agent, with new questions',
     outside: 'Connections with other systems', name: 'Name', kind: 'Kind', kinds: { message: 'messages to others', webhook: 'events of a git server', alerts: 'results of tools' }, state: 'State', on: 'on', off: 'off', what: 'What', where: 'Repositories', everywhere: 'all', webhookEvents: { push: 'new commits', proposal: 'pull or merge requests' }, perDay: 'audits in a day, at most: {{count}}', forks: 'also from copies of the project',
   },
@@ -275,6 +275,10 @@ export const en = {
   },
   severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   confidence: { low: 'Low', medium: 'Medium', high: 'High' },
+  exchange: {
+    column: 'Question and answer', show: 'Show', showOf: 'Show the question and the answer: {{stage}}, {{task}}', title: 'Question and answer', answer: 'Answer of the agent', evidence: 'What was sent: code and documents', instructions: 'What was sent: instructions',
+    none: 'The agent gave no answer.', help: 'The texts contain source code. Nobody has checked the answer. Values that look like credentials are removed. The file is kept until', close: 'Close',
+  },
   mode: { full: 'Full', incremental: 'Changes only', crossRepository: 'Links between repositories' },
   modeHelp: {
     full: 'Reads all code within the limits of the settings and checks every open finding again. It takes the longest and costs the most.',

@@ -531,7 +531,7 @@ test('the settings say what the next audit works with', async () => {
   stubApi({
     'GET /api/v1/workspaces/shop/settings': {
       body: {
-        agent: { provider: 'codex', model: null }, verification: { provider: 'claude', model: 'opus' }, profileAgents: [{ profile: 'security', agent: { provider: 'claude', model: null } }], evidenceDays: 180,
+        agent: { provider: 'codex', model: null }, verification: { provider: 'claude', model: 'opus' }, profileAgents: [{ profile: 'security', agent: { provider: 'claude', model: null } }], evidenceDays: 180, exchangeDays: 0,
         limits: { maxUnits: 40, maxFileBytes: 262_144, maxUnitBytes: 409_600, maxFiles: 20_000, maxCalls: 300, maxTokens: 3_000_000 },
         repositories: [
           { id: 'orders', branch: 'main', profiles: ['correctness', 'house-rules'], exclude: ['**/generated/**'], tests: 'xunit', repairs: true, publishesRepairs: false },

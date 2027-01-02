@@ -44,3 +44,4 @@ a new one supersedes it.
 | [036](adr-036-repairs.md) | An agent writes a repair, a test checks it, people publish and merge it | Accepted |
 | [037](adr-037-context-sources.md) | Three kinds of external context, each with its own limits and an end of the approval | Accepted |
 | [038](adr-038-opencode.md) | OpenCode asks own models, and the gateway lets it ask once | Accepted |
+| [039](adr-039-questions-and-answers.md) | Questions and answers of agents are kept for administrators when an installation wants it | Accepted |

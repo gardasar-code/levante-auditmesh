@@ -6,6 +6,7 @@ type MorePlurals = {
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
   schedules: { missed_few: string; missed_many: string };
+  settings: { days_few: string; days_many: string };
   publications: { remaining_few: string; remaining_many: string; approveText_few: string; approveText_many: string };
 };
 
@@ -248,7 +249,7 @@ export const ru: Dictionary & MorePlurals = {
   settings: {
     help: 'С чем будет работать следующий аудит. Настройки меняют в файле настроек установки, а не здесь. Адреса и названия учётных данных не показываются.',
     repositories: 'Репозитории', repository: 'Репозиторий и ветка', profiles: 'Что ищем', exclude: 'Не читаем', nothing: 'ничего', tests: 'Тесты дефектов', noTests: 'не разрешены: код не запускается никогда', repairs: 'Исправления', repairsPublished: 'пишутся, после разрешения становятся веткой', repairsRead: 'пишутся, но только для чтения', noRepairs: 'не разрешены',
-    limits: 'Пределы одного аудита', maxUnits: 'Единиц', maxCalls: 'Вызовов агентов', maxTokens: 'Токенов', maxFiles: 'Файлов', maxFileBytes: 'Самый большой файл', maxUnitBytes: 'Самая большая единица', kilobytes: '{{size}} КБ', evidenceDays: 'Срок хранения отчётов и доказательств', days: '{{days}} дн.',
+    limits: 'Пределы одного аудита', maxUnits: 'Единиц', maxCalls: 'Вызовов агентов', maxTokens: 'Токенов', maxFiles: 'Файлов', maxFileBytes: 'Самый большой файл', maxUnitBytes: 'Самая большая единица', kilobytes: '{{size}} КБ', evidenceDays: 'Срок хранения отчётов и доказательств', exchangeDays: 'Срок хранения вопросов и ответов агентов', notKept: 'не хранятся', days_one: '{{count}} день', days_few: '{{count}} дня', days_many: '{{count}} дней', days_other: '{{count}} дня',
     agents: 'Кто что делает', analysis: 'Анализ', analysisOf: 'Анализ: {{profile}}', verification: 'Независимая проверка', sameAgent: 'тот же агент, но с новыми вопросами',
     outside: 'Связь с другими системами', name: 'Название', kind: 'Вид', kinds: { message: 'уведомления наружу', webhook: 'события git-сервера', alerts: 'результаты инструментов' }, state: 'Состояние', on: 'включено', off: 'выключено', what: 'Что', where: 'Репозитории', everywhere: 'все', webhookEvents: { push: 'новые коммиты', proposal: 'запросы на слияние' }, perDay: 'аудитов в сутки, не больше: {{count}}', forks: 'также из копий проекта',
   },
@@ -291,6 +292,10 @@ export const ru: Dictionary & MorePlurals = {
   },
   severity: { info: 'К сведению', low: 'Низкая', medium: 'Средняя', high: 'Высокая', critical: 'Критическая' },
   confidence: { low: 'Низкая', medium: 'Средняя', high: 'Высокая' },
+  exchange: {
+    column: 'Вопрос и ответ', show: 'Показать', showOf: 'Показать вопрос и ответ: {{stage}}, {{task}}', title: 'Вопрос и ответ', answer: 'Ответ агента', evidence: 'Что отправили: код и документы', instructions: 'Что отправили: указания',
+    none: 'Агент не ответил.', help: 'В текстах есть исходный код. Ответ никто не проверял. Значения, похожие на учётные данные, удалены. Файл хранится до', close: 'Закрыть',
+  },
   mode: { full: 'Полный', incremental: 'Только изменения', crossRepository: 'Связи между репозиториями' },
   modeHelp: {
     full: 'Читает весь код в пределах лимитов из настроек и снова проверяет все открытые находки. Самый долгий и дорогой.',

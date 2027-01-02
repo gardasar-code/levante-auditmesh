@@ -73,7 +73,7 @@ public sealed class AuditQueries(
     {
         access.Demand(AccessRight.Read, workspace);
         var current = await settings.FindAsync(workspace, ct) ?? throw new ObjectNotFoundException();
-        return SettingsView.From(current, access, retention.EvidenceDays);
+        return SettingsView.From(current, access, retention);
     }
 
     public async Task<Page<RunView>> ListRunsAsync(AccessContext access, WorkspaceId workspace, RunFilter filter, PageRequest page, CancellationToken ct)
@@ -240,6 +240,17 @@ public sealed class AuditQueries(
     {
         await FindRunAsync(access, workspace, runId, ct);
         return page.Cut(await reader.ListExecutionsAsync(runId, failed, page, ct), static item => item.Id.ToString()).Select(ExecutionView.From);
+    }
+
+    /// <summary>For administrators who see every repository of the audit.</summary>
+    public async Task<ExchangeView> GetExchangeAsync(AccessContext access, WorkspaceId workspace, Guid runId, Guid callId, CancellationToken ct)
+    {
+        var run = await FindRunAsync(access, workspace, runId, ct);
+        access.Demand(AccessRight.Administer, workspace, run.Repositories);
+        var address = (await reader.FindExecutionAsync(runId, callId, ct))?.Exchange ?? throw new ObjectNotFoundException();
+        var file = await artifacts.ReadExchangeAsync(access, workspace, address, ct);
+        var exchange = Read<AgentExchange>(file);
+        return new ExchangeView(exchange.Instructions, exchange.Evidence, exchange.Answer, file.Artifact.ExpiresAt);
     }
 
     public async Task<GraphView> GetGraphAsync(AccessContext access, WorkspaceId workspace, Guid runId, RepositoryId? changed, int? depth, CancellationToken ct)

@@ -185,6 +185,35 @@ test('calls of agents are listed one by one, with the reason of a failure', asyn
   expect(calls.some((item) => item.path.endsWith('/executions?failed=true&limit=50'))).toBe(true);
 });
 
+test('an administrator reads the question and the answer of a call, others do not see them', async () => {
+  address.query = 'tab=usage';
+  const call = { id: 'c1', stage: 'verify', task: 'unit-7', provider: 'codex', model: null, prompt: 'verify', promptVersion: 3, startedAt: data.at, finishedAt: data.at, failure: 'malformed', inputTokens: null, outputTokens: 12, kept: true };
+  const api = {
+    [`GET ${w}/runs/run-1/usage`]: { body: [] }, [`GET ${w}/runs/run-1/executions`]: { body: { items: [call, { ...call, id: 'c2', kept: false }], nextCursor: null } },
+    [`GET ${w}/runs/run-1/executions/c1/exchange`]: { body: { instructions: 'Check it.', evidence: '{"path":"a.cs"}', answer: '<img src=x onerror=alert(1)>', expiresAt: data.at } },
+  };
+  runApi(api);
+  const user = show(<RunScreen workspace="shop" run="run-1" />, { role: 'admin' });
+
+  // The second call was not kept, so there is nothing to open.
+  await user.click(await screen.findByRole('button', { name: /^Show the question and the answer: .*unit-7$/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Question and answer' });
+  // A text of an agent stays a text.
+  expect(await within(dialog).findByRole('region', { name: 'Answer of the agent' })).toHaveTextContent('<img src=x onerror=alert(1)>');
+  expect(within(dialog).getByText(/"path": "a.cs"/)).toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+test('an operator is not offered the question and the answer', async () => {
+  address.query = 'tab=usage';
+  const call = { id: 'c1', stage: 'verify', task: 'unit-7', provider: 'codex', model: null, prompt: 'verify', promptVersion: 3, startedAt: data.at, finishedAt: data.at, failure: null, inputTokens: null, outputTokens: 12, kept: true };
+  runApi({ [`GET ${w}/runs/run-1/usage`]: { body: [] }, [`GET ${w}/runs/run-1/executions`]: { body: { items: [call], nextCursor: null } } });
+  show(<RunScreen workspace="shop" run="run-1" />, { role: 'operator' });
+  expect(await screen.findByText('codex')).toBeInTheDocument();
+  expect(screen.queryByText('Question and answer')).not.toBeInTheDocument();
+});
+
 test('a report whose time is over is named and not offered', async () => {
   const details = data.details();
   stubApi({ [`GET ${w}/runs/run-1`]: { body: { ...details, reports: details.reports.map((item) => ({ ...item, removed: true })) } } });

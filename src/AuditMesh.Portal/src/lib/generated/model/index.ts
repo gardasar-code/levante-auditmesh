@@ -63,6 +63,7 @@ export * from './edgeOrigin';
 export * from './edgeStrength';
 export * from './evidenceAnchor';
 export * from './evidenceFile';
+export * from './exchangeView';
 export * from './executionView';
 export * from './findingChange';
 export * from './findingChanges';

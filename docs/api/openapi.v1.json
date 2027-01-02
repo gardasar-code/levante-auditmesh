@@ -5611,6 +5611,105 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/executions/{call}/exchange": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it.",
+        "operationId": "getExchange",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "call",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/comparison/{baseRun}": {
       "get": {
         "tags": [
@@ -8116,6 +8215,39 @@
         "additionalProperties": false,
         "description": "The evidence of a defect as a file. It has no ids and dates, so the same evidence always has the same hash. Credentials are removed\nfrom the excerpts, the hashes belong to the original lines."
       },
+      "ExchangeView": {
+        "required": [
+          "instructions",
+          "evidence",
+          "answer",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "Written by AuditMesh."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The part of the question with texts of the audited repositories."
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As it came, also when it could not be used. Null: there was none."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the file is removed.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What one call sent to the agent and what came back. Values that look like credentials are removed. Nobody has checked the answer."
+      },
       "ExecutionView": {
         "required": [
           "id",
@@ -8129,7 +8261,8 @@
           "finishedAt",
           "failure",
           "inputTokens",
-          "outputTokens"
+          "outputTokens",
+          "kept"
         ],
         "type": "object",
         "properties": {
@@ -8197,6 +8330,10 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "kept": {
+            "type": "boolean",
+            "description": "The question and the answer were kept for administrators. Their time can be over."
           }
         },
         "additionalProperties": false,
@@ -12040,6 +12177,7 @@
           "profileAgents",
           "limits",
           "evidenceDays",
+          "exchangeDays",
           "repositories",
           "alertSources",
           "notifications",
@@ -12075,6 +12213,11 @@
           "evidenceDays": {
             "type": "integer",
             "description": "How long new reports and evidence are kept.",
+            "format": "int32"
+          },
+          "exchangeDays": {
+            "type": "integer",
+            "description": "How long questions and answers of agents are kept for administrators. 0: they are not kept.",
             "format": "int32"
           },
           "repositories": {

@@ -24,6 +24,8 @@ export interface SettingsView {
   limits: LimitSettings;
   /** How long new reports and evidence are kept. */
   evidenceDays: number;
+  /** How long questions and answers of agents are kept for administrators. 0: they are not kept. */
+  exchangeDays: number;
   repositories: RepositoryPolicy[];
   /** Who may upload results of tools. Empty, like the two lists below, for a caller who is limited to some repositories. */
   alertSources: AlertSourceSettings[];

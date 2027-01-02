@@ -24,6 +24,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/approvals`, `/approvals/{id}/decision` | [Requests of programs](mcp.md#with-the-approval-of-a-person) that wait for a person |
 | `/trends` | The last `days` and the period before them, over repositories checked completely in both |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Calls and tokens; every call on its own |
+| `/runs/{id}/executions/{call}/exchange` | What the agent was asked and what it answered. For administrators, when the installation [keeps it](monitoring.md#questions-and-answers-of-agents) |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | The audit and an earlier one over the repositories of both; the same as Markdown |
 | `/runs/{id}/report` | The report, `format=json`, `markdown` or `sarif` |
 | `/findings`, `/findings/{id}` | [Findings](findings.md) with evidence and history; `text` searches title and rule, `sort=severity` puts the most severe first, `run=<id>` shows what one audit confirmed; `/triage` records a decision, `/recheck` starts a full audit of its repositories |

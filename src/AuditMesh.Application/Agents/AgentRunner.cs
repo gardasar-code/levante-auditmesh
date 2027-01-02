@@ -23,7 +23,7 @@ public interface IAgentCallStore
 }
 
 /// <summary>Calls the agent the settings name for a role, records the call and turns every failure into an answer for the queue.</summary>
-public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions options, TimeProvider time)
+public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCallStore calls, ExchangeKeeper exchanges, AgentOptions options, TimeProvider time)
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(15);
 
@@ -115,6 +115,12 @@ public sealed class AgentRunner(IEnumerable<IAgentProvider> providers, IAgentCal
                 problem = exception.Message;
                 call = call with { Failure = new AgentEvent.Failed(AgentFailureKind.Malformed) };
             }
+        }
+
+        // An agent that was not started got no question.
+        if (call.Failure?.Kind is not (AgentFailureKind.Busy or AgentFailureKind.NoExecutor or AgentFailureKind.NotIsolated))
+        {
+            execution = execution with { Exchange = await exchanges.KeepAsync(task.Run, request, call.Output, ct) };
         }
 
         var state = await FinishAsync(activity, execution, call, ct);

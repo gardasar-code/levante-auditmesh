@@ -61,7 +61,8 @@ function Settings({ settings }: Readonly<{ settings: SettingsView }>) {
             [t('settings.maxFiles'), number(limits.maxFiles)],
             [t('settings.maxFileBytes'), kilobytes(limits.maxFileBytes)],
             [t('settings.maxUnitBytes'), kilobytes(limits.maxUnitBytes)],
-            [t('settings.evidenceDays'), t('settings.days', { days: number(settings.evidenceDays) })],
+            [t('settings.evidenceDays'), t('settings.days', { count: settings.evidenceDays })],
+            [t('settings.exchangeDays'), settings.exchangeDays > 0 ? t('settings.days', { count: settings.exchangeDays }) : t('settings.notKept')],
           ]}
         />
       </Section>

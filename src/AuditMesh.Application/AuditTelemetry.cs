@@ -89,6 +89,10 @@ public static class AuditTelemetry
         Tokens.Add(execution.OutputTokens ?? 0, new("provider", execution.Provider), new("type", "output"));
     }
 
+    /// <summary>Only the kind of the error: its text can repeat what was not stored.</summary>
+    public static void ExchangeLost(Exception exception) =>
+        Activity.Current?.AddEvent(new ActivityEvent("exchange.lost", tags: new ActivityTagsCollection { ["error.type"] = exception.GetType().Name }));
+
     /// <param name="server">Its name in the settings.</param>
     /// <param name="capability">The approved name of the tool or the resource.</param>
     public static Activity? StartQuestion(string server, string capability) => Source.StartActivity("context.ask", ActivityKind.Client)?

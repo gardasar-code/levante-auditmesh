@@ -69,12 +69,24 @@ job of the executor. The request that started the audit is linked. An error has 
 | Data | Kept |
 |---|---|
 | Reports and evidence files | 180 days, `Retention__EvidenceDays` changes it for new files |
+| Questions and answers of agents | Not kept. `Retention__ExchangeDays`, 1 to 30, [keeps them](#questions-and-answers-of-agents) |
 | Evidence of a finding that is open, accepted or hidden | As long as the finding is in this state |
 | Findings with their history, runs, the audit trail | Without a limit |
 | Mirrors of repositories | [30 days after the last use](#mirrors-of-repositories) |
 
 The Host removes expired files every hour, at most 500 at a time. The row with the hash stays, and the API answers `410`. Backups have their own life:
 delete old ones yourself.
+
+### Questions and answers of agents
+
+To find out why a model answered badly, set `Retention__ExchangeDays=7` for every process of the Host. From then on each call keeps what was
+sent and the answer as it came. An administrator with access to all repositories of the audit opens it in the portal, in "Usage" of the
+audit.
+
+- The files contain **source code**. Values that look like credentials are removed, an unusual one can stay. Switch it off when you are done: 0 is the
+  default.
+- They are in the same directory as the evidence, so a backup contains them.
+- A full disk does not stop an audit. The call then has no question and answer, and the trace has the event `exchange.lost`.
 
 ### Mirrors of repositories
 

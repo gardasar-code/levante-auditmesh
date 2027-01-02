@@ -77,6 +77,7 @@ public static class PipelineExtensions
         services.AddScoped<FactsView>();
         services.AddScoped<AlertSelector>();
         services.AddScoped<AlertsView>();
+        services.AddScoped<ExchangeKeeper>();
         services.AddScoped<AgentRunner>();
         services.AddScoped<Reproducer>();
         services.AddScoped<IStageHandler, AcquireHandler>();

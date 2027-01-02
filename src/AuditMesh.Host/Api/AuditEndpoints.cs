@@ -158,6 +158,11 @@ internal static class AuditEndpoints
                 [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, CancellationToken ct) =>
                 queries.ListExecutionsAsync(access, workspace, id, failed ?? false, PageRequest.Create(cursor, limit), ct))
             .WithName("listExecutions").WithSummary("Calls of agents, the oldest first.");
+        runs.MapGet("/{id:guid}/executions/{call:guid}/exchange", static (
+                WorkspaceId workspace, Guid id, Guid call, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.GetExchangeAsync(access, workspace, id, call, ct))
+            .WithName("getExchange").WithSummary("What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it.")
+            .ProducesProblem(StatusCodes.Status410Gone);
         runs.MapGet("/{id:guid}/comparison/{baseRun:guid}", static (
                 WorkspaceId workspace, Guid id, Guid baseRun, AccessContext access, HistoryQueries queries, CancellationToken ct) =>
                 queries.CompareAsync(access, workspace, id, baseRun, ct))
