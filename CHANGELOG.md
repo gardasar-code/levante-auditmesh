@@ -83,6 +83,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Code that was not checked:** the reason names the [limit](docs/operations/settings.md) that was reached, and the portal and MCP say that the next audit begins with the rest (#134).
 - **Portal for the keyboard and small screens:** the focus is always visible and follows to a new page, rows of a table become cards on a phone, a wrong form leads to its first wrong field, an unknown address has its own page (#136).
 - **Nothing gets lost in the portal:** a decision of somebody else no longer removes what was written, a link opens after the sign-in, an accepted risk can be extended and shows its end, and stopping an external source asks first (#137).
+- **Refuted is not repaired:** a resolved finding says whether its code changed, was removed or is the same as when it was confirmed; the trends count the last ones apart. A check that could not decide is shown at the finding with what it lacked (#138).
 
 ### Security
 

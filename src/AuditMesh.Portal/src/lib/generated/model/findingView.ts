@@ -6,6 +6,7 @@
  */
 import type { Confidence } from './confidence';
 import type { FindingStatus } from './findingStatus';
+import type { Resolution } from './resolution';
 import type { Severity } from './severity';
 
 export interface FindingView {
@@ -27,6 +28,7 @@ export interface FindingView {
      */
   assumptions?: number | null;
   status: FindingStatus;
+  resolution?: null | Resolution;
   firstObservedAt: string;
   lastObservedAt: string;
   lastVerifiedAt: string;

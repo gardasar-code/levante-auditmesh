@@ -6,10 +6,15 @@
  */
 import type { FindingEventView } from './findingEventView';
 import type { FindingView } from './findingView';
+import type { LastCheckView } from './lastCheckView';
 import type { StatementView } from './statementView';
 
 export interface FindingDetails {
+  /** The current state. */
   finding: FindingView;
+  /** What the last confirmation said. */
   statement: StatementView;
+  /** Every change of the state, the oldest first. */
   history: FindingEventView[];
+  lastCheck?: null | LastCheckView;
 }

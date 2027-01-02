@@ -8,7 +8,7 @@ code. Lines, words and severity can change.
 | State | Meaning |
 |---|---|
 | Open | Confirmed |
-| Resolved | The current source was checked for exactly this defect and contradicts it |
+| Resolved | The current source was checked for exactly this defect and contradicts it. The portal says what is known: *repaired* (the files changed since the confirmation), *refuted* (they did not, so nobody repaired anything and one of the two checks was wrong) or *code removed* |
 | Regressed | Was resolved and was confirmed again |
 | Accepted risk, suppressed | Decided by a person, until a date if there is one |
 | False positive | Decided by a person |

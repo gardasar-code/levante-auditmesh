@@ -28,7 +28,10 @@ public interface ICandidateStore
 }
 
 /// <summary>What is stored about a candidate: the statement without credentials and the places that were really found.</summary>
-public sealed record CandidateDetails(CandidateStatement Statement, IReadOnlyList<EvidenceAnchor> Anchors);
+/// <param name="Statement">What the agent said.</param>
+/// <param name="Anchors">The places.</param>
+/// <param name="SameCode">Only of a known finding that was refuted: whether its files are the same as when it was confirmed. Null: unknown.</param>
+public sealed record CandidateDetails(CandidateStatement Statement, IReadOnlyList<EvidenceAnchor> Anchors, bool? SameCode = null);
 
 /// <summary>Asks an agent about one unit. An answer without candidates is a complete result.</summary>
 public sealed class AnalyzeHandler(

@@ -23,7 +23,7 @@ export const en = {
   trends: {
     title: 'Trends', length: 'Length of a period', periods: 'Two equal periods', compared: 'Repositories with a complete audit in both periods: {{count}} of {{total}}.', basis: 'Both columns are about these repositories only. The numbers describe code and not people.',
     nothing: 'No repository was checked completely in both periods, so a comparison would mislead.', measure: 'What', before: 'Before, from {{from}}', now: 'Now, from {{from}}', difference: 'Difference',
-    measures: { open: 'Open at the end', new: 'New', resolved: 'Resolved', regressed: 'Returned' }, course: 'Open findings over both periods',
+    measures: { open: 'Open at the end', new: 'New', resolved: 'Resolved', refuted: 'of them refuted, the code did not change', regressed: 'Returned' }, course: 'Open findings over both periods',
     courseHelp: 'All repositories you see. The line is dashed while some of them had never been checked completely: their defects are missing in the number.', openAt: 'Open: {{count}}', checkedAt: 'Checked recently: {{fresh}} of {{total}}',
     at: 'Moment', open: 'Open', severe: 'Of them critical or high', fresh: 'Checked within one period', stale: 'Checked earlier', unknown: 'Never checked completely', repositories: 'State of the repositories', previous: 'Period before', current: 'Last period',
     states: { none: 'Never checked completely', stale: 'No audit in the period, known from an earlier one', partial: 'Checked only in part', complete: 'Checked completely' },
@@ -98,6 +98,8 @@ export const en = {
     title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned',
   },
   finding: {
+    sameCode: 'The code of this finding is the same as when it was confirmed. A later check refuted the defect, so nobody repaired it: either the first check was wrong or this one is. The reasons of both are in the history and below.',
+    lastUndecided: 'The last check could not decide.', lastGone: 'The last check did not find the quoted code any more, but the rest of the repository was not checked completely.', lastMissing: 'What it lacked:',
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
     recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', exactPlace: 'Commit, symbol and hash',
     byTest: 'Yes, by a test', byReading: 'No, from reading the code', sourceOnly: 'No test reproduced this defect: one agent found it in the code, and an independent check agreed. The confidence is the judgment of that check, not a probability. Before you repair it, make sure that the trigger is possible and read the assumptions.',
@@ -214,6 +216,7 @@ export const en = {
     delivery: { pending: 'Waits', sending: 'Being sent', sent: 'Sent', superseded: 'Out of date', blocked: 'Needs a person', failed: 'Failed' },
     request: { waiting: 'Waiting', approved: 'Approved', refused: 'Refused', used: 'Done', expired: 'Expired' },
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
+    resolution: { codeChanged: 'Repaired', sameCode: 'Refuted', codeGone: 'Code removed' },
     finding: { open: 'Open', resolved: 'Resolved', regressed: 'Returned', acceptedRisk: 'Risk accepted', falsePositive: 'Not a defect', suppressed: 'Hidden' },
     coverage: { unknown: 'No audit to see', incomplete: 'Not complete', complete: 'Everything planned was checked' },
     context: { received: 'Received', unavailable: 'Unavailable', denied: 'Denied', skipped: 'Skipped' },

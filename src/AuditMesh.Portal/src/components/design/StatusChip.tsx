@@ -3,7 +3,7 @@
 import Chip, { type ChipProps } from '@mui/material/Chip';
 import { useTranslation } from 'react-i18next';
 
-import type { ApprovalStatus as RequestStatus, AuditOutcome, AuditTaskStatus, CandidateStatus, CapabilityApproval, ContextStatus, DeliveryStatus, FindingStatus, PatchStatus, PublicationState, RepositoryCoverage, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
+import type { ApprovalStatus as RequestStatus, AuditOutcome, AuditTaskStatus, CandidateStatus, CapabilityApproval, ContextStatus, DeliveryStatus, FindingStatus, PatchStatus, PublicationState, RepositoryCoverage, Resolution, RunStatus, Severity, UnitStatus } from '@/lib/generated/model';
 
 type Color = ChipProps['color'];
 type ScheduleStatus = 'active' | 'paused' | 'off';
@@ -33,7 +33,7 @@ const colors = {
 
 const severityColors: Record<Severity, Color> = { info: 'default', low: 'default', medium: 'warning', high: 'error', critical: 'error' };
 
-type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'statement'; value: CandidateStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus }
+type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: FindingStatus; /** What is known about a resolved one. */ resolution?: Resolution | null } | { kind: 'unit'; value: UnitStatus } | { kind: 'task'; value: AuditTaskStatus } | { kind: 'statement'; value: CandidateStatus } | { kind: 'coverage'; value: RepositoryCoverage } | { kind: 'context'; value: ContextStatus }
   | { kind: 'schedule'; value: ScheduleStatus } | { kind: 'agent'; value: AgentStatus } | { kind: 'connection'; value: ConnectionStatus } | { kind: 'approval'; value: ApprovalStatus } | { kind: 'outcome'; value: AuditOutcome } | { kind: 'request'; value: RequestStatus }
   | { kind: 'publication'; value: PublicationState } | { kind: 'delivery'; value: DeliveryStatus } | { kind: 'patch'; value: PatchStatus };
 
@@ -41,6 +41,11 @@ type Props = { kind: 'run'; value: RunStatus } | { kind: 'finding'; value: Findi
 export function StatusChip(props: Readonly<Props>) {
   const { t } = useTranslation();
   const color = (colors[props.kind] as Record<string, Color>)[props.value];
+  if (props.kind === 'finding' && props.value === 'resolved' && props.resolution) {
+    // Green belongs to a repair. Nobody repaired what was refuted.
+    return <Chip size="small" variant="outlined" color={props.resolution === 'sameCode' ? 'default' : color} label={t(`status.resolution.${props.resolution}`)} />;
+  }
+
   return <Chip size="small" variant="outlined" color={color} label={t(`status.${props.kind}.${props.value}` as 'status.run.queued')} />;
 }
 

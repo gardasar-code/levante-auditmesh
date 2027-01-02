@@ -32,6 +32,12 @@ public interface IFindingStore
     /// <summary>The same as <see cref="GetLastDetailsAsync"/> for many findings.</summary>
     Task<IReadOnlyDictionary<Guid, OccurrenceDetails>> ListLastDetailsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct);
 
+    /// <summary>What the last run that confirmed the finding had read.</summary>
+    Task<IReadOnlyDictionary<RepositoryId, CommitSha>> GetConfirmedCommitsAsync(Guid findingId, CancellationToken ct);
+
+    /// <summary>The last time a finished run looked at the known finding, unless a later one confirmed it.</summary>
+    Task<(Candidate Check, DateTimeOffset At)?> FindLastCheckAsync(Guid findingId, CancellationToken ct);
+
     Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct);
 
     Task AddAsync(Finding finding, FindingEvent created, CancellationToken ct);

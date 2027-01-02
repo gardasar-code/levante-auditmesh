@@ -31,6 +31,19 @@ public enum FindingStatus
     Suppressed,
 }
 
+/// <summary>What a check knew when it resolved a finding. Only the first one speaks of a repair.</summary>
+public enum Resolution
+{
+    /// <summary>The files of the finding or of what contradicts it changed since it was confirmed.</summary>
+    CodeChanged,
+
+    /// <summary>None of these files changed: a later check refuted what an earlier one confirmed. Nobody repaired it.</summary>
+    SameCode,
+
+    /// <summary>The quoted code does not exist any more.</summary>
+    CodeGone,
+}
+
 /// <summary>The current state of a defect. The history is in <see cref="FindingEvent"/>.</summary>
 public sealed record Finding
 {
@@ -52,6 +65,9 @@ public sealed record Finding
     public required Confidence Confidence { get; init; }
 
     public FindingStatus Status { get; init; } = FindingStatus.Open;
+
+    /// <summary>Only of a resolved one. Null: nobody could compare the code.</summary>
+    public Resolution? Resolution { get; init; }
 
     public required DateTimeOffset FirstObservedAt { get; init; }
 
@@ -100,6 +116,8 @@ public sealed record FindingEvent
     public required string Actor { get; init; }
 
     public required FindingStatus Status { get; init; }
+
+    public Resolution? Resolution { get; init; }
 
     public string? Reason { get; init; }
 

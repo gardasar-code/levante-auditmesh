@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { FindingStatus } from './findingStatus';
+import type { Resolution } from './resolution';
 
 export interface FindingEventView {
   version: number;
@@ -17,4 +18,5 @@ export interface FindingEventView {
   runId: string | null;
   /** @nullable */
   expiresAt: string | null;
+  resolution?: null | Resolution;
 }

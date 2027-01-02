@@ -91,7 +91,7 @@ export const repositories: RepositoryState[] = [
 export const trends = (changes: Partial<TrendsView> = {}): TrendsView => ({
   compared: ['orders-api'],
   previous: { from: '2026-01-05T09:00:00Z', to: '2026-02-04T09:00:00Z', open: 5, new: 2, resolved: 0, regressed: 0 },
-  current: { from: '2026-02-04T09:00:00Z', to: '2026-03-06T09:00:00Z', open: 3, new: 1, resolved: 3, regressed: 0 },
+  current: { from: '2026-02-04T09:00:00Z', to: '2026-03-06T09:00:00Z', open: 3, new: 1, resolved: 3, refuted: 1, regressed: 0 },
   repositories: [{ repository: 'orders-api', previous: 'complete', current: 'complete' }, { repository: 'orders-web', previous: 'partial', current: 'stale' }],
   points: [
     { at: '2026-01-05T09:00:00Z', open: 0, severe: 0, fresh: 0, stale: 0, unknown: 2 },

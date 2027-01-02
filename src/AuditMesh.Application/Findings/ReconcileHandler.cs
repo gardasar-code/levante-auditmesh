@@ -145,18 +145,21 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
 
         if (recheck.Status == CandidateStatus.Refuted)
         {
-            await ObserveAndResolveAsync($"The current source contradicts it: {recheck.Reason}");
+            var same = JsonSerializer.Deserialize<CandidateDetails>(recheck.Details, AuditMeshJson.Options)!.SameCode;
+            await ObserveAndResolveAsync(
+                same == true ? $"The code is the same as when it was confirmed, but this check contradicts it: {recheck.Reason}" : $"The current source contradicts it: {recheck.Reason}",
+                same switch { true => Resolution.SameCode, false => Resolution.CodeChanged, null => null });
         }
         else if (recheck.Status == CandidateStatus.Gone && finding.Repositories.All(IsCovered))
         {
-            await ObserveAndResolveAsync("The code does not exist any more, and the rest of the repository was checked.");
+            await ObserveAndResolveAsync("The code does not exist any more, and the rest of the repository was checked.", Resolution.CodeGone);
         }
 
-        async Task ObserveAndResolveAsync(string reason)
+        async Task ObserveAndResolveAsync(string reason, Resolution? resolution)
         {
             finding = finding with { LastVerifiedAt = time.GetUtcNow() };
             await findings.ObserveAsync(finding, ct);
-            await ChangeAsync(finding, FindingStatus.Resolved, reason, run, ct);
+            await ChangeAsync(finding, FindingStatus.Resolved, reason, run, ct, resolution);
         }
 
         bool IsCovered(RepositoryId repository)
@@ -188,9 +191,9 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
         return await plans.ListUnitsAsync(run.Id, ct);
     }
 
-    private Task ChangeAsync(Finding finding, FindingStatus status, string reason, AuditRun run, CancellationToken ct)
+    private Task ChangeAsync(Finding finding, FindingStatus status, string reason, AuditRun run, CancellationToken ct, Resolution? resolution = null)
     {
-        var changed = finding with { Status = status, Version = finding.Version + 1 };
+        var changed = finding with { Status = status, Resolution = resolution, Version = finding.Version + 1 };
         return findings.ChangeAsync(changed, Event(changed, run, reason), ct);
     }
 
@@ -201,6 +204,7 @@ public sealed class ReconcileHandler(ICandidateStore candidates, IPlanStore plan
         At = time.GetUtcNow(),
         Actor = Actor,
         Status = finding.Status,
+        Resolution = finding.Resolution,
         Reason = reason,
         RunId = run.Id,
     };

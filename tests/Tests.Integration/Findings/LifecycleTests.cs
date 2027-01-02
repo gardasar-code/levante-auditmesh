@@ -73,6 +73,46 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([FindingStatus.Open, FindingStatus.Resolved, FindingStatus.Regressed], events.Select(static item => item.Status));
         Assert.All(events, static item => Assert.Equal(("auditmesh", true), (item.Actor, item.RunId is not null)));
         Assert.Contains("contradicts", events[1].Reason);
+        Assert.Equal([null, Resolution.CodeChanged, null], events.Select(static item => item.Resolution));
+        Assert.Null(finding.Resolution);
+    }
+
+    [Fact]
+    public async Task Should_Not_Speak_Of_A_Repair_When_The_Same_Code_Is_Refuted()
+    {
+        await RunAsync();
+        // Another file changes, so the commit is a new one. The code of the finding is not.
+        await _pipeline.CommitAsync("orders-api", "note.md", "Nothing of it is code.", Ct);
+        _agent.Mode = "refuted";
+        await RunAsync();
+
+        var finding = await RaceAsync();
+        Assert.Equal((FindingStatus.Resolved, Resolution.SameCode), (finding.Status, finding.Resolution));
+        Assert.StartsWith("The code is the same", (await EventsAsync(finding))[^1].Reason);
+
+        await TriageAsync(finding, FindingStatus.Open, finding.Version, "I do not believe it.");
+        Assert.Null((await RaceAsync()).Resolution);
+    }
+
+    [Fact]
+    public async Task Should_Say_How_The_Last_Check_Ended_Until_A_Later_One_Confirms_It()
+    {
+        await RunAsync();
+        var finding = await RaceAsync();
+        Assert.Null(await LastAsync());
+
+        _agent.Mode = "undecided";
+        await RunAsync();
+        var last = await LastAsync();
+        Assert.Equal(CandidateStatus.Inconclusive, last?.Check.Status);
+        Assert.Equal("The check named no place that contradicts the statement.", last?.Check.Reason);
+
+        _agent.Mode = null;
+        await RunAsync();
+        Assert.Equal(CandidateStatus.Confirmed, (await LastAsync())?.Check.Status);
+
+        Task<(Candidate Check, DateTimeOffset At)?> LastAsync() =>
+            _pipeline.DoAsync<IFindingStore, (Candidate Check, DateTimeOffset At)?>((store, ct) => store.FindLastCheckAsync(finding.Id, ct), Ct);
     }
 
     [Theory]
@@ -172,6 +212,7 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
         await RunAsync();
         Assert.Equal(FindingStatus.Resolved, (await RaceAsync()).Status);
         Assert.Contains("does not exist any more", (await EventsAsync(await RaceAsync()))[^1].Reason);
+        Assert.Equal(Resolution.CodeGone, (await RaceAsync()).Resolution);
     }
 
     [Fact]
@@ -279,6 +320,11 @@ public sealed class LifecycleTests(PostgresFixture postgres) : IAsyncLifetime
                 "silent" or "undecided" when check =>
                 [
                     new AgentEvent.Output("""{"schemaVersion":1,"verdict":"refuted","reasoning":"I see nothing.","severity":"low","confidence":"low"}"""),
+                    new AgentEvent.Completed(),
+                ],
+                "refuted" when check =>
+                [
+                    new AgentEvent.Output($$"""{"schemaVersion":1,"verdict":"refuted","reasoning":"The callers take turns.","severity":"low","confidence":"high","contradictions":[{"repository":"orders-api","path":"{{Counter}}","startLine":1,"endLine":1}]}"""),
                     new AgentEvent.Completed(),
                 ],
                 _ => null,

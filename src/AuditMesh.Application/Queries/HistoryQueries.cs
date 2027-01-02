@@ -67,7 +67,8 @@ public sealed class HistoryQueries(IHistoryReader history, ISettingsStore settin
             counted.Count(item => item.IsOpenAt(to)),
             counted.Count(item => In(item.Finding.FirstObservedAt, from, to)),
             counted.Count(item => item.Events.Any(change => change.Status == FindingStatus.Resolved && In(change.At, from, to))),
-            counted.Count(item => item.Events.Any(change => change.Status == FindingStatus.Regressed && In(change.At, from, to))));
+            counted.Count(item => item.Events.Any(change => change.Status == FindingStatus.Regressed && In(change.At, from, to))),
+            counted.Count(item => item.Events.LastOrDefault(change => change.Status == FindingStatus.Resolved && In(change.At, from, to))?.Resolution == Resolution.SameCode));
 
         static bool In(DateTimeOffset moment, DateTimeOffset from, DateTimeOffset to) => moment >= from && moment < to;
 
