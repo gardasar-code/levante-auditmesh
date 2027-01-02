@@ -59,6 +59,7 @@ export * from './edgeStrength';
 export * from './evidenceAnchor';
 export * from './evidenceFile';
 export * from './executionView';
+export * from './findingBasis';
 export * from './findingChange';
 export * from './findingChanges';
 export * from './findingCount';

@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { Confidence } from './confidence';
+import type { FindingBasis } from './findingBasis';
 import type { FindingStatus } from './findingStatus';
 import type { Severity } from './severity';
 
@@ -14,7 +15,14 @@ export interface FindingView {
   rule: string;
   title: string;
   severity: Severity;
+  /** How strong the check found the evidence. It is not a probability. */
   confidence: Confidence;
+  basis?: null | FindingBasis;
+  /**
+     * What the agent took for granted without a proof. Null: not looked up here.
+     * @nullable
+     */
+  assumptions?: number | null;
   status: FindingStatus;
   firstObservedAt: string;
   lastObservedAt: string;

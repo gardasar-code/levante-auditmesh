@@ -203,6 +203,14 @@ test('the list of audits tells them apart by what they checked and found', async
   expect(rows).toEqual([['2 of 115', '0'], ['2 of 115', 'in the report'], ['', '']]);
 });
 
+test('the list of findings says what shows each of them', async () => {
+  address.path = '/w/shop/findings';
+  stubApi({ [`GET ${w}/findings`]: { body: { items: [data.finding({ basis: 'test' }).finding, data.finding({ id: 'finding-2', basis: 'source' }).finding, data.finding({ id: 'finding-3' }).finding], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
+  show(<FindingsScreen workspace="shop" />);
+  const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2]!.textContent);
+  expect(rows).toEqual(['A test', 'The code only', '']);
+});
+
 test('the findings of one audit are a filter that can be removed', async () => {
   address.path = '/w/shop/findings';
   address.query = 'status=all&run=run-1';
@@ -371,6 +379,13 @@ test('a finding shows its places once each, and texts of an agent stay text', as
   expect(document.querySelector('img')).toBeNull();
   expect(screen.queryByRole('heading', { name: 'Decision' })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Audit of version 1' })).toHaveAttribute('href', '/w/shop/runs/run-1');
+});
+
+test.each([['source', 'The code only', 1], ['test', 'A test', 0]] as const)('a finding shown by %s says how far to trust it', async (basis, words, warnings) => {
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ basis }) } });
+  show(findingScreen, { role: 'viewer' });
+  expect(await screen.findByText(words)).toBeInTheDocument();
+  expect(screen.queryAllByText(/No test reproduced this defect/)).toHaveLength(warnings);
 });
 
 test('a decision needs a choice and a reason and names the version it was made for', async () => {

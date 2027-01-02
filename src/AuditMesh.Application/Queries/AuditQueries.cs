@@ -245,9 +245,11 @@ public sealed class AuditQueries(
         access.Demand(AccessRight.Read, workspace, filter.Repository is { } repository ? [repository] : []);
         DemandText(filter.Text, FindingFilter.MaxText);
 
-        return page.Cut(
+        var found = page.Cut(
             await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct),
-            item => filter.Sort == FindingSort.Severity ? $"{item.Severity}/{item.Id}" : item.Id.ToString()).Select(FindingView.From);
+            item => filter.Sort == FindingSort.Severity ? $"{item.Severity}/{item.Id}" : item.Id.ToString());
+        var details = await findings.ListLastDetailsAsync([.. found.Items.Select(static item => item.Id)], ct);
+        return found.Select(item => details.TryGetValue(item.Id, out var last) ? FindingView.From(item, last) : FindingView.From(item));
     }
 
     public async Task<FindingDetails> GetFindingAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
@@ -255,9 +257,10 @@ public sealed class AuditQueries(
         access.Demand(AccessRight.Read, workspace);
         var finding = await findings.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
         access.Demand(AccessRight.Read, workspace, finding.Repositories);
+        var details = await findings.GetLastDetailsAsync(id, ct);
         return new FindingDetails(
-            FindingView.From(finding),
-            StatementView.From(await findings.GetLastDetailsAsync(id, ct)),
+            FindingView.From(finding, details),
+            StatementView.From(details),
             [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt))]);
     }
 

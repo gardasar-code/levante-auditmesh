@@ -394,6 +394,16 @@ public sealed record UsageView
     public required double Seconds { get; init; }
 }
 
+/// <summary>What shows a confirmed defect.</summary>
+public enum FindingBasis
+{
+    /// <summary>The source only: an agent found it and an independent check agreed.</summary>
+    Source,
+
+    /// <summary>A test fails because of it, too.</summary>
+    Test,
+}
+
 public sealed record FindingView
 {
     public required Guid Id { get; init; }
@@ -406,7 +416,14 @@ public sealed record FindingView
 
     public required Severity Severity { get; init; }
 
+    /// <summary>How strong the check found the evidence. It is not a probability.</summary>
     public required Confidence Confidence { get; init; }
+
+    /// <summary>Null: not looked up here, see the finding itself.</summary>
+    public FindingBasis? Basis { get; init; }
+
+    /// <summary>What the agent took for granted without a proof. Null: not looked up here.</summary>
+    public int? Assumptions { get; init; }
 
     public required FindingStatus Status { get; init; }
 
@@ -435,6 +452,12 @@ public sealed record FindingView
         LastVerifiedAt = row.LastVerifiedAt,
         ExpiresAt = row.ExpiresAt,
         Version = row.Version,
+    };
+
+    public static FindingView From(Finding row, Findings.OccurrenceDetails details) => From(row) with
+    {
+        Basis = details.Verification.Test?.Outcome == Reproduction.TestOutcome.Reproduced ? FindingBasis.Test : FindingBasis.Source,
+        Assumptions = details.Statement.Assumptions.Count,
     };
 }
 
