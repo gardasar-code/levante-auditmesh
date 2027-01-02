@@ -46,5 +46,6 @@ export function StatusChip(props: Readonly<Props>) {
 
 export function SeverityChip({ value }: Readonly<{ value: Severity }>) {
   const { t } = useTranslation();
-  return <Chip size="small" variant="outlined" color={severityColors[value]} label={t(`severity.${value}`)} />;
+  // Filled, unlike a status: "medium" and "open" have the same colour and often stand side by side.
+  return <Chip size="small" color={severityColors[value]} label={t(`severity.${value}`)} />;
 }

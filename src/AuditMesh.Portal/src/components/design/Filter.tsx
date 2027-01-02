@@ -13,7 +13,7 @@ interface Props {
 
 export function Filter({ id, label, value, options, disabled, onChange }: Readonly<Props>) {
   return (
-    <FormControl variant="standard" disabled={disabled} sx={{ minWidth: 180 }}>
+    <FormControl variant="standard" disabled={disabled} sx={{ minWidth: 180, alignSelf: 'start' }}>
       <InputLabel htmlFor={id} shrink>
         {label}
       </InputLabel>

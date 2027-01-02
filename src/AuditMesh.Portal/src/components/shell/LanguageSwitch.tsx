@@ -16,6 +16,7 @@ export function LanguageSwitch() {
   return (
     <NativeSelect
       size="small"
+      sx={{ flexShrink: 0 }}
       value={i18n.language}
       inputProps={{ 'aria-label': t('app.language') }}
       onChange={(event) => {

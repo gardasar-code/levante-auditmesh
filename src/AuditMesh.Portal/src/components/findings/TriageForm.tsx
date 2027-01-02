@@ -57,7 +57,9 @@ export function TriageForm({ workspace, finding }: Readonly<{ workspace: string;
         onSubmit={(event) => {
           event.preventDefault();
           setChecked(true);
-          if (decision && reason.trim() && !save.isPending) {
+          if (!decision || !reason.trim()) {
+            event.currentTarget.querySelector<HTMLElement>(decision ? 'textarea' : 'input[type=radio]')?.focus();
+          } else if (!save.isPending) {
             save.mutate(decision);
           }
         }}
@@ -65,12 +67,12 @@ export function TriageForm({ workspace, finding }: Readonly<{ workspace: string;
         {save.error ? <ErrorMessage error={save.error} /> : null}
         <FormControl error={checked && !decision} disabled={save.isPending}>
           <FormLabel id="decision">{t('triage.status')}</FormLabel>
-          <RadioGroup aria-labelledby="decision" value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
+          <RadioGroup aria-labelledby="decision" aria-describedby={checked && !decision ? 'decision-error' : undefined} value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
             {decisions.filter((item) => item !== finding.status).map((item) => (
               <FormControlLabel key={item} value={item} control={<Radio />} label={t(`triage.options.${item}`)} />
             ))}
           </RadioGroup>
-          {checked && !decision ? <FormHelperText>{t('triage.choose')}</FormHelperText> : null}
+          {checked && !decision ? <FormHelperText id="decision-error">{t('triage.choose')}</FormHelperText> : null}
         </FormControl>
         <TextField
           label={t('triage.reason')}

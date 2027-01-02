@@ -78,8 +78,8 @@ export function SignInForm({ version, returnTo }: Readonly<{ version: string | n
             </Stack>
           </CardContent>
         </Card>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography color="textSecondary">{version ? t('signIn.apiVersion', { version }) : t('signIn.apiDown')}</Typography>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+          <Typography color="textSecondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{version ? t('signIn.apiVersion', { version: version.replace(/(\+.{7}).*/, '$1') }) : t('signIn.apiDown')}</Typography>
           <LanguageSwitch />
         </Stack>
       </Stack>
