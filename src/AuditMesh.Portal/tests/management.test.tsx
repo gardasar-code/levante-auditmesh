@@ -76,6 +76,18 @@ test('schedules say when, what, and who owns them', async () => {
   expect(within(rows[2]!).queryByRole('button', { name: /Pause/ })).not.toBeInTheDocument();
 });
 
+test('missed moments say how many, why, and whether something makes up for them', async () => {
+  schedulesApi([
+    schedule({}, { missed: { count: 3, last: data.at, reason: 'notRunning' } }),
+    schedule({ id: 'busy' }, { missed: { count: 1, last: data.at, reason: 'queueFull' } }),
+    schedule({ id: 'kept' }),
+  ]);
+  show(<SchedulesScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText(/^3 moments were missed, the last one at .*One audit makes up for it\.$/)).toBeInTheDocument();
+  expect(screen.getByText(/^1 moment was missed, at .*Nothing makes up for it\.$/)).toBeInTheDocument();
+  expect(screen.getAllByText(/missed/)).toHaveLength(2);
+});
+
 test('a viewer sees schedules without commands', async () => {
   schedulesApi([schedule()]);
   show(<SchedulesScreen workspace="shop" />, { role: 'viewer' });
@@ -103,6 +115,7 @@ test('a new schedule is tried before it is saved', async () => {
   await user.click(screen.getByRole('button', { name: 'Create a schedule' }));
   const dialog = within(await screen.findByRole('dialog'));
   const save = await dialog.findByRole('button', { name: 'Save' });
+  expect(dialog.getByText(/^The agent .* does the work/)).toBeInTheDocument();
   await waitFor(() => expect(save).toBeEnabled());
   await user.click(save);
   expect(dialog.getByRole('textbox', { name: /Name/ })).toBeInvalid();

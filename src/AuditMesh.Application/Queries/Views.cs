@@ -49,7 +49,13 @@ public sealed record ScheduleView(
 /// <param name="Schedule">The schedule.</param>
 /// <param name="Next">The next moments in UTC. Empty while it is paused or not active.</param>
 /// <param name="Last">The last audit it has started.</param>
-public sealed record ScheduleDetails(ScheduleView Schedule, IReadOnlyList<DateTimeOffset> Next, RunView? Last);
+/// <param name="Missed">Moments of the last seven days without an audit of their own. Null: none is known.</param>
+public sealed record ScheduleDetails(ScheduleView Schedule, IReadOnlyList<DateTimeOffset> Next, RunView? Last, MissedView? Missed = null);
+
+/// <param name="Count">How many moments passed.</param>
+/// <param name="Last">The newest of them, in UTC.</param>
+/// <param name="Reason">Why there was no audit.</param>
+public sealed record MissedView(int Count, DateTimeOffset Last, MissedReason Reason);
 
 public sealed record RunView
 {
@@ -678,7 +684,7 @@ public sealed record ImpactView(RepositoryId Repository, int Distance);
 /// <param name="Capabilities">Version and events of the program.</param>
 /// <param name="Limits">Limits of the installation.</param>
 /// <param name="Pause">Why nobody calls it.</param>
-/// <param name="Today">Use since midnight UTC in all workspaces. Null for a caller who is not an administrator.</param>
+/// <param name="Today">Use since midnight UTC in all workspaces. Null for a caller who may not see the state of the system.</param>
 public sealed record ProviderView(
     string Id, bool Enabled, bool Available, ProviderKind Kind, IReadOnlyList<ProviderGap> Gaps, AgentCapabilities? Capabilities, ProviderLimits Limits, ProviderPause? Pause, ProviderDay? Today = null);
 

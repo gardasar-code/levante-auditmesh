@@ -116,6 +116,8 @@ export * from './listTasksStatus';
 export * from './listUnitsParams';
 export * from './listUnitsStatus';
 export * from './mcpServerView';
+export * from './missedReason';
+export * from './missedView';
 export * from './notificationEvent';
 export * from './notificationPolicy';
 export * from './notificationView';

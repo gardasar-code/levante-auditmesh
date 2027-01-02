@@ -24,6 +24,7 @@ import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Filter } from '@/components/design/Filter';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
+import { AgentNotice } from '@/components/runs/AgentNotice';
 import { dayName, days, formatIn, frequencies, ownTimeZone, readCron, toCron, type Day, type Frequency } from '@/lib/cron';
 import { saveSchedule, useGetWorkspace, usePreviewSchedule } from '@/lib/generated/api';
 import { RunMode, type ScheduleView } from '@/lib/generated/model';
@@ -99,12 +100,14 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="schedule-title">
       <DialogTitle id="schedule-title">{schedule ? t('schedules.editTitle', { id: schedule.id }) : t('schedules.createTitle')}</DialogTitle>
       <QueryState query={settings}>
-        {({ repositories, groups, provider }) => (
+        {({ repositories, groups, agents }) => (
           <>
             <DialogContent>
               <Stack ref={fields} spacing={5}>
                 {save.error ? <ErrorMessage error={save.error} /> : null}
-                {provider === 'fake' ? null : <Alert severity="warning">{t('runs.leaves', { provider })}</Alert>}
+                {/* A schedule has no agent of its own: the first one of the settings works. */}
+                <Typography>{t('schedules.agent', { agent: [agents[0]!.provider, agents[0]!.model].filter(Boolean).join(', ') })}</Typography>
+                <AgentNotice workspace={workspace} provider={agents[0]!.provider} />
                 {schedule ? null : (
                   <TextField
                     id="schedule-id" variant="standard" required autoFocus disabled={busy} label={t('schedules.name')} value={form.id} error={idWrong} helperText={t('schedules.nameHelp')}

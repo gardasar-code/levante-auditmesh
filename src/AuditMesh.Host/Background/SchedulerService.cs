@@ -1,6 +1,8 @@
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Runs;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
+using Levante.AuditMesh.Domain.Workspaces;
 using Quartz;
 
 namespace Levante.AuditMesh.Host.Background;
@@ -13,6 +15,11 @@ internal sealed partial class SchedulerService(
     ISchedulerFactory factory, IServiceScopeFactory scopes, StartupGate gate, WorkerService process, ILogger<SchedulerService> logger) : BackgroundService
 {
     private static readonly TimeSpan SyncDelay = TimeSpan.FromSeconds(5);
+
+    /// <summary>A start that is only slow is not a missed one.</summary>
+    private static readonly TimeSpan Late = TimeSpan.FromMinutes(5);
+
+    private const int MaxMissed = 10_000;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -66,7 +73,8 @@ internal sealed partial class SchedulerService(
     public async Task SyncAsync(IScheduler scheduler, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var wanted = (await scope.ServiceProvider.GetRequiredService<IScheduleStore>().ListAsync(ct))
+        var schedules = scope.ServiceProvider.GetRequiredService<IScheduleStore>();
+        var wanted = (await schedules.ListAsync(ct))
             .Where(static item => item is { Active: true, Paused: false })
             .ToDictionary(static item => new TriggerKey(item.Id, item.Workspace.Value));
         foreach (var key in await scheduler.GetTriggerKeys(GroupMatcher<TriggerKey>.AnyGroup(), ct))
@@ -82,6 +90,13 @@ internal sealed partial class SchedulerService(
             var current = await scheduler.GetTrigger(key, ct) as ICronTrigger;
             if (current?.CronExpressionString == item.Cron && current.TimeZone.Id == item.TimeZone)
             {
+                // Quartz makes one start out of all of them and forgets how many there were.
+                if (current.NextFireTimeUtc is { } first && first < DateTimeOffset.UtcNow - Late)
+                {
+                    List<DateTimeOffset> passed = [first, .. scope.ServiceProvider.GetRequiredService<IScheduleRules>().ListNext(item.Cron, item.TimeZone, first, MaxMissed).TakeWhile(static moment => moment < DateTimeOffset.UtcNow)];
+                    await schedules.MarkMissedAsync(item.Workspace, item.Id, passed[^1], passed.Count, MissedReason.NotRunning, ct);
+                }
+
                 continue;
             }
 
@@ -109,18 +124,20 @@ internal sealed partial class SchedulerService(
 }
 
 /// <summary>Only asks for a run and returns (ADR-004).</summary>
-internal sealed partial class ScheduledRunJob(RunCommands commands, ILogger<ScheduledRunJob> logger) : IJob
+internal sealed partial class ScheduledRunJob(RunCommands commands, IScheduleStore schedules, ILogger<ScheduledRunJob> logger) : IJob
 {
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
+        var workspace = WorkspaceId.Parse(context.JobDetail.Key.Group);
+        var planned = context.ScheduledFireTimeUtc ?? context.FireTimeUtc;
         try
         {
-            await commands.StartScheduledAsync(
-                WorkspaceId.Parse(context.JobDetail.Key.Group), context.JobDetail.Key.Name, context.ScheduledFireTimeUtc ?? context.FireTimeUtc, cancellationToken);
+            await commands.StartScheduledAsync(workspace, context.JobDetail.Key.Name, planned, cancellationToken);
         }
         catch (QueueFullException exception)
         {
             LogSkipped(context.JobDetail.Key.Group, context.JobDetail.Key.Name, exception.Message);
+            await schedules.MarkMissedAsync(workspace, context.JobDetail.Key.Name, planned, 1, MissedReason.QueueFull, cancellationToken);
         }
     }
 

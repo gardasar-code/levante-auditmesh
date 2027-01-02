@@ -5,6 +5,7 @@ type MorePlurals = {
   run: { elsewhere_few: string; elsewhere_many: string; showFindings_few: string; showFindings_many: string; unchecked_few: string; unchecked_many: string };
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
+  schedules: { missed_few: string; missed_many: string };
   publications: { remaining_few: string; remaining_many: string; approveText_few: string; approveText_many: string };
 };
 
@@ -180,6 +181,8 @@ export const ru: Dictionary & MorePlurals = {
     everything: 'всё рабочее пространство', group: 'группа {{id}}', chosen: 'выбранные репозитории', day: 'День', time: 'Время', timeZone: 'Часовой пояс', save: 'Сохранить', cron: 'Выражение Quartz', cronHelp: 'Секунды, минуты, часы, день месяца, месяц, день недели. Например: 0 30 2 1 * ?', cronWrong: 'Это не выражение Quartz.',
     frequencies: { daily: 'Каждый день', weekdays: 'С понедельника по пятницу', weekly: 'Раз в неделю', custom: 'Своё выражение' }, plans: { daily: 'Каждый день в {{time}}', weekdays: 'С понедельника по пятницу в {{time}}', weekly: 'Раз в неделю, {{day}}, в {{time}}' },
     preview: 'Ближайшие аудиты', yourTime: 'Ваше время: {{time}}', noTime: 'Введите время.', zoneWrong: 'Сервер не знает этого часового пояса.', tooOften: 'Между аудитами должно быть не меньше 15 минут.', noMoment: 'Такого момента в будущем нет.',
+    agent: 'Работает агент {{agent}}: он первый в настройках рабочего пространства.', missed_one: 'Пропущен {{count}} момент: {{time}}.', missed_few: 'Пропущено {{count}} момента, последний: {{time}}.', missed_many: 'Пропущено {{count}} моментов, последний: {{time}}.', missed_other: 'Пропущено {{count}} момента, последний: {{time}}.',
+    missedReasons: { notRunning: 'Программа не работала. Пропущенное восполняет один аудит.', queueFull: 'Слишком много аудитов ждало очереди. Пропущенное ничем не восполняется.' },
   },
   system: { title: 'Система', sections: 'Разделы системы', tabs: { agents: 'Агенты', settings: 'Настройки', state: 'Состояние', notifications: 'Уведомления', alerts: 'Результаты инструментов', connections: 'Внешние источники', trail: 'Команды', access: 'Доступ' }, closed: 'Раздел «{{tab}}» доступен администратору.', closedState: 'Раздел «{{tab}}» доступен оператору и администратору.' },
   agents: {

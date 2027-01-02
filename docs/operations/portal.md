@@ -116,7 +116,7 @@ The page lists what starts audits: the next moment with the clock of the schedul
 
 | Tab | Shows |
 |---|---|
-| Agents | For everybody. Whether each agent works, why it is paused, its version and limits. Administrators also see today's use, update and return a version |
+| Agents | For everybody. Whether each agent works, why it is paused, its version and limits. Operators and administrators also see today's use, administrators update and return a version |
 | Settings | For everybody. What the next audit works with: profiles, excluded files and limits of every repository, agents, retention, messages and webhooks. Without addresses and names of credentials |
 | Messages | For everybody with the whole workspace. Every [message](webhooks.md) to another system, whether it arrived and why not |
 | Results of tools | For everybody. [Uploaded files](alerts.md), what is used of them and why one was refused |

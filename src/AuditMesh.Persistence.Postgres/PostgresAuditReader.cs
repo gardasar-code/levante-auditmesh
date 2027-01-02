@@ -149,6 +149,10 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         return await database.Runs.Where(row => last.Contains(row.Id)).ToDictionaryAsync(static row => row.ScheduleId!, ct);
     }
 
+    public async Task<IReadOnlyDictionary<string, MissedView>> ListMissedAsync(WorkspaceId workspace, DateTimeOffset since, CancellationToken ct) =>
+        await database.Schedules.Where(row => row.Workspace == workspace && row.MissedAt > since)
+            .ToDictionaryAsync(static row => row.Id, static row => new MissedView(row.MissedCount, row.MissedAt!.Value, row.MissedReason!.Value), ct);
+
     public async Task<IReadOnlyDictionary<string, ProviderDay>> SumProvidersAsync(DateTimeOffset since, CancellationToken ct) => (await database.Executions
             .Where(row => row.StartedAt >= since).GroupBy(static row => row.Provider)
             .Select(static group => new

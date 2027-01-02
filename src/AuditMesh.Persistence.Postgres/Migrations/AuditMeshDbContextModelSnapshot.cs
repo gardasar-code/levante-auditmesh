@@ -17,7 +17,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102090820_Refusals";
+    public override string LastMigrationId => "20270102092344_MissedMoments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1849,6 +1849,18 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Group")
                     .HasColumnType("text")
                     .HasColumnName("group");
+
+                b.Property<DateTimeOffset?>("MissedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("missed_at");
+
+                b.Property<int>("MissedCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("missed_count");
+
+                b.Property<string>("MissedReason")
+                    .HasColumnType("text")
+                    .HasColumnName("missed_reason");
 
                 b.Property<string>("Mode")
                     .IsRequired()

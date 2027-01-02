@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
 using Levante.AuditMesh.Host.Background;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Integration.Persistence;
@@ -50,6 +51,11 @@ public sealed class SchedulerTests(PostgresFixture postgres)
 
         var run = Assert.Single(await runs.ToListAsync(ct));
         Assert.Equal((RunTrigger.Schedule, "nightly", "scheduler"), (run.Trigger, run.ScheduleId, run.RequestedBy));
+        var schedule = Assert.Single(await scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>().Schedules.AsNoTracking().ToListAsync(ct));
+        Assert.Equal((MissedReason.NotRunning, 1L), (schedule.MissedReason, schedule.Version));
+        // The one of the clock and those of the expression after it.
+        Assert.InRange(schedule.MissedCount, 3, 4);
+        Assert.InRange(schedule.MissedAt!.Value, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow);
     }
 
     /// <summary>What an operator gets on the two nights when the clocks change in Madrid. A missing 02:30 becomes 03:00.</summary>

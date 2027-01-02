@@ -9020,6 +9020,37 @@
         },
         "additionalProperties": false
       },
+      "MissedReason": {
+        "enum": [
+          "notRunning",
+          "queueFull"
+        ]
+      },
+      "MissedView": {
+        "required": [
+          "count",
+          "last",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "How many moments passed.",
+            "format": "int32"
+          },
+          "last": {
+            "type": "string",
+            "description": "The newest of them, in UTC.",
+            "format": "date-time"
+          },
+          "reason": {
+            "description": "Why there was no audit.",
+            "$ref": "#/components/schemas/MissedReason"
+          }
+        },
+        "additionalProperties": false
+      },
       "NotificationEvent": {
         "enum": [
           "auditFinished",
@@ -10223,7 +10254,7 @@
                 "type": "null"
               },
               {
-                "description": "Use since midnight UTC in all workspaces. Null for a caller who is not an administrator.",
+                "description": "Use since midnight UTC in all workspaces. Null for a caller who may not see the state of the system.",
                 "$ref": "#/components/schemas/ProviderDay"
               }
             ]
@@ -11630,6 +11661,17 @@
               {
                 "description": "The last audit it has started.",
                 "$ref": "#/components/schemas/RunView"
+              }
+            ]
+          },
+          "missed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Moments of the last seven days without an audit of their own. Null: none is known.",
+                "$ref": "#/components/schemas/MissedView"
               }
             ]
           }
