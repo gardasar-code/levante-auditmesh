@@ -44,6 +44,8 @@ internal sealed class PostgresCommandJournal(AuditMeshDbContext database, TimePr
             Command = entry.Command,
             Subject = entry.Subject,
             Outcome = entry.Outcome,
+            Detail = entry.Detail,
+            Reference = entry.Reference,
         });
         return database.SaveAsync(ct);
     }

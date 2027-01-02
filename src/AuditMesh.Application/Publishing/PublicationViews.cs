@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
@@ -38,9 +39,11 @@ public sealed record PublicationSummary(
 }
 
 /// <summary>A plan with every text as it would be sent.</summary>
-public sealed record PublicationView
+public sealed record PublicationView : ICommandResult
 {
     public required Guid Id { get; init; }
+
+    Guid ICommandResult.Reference => Id;
 
     public required string Target { get; init; }
 

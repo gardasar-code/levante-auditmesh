@@ -89,6 +89,9 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         .Where(row => row.RunId == runId).If(status is not null, row => row.Status == status).If(page.AfterId is not null, row => row.Id > page.AfterId)
         .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
 
+    public Task<Candidate?> FindCandidateAsync(Guid runId, Guid id, CancellationToken ct) =>
+        database.Candidates.SingleOrDefaultAsync(row => row.RunId == runId && row.Id == id, ct);
+
     public async Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct) => await database.Candidates
         .Where(row => row.RunId == runId).GroupBy(static row => row.Status).Select(static group => new { group.Key, Count = group.Count() })
         .ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);

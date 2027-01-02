@@ -50,6 +50,14 @@ test('an operator asks for a repair of the commit on the screen and cannot allow
   await user.click(screen.getByRole('button', { name: 'Show the change' }));
   expect(await screen.findByLabelText('Changed lines')).toHaveTextContent('+<b>new line</b>');
   expect(screen.queryByRole('button', { name: 'Allow and publish' })).not.toBeInTheDocument();
+
+  const files: Blob[] = [];
+  URL.createObjectURL = vi.fn((file: Blob) => `blob:${files.push(file)}`);
+  URL.revokeObjectURL = vi.fn();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  await user.click(screen.getByRole('button', { name: 'Download as .patch' }));
+  expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('repair-p1.patch');
+  expect(await files[0]!.text()).toContain('+<b>new line</b>');
 });
 
 test('an administrator allows exactly the change that was read', async () => {

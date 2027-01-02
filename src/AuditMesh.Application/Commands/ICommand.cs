@@ -14,6 +14,16 @@ public interface ICommand
     /// <summary>What the audit trail shows as the subject, for example <c>workspace/run</c>. No free text from the caller.</summary>
     string Subject { get; }
 
+    /// <summary>What was asked for in a fixed word, for example the new status. No free text from the caller.</summary>
+    string? Detail => null;
+
     /// <summary>Throws when the caller may not do this.</summary>
     void Authorize(AccessContext access);
+}
+
+/// <summary>A result that has a page: the audit that was started, the finding of a repair.</summary>
+public interface ICommandResult
+{
+    /// <summary>For the audit trail.</summary>
+    Guid Reference { get; }
 }

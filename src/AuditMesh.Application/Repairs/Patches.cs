@@ -57,11 +57,13 @@ public sealed record RetryPatch(string IdempotencyKey, WorkspaceId Workspace, Gu
     public void Authorize(AccessContext access) => access.Demand(AccessRight.Remediate, Workspace);
 }
 
-public sealed record PatchView
+public sealed record PatchView : ICommandResult
 {
     public required Guid Id { get; init; }
 
     public required Guid FindingId { get; init; }
+
+    Guid ICommandResult.Reference => FindingId;
 
     public required RepositoryId Repository { get; init; }
 

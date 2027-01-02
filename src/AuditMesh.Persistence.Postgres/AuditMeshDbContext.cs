@@ -433,4 +433,8 @@ internal sealed record AuditLogRow
     public required string Subject { get; init; }
 
     public required AuditOutcome Outcome { get; init; }
+
+    public string? Detail { get; init; }
+
+    public Guid? Reference { get; init; }
 }

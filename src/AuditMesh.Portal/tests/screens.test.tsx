@@ -180,8 +180,9 @@ test('an undecided statement shows its reason, and its texts stay text', async (
     id: 's-1', status: 'inconclusive', unit: 'orders-api/src', finding: 'finding-1', rule: 'correctness.other', title: 'The list `items` can be empty', severity: 'medium',
     rootCause: '<img src=x>', trigger: 't', impact: 'i', reason: 'The caller is [not shown](http://x).', missing: ['The code of the caller.'],
     places: [{ repository: 'orders-api', commit: 'a'.repeat(40), path: 'src/a.cs', symbol: null, startLine: 3, endLine: 5, sha256: 'b'.repeat(64) }],
+    artifact: 'e'.repeat(64),
   };
-  const calls = runApi({}, { [`GET ${w}/runs/run-1/statements`]: { body: { items: [statement], nextCursor: null } } });
+  const calls = runApi({}, { [`GET ${w}/runs/run-1/statements`]: { body: { items: [statement], nextCursor: null } }, [`GET ${w}/runs/run-1/statements/s-1/evidence`]: { body: data.evidence } });
   const user = show(runScreen);
 
   const article = await screen.findByRole('article', { name: 'The list items can be empty' });
@@ -192,6 +193,12 @@ test('an undecided statement shows its reason, and its texts stay text', async (
   expect(within(article).getAllByRole('link')).toHaveLength(1);
   expect(document.querySelector('img')).toBeNull();
   expect(calls.find((call) => call.path.includes('/statements'))!.path).toContain('status=inconclusive');
+  // The code is read only for the statement somebody wants to decide.
+  expect(calls.some((call) => call.path.endsWith('/evidence'))).toBe(false);
+  await user.click(within(article).getByRole('button', { name: 'Show the code' }));
+  expect(await within(article).findByText('first')).toBeInTheDocument();
+  await user.click(within(article).getByRole('button', { name: 'Hide the code' }));
+  expect(within(article).queryByText('first')).not.toBeInTheDocument();
   await user.selectOptions(screen.getByLabelText('Result of the check'), 'refuted');
   expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=statements&verdict=refuted', { scroll: false });
 });
@@ -890,4 +897,13 @@ test('a link shows the lines and commits of both sides, and a change shows whom 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.selectOptions(screen.getAllByLabelText('Repository')[0]!, '');
   expect(router.replace).toHaveBeenLastCalledWith('/w/shop/runs?tab=graph&changed=orders-api', { scroll: false });
+});
+
+test('an error of the server has a number for its log', async () => {
+  const trace = '4bf92f3577b34da6a3ce929d0e0e4736';
+  stubApi({ [`GET ${w}/runs/run-1`]: { status: 500, body: { title: 'Error', traceId: `00-${trace}-00f067aa0ba902b7-01` } } });
+  const user = show(runScreen);
+  expect(await screen.findByText(trace)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Copy: Number for the log of the server:' }));
+  expect(await navigator.clipboard.readText()).toBe(trace);
 });

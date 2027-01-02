@@ -67,7 +67,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
   files that were not analyzed ("Was a file checked?" finds one of them by a part of its path), external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
 - **Statements** shows everything agents claimed and what the independent check said. Only confirmed statements become findings. An
-  **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide.
+  **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide. "Show the code" opens the lines the check has looked at.
 - A waiting audit says at the top what it waits for: another audit of the same repository, a moment or a free process.
 - **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
@@ -77,6 +77,8 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
   can reach" lists consumers, also indirect ones: a hint where to look, not a defect.
 - **Large graphs** have no picture. Choose a **group** of connected repositories or one repository. Long tables have pages, and every button
   works with the keyboard.
+- The code of a finding and a proposed repair can be downloaded, the repair as a `.patch` file for `git apply`.
+- **For the logs** in the overview of an audit has its number and the number of its [trace](monitoring.md#traces). An error of the server shows its own.
 - **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed.
 - **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, findings that stayed open, and links that were added,
   removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.
@@ -108,9 +110,12 @@ The page lists what starts audits: the next moment with the clock of the schedul
 | Tab | Shows |
 |---|---|
 | Agents | For everybody. Whether each agent works, why it is paused, its version and limits. Administrators also see today's use, update and return a version |
+| Settings | For everybody. What the next audit works with: profiles, excluded files and limits of every repository, agents, retention, messages and webhooks. Without addresses and names of credentials |
+| Messages | For everybody with the whole workspace. Every [message](webhooks.md) to another system, whether it arrived and why not |
+| Results of tools | For everybody. [Uploaded files](alerts.md), what is used of them and why one was refused |
 | External sources | [MCP servers](context.md) of the workspace. "Check" compares what a server offers with what is approved and prepares the lines for the settings file. "Stop" asks first and then works at once, in running audits too |
 | State | Queue, scheduler, files and database in numbers. **A step without a worker** is taken over by another worker. What needed a person in the last 30 days stays in the list with its begin and end. Also for operators |
-| Commands | Who did what and what was refused, for the workspaces you administer as a whole |
+| Commands | Who did what, what was decided and what was refused, with a link to the object and a filter by days, for the workspaces you administer as a whole |
 | Access | Names, roles, scopes and [MCP](mcp.md) tools of every access, without tokens and hashes |
 
 The tabs without another note are for administrators. What needs a person now is also at the top of the overview. Numbers that are not known are called unknown: calls without a report may have cost money,

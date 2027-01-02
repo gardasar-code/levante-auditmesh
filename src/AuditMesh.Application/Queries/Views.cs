@@ -538,6 +538,9 @@ public sealed record RunStatementView
 
     public required IReadOnlyList<EvidenceAnchor> Places { get; init; }
 
+    /// <summary>Hash of the file with the code the check has looked at. Null: it was not checked.</summary>
+    public string? Artifact { get; init; }
+
     public static RunStatementView From(Candidate row)
     {
         var details = JsonSerializer.Deserialize<Agents.CandidateDetails>(row.Details, AuditMeshJson.Options)!;
@@ -556,6 +559,7 @@ public sealed record RunStatementView
             Reason = row.Reason,
             Missing = row.Verification is { } check ? JsonSerializer.Deserialize<Agents.VerificationDetails>(check, AuditMeshJson.Options)!.Missing : [],
             Places = details.Anchors,
+            Artifact = row.Artifact,
         };
     }
 }

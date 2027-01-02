@@ -137,6 +137,7 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData("PUT", "/workspaces/shop/schedules/weekly", "403 403 200 403 404 412")]
     [InlineData("POST", "/providers/codex/update", "403 403 403 403 202 202")]
     [InlineData("POST", "/providers/codex/rollback", "403 403 403 403 200 200")]
+    [InlineData("GET", "/workspaces/shop/settings", "200 200 200 200 404 200")]
     [InlineData("GET", "/workspaces/shop/connections", "403 403 403 403 404 200")]
     [InlineData("POST", "/workspaces/shop/connections/unknown/probe", "403 403 403 403 404 404")]
     [InlineData("GET", "/system/state", "403 403 200 200 200 200")]
@@ -211,7 +212,7 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Should_Show_The_State_And_The_Audit_Trail_When_Commands_Were_Accepted_And_Refused()
     {
-        await _host.RunAsync(Ct);
+        var run = await _host.RunAsync(Ct);
         using (var viewer = _host.Client("viewer"))
         {
             using var denied = await AuditHost.PostAsync(viewer, AuditHost.Runs, new { mode = "full" }, "denied", Ct);
@@ -233,6 +234,10 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(1, await CountAsync("admin", "?outcome=denied"));
         Assert.Equal(2, await CountAsync("admin", "?command=run.start&channel=rest"));
         Assert.Equal(1, await CountAsync("admin", "?actor=oper"));
+        Assert.Equal((3, 0), (await CountAsync("admin", $"?from={DateTimeOffset.UtcNow.AddHours(-1):O}".Replace("+", "%2B", StringComparison.Ordinal)), await CountAsync("admin", "?to=2020-01-01T00:00:00Z")));
+        // An accepted command leads to what it has made, a refused one has made nothing.
+        Assert.Equal(("full", run), (Text(trail[2], "detail"), Text(trail[2], "reference")));
+        Assert.Equal(("full", JsonValueKind.Null), (Text(trail[1], "detail"), trail[1].GetProperty("reference").ValueKind));
         var first = await GetAsync("admin", Api + "/system/audit-trail?limit=2");
         Assert.Equal(1, await CountAsync("admin", $"?limit=2&cursor={Text(first, "nextCursor")}"));
         // An administrator of another workspace sees only the installation.

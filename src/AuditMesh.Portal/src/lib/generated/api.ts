@@ -99,6 +99,7 @@ import type {
   ScheduleDetails,
   SchedulePreview,
   ScheduleState,
+  SettingsView,
   StartRunRequest,
   SuspendConnectionRequest,
   SystemView,
@@ -1075,6 +1076,108 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
   const queryOptions = getGetWorkspaceQueryOptions(workspace,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspace>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWorkspaceSettingsUrl = (workspace: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/settings`
+}
+
+/**
+ * @summary The settings the next audit uses, with all defaults. Without addresses and names of credentials.
+ */
+export const getWorkspaceSettings = async (workspace: string, options?: Parameters<typeof request>[1]): Promise<SettingsView> => {
+
+  return request<SettingsView>(getGetWorkspaceSettingsUrl(workspace),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWorkspaceSettingsQueryKey = (workspace: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/settings`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, ProblemDetails>;
+    }
+
+
+export const getGetWorkspaceSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceSettings>>, TError = ProblemDetails>(workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceSettingsQueryKey(workspace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceSettings>>> = ({ signal }) => getWorkspaceSettings(workspace, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> }
+}
+
+export type GetWorkspaceSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceSettings>>>
+export type GetWorkspaceSettingsQueryError = ProblemDetails
+
+
+/** @summary The settings the next audit uses, with all defaults. Without addresses and names of credentials. */
+export function useGetWorkspaceSettings<TData = Awaited<ReturnType<typeof getWorkspaceSettings>>, TError = ProblemDetails>(
+ workspace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> }
+/** @summary The settings the next audit uses, with all defaults. Without addresses and names of credentials. */
+export function useGetWorkspaceSettings<TData = Awaited<ReturnType<typeof getWorkspaceSettings>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkspaceSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkspaceSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> }
+/** @summary The settings the next audit uses, with all defaults. Without addresses and names of credentials. */
+export function useGetWorkspaceSettings<TData = Awaited<ReturnType<typeof getWorkspaceSettings>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> }
+/** @summary The settings the next audit uses, with all defaults. Without addresses and names of credentials. */
+export function useGetWorkspaceSettings<TData = Awaited<ReturnType<typeof getWorkspaceSettings>>, TError = ProblemDetails>(
+ workspace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceSettings>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> } {
+
+  const queryOptions = getGetWorkspaceSettingsQueryOptions(workspace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWorkspaceSettings>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4906,6 +5009,124 @@ export function useListStatements<TData = Awaited<ReturnType<typeof listStatemen
   const queryOptions = getListStatementsQueryOptions(workspace,id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStatements>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetStatementEvidenceUrl = (workspace: string,
+    id: string,
+    statement: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/statements/${statement}/evidence`
+}
+
+/**
+ * @summary The code the check of a statement has looked at, also when it could not decide.
+ */
+export const getStatementEvidence = async (workspace: string,
+    id: string,
+    statement: string, options?: Parameters<typeof request>[1]): Promise<EvidenceFile> => {
+
+  return request<EvidenceFile>(getGetStatementEvidenceUrl(workspace,id,statement),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStatementEvidenceQueryKey = (workspace: string,
+    id: string,
+    statement: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/statements/${statement}/evidence`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getStatementEvidence>>, ProblemDetails>;
+    }
+
+
+export const getGetStatementEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getStatementEvidence>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    statement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStatementEvidenceQueryKey(workspace,id,statement);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStatementEvidence>>> = ({ signal }) => getStatementEvidence(workspace,id,statement, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined && statement !== null && statement !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> }
+}
+
+export type GetStatementEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getStatementEvidence>>>
+export type GetStatementEvidenceQueryError = ProblemDetails
+
+
+/** @summary The code the check of a statement has looked at, also when it could not decide. */
+export function useGetStatementEvidence<TData = Awaited<ReturnType<typeof getStatementEvidence>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    statement: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStatementEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getStatementEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> }
+/** @summary The code the check of a statement has looked at, also when it could not decide. */
+export function useGetStatementEvidence<TData = Awaited<ReturnType<typeof getStatementEvidence>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    statement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStatementEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof getStatementEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> }
+/** @summary The code the check of a statement has looked at, also when it could not decide. */
+export function useGetStatementEvidence<TData = Awaited<ReturnType<typeof getStatementEvidence>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    statement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> }
+/** @summary The code the check of a statement has looked at, also when it could not decide. */
+export function useGetStatementEvidence<TData = Awaited<ReturnType<typeof getStatementEvidence>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    statement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStatementEvidence>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> } {
+
+  const queryOptions = getGetStatementEvidenceQueryOptions(workspace,id,statement,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStatementEvidence>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

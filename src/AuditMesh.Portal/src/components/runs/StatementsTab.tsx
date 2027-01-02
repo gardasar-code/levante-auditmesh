@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import NextLink from 'next/link';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Link from '@mui/material/Link';
@@ -17,7 +19,8 @@ import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { useQueryParams } from '@/components/design/useQueryParams';
-import { useListStatements } from '@/lib/generated/api';
+import { Places } from '@/components/findings/Evidence';
+import { useGetStatementEvidence, useListStatements } from '@/lib/generated/api';
 import { CandidateStatus, type EvidenceAnchor, type RunStatementView } from '@/lib/generated/model';
 
 import type { TabProps } from './tab';
@@ -49,7 +52,7 @@ export function StatementsTab({ workspace, run, live }: Readonly<TabProps>) {
           <>
             {page.items.length === 0 ? <Typography>{status ? t('statements.emptyFilter') : t('statements.empty')}</Typography> : null}
             {page.items.map((item) => (
-              <Statement key={item.id} workspace={workspace} item={item} />
+              <Statement key={item.id} workspace={workspace} run={run.id} item={item} />
             ))}
             <Pager next={page.nextCursor} />
           </>
@@ -59,8 +62,9 @@ export function StatementsTab({ workspace, run, live }: Readonly<TabProps>) {
   );
 }
 
-function Statement({ workspace, item }: Readonly<{ workspace: string; item: RunStatementView }>) {
+function Statement({ workspace, run, item }: Readonly<{ workspace: string; run: string; item: RunStatementView }>) {
   const { t } = useTranslation();
+  const [code, setCode] = useState(false);
   const where = ({ path, startLine, endLine }: EvidenceAnchor) => `${path}, ${startLine === endLine ? t('common.line', { line: startLine }) : t('common.lines', { from: startLine, to: endLine })}`;
   return (
     <Card component="article" aria-labelledby={`statement-${item.id}`}>
@@ -99,6 +103,12 @@ function Statement({ workspace, item }: Readonly<{ workspace: string; item: RunS
                 : []),
             ]}
           />
+          {item.artifact ? (
+            <Button aria-expanded={code} onClick={() => setCode(!code)} sx={{ alignSelf: 'start' }}>
+              {t(code ? 'statements.hideCode' : 'statements.showCode')}
+            </Button>
+          ) : null}
+          {code ? <StatementCode workspace={workspace} run={run} statement={item.id} /> : null}
           <Disclosure title={t('statements.more')}>
             <Facts
               items={[
@@ -113,4 +123,10 @@ function Statement({ workspace, item }: Readonly<{ workspace: string; item: RunS
       </CardContent>
     </Card>
   );
+}
+
+/** The code is asked for only when somebody wants to see it: a page has 25 statements. */
+function StatementCode({ workspace, run, statement }: Readonly<{ workspace: string; run: string; statement: string }>) {
+  const evidence = useGetStatementEvidence(workspace, run, statement, { query: { staleTime: Infinity } });
+  return <QueryState query={evidence}>{(file) => <Places places={file.places} />}</QueryState>;
 }

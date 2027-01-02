@@ -296,7 +296,7 @@ test('an administrator keeps a schedule and looks after the system', async ({ pa
 
   await page.getByRole('navigation').getByRole('link', { name: 'System' }).click();
   await expect(page.getByRole('region', { name: 'fake' })).toContainText('Works');
-  for (const [tab, text] of [['Agents', 'Calls today'], ['External sources', 'schema-catalog'], ['State', 'Active schedules'], ['Commands', 'schedule.delete'], ['Access', 'local-viewer']] as const) {
+  for (const [tab, text] of [['Agents', 'Calls today'], ['Settings', 'Limits of one audit'], ['Messages', 'Messages to other systems'], ['Results of tools', 'static analysis tools'], ['External sources', 'schema-catalog'], ['State', 'Active schedules'], ['Commands', 'schedule.delete'], ['Access', 'local-viewer']] as const) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tabpanel', { name: tab }).getByText(text).first()).toBeVisible();
     await look(page, `system-${tab.toLowerCase().replaceAll(' ', '-')}`);

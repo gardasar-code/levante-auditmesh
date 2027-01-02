@@ -1,6 +1,7 @@
 'use client';
 
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
@@ -11,7 +12,8 @@ import { Disclosure } from '@/components/design/Disclosure';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
-import { useGetEvidence } from '@/lib/generated/api';
+import { getGetArtifactUrl, useGetEvidence } from '@/lib/generated/api';
+import type { Place } from '@/lib/generated/model';
 import { groupPlaces, type CitedPlace } from '@/lib/places';
 import { ApiError } from '@/lib/request';
 
@@ -27,19 +29,28 @@ export function Evidence({ workspace, finding, artifact }: Readonly<{ workspace:
         <Typography>{t('finding.evidenceMissing')}</Typography>
       ) : (
         <QueryState query={evidence}>
-          {(file) => {
-            const places = groupPlaces(file.places);
-            return (
-              <Box sx={{ display: 'grid', gap: 4, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: places.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' } }}>
-                {places.map((item) => (
-                  <PlaceCard key={JSON.stringify(item.place.anchor)} cited={item} />
-                ))}
-              </Box>
-            );
-          }}
+          {(file) => (
+            <>
+              <Places places={file.places} />
+              <Button component="a" href={getGetArtifactUrl(workspace, artifact)} download={`evidence-${finding}.json`} variant="outlined" sx={{ alignSelf: 'start' }}>
+                {t('finding.evidenceFile')}
+              </Button>
+            </>
+          )}
         </QueryState>
       )}
     </Section>
+  );
+}
+
+export function Places({ places }: Readonly<{ places: readonly Place[] }>) {
+  const shown = groupPlaces(places);
+  return (
+    <Box sx={{ display: 'grid', gap: 4, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: shown.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' } }}>
+      {shown.map((item) => (
+        <PlaceCard key={JSON.stringify(item.place.anchor)} cited={item} />
+      ))}
+    </Box>
   );
 }
 

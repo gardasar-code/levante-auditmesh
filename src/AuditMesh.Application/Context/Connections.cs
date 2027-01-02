@@ -29,6 +29,8 @@ public sealed record SuspendConnection(string IdempotencyKey, WorkspaceId Worksp
 
     public string Subject => $"{Workspace}/{Server}";
 
+    public string? Detail => Suspended ? "suspended" : "continued";
+
     public void Authorize(AccessContext access) => access.DemandWholeWorkspace(AccessRight.Administer, Workspace);
 }
 

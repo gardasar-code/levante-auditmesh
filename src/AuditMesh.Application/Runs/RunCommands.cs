@@ -44,6 +44,8 @@ public sealed record StartRun : IApprovable
 
     public string Subject => ScheduleId is null ? Workspace.Value : $"{Workspace}/{ScheduleId}";
 
+    public string? Detail => Trail.Label(Mode);
+
     public void Authorize(AccessContext access)
     {
         if (Repositories.Count > 0)
@@ -111,10 +113,15 @@ public sealed record PauseSchedule(string IdempotencyKey, WorkspaceId Workspace,
 
     public string Subject => $"{Workspace}/{ScheduleId}";
 
+    public string? Detail => Paused ? "paused" : "continued";
+
     public void Authorize(AccessContext access) => access.DemandWholeWorkspace(AccessRight.ManageSchedules, Workspace);
 }
 
-public sealed record RunReference(Guid Id, RunStatus Status);
+public sealed record RunReference(Guid Id, RunStatus Status) : ICommandResult
+{
+    Guid ICommandResult.Reference => Id;
+}
 
 public sealed record ScheduleState(string Id, bool Paused, long Version);
 

@@ -47,6 +47,8 @@ internal static class AuditEndpoints
         var workspace = api.MapGroup("/workspaces/{workspace}");
         workspace.MapGet("/", static (WorkspaceId workspace, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetWorkspaceAsync(access, workspace, ct))
             .WithName("getWorkspace").WithTags("Workspaces");
+        workspace.MapGet("/settings", static (WorkspaceId workspace, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetSettingsAsync(access, workspace, ct))
+            .WithName("getWorkspaceSettings").WithTags("Workspaces").WithSummary("The settings the next audit uses, with all defaults. Without addresses and names of credentials.");
         workspace.MapGet("/overview", static (
                 WorkspaceId workspace, [Description("Length of the period, 1 to 365, 30 by default.")] int? days, AccessContext access, OverviewQueries queries, CancellationToken ct) =>
                 queries.GetAsync(access, workspace, days, ct))
@@ -139,6 +141,10 @@ internal static class AuditEndpoints
                 AccessContext access, AuditQueries queries, CancellationToken ct) =>
                 queries.ListStatementsAsync(access, workspace, id, status?.Value, PageRequest.Create(cursor, limit), ct))
             .WithName("listStatements").WithSummary("What the agents said and what the independent check made of it. Only confirmed statements are findings.");
+        runs.MapGet("/{id:guid}/statements/{statement:guid}/evidence", static (
+                WorkspaceId workspace, Guid id, Guid statement, AccessContext access, AuditQueries queries, CancellationToken ct) =>
+                queries.GetStatementEvidenceAsync(access, workspace, id, statement, ct))
+            .WithName("getStatementEvidence").WithSummary("The code the check of a statement has looked at, also when it could not decide.");
         runs.MapGet("/{id:guid}/coverage", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetCoverageAsync(access, workspace, id, ct))
             .WithName("getCoverage");
         runs.MapGet("/{id:guid}/context", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetContextAsync(access, workspace, id, ct))

@@ -89,9 +89,22 @@ public sealed record DependencyState(int PausedAgents, int FailingServers, int S
 /// <param name="Command">The exact name, for example run.start.</param>
 /// <param name="Channel">Where it came from.</param>
 /// <param name="Outcome">Whether it was allowed.</param>
-public sealed record TrailFilter(string? Actor = null, string? Command = null, AccessChannel? Channel = null, AuditOutcome? Outcome = null);
+/// <param name="From">Not before this moment.</param>
+/// <param name="To">Before this moment.</param>
+public sealed record TrailFilter(
+    string? Actor = null, string? Command = null, AccessChannel? Channel = null, AuditOutcome? Outcome = null, DateTimeOffset? From = null, DateTimeOffset? To = null);
 
-public sealed record TrailEntry(long Id, DateTimeOffset At, string Actor, AccessChannel Channel, string Command, string Subject, AuditOutcome Outcome);
+/// <param name="Id">The order.</param>
+/// <param name="At">When.</param>
+/// <param name="Actor">Who.</param>
+/// <param name="Channel">Where it came from.</param>
+/// <param name="Command">For example run.start.</param>
+/// <param name="Subject">Workspace, then the id of the object.</param>
+/// <param name="Outcome">Whether it was allowed.</param>
+/// <param name="Detail">What was asked for, for example the new status of a finding. Null: the command says everything, or the entry is older.</param>
+/// <param name="Reference">What came out of it: the audit that was started, the plan, or the finding of a repair.</param>
+public sealed record TrailEntry(
+    long Id, DateTimeOffset At, string Actor, AccessChannel Channel, string Command, string Subject, AuditOutcome Outcome, string? Detail = null, Guid? Reference = null);
 
 public interface ISystemReader
 {
