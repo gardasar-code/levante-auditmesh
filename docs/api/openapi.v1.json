@@ -9840,6 +9840,28 @@
         },
         "additionalProperties": false
       },
+      "RemainingFindings": {
+        "required": [
+          "count",
+          "first"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "All of them.",
+            "format": "int32"
+          },
+          "first": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingView"
+            },
+            "description": "The most severe ones, as they are now. Not more than int RemainingFindings.Limit."
+          }
+        },
+        "additionalProperties": false
+      },
       "ReportArtifact": {
         "required": [
           "sha256",
@@ -10211,6 +10233,7 @@
           "baseOpen",
           "open",
           "findings",
+          "remaining",
           "links"
         ],
         "type": "object",
@@ -10261,6 +10284,10 @@
               "$ref": "#/components/schemas/ChangedFinding"
             },
             "description": "Findings whose state differs. People and other audits between the two can be the reason too."
+          },
+          "remaining": {
+            "description": "Findings that were open in the same way when both audits ended. The later one did not have to look at them again.",
+            "$ref": "#/components/schemas/RemainingFindings"
           },
           "links": {
             "oneOf": [

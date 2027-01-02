@@ -84,6 +84,9 @@ public sealed record RunComparison
     /// <summary>Findings whose state differs. People and other audits between the two can be the reason too.</summary>
     public required IReadOnlyList<ChangedFinding> Findings { get; init; }
 
+    /// <summary>Findings that were open in the same way when both audits ended. The later one did not have to look at them again.</summary>
+    public required RemainingFindings Remaining { get; init; }
+
     /// <summary>Null: one of the audits ended before it had read the links.</summary>
     public required LinkChanges? Links { get; init; }
 }
@@ -94,6 +97,13 @@ public sealed record ComparedRepository(RepositoryId Repository, CommitSha? Base
 /// <param name="Before">When the first audit ended. Null: it was not known.</param>
 /// <param name="After">When the second one ended.</param>
 public sealed record ChangedFinding(FindingView Finding, FindingStatus? Before, FindingStatus After);
+
+/// <param name="Count">All of them.</param>
+/// <param name="First">The most severe ones, as they are now. Not more than <see cref="Limit"/>.</param>
+public sealed record RemainingFindings(int Count, IReadOnlyList<FindingView> First)
+{
+    public const int Limit = 50;
+}
 
 /// <param name="Added">Only in the second audit.</param>
 /// <param name="Removed">Only in the first one.</param>

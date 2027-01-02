@@ -55,6 +55,28 @@ public static class ComparisonReport
             Line();
         }
 
+        var remaining = comparison.Remaining;
+        Line($"## Still open findings: {remaining.Count}");
+        Line();
+        if (remaining.Count > 0)
+        {
+            Line("The second audit did not have to look at them again.");
+            Line();
+            Line("| Finding | Severity | Last checked |");
+            Line("|---|---|---|");
+            foreach (var finding in remaining.First)
+            {
+                Line($"| {Escape(finding.Title)} `{finding.Id}` | {MarkdownReport.Name(finding.Severity)} | {MarkdownReport.Time(finding.LastVerifiedAt)} |");
+            }
+
+            Line();
+            if (remaining.Count > remaining.First.Count)
+            {
+                Line($"{remaining.Count - remaining.First.Count} more are not listed.");
+                Line();
+            }
+        }
+
         Line("## Links between repositories");
         Line();
         if (comparison.Links is not { } links)

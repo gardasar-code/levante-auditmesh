@@ -7,6 +7,7 @@
 import type { ChangedFinding } from './changedFinding';
 import type { ComparedRepository } from './comparedRepository';
 import type { LinkChanges } from './linkChanges';
+import type { RemainingFindings } from './remainingFindings';
 import type { RunView } from './runView';
 import type { UnitCounts } from './unitCounts';
 
@@ -27,5 +28,7 @@ export interface RunComparison {
   open: number;
   /** Findings whose state differs. People and other audits between the two can be the reason too. */
   findings: ChangedFinding[];
+  /** Findings that were open in the same way when both audits ended. The later one did not have to look at them again. */
+  remaining: RemainingFindings;
   links: null | LinkChanges;
 }

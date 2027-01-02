@@ -94,6 +94,17 @@ test('an audit without links and changes says so', async () => {
   expect(screen.getByText(/before it had read the links/)).toBeInTheDocument();
 });
 
+test('findings that stayed open are named, and the rest is counted', async () => {
+  address.query = 'tab=compare&base=run-0';
+  const old = data.finding({ id: 'finding-3', title: 'An old one' }).finding;
+  runApi({ [`GET ${w}/runs`]: { body: { items: [], nextCursor: null } }, [`GET ${w}/runs/run-1/comparison/run-0`]: { body: data.comparison({ remaining: { count: 51, first: [old] } }) } });
+  show(<RunScreen workspace="shop" run="run-1" />);
+
+  expect(await screen.findByRole('link', { name: 'An old one' })).toHaveAttribute('href', '/w/shop/findings/finding-3');
+  expect(screen.getByRole('heading', { name: 'Findings still open: 51' })).toBeInTheDocument();
+  expect(screen.getByText('The most severe ones are shown: 1.')).toBeInTheDocument();
+});
+
 test('a running audit is not compared', async () => {
   address.query = 'tab=compare';
   runApi({ [`GET ${w}/runs`]: { body: { items: [], nextCursor: null } } }, { status: 'running', finishedAt: null });

@@ -93,13 +93,18 @@ public sealed class HistoryTests(PostgresFixture postgres) : IAsyncLifetime
         var changed = Assert.Single(comparison.Findings);
         Assert.Equal((finding.Id, FindingStatus.Open, FindingStatus.FalsePositive), (changed.Finding.Id, changed.Before, changed.After));
         Assert.Equal(comparison.BaseOpen - 1, comparison.Open);
+        // What did not change is named too, without the finding a person has judged.
+        Assert.Equal((comparison.Open, comparison.Open), (comparison.Remaining.Count, comparison.Remaining.First.Count));
+        Assert.DoesNotContain(comparison.Remaining.First, item => item.Id == finding.Id);
         Assert.Empty(comparison.Links!.Added);
         Assert.Empty(comparison.Links.Removed);
         Assert.True(comparison.Links.NotCompared > 0);
 
         using var report = await client.GetAsync($"{AuditHost.Runs}/{after}/comparison/{before}/report", Ct);
         Assert.Equal(("text/markdown", "attachment"), (report.Content.Headers.ContentType!.MediaType, report.Content.Headers.ContentDisposition!.DispositionType));
-        Assert.Contains("## Changed findings: 1\n", await report.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        var markdown = await report.Content.ReadAsStringAsync(Ct);
+        Assert.Contains("## Changed findings: 1\n", markdown, StringComparison.Ordinal);
+        Assert.Contains($"## Still open findings: {comparison.Open}\n", markdown, StringComparison.Ordinal);
 
         // The wrong order, and a caller who does not see all of the first audit.
         using var reversed = await client.GetAsync($"{AuditHost.Runs}/{before}/comparison/{after}", Ct);
