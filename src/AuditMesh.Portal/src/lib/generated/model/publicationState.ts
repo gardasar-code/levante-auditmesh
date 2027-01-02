@@ -13,4 +13,5 @@ export const PublicationState = {
   expired: 'expired',
   approved: 'approved',
   refused: 'refused',
+  empty: 'empty',
 } as const;

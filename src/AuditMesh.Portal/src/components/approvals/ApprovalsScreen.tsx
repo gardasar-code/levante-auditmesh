@@ -16,6 +16,7 @@ import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
+import { useResult } from '@/components/design/useResult';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { decideApproval, useListApprovals } from '@/lib/generated/api';
 import type { ApprovalView } from '@/lib/generated/model';
@@ -32,8 +33,11 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
   const { params, change } = useQueryParams();
   const all = params.get('show') === 'all';
   const requests = useListApprovals(workspace, { waiting: !all, cursor: params.get('cursor') ?? undefined, limit: 50 }, { query: { refetchInterval: interval } });
+  const { result: outcome, tell } = useResult();
   const decide = useMutation({
     mutationFn: ({ id, approved }: { id: string; approved: boolean }) => decideApproval(workspace, id, { approved }, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
+    onSuccess: (_, { approved }) => tell(t(approved ? 'approvals.approvedNow' : 'approvals.refusedNow')),
+    onError: () => tell(null),
     onSettled: () => client.invalidateQueries(),
   });
 
@@ -52,7 +56,7 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
     ) : null;
   };
   const actions = (item: ApprovalView) => (
-    <Stack direction="row" sx={{ gap: 2 }}>
+    <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap', '& button': { whiteSpace: 'nowrap', overflowWrap: 'normal' } }}>
       {[true, false].map((approved) => (
         <Button
           key={String(approved)} size="small" variant={approved ? 'outlined' : 'text'} color={approved ? 'primary' : 'inherit'}
@@ -76,6 +80,7 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
         id="show" label={t('approvals.show')} value={all ? 'all' : ''} onChange={(value) => change({ show: value, cursor: null })}
         options={[['', t('approvals.waiting')], ['all', t('common.all')]]}
       />
+      {outcome}
       {decide.error ? <ErrorMessage error={decide.error} /> : null}
       <QueryState query={requests}>
         {(page) => (

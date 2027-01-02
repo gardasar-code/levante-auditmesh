@@ -474,6 +474,33 @@ test.each([[false, 'No, from reading the code', 1], [true, 'Yes, by a test', 0]]
   expect(screen.queryAllByText(/No test reproduced this defect/)).toHaveLength(warnings);
 });
 
+test.each([['defect', 'A person confirmed the defect', 'It is a defect: write another reason'], ['reopened', 'Opened again by a person', 'It is a defect and has to be repaired']] as const)('an open finding says what a person decided: %s', async (kind, words, next) => {
+  const details = data.finding({ decision: { actor: 'rita', at: data.at, kind } });
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: { ...details, confirmedBy: 'run-1', history: [...details.history, { version: 2, at: data.at, actor: 'rita', status: 'open', reason: 'Ours.', runId: null, expiresAt: null, decision: kind }] } } });
+  show(findingScreen, { role: 'reviewer' });
+  expect(await screen.findAllByText(new RegExp(words))).toHaveLength(2);
+  expect(screen.getByRole('radio', { name: next })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'The audit that confirmed it last' })).toHaveAttribute('href', '/w/shop/runs/run-1');
+});
+
+test('a decided finding says why it cannot be repaired now', async () => {
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ status: 'acceptedRisk' }) } });
+  show(findingScreen, { role: 'operator' });
+  expect(await screen.findByText(/open it again first/)).toBeInTheDocument();
+});
+
+test('a plan that waits is named, and no second one is offered', async () => {
+  const target = { id: 'tracker', kind: 'gitHub', enabled: true, destination: 'team/orders', repositories: ['orders-api', 'orders-web'], minSeverity: 'low', labels: [] };
+  const calls = findingApi({
+    [`GET ${w}/publish-targets`]: { body: [target] },
+    [`GET ${w}/publications`]: { body: { items: [{ id: 'p1', target: 'tracker', destination: 'team/orders', state: 'planned', issues: 1, createdBy: 'a', createdAt: data.at, approvedBy: null, approvedAt: null }], nextCursor: null } },
+  });
+  show(findingScreen, { role: 'reviewer' });
+  expect(await screen.findByRole('link', { name: 'A plan for team/orders waits for approval already' })).toHaveAttribute('href', '/w/shop/publications/p1');
+  expect(screen.queryByRole('button', { name: /plan for tracker/i })).not.toBeInTheDocument();
+  expect(calls.some((call) => call.path.includes('finding=finding-1'))).toBe(true);
+});
+
 test('a decision needs a choice and a reason and names the version it was made for', async () => {
   const calls = findingApi({ [`POST ${w}/findings/finding-1/triage`]: { body: data.finding({ status: 'acceptedRisk', version: 8 }).finding } });
   const user = show(findingScreen, { role: 'reviewer' });
@@ -785,6 +812,23 @@ test('the overview begins with what needs a person, and only with that', async (
   expect(await screen.findByText('There was no audit in this period.')).toBeInTheDocument();
   expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
   expect(calls.some((call) => call.path.includes('system/state') || call.path.includes('approvals'))).toBe(false);
+});
+
+test('the overview says when nothing waits, and does not say it when it could not ask', async () => {
+  const api = {
+    [`GET ${w}/overview`]: { body: data.overview({ runs: [] }) }, [`GET ${w}`]: { body: data.workspace },
+    // Switched off on purpose, and no audit begins with it.
+    'GET /api/v1/providers': { body: [{ id: 'claude', enabled: false, available: false, pause: null }] },
+  };
+  stubApi(api);
+  show(<OverviewScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText('Nothing waits for your decision.')).toBeInTheDocument();
+  cleanup();
+
+  stubApi({ ...api, 'GET /api/v1/providers': { status: 503 } });
+  show(<OverviewScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
+  expect(screen.queryByText('Nothing waits for your decision.')).not.toBeInTheDocument();
 });
 
 test('filters of the audits live in the address', async () => {

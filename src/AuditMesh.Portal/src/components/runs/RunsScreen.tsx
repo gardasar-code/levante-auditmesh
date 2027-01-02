@@ -90,7 +90,7 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   { title: t('runs.status'), cell: (run) => <StatusChip kind="run" value={run.status} /> },
                   { title: t('runs.checked'), numeric: true, cell: (run) => (run.results && run.repair === null ? t('run.stageCount', { done: run.results.checked, total: run.results.units }) : null) },
                   { title: t('runs.findings'), numeric: true, cell: (run) => (run.results?.findings ?? (run.proposal === null ? null : t('runs.inReport'))) },
-                  { title: t('runs.mode'), cell: (run) => t(`mode.${run.mode}`) },
+                  { title: t('runs.mode'), cell: (run) => (run.repair === null ? t(`mode.${run.mode}`) : t('runs.repair')) },
                   { title: t('runs.repositories'), cell: (run) => run.repositories.join(', ') },
                   { title: t('runs.by'), cell: (run) => startedBy(run, t) },
                 ]}

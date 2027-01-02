@@ -407,6 +407,9 @@ test('a person reads a request of a program and decides', async () => {
   await user.click(screen.getByRole('button', { name: 'Approve: Start an audit, editor, number r1' }));
   await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: true }));
   expect(sent(calls, 'POST')[0]?.headers.get('idempotency-key')).toBeTruthy();
+  // The button goes away with the request, so the focus goes to what happened.
+  const message = await screen.findByText(/It is done when the program repeats its request/);
+  await waitFor(() => expect(message.closest('[tabindex="-1"]')).toHaveFocus());
 });
 
 test('a used request leads to what it has made', async () => {

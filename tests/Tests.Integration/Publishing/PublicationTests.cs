@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
 using Levante.AuditMesh.Application.Publishing;
+using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
@@ -59,7 +60,10 @@ public sealed class PublicationTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.All(await DeliveriesAsync(plan), static item => Assert.Equal((DeliveryStatus.Sent, true), (item.Status, item.Url is not null)));
         // Nothing has changed, so there is nothing to say again. A newer audit alone changes nothing either.
         await _pipeline.RunAsync(Ct);
-        Assert.Empty((await PrepareAsync()).Issues);
+        var empty = await PrepareAsync();
+        Assert.Empty(empty.Issues);
+        // It waits for nobody.
+        Assert.Equal(PublicationState.Empty, empty.State);
         var skipped = Assert.Single((await PrepareAsync(plan.Issues[0].FindingId)).Skipped);
         Assert.Contains("Nothing has changed", skipped.Reason, StringComparison.Ordinal);
     }
@@ -124,6 +128,25 @@ public sealed class PublicationTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(plan.Issues.Count, _tracker.Issues.Count);
         Assert.Equal(1, _tracker.MostAtOnce);
+    }
+
+    [Fact]
+    public async Task Should_Not_Approve_A_New_Issue_When_Another_Plan_Has_Made_It()
+    {
+        var first = await PrepareAsync();
+        var finding = first.Issues[0].FindingId;
+        var second = await PrepareAsync(finding);
+        await ApproveAsync(first);
+        await SendAllAsync();
+
+        var refused = await Assert.ThrowsAsync<InvalidCommandException>(() => ApproveAsync(second));
+
+        Assert.Contains("got an issue after this plan", refused.Message, StringComparison.Ordinal);
+        var store = await _pipeline.DoAsync<IPublicationStore, IReadOnlyList<Publication>>(
+            (item, ct) => item.ListAsync(TestData.Shop, null, finding, PageRequest.Create(null, null), ct), Ct);
+        Assert.Equal([second.Id, first.Id], store.Select(static item => item.Id));
+        Assert.Empty(await _pipeline.DoAsync<IPublicationStore, IReadOnlyList<Publication>>(
+            (item, ct) => item.ListAsync(TestData.Shop, null, Guid.NewGuid(), PageRequest.Create(null, null), ct), Ct));
     }
 
     [Fact]

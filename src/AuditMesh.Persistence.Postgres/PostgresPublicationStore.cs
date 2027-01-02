@@ -13,12 +13,13 @@ internal sealed class PostgresPublicationStore(AuditMeshDbContext database, Time
     public Task<Publication?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct) =>
         database.Publications.FirstOrDefaultAsync(row => row.Workspace == workspace && row.Id == id, ct);
 
-    public async Task<IReadOnlyList<Publication>> ListAsync(WorkspaceId workspace, IReadOnlySet<RepositoryId>? visible, PageRequest page, CancellationToken ct)
+    public async Task<IReadOnlyList<Publication>> ListAsync(WorkspaceId workspace, IReadOnlySet<RepositoryId>? visible, Guid? finding, PageRequest page, CancellationToken ct)
     {
         var after = page.AfterId;
         return await database.Publications.Where(row => row.Workspace == workspace)
             .If(visible is not null, row => row.Repositories.All(id => visible!.Contains(id)))
             .If(after is not null, row => row.Id < after)
+            .If(finding is not null, row => EF.Functions.JsonContains(row.Content, $$"""{"issues":[{"findingId":"{{finding}}"}]}"""))
             .OrderByDescending(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
     }
 

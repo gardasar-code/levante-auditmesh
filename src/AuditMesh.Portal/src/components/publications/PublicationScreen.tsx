@@ -26,6 +26,7 @@ import { ReasonDialog } from '@/components/design/ReasonDialog';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
+import { useResult } from '@/components/design/useResult';
 import { useCaller } from '@/components/shell/CallerContext';
 import { isPage } from '@/lib/address';
 import { approvePublication, refusePublication, retryDelivery, useGetPublication } from '@/lib/generated/api';
@@ -43,6 +44,7 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
   const { t } = useTranslation();
   const caller = useCaller();
   const [asking, setAsking] = useState<'approve' | 'refuse' | null>(null);
+  const { result, tell } = useResult();
   const canApprove = publication.state === 'planned' && publication.issues.length > 0 && canAdminister(caller.role);
 
   return (
@@ -63,6 +65,7 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
             ...(publication.refusedBy ? [[t('publications.refusedBy'), publication.refusedBy] as const, [t('triage.reason'), publication.refusalReason] as const] : []),
           ]}
         />
+        {result}
         {publication.state === 'planned' ? <Alert severity="info">{t(canApprove ? 'publications.read' : 'publications.needsAdmin')}</Alert> : null}
         {publication.remaining > 0 ? <Typography>{t('publications.remaining', { count: publication.remaining })}</Typography> : null}
         <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
@@ -105,18 +108,18 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
           </Paper>
         ))}
       </Section>
-      {asking === 'approve' ? <ApproveDialog workspace={workspace} publication={publication} onClose={() => setAsking(null)} /> : null}
+      {asking === 'approve' ? <ApproveDialog workspace={workspace} publication={publication} onDone={() => tell(t('publications.approvedNow'))} onClose={() => setAsking(null)} /> : null}
       {asking === 'refuse' ? (
         <ReasonDialog
           title={t('publications.refuseTitle')} text={t('publications.refuseText')} confirm={t('publications.confirmRefuse')}
-          act={(reason, key) => refusePublication(workspace, publication.id, { reason }, { headers: { 'Idempotency-Key': key } })} onClose={() => setAsking(null)}
+          act={(reason, key) => refusePublication(workspace, publication.id, { reason }, { headers: { 'Idempotency-Key': key } })} onDone={() => tell(t('publications.refusedNow'))} onClose={() => setAsking(null)}
         />
       ) : null}
     </Stack>
   );
 }
 
-function ApproveDialog({ workspace, publication, onClose }: Readonly<{ workspace: string; publication: PublicationView; onClose: () => void }>) {
+function ApproveDialog({ workspace, publication, onDone, onClose }: Readonly<{ workspace: string; publication: PublicationView; onDone: () => void; onClose: () => void }>) {
   const { t } = useTranslation();
   const client = useQueryClient();
   // The same key for a second click: the approval counts once.
@@ -126,6 +129,7 @@ function ApproveDialog({ workspace, publication, onClose }: Readonly<{ workspace
     onSuccess: async () => {
       await client.invalidateQueries();
       onClose();
+      onDone();
     },
   });
 

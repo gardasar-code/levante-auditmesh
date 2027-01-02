@@ -28,8 +28,9 @@ internal static class PublicationEndpoints
 
         var publications = workspace.MapGroup("/publications").WithTags("Publications");
         publications.MapGet("/", static (
-                WorkspaceId workspace, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, Publications commands, CancellationToken ct) =>
-                commands.ListAsync(access, workspace, PageRequest.Create(cursor, limit), ct))
+                WorkspaceId workspace, [Description("Only plans with an issue for this finding.")] Guid? finding, [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit,
+                AccessContext access, Publications commands, CancellationToken ct) =>
+                commands.ListAsync(access, workspace, finding, PageRequest.Create(cursor, limit), ct))
             .WithName("listPublications").WithSummary("The newest first.");
         publications.MapPost("/", static (
                 WorkspaceId workspace, PreparePublicationRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,

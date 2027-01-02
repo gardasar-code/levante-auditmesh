@@ -79,6 +79,8 @@ export const theme = createTheme({
       },
     },
     MuiButtonBase: { defaultProps: { disableRipple: true }, styleOverrides: { root: focus(2) } },
+    // Arrows say that there are more tabs, on a phone too.
+    MuiTabs: { defaultProps: { allowScrollButtonsMobile: true } },
     // Their container cuts off what is outside.
     MuiTab: { styleOverrides: { root: focus(-2) } },
     MuiListItemButton: { styleOverrides: { root: focus(-2) } },

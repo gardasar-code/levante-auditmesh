@@ -163,6 +163,13 @@ public sealed class Publications(
                 throw new InvalidCommandException("Another publication of the same findings has not ended yet.");
             }
 
+            // A person approved that new issues appear, so none may have appeared since.
+            var known = (await store.ListIssuesAsync(request.Workspace, publication.Destination, token)).Where(static item => !item.Missing).Select(static item => item.FindingId).ToHashSet();
+            if (content.Issues.Any(item => item.Action == IssueAction.Create && known.Contains(item.FindingId)))
+            {
+                throw new InvalidCommandException("One of the findings got an issue after this plan was made. Prepare another one.");
+            }
+
             var approved = publication with { Status = PublicationStatus.Approved, ApprovedBy = access.Actor, ApprovedAt = now };
             Delivery[] deliveries =
             [
@@ -235,11 +242,11 @@ public sealed class Publications(
         },
         ct);
 
-    public async Task<Page<PublicationSummary>> ListAsync(AccessContext access, WorkspaceId workspace, PageRequest page, CancellationToken ct)
+    public async Task<Page<PublicationSummary>> ListAsync(AccessContext access, WorkspaceId workspace, Guid? finding, PageRequest page, CancellationToken ct)
     {
         access.Demand(AccessRight.Read, workspace);
         var now = time.GetUtcNow();
-        return page.Cut(await store.ListAsync(workspace, access.VisibleRepositories(workspace), page, ct), static item => item.Id.ToString())
+        return page.Cut(await store.ListAsync(workspace, access.VisibleRepositories(workspace), finding, page, ct), static item => item.Id.ToString())
             .Select(item => PublicationSummary.From(item, now));
     }
 

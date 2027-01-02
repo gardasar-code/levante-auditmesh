@@ -38,10 +38,13 @@ public interface IFindingStore
     /// <summary>The last time a finished run looked at the known finding, unless a later one confirmed it.</summary>
     Task<(Candidate Check, DateTimeOffset At)?> FindLastCheckAsync(Guid findingId, CancellationToken ct);
 
+    /// <summary>The last audit that confirmed the finding.</summary>
+    Task<Guid> FindConfirmingRunAsync(Guid findingId, CancellationToken ct);
+
     Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct);
 
     /// <summary>The events of people that made the current state. A finding whose state comes from a check is not in the answer.</summary>
-    Task<IReadOnlyDictionary<Guid, FindingEvent>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct);
+    Task<IReadOnlyDictionary<Guid, (FindingEvent Event, FindingStatus? Before)>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct);
 
     Task AddAsync(Finding finding, FindingEvent created, CancellationToken ct);
 

@@ -6,6 +6,8 @@
  */
 
 export type ListPublicationsParams = {
+  /** Only plans with an issue for this finding. */
+  finding?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

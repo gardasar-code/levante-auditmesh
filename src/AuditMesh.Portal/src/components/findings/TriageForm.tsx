@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Section } from '@/components/design/Section';
+import { useResult } from '@/components/design/useResult';
 import { triageFinding } from '@/lib/generated/api';
 import type { FindingEventView, FindingView } from '@/lib/generated/model';
 import { ApiError } from '@/lib/request';
@@ -39,12 +40,13 @@ export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: s
   const [until, setUntil] = useState('');
   const [refusedDay, setRefusedDay] = useState('');
   const [checked, setChecked] = useState(false);
+  const { result, tell } = useResult();
   // A risk that is accepted already can get another end or reason. An open finding stays open when a person agrees with it.
   const offered = decisions.filter((item) => item !== finding.status || hasEnd(item) || item === 'open');
   const unsettled = finding.status === 'open' || finding.status === 'regressed';
   const nameOf = (item: Decision) => {
     if (item === 'open' && unsettled) {
-      return t(finding.decision ? 'triage.again' : 'triage.agree');
+      return t(finding.decision?.kind === 'defect' ? 'triage.againDefect' : 'triage.agree');
     }
 
     return t(item === finding.status ? 'triage.again' : `triage.options.${item}`);
@@ -60,13 +62,15 @@ export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: s
         { status, reason: reason.trim(), expectedVersion: finding.version, expiresAt: hasEnd(status) && until ? endOfDay(until) : null },
         { headers: { 'Idempotency-Key': crypto.randomUUID() } },
       ),
-    onSuccess: ({ version }) => {
+    onSuccess: ({ version }, status) => {
+      tell(t('triage.saved', { decision: nameOf(status) }));
       setSeen(version);
       setChosen(null);
       setReason('');
       setUntil('');
       setChecked(false);
     },
+    onError: () => tell(null),
     // After a conflict the new state is shown too, next to what was written.
     onSettled: () => client.invalidateQueries(),
   });
@@ -76,6 +80,7 @@ export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: s
   return (
     <Section title={t('triage.title')}>
       <Typography color="textSecondary">{t('triage.help')}</Typography>
+      {result}
       <Stack
         component="form"
         noValidate

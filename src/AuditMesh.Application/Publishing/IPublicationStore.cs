@@ -12,7 +12,7 @@ public interface IPublicationStore
     Task<Publication?> FindAsync(WorkspaceId workspace, Guid id, CancellationToken ct);
 
     /// <summary>The newest first. Only what speaks about visible repositories.</summary>
-    Task<IReadOnlyList<Publication>> ListAsync(WorkspaceId workspace, IReadOnlySet<RepositoryId>? visible, PageRequest page, CancellationToken ct);
+    Task<IReadOnlyList<Publication>> ListAsync(WorkspaceId workspace, IReadOnlySet<RepositoryId>? visible, Guid? finding, PageRequest page, CancellationToken ct);
 
     Task AddAsync(Publication publication, CancellationToken ct);
 

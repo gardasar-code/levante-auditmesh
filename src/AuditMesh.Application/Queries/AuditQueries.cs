@@ -277,7 +277,7 @@ public sealed class AuditQueries(
         var decisions = await findings.ListDecisionsAsync(ids, ct);
         return found.Select(item => (details.TryGetValue(item.Id, out var last) ? FindingView.From(item, last) : FindingView.From(item)) with
         {
-            Decision = DecisionView.From(decisions.GetValueOrDefault(item.Id)),
+            Decision = decisions.TryGetValue(item.Id, out var decision) ? DecisionView.From(decision.Event, decision.Before) : null,
         });
     }
 
@@ -289,10 +289,15 @@ public sealed class AuditQueries(
         var details = await findings.GetLastDetailsAsync(id, ct);
         var events = await findings.ListEventsAsync(id, ct);
         return new FindingDetails(
-            FindingView.From(finding, details) with { Decision = DecisionView.From(events.LastOrDefault(item => item.Version == finding.Version)) },
+            FindingView.From(finding, details) with { Decision = DecisionView.From(events.LastOrDefault(item => item.Version == finding.Version), events.LastOrDefault(item => item.Version < finding.Version)?.Status) },
             StatementView.From(details),
-            [.. events.Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt, item.Resolution))],
-            LastCheckView.From(await findings.FindLastCheckAsync(id, ct)));
+            [
+                .. events.Select((item, index) => new FindingEventView(
+                    item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt, item.Resolution,
+                    index == 0 ? null : DecisionView.KindOf(item, events[index - 1].Status))),
+            ],
+            LastCheckView.From(await findings.FindLastCheckAsync(id, ct)),
+            await findings.FindConfirmingRunAsync(id, ct));
     }
 
     /// <summary>Lines of source without credentials, as the last confirmation saw them.</summary>

@@ -29,6 +29,7 @@ has exactly as many items. A person with rights for some repositories gets numbe
   nothing.
 - **Repositories** shows the last audit of each one, its commit, units with a result and files that were not analyzed. "No audit to see"
   can also mean that an audit exists that includes a repository hidden from you.
+- When nothing waits for you, the page says so. When a part could not be asked, it says that instead.
 - "Nobody has decided yet" counts open findings without a decision of a person, and leads to them.
 - An audit that was stopped or failed changes nothing about what the one before it checked. It is named next to that one.
 - Links are known only from an audit of several repositories, so "Show" leads to the last one of those.
@@ -45,7 +46,7 @@ same content apart, and a used one leads to what it has made.
 
 Findings become [issues in a tracker](publishing.md). A reviewer makes a plan, an administrator reads every text and sends exactly these. The page
 then shows what arrived, with links to the issues, and why something did not. "Do not send" drops a plan with a reason. The overview tells
-administrators how many plans wait.
+administrators how many plans wait. A finding names the plan that waits for it and offers no second one.
 
 ## Trends
 

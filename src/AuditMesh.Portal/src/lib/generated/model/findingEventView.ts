@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { DecisionKind } from './decisionKind';
 import type { FindingStatus } from './findingStatus';
 import type { Resolution } from './resolution';
 
@@ -19,4 +20,5 @@ export interface FindingEventView {
   /** @nullable */
   expiresAt: string | null;
   resolution?: null | Resolution;
+  decision?: null | DecisionKind;
 }

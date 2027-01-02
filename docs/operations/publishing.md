@@ -52,6 +52,7 @@ Everything below is also in the portal under "Publications" and on the page of a
    `findings` to choose them yourself. Reviewers can do it.
 2. **Approve.** Read the texts, then `POST /publications/{id}/approve` with the `contentHash` of the plan. Only administrators can do it, within
    24 hours. Whoever can plan can also drop a waiting plan: `/refuse` with a `reason`. Nothing is sent, and the findings are free for another plan.
+   A plan that would create an issue is refused when the finding got one in the meantime. A plan without issues is `empty` and waits for nobody.
 3. **Look.** `GET /publications/{id}` shows every delivery, and the link of its issue once there is one.
 
 | Delivery | Meaning |
