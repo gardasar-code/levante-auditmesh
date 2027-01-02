@@ -632,6 +632,24 @@
             }
           },
           {
+            "name": "from",
+            "in": "query",
+            "description": "Not before this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Before this moment.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "nextCursor of the previous page.",
@@ -726,6 +744,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/settings": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "The settings the next audit uses, with all defaults. Without addresses and names of credentials.",
+        "operationId": "getWorkspaceSettings",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
                 }
               }
             }
@@ -4856,6 +4945,95 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/runs/{id}/statements/{statement}/evidence": {
+      "get": {
+        "tags": [
+          "Runs"
+        ],
+        "summary": "The code the check of a statement has looked at, also when it could not decide.",
+        "operationId": "getStatementEvidence",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "statement",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/runs/{id}/coverage": {
       "get": {
         "tags": [
@@ -6539,6 +6717,37 @@
         },
         "additionalProperties": false,
         "description": "An alert from the look that saw it first to the look that did not see it any more."
+      },
+      "AlertSourceSettings": {
+        "required": [
+          "id",
+          "repositories",
+          "tools"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Approved tools, by the name of the driver in the file. Results of others are refused."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Somebody who uploads results of static analysis tools (ADR-032). They are hints for the agents and prove nothing."
       },
       "AlertUseView": {
         "required": [
@@ -8363,6 +8572,42 @@
         },
         "additionalProperties": false
       },
+      "LimitSettings": {
+        "type": "object",
+        "properties": {
+          "maxUnits": {
+            "type": "integer",
+            "description": "Analysis units in one run.",
+            "format": "int32"
+          },
+          "maxFileBytes": {
+            "type": "integer",
+            "description": "A larger file is not analyzed.",
+            "format": "int32"
+          },
+          "maxUnitBytes": {
+            "type": "integer",
+            "description": "Source text of one unit.",
+            "format": "int32"
+          },
+          "maxFiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxCalls": {
+            "type": "integer",
+            "description": "Calls of agents.",
+            "format": "int32"
+          },
+          "maxTokens": {
+            "type": "integer",
+            "description": "Input and output together. A call without a report counts with an estimate.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Upper limits of one run. What does not fit is reported as deferred."
+      },
       "LinkChanges": {
         "required": [
           "added",
@@ -8582,6 +8827,40 @@
           "approvalWaiting",
           "deliveryStuck"
         ]
+      },
+      "NotificationPolicy": {
+        "required": [
+          "id",
+          "enabled",
+          "events",
+          "repositories"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id in the settings."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Messages are sent."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationEvent"
+            },
+            "description": "What it is told."
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Empty: the whole workspace."
+          }
+        },
+        "additionalProperties": false
       },
       "NotificationView": {
         "required": [
@@ -9493,6 +9772,22 @@
         "additionalProperties": false,
         "description": "What is running: goes into the API and into the manifest of every run."
       },
+      "ProfileAgent": {
+        "required": [
+          "profile",
+          "agent"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string"
+          },
+          "agent": {
+            "$ref": "#/components/schemas/AgentChoice"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderDay": {
         "required": [
           "calls",
@@ -10225,6 +10520,58 @@
         },
         "additionalProperties": false
       },
+      "RepositoryPolicy": {
+        "required": [
+          "id",
+          "branch",
+          "profiles",
+          "exclude",
+          "tests",
+          "repairs",
+          "publishesRepairs"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The repository."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Its branch."
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is looked for."
+          },
+          "exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Patterns of files that are not read."
+          },
+          "tests": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "How defects can be shown with a test. Null: code of the repository is never executed."
+          },
+          "repairs": {
+            "type": "boolean",
+            "description": "An operator can ask for a repair."
+          },
+          "publishesRepairs": {
+            "type": "boolean",
+            "description": "An approved repair becomes a branch."
+          }
+        },
+        "additionalProperties": false
+      },
       "RepositoryState": {
         "required": [
           "id",
@@ -10774,6 +11121,13 @@
             "items": {
               "$ref": "#/components/schemas/EvidenceAnchor"
             }
+          },
+          "artifact": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hash of the file with the code the check has looked at. Null: it was not checked."
           }
         },
         "additionalProperties": false,
@@ -11205,6 +11559,79 @@
           }
         },
         "additionalProperties": false
+      },
+      "SettingsView": {
+        "required": [
+          "agent",
+          "verification",
+          "profileAgents",
+          "limits",
+          "evidenceDays",
+          "repositories",
+          "alertSources",
+          "notifications",
+          "webhooks"
+        ],
+        "type": "object",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/AgentChoice"
+          },
+          "verification": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Checks the statements of the others. Null: the same agent.",
+                "$ref": "#/components/schemas/AgentChoice"
+              }
+            ]
+          },
+          "profileAgents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileAgent"
+            },
+            "description": "Profiles that another agent works on."
+          },
+          "limits": {
+            "description": "Of one audit.",
+            "$ref": "#/components/schemas/LimitSettings"
+          },
+          "evidenceDays": {
+            "type": "integer",
+            "description": "How long new reports and evidence are kept.",
+            "format": "int32"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryPolicy"
+            }
+          },
+          "alertSources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertSourceSettings"
+            },
+            "description": "Who may upload results of tools. Empty, like the two lists below, for a caller who is limited to some repositories."
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPolicy"
+            }
+          },
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookPolicy"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the next audit works with, with all defaults. Addresses, paths and names of credentials stay in the settings file."
       },
       "Severity": {
         "enum": [
@@ -11695,26 +12122,48 @@
         "properties": {
           "id": {
             "type": "integer",
+            "description": "The order.",
             "format": "int64"
           },
           "at": {
             "type": "string",
+            "description": "When.",
             "format": "date-time"
           },
           "actor": {
-            "type": "string"
+            "type": "string",
+            "description": "Who."
           },
           "channel": {
+            "description": "Where it came from.",
             "$ref": "#/components/schemas/AccessChannel"
           },
           "command": {
-            "type": "string"
+            "type": "string",
+            "description": "For example run.start."
           },
           "subject": {
-            "type": "string"
+            "type": "string",
+            "description": "Workspace, then the id of the object."
           },
           "outcome": {
+            "description": "Whether it was allowed.",
             "$ref": "#/components/schemas/AuditOutcome"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was asked for, for example the new status of a finding. Null: the command says everything, or the entry is older."
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What came out of it: the audit that was started, the plan, or the finding of a repair.",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -12113,6 +12562,65 @@
             ],
             "description": "The moment.",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WebhookEvent": {
+        "enum": [
+          "push",
+          "proposal"
+        ]
+      },
+      "WebhookKind": {
+        "enum": [
+          "gitHub",
+          "gitLab"
+        ]
+      },
+      "WebhookPolicy": {
+        "required": [
+          "id",
+          "kind",
+          "enabled",
+          "repository",
+          "events",
+          "forks",
+          "maxRunsPerDay"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id in the settings."
+          },
+          "kind": {
+            "description": "The git server.",
+            "$ref": "#/components/schemas/WebhookKind"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Its events are accepted."
+          },
+          "repository": {
+            "type": "string",
+            "description": "The only repository it can start an audit of."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "Accepted events."
+          },
+          "forks": {
+            "type": "boolean",
+            "description": "Also changes from copies of the project."
+          },
+          "maxRunsPerDay": {
+            "type": "integer",
+            "description": "More are refused.",
+            "format": "int32"
           }
         },
         "additionalProperties": false

@@ -8,6 +8,8 @@ import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
+import { CopyButton } from '@/components/design/CopyButton';
+import { Disclosure } from '@/components/design/Disclosure';
 import { Facts } from '@/components/design/Facts';
 import { Meter } from '@/components/design/Meter';
 import { QueryState } from '@/components/design/QueryState';
@@ -111,6 +113,14 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
         </Section>
       ) : null}
       {final ? stages : null}
+      <Disclosure title={t('run.support')}>
+        <Facts
+          items={[
+            [t('run.id'), <span key="id"><code>{run.id}</code> <CopyButton text={run.id} name={t('run.id')} /></span>],
+            [t('run.trace'), run.traceId ? <span key="trace"><code>{run.traceId}</code> <CopyButton text={run.traceId} name={t('run.trace')} /></span> : t('run.noTrace')],
+          ]}
+        />
+      </Disclosure>
     </Stack>
   );
 }

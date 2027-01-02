@@ -14,6 +14,10 @@ export type ListAuditTrailParams = {
   command?: string;
   channel?: ListAuditTrailChannel;
   outcome?: ListAuditTrailOutcome;
+  /** Not before this moment. */
+  from?: string;
+  /** Before this moment. */
+  to?: string;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

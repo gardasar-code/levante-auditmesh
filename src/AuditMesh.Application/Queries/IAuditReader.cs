@@ -80,6 +80,8 @@ public interface IAuditReader
     /// <summary>Statements of the agents, in the order they were made.</summary>
     Task<IReadOnlyList<Candidate>> ListCandidatesAsync(Guid runId, CandidateStatus? status, PageRequest page, CancellationToken ct);
 
+    Task<Candidate?> FindCandidateAsync(Guid runId, Guid id, CancellationToken ct);
+
     Task<IReadOnlyDictionary<CandidateStatus, int>> CountCandidatesAsync(Guid runId, CancellationToken ct);
 
     /// <summary>What the budget of the run counts.</summary>

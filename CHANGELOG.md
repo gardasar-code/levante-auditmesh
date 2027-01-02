@@ -85,6 +85,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Nothing gets lost in the portal:** a decision of somebody else no longer removes what was written, a link opens after the sign-in, an accepted risk can be extended and shows its end, and stopping an external source asks first (#137).
 - **Refuted is not repaired:** a resolved finding says whether its code changed, was removed or is the same as when it was confirmed; the trends count the last ones apart. A check that could not decide is shown at the finding with what it lacked (#138).
 - **What needs a person:** the overview begins with blocked audits, waiting requests, agents that do not work and alerts of the installation. Operators read the [state](docs/operations/monitoring.md#alerts) too, which keeps alerts for 30 days, and the start of an audit says that an agent is not ready (#139).
+- **Nothing hidden:** the portal shows settings, [messages](docs/operations/webhooks.md) to other systems and uploaded results of tools, the code of undecided statements, and numbers for logs and traces. Evidence and repairs can be downloaded, and the list of commands says what was decided, links to it and has a filter by days (#140).
 
 ### Security
 

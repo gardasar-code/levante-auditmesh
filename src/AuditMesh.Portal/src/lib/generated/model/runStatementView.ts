@@ -36,4 +36,9 @@ export interface RunStatementView {
   /** What would settle the question. */
   missing: string[];
   places: EvidenceAnchor[];
+  /**
+     * Hash of the file with the code the check has looked at. Null: it was not checked.
+     * @nullable
+     */
+  artifact?: string | null;
 }

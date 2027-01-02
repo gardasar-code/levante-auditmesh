@@ -34,6 +34,8 @@ public sealed record SaveSchedule : ICommand
 
     public string Subject => $"{Workspace}/{ScheduleId}";
 
+    public string? Detail => Trail.Label(Mode);
+
     public void Authorize(AccessContext access) => access.DemandWholeWorkspace(AccessRight.ManageSchedules, Workspace);
 }
 

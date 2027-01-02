@@ -93,7 +93,9 @@ internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMi
             .If(filter.Command is not null, row => row.Command == filter.Command)
             .If(filter.Channel is not null, row => row.Channel == filter.Channel)
             .If(filter.Outcome is not null, row => row.Outcome == filter.Outcome)
+            .If(filter.From is not null, row => row.At >= filter.From!.Value.ToUniversalTime())
+            .If(filter.To is not null, row => row.At < filter.To!.Value.ToUniversalTime())
             .OrderByDescending(static row => row.Id).Take(page.Limit + 1)
-            .Select(static row => new TrailEntry(row.Id, row.At, row.Actor, row.Channel, row.Command, row.Subject, row.Outcome)).ToListAsync(ct);
+            .Select(static row => new TrailEntry(row.Id, row.At, row.Actor, row.Channel, row.Command, row.Subject, row.Outcome, row.Detail, row.Reference)).ToListAsync(ct);
     }
 }

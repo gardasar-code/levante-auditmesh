@@ -26,6 +26,8 @@ public sealed record TriageFinding(
 
     public string Subject => $"{Workspace}/{FindingId}";
 
+    public string? Detail => Trail.Label(Status);
+
     public void Authorize(AccessContext access) => access.Demand(AccessRight.TriageFindings, Workspace);
 }
 

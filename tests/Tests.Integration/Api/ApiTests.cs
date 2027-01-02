@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Levante.AuditMesh.Application;
+using Levante.AuditMesh.Application.Agents;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Application.Runs;
@@ -183,6 +184,8 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((CandidateStatus.Inconclusive, "The caller is not shown."), (undecided.Status, undecided.Reason));
         Assert.NotEmpty(undecided.Title);
         Assert.NotEmpty(undecided.Places);
+        var evidence = await GetAsync<EvidenceFile>(client, $"{Runs}/{id}/statements/{undecided.Id}/evidence");
+        Assert.Contains(evidence.Places, place => undecided.Places.Contains(place.Anchor) && place.Excerpt.Length > 0);
         var all = (await GetAsync<Page<RunStatementView>>(client, $"{Runs}/{id}/statements")).Items;
         var counts = (await GetAsync<CoverageView>(client, $"{Runs}/{id}/coverage")).Candidates;
         Assert.Equal(counts.Confirmed + counts.Inconclusive + counts.Refuted + counts.Rejected + counts.Pending + counts.Gone, all.Count);
@@ -192,6 +195,8 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
             using var other = _host.Client(name);
             using var response = await other.GetAsync($"{Runs}/{id}/statements", Ct);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            using var code = await other.GetAsync($"{Runs}/{id}/statements/{undecided.Id}/evidence", Ct);
+            Assert.Equal(HttpStatusCode.NotFound, code.StatusCode);
         }
     }
 
@@ -208,7 +213,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         StringBuilder all = new();
         foreach (var path in (string[])[
-            "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage", $"{Runs}/{id}/statements",
+            "/api/v1/workspaces", "/api/v1/workspaces/shop", "/api/v1/workspaces/shop/settings", "/api/v1/providers", Runs, $"{Runs}/{id}", $"{Runs}/{id}/tasks", $"{Runs}/{id}/units", $"{Runs}/{id}/coverage", $"{Runs}/{id}/statements",
             $"{Runs}/{id}/usage", $"{Runs}/{id}/context", $"{Runs}/{id}/graph", $"{Runs}/{id}/report", $"{Runs}/{id}/report?format=markdown", Findings, $"{Findings}/{finding}"])
         {
             all.Append(await client.GetStringAsync(path, Ct));

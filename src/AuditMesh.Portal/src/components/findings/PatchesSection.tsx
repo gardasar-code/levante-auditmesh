@@ -23,6 +23,7 @@ import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
+import { saveText } from '@/lib/download';
 import { approvePatch, requestPatch, retryPatch, useGetPatch, useListPatches, withdrawPatch } from '@/lib/generated/api';
 import type { FindingPatches, FindingView, PatchStatus, PatchView } from '@/lib/generated/model';
 import { canAdminister, canManageRuns } from '@/lib/rights';
@@ -177,6 +178,11 @@ function ChangeDialog({ workspace, patch, onClose }: Readonly<{ workspace: strin
         </Stack>
       </DialogContent>
       <DialogActions>
+        {details.data?.diff ? (
+          <Button onClick={() => saveText(`repair-${patch.id}.patch`, details.data.diff!)} sx={{ marginInlineEnd: 'auto' }}>
+            {t('patches.download')}
+          </Button>
+        ) : null}
         <Button onClick={onClose} disabled={approve.isPending}>
           {t(canApprove ? 'common.cancel' : 'patches.close')}
         </Button>

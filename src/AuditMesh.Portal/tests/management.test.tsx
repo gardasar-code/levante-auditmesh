@@ -8,6 +8,7 @@ import { ApprovalsScreen } from '@/components/approvals/ApprovalsScreen';
 import { SchedulesScreen } from '@/components/schedules/SchedulesScreen';
 import { Shell } from '@/components/shell/Shell';
 import { formatBytes } from '@/components/system/StateTab';
+import { trailLink, trailPeriod } from '@/lib/trail';
 import { SystemScreen } from '@/components/system/SystemScreen';
 import { approvalSnippet } from '@/lib/approval';
 import { dayName, formatIn, readCron, toCron } from '@/lib/cron';
@@ -201,7 +202,7 @@ test('an administrator updates an agent and reads why the executor refused to re
   expect(await screen.findByText(/The executor refused\./)).toHaveTextContent('An update is running.');
 });
 
-test.each([['viewer', ['Agents']], ['operator', ['Agents', 'State']]] as const)('a %s sees only these parts: %s', async (role, parts) => {
+test.each([['viewer', ['Agents', 'Settings', 'Messages', 'Results of tools']], ['operator', ['Agents', 'Settings', 'State', 'Messages', 'Results of tools']]] as const)('a %s sees only these parts: %s', async (role, parts) => {
   address.query = 'tab=access';
   stubApi({ [`GET ${providers}`]: { body: [agent({ today: null })] } });
   show(<SystemScreen workspace="shop" />, { role });
@@ -338,10 +339,10 @@ test('every process says whether it takes work', async () => {
 test('refused commands can be found', async () => {
   address.path = '/w/shop/system';
   address.query = 'tab=trail&outcome=denied&cursor=9';
-  const calls = stubApi({ 'GET /api/v1/system/audit-trail': { body: { items: [{ id: 1, at: data.at, actor: 'viewer', channel: 'mcp', command: 'run.start', subject: 'shop', outcome: 'denied' }], nextCursor: null } } });
+  const calls = stubApi({ 'GET /api/v1/system/audit-trail': { body: { items: [{ id: 1, at: data.at, actor: 'viewer', channel: 'mcp', command: 'run.start', subject: 'shop', outcome: 'denied', detail: 'incremental', reference: null }], nextCursor: null } } });
   const user = show(<SystemScreen workspace="shop" />);
 
-  expect(await screen.findByRole('row', { name: /viewer run\.start shop MCP Denied/ })).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: /viewer run\.start changes only shop MCP Denied/ })).toBeInTheDocument();
   expect(calls[0]?.path).toContain('outcome=denied');
   await user.type(screen.getByLabelText('Who'), ' view ');
   await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -418,4 +419,111 @@ test('the menu leads to the new sections', () => {
   show(<Shell caller={data.caller('viewer')}>x</Shell>);
   expect(screen.getByRole('link', { name: 'Schedules' })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('link', { name: 'System' })).toHaveAttribute('href', '/w/shop/system');
+});
+
+test('a command leads to what it has made', async () => {
+  address.query = 'tab=trail&from=2026-12-30&to=2026-12-31';
+  const entry = { at: data.at, actor: 'operator', channel: 'rest', outcome: 'accepted' };
+  const calls = stubApi({
+    'GET /api/v1/system/audit-trail': {
+      body: {
+        items: [
+          { ...entry, id: 2, command: 'run.start', subject: 'shop', detail: 'full', reference: 'r1' },
+          { ...entry, id: 1, command: 'finding.triage', subject: 'shop/f1', detail: 'acceptedRisk', reference: null },
+        ],
+        nextCursor: null,
+      },
+    },
+  });
+  show(<SystemScreen workspace="shop" />);
+
+  expect(await screen.findByRole('link', { name: 'shop' })).toHaveAttribute('href', '/w/shop/runs/r1');
+  expect(screen.getByRole('link', { name: 'shop/f1' })).toHaveAttribute('href', '/w/shop/findings/f1');
+  expect(screen.getByRole('cell', { name: 'risk accepted' })).toBeInTheDocument();
+  const asked = new URL(calls[0]!.path, 'http://portal').searchParams;
+  expect(Date.parse(asked.get('to')!) - Date.parse(asked.get('from')!)).toBe(2 * 24 * 3600 * 1000);
+});
+
+test.each([
+  ['run.cancel', 'shop/r1', null, '/w/shop/runs/r1'],
+  ['run.start', 'shop', null, null],
+  ['finding.recheck', 'shop/f1', 'r2', '/w/shop/runs/r2'],
+  ['patch.request', 'shop/f1', 'f1', '/w/shop/findings/f1'],
+  ['patch.approve', 'shop/p1', 'f1', '/w/shop/findings/f1'],
+  ['patch.approve', 'shop/p1', null, null],
+  ['publication.prepare', 'shop/tracker', 'u1', '/w/shop/publications/u1'],
+  ['publication.approve', 'shop/u1', 'u1', '/w/shop/publications/u1'],
+  ['schedule.save', 'shop/nightly', null, '/w/shop/schedules'],
+  ['connection.probe', 'shop/schemas', null, '/w/shop/system?tab=connections'],
+  ['alerts.import', 'shop/orders/ci', null, '/w/shop/system?tab=alerts'],
+  ['approval.decide', 'shop/a1', null, '/w/shop/approvals'],
+  ['provider.update', 'provider:codex', null, null],
+])('%s of %s with the result %s leads to %s', (command, subject, reference, expected) => {
+  expect(trailLink({ command, subject, reference })).toBe(expected);
+});
+
+test('a day that is none is not asked for', () => {
+  expect(trailPeriod('yesterday', '2026-13-45')).toEqual({});
+});
+
+test('messages to other systems show whether they arrived', async () => {
+  address.query = 'tab=notifications';
+  const message = { target: 'team-chat', createdAt: data.at, attempts: 1, reason: null, finishedAt: data.at };
+  stubApi({ 'GET /api/v1/workspaces/shop/notifications': { body: { items: [{ ...message, id: '2', event: 'auditFinished', status: 'sent' }, { ...message, id: '1', event: 'auditStuck', status: 'failed', attempts: 8, reason: 'The receiver did not answer in time.' }], nextCursor: null } } });
+  show(<SystemScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByRole('row', { name: /audit has ended team-chat Sent 1/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /audit needs a person team-chat Failed 8 .*did not answer in time/ })).toBeInTheDocument();
+});
+
+test('whoever sees a part of the workspace learns why there are no messages', async () => {
+  address.query = 'tab=notifications';
+  stubApi({ 'GET /api/v1/workspaces/shop/notifications': { status: 404, body: { title: 'Not found' } } });
+  show(<SystemScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText(/access to the whole workspace/)).toBeInTheDocument();
+});
+
+test('a refused file of a tool says why', async () => {
+  address.query = 'tab=alerts';
+  const file = { repository: 'orders', source: 'ci', commit: 'c'.repeat(40), toolVersion: '1.2', createdBy: 'build-bot', createdAt: data.at, duplicates: 0, ignored: 0, unusable: 0 };
+  stubApi({
+    'GET /api/v1/workspaces/shop/alerts': {
+      body: {
+        items: [
+          { ...file, id: '2', tool: 'Semgrep', status: 'accepted', reason: null, total: 5, kept: 3, duplicates: 2 },
+          { ...file, id: '1', tool: 'Other', status: 'rejected', reason: 'The settings do not approve this tool.', total: 4, kept: 0 },
+        ],
+        nextCursor: null,
+      },
+    },
+  });
+  show(<SystemScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByRole('row', { name: /Semgrep 1\.2 .*Accepted 3 of 5 repeated: 2.* build-bot \(ci\)/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /Other 1\.2 .*Refused.*do not approve this tool/ })).toBeInTheDocument();
+});
+
+test('the settings say what the next audit works with', async () => {
+  address.query = 'tab=settings';
+  stubApi({
+    'GET /api/v1/workspaces/shop/settings': {
+      body: {
+        agent: { provider: 'codex', model: null }, verification: { provider: 'claude', model: 'opus' }, profileAgents: [{ profile: 'security', agent: { provider: 'claude', model: null } }], evidenceDays: 180,
+        limits: { maxUnits: 40, maxFileBytes: 262_144, maxUnitBytes: 409_600, maxFiles: 20_000, maxCalls: 300, maxTokens: 3_000_000 },
+        repositories: [
+          { id: 'orders', branch: 'main', profiles: ['correctness', 'house-rules'], exclude: ['**/generated/**'], tests: 'xunit', repairs: true, publishesRepairs: false },
+          { id: 'billing', branch: 'main', profiles: ['security'], exclude: [], tests: null, repairs: false, publishesRepairs: false },
+        ],
+        alertSources: [{ id: 'ci', enabled: true, repositories: ['orders'], tools: ['Semgrep'] }],
+        notifications: [{ id: 'team-chat', enabled: false, events: ['auditStuck'], repositories: [] }],
+        webhooks: [{ id: 'pushes', kind: 'gitHub', enabled: true, repository: 'orders', events: ['push'], forks: true, maxRunsPerDay: 20 }],
+      },
+    },
+  });
+  show(<SystemScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByRole('row', { name: /orders, main Correctness, house-rules \*\*\/generated\/\*\* xunit written, only to read/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /billing, main Security nothing not allowed: its code is never run not allowed/ })).toBeInTheDocument();
+  expect(screen.getByText('3,000,000')).toBeInTheDocument();
+  expect(screen.getByText('256 KB')).toBeInTheDocument();
+  expect(screen.getByText('claude, opus')).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /team-chat messages to others off audit needs a person all/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /pushes events of a git server on new commits, audits in a day, at most: 20, also from copies of the project orders/ })).toBeInTheDocument();
 });

@@ -2,11 +2,14 @@ import type { ProblemDetails } from './generated/model';
 
 /** Status 0: there was no answer. */
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, /** Finds the request in the log of the server. */ readonly traceId: string | null = null) {
     super(message);
     this.name = 'ApiError';
   }
 }
+
+/** The API sends the whole header "00-trace-span-01". Logs and traces are found by its second part. */
+const traceOf = (value: unknown) => (typeof value === 'string' ? (/^[0-9a-f]{2}-([0-9a-f]{32})-/.exec(value)?.[1] ?? value) : null);
 
 const timeoutMs = 20_000;
 
@@ -31,8 +34,8 @@ export async function request<T>(url: string, init: RequestInit = {}): Promise<T
   }
 
   if (!response.ok) {
-    const details = (await response.json().catch(() => null)) as ProblemDetails | null;
-    throw new ApiError(response.status, details?.detail ?? details?.title ?? '');
+    const details = (await response.json().catch(() => null)) as (ProblemDetails & { traceId?: unknown }) | null;
+    throw new ApiError(response.status, details?.detail ?? details?.title ?? '', traceOf(details?.traceId));
   }
 
   return (await response.json()) as T;

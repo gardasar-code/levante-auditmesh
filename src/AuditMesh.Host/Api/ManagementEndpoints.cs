@@ -37,8 +37,9 @@ internal static class ManagementEndpoints
             .WithName("getAccess").WithSummary("Who has access to the workspaces of the caller. For administrators.");
         system.MapGet("/audit-trail", static (
                 [Description("A part of the name.")] string? actor, [Description("For example run.start.")] string? command, Choice<AccessChannel>? channel, Choice<AuditOutcome>? outcome,
+                [Description("Not before this moment.")] DateTimeOffset? from, [Description("Before this moment.")] DateTimeOffset? to,
                 [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, SystemQueries queries, CancellationToken ct) =>
-                queries.ListTrailAsync(access, new TrailFilter(actor, command, channel?.Value, outcome?.Value), PageRequest.Create(cursor, limit), ct))
+                queries.ListTrailAsync(access, new TrailFilter(actor, command, channel?.Value, outcome?.Value, from, to), PageRequest.Create(cursor, limit), ct))
             .WithName("listAuditTrail").WithSummary("Accepted and refused commands, the newest first. For administrators.");
     }
 

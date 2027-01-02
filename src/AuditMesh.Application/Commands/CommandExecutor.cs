@@ -68,7 +68,7 @@ public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, 
                 }
 
                 await journal.AddAsync(new CommandRecord(key, hash, JsonSerializer.Serialize(result, AuditMeshJson.Options)), token);
-                await journal.AddAuditAsync(Audit(AuditOutcome.Accepted), token);
+                await journal.AddAuditAsync(Audit(AuditOutcome.Accepted, (result as ICommandResult)?.Reference), token);
                 return (result, null);
             },
             ct);
@@ -86,7 +86,7 @@ public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, 
         await journal.AddAuditAsync(Audit(AuditOutcome.Denied), ct);
         throw new AccessForbiddenException("A person refused this request. Do not ask for the same again.");
 
-        AuditEntry Audit(AuditOutcome outcome) => new()
+        AuditEntry Audit(AuditOutcome outcome, Guid? reference = null) => new()
         {
             At = time.GetUtcNow(),
             Actor = access.Actor,
@@ -94,6 +94,8 @@ public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, 
             Command = TCommand.Name,
             Subject = command.Subject,
             Outcome = outcome,
+            Detail = command.Detail,
+            Reference = reference,
         };
     }
 }

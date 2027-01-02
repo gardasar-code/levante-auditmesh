@@ -8,11 +8,28 @@ import type { AccessChannel } from './accessChannel';
 import type { AuditOutcome } from './auditOutcome';
 
 export interface TrailEntry {
+  /** The order. */
   id: number;
+  /** When. */
   at: string;
+  /** Who. */
   actor: string;
+  /** Where it came from. */
   channel: AccessChannel;
+  /** For example run.start. */
   command: string;
+  /** Workspace, then the id of the object. */
   subject: string;
+  /** Whether it was allowed. */
   outcome: AuditOutcome;
+  /**
+     * What was asked for, for example the new status of a finding. Null: the command says everything, or the entry is older.
+     * @nullable
+     */
+  detail?: string | null;
+  /**
+     * What came out of it: the audit that was started, the plan, or the finding of a repair.
+     * @nullable
+     */
+  reference?: string | null;
 }

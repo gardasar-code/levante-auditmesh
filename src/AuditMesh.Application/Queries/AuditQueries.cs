@@ -26,7 +26,7 @@ namespace Levante.AuditMesh.Application.Queries;
 public sealed class AuditQueries(
     IAuditReader reader, IRunStore runs, IPlanStore plans, IFindingStore findings, ISettingsStore settings, IScheduleStore schedules, GraphReader graph,
     IAlertStore alerts, ArtifactService artifacts, IEnumerable<IAgentProvider> providers, IAgentCallStore calls, AgentOptions agents,
-    IScheduleRules rules, TimeProvider time)
+    IScheduleRules rules, RetentionOptions retention, TimeProvider time)
 {
     private const int NextMoments = 3;
 
@@ -66,6 +66,13 @@ public sealed class AuditQueries(
             Groups = [.. current.Groups.Where(group => group.Members.All(id => access.CanSee(workspace, id))).Select(static group => new GroupView(group.Id, group.Members))],
             Schedules = [.. states.OrderBy(static item => item.Id, StringComparer.Ordinal).Select(ScheduleView.From)],
         };
+    }
+
+    public async Task<SettingsView> GetSettingsAsync(AccessContext access, WorkspaceId workspace, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Read, workspace);
+        var current = await settings.FindAsync(workspace, ct) ?? throw new ObjectNotFoundException();
+        return SettingsView.From(current, access, retention.EvidenceDays);
     }
 
     public async Task<Page<RunView>> ListRunsAsync(AccessContext access, WorkspaceId workspace, RunFilter filter, PageRequest page, CancellationToken ct)
@@ -186,6 +193,14 @@ public sealed class AuditQueries(
     {
         await FindRunAsync(access, workspace, runId, ct);
         return page.Cut(await reader.ListCandidatesAsync(runId, status, page, ct), static item => item.Id.ToString()).Select(RunStatementView.From);
+    }
+
+    /// <summary>The code a check has looked at. A person can use it to decide what the check could not.</summary>
+    public async Task<EvidenceFile> GetStatementEvidenceAsync(AccessContext access, WorkspaceId workspace, Guid runId, Guid statementId, CancellationToken ct)
+    {
+        await FindRunAsync(access, workspace, runId, ct);
+        var statement = await reader.FindCandidateAsync(runId, statementId, ct);
+        return statement?.Artifact is { } artifact ? Read<EvidenceFile>(await artifacts.ReadAsync(access, workspace, artifact, ct)) : throw new ObjectNotFoundException();
     }
 
     public async Task<CoverageView> GetCoverageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)

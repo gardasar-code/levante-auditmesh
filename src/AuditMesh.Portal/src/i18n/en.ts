@@ -11,6 +11,7 @@ export const en = {
   },
   notFound: { title: 'There is no such page', text: 'The address is wrong, or the page has moved.', overview: 'To the overview', home: 'To the workspaces' },
   error: {
+    trace: 'Number for the log of the server:',
     title: 'It did not work', stale: 'What you see below is from {{time}}.', offline: 'The portal gives no answer. Check the connection.', gone: 'The file was removed when its retention ended.', notFound: 'There is no such object, or you have no access to it.',
     forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', busy: 'Too much is waiting already. Try again later.', other: 'The request failed (code {{status}}).',
   },
@@ -58,6 +59,7 @@ export const en = {
     mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
+    support: 'For the logs', id: 'Number of the audit', trace: 'Number of the trace', noTrace: 'It was not recorded: the installation sends no traces, or this audit is not in the sample.',
     repair: 'This run only writes and tests a repair. It is no audit: it has no report and changes no findings.',
     proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
     title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'What it has found so far does not go into the findings, and the audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
@@ -74,6 +76,7 @@ export const en = {
     partial: 'The audit is finished, but not everything was checked.', succeeded: 'Everything planned was checked. This does not mean that the code has no defects.', failed: 'The audit failed. There is no result.', cancelled: 'The audit was stopped. The results are not complete.',
   },
   statements: {
+    showCode: 'Show the code', hideCode: 'Hide the code',
     title: 'What the agents said', help: 'An independent check looks at every statement. Only confirmed ones become findings. An undecided one can still be a defect: somebody who knows the code has to look.', verdict: 'Result of the check', empty: 'The agents have not said anything yet.', emptyFilter: 'There is no statement with this result.',
     known: 'Known finding, checked again', reason: 'Why', missing: 'What would settle it', places: 'Places', more: 'Cause, trigger and impact',
   },
@@ -106,6 +109,7 @@ export const en = {
     title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned',
   },
   finding: {
+    evidenceFile: 'Download the evidence',
     sameCode: 'The code of this finding is the same as when it was confirmed. A later check refuted the defect, so nobody repaired it: either the first check was wrong or this one is. The reasons of both are in the history and below.',
     lastUndecided: 'The last check could not decide.', lastGone: 'The last check did not find the quoted code any more, but the rest of the repository was not checked completely.', lastMissing: 'What it lacked:',
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
@@ -136,6 +140,7 @@ export const en = {
   },
   issues: { title: 'Issues in trackers', none: 'There is no issue yet.', link: '{{destination}}, number {{id}}', opened: 'open', closed: 'closed', closedEarly: 'closed in the tracker, although the finding still needs work', missing: 'removed from the tracker', checked: 'looked at' },
   patches: {
+    download: 'Download as .patch',
     title: 'Repair', help: 'An agent writes a small change, and the test that showed the problem runs without it and with it. Nothing leaves the installation until an administrator has read the change and allows it.',
     where: 'An allowed change becomes a new branch with a draft request in {{destination}}. It is never merged from here.', nowhere: 'The settings name no place for it, so it can only be read here.', request: 'Ask for a repair', of: 'Change for {{commit}}', run: 'Open the run',
     check: 'Test', checks: { notTested: 'not run', repaired: 'fails without the change and passes with it', stillFails: 'fails with the change too', inconclusive: 'shows nothing' }, commit: 'For the commit', by: 'Asked for by', until: 'Can be allowed until', approvedBy: 'Allowed by', withdrawnBy: 'Withdrawn by', published: 'Request',
@@ -154,7 +159,7 @@ export const en = {
     frequencies: { daily: 'Every day', weekdays: 'Monday to Friday', weekly: 'Once a week', custom: 'Own expression' }, plans: { daily: 'Every day at {{time}}', weekdays: 'Monday to Friday at {{time}}', weekly: '{{day}} at {{time}}' },
     preview: 'The next audits', yourTime: 'Your time: {{time}}', noTime: 'Enter a time.', zoneWrong: 'The server does not know this time zone.', tooOften: 'Audits have to be at least 15 minutes apart.', noMoment: 'There is no such moment in the future.',
   },
-  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.', closedState: 'The part "{{tab}}" is for operators and administrators.' },
+  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', settings: 'Settings', state: 'State', notifications: 'Messages', alerts: 'Results of tools', connections: 'External sources', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.', closedState: 'The part "{{tab}}" is for operators and administrators.' },
   agents: {
     help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
     unreachable: {
@@ -210,8 +215,25 @@ export const en = {
     },
     backup: 'The portal does not know whether there is a backup. Check it where the backups are made.',
   },
+  profile: { correctness: 'Correctness', reliability: 'Reliability', contracts: 'Contracts', security: 'Security' },
+  settings: {
+    help: 'What the next audit works with. Settings are changed in the settings file of the installation, not here. Addresses and names of credentials are not shown.',
+    repositories: 'Repositories', repository: 'Repository and branch', profiles: 'Looked for', exclude: 'Not read', nothing: 'nothing', tests: 'Tests of defects', noTests: 'not allowed: its code is never run', repairs: 'Repairs', repairsPublished: 'written, after an approval as a branch', repairsRead: 'written, only to read', noRepairs: 'not allowed',
+    limits: 'Limits of one audit', maxUnits: 'Units', maxCalls: 'Calls of agents', maxTokens: 'Tokens', maxFiles: 'Files', maxFileBytes: 'Largest file', maxUnitBytes: 'Largest unit', kilobytes: '{{size}} KB', evidenceDays: 'Reports and evidence are kept', days: '{{days}} days',
+    agents: 'Who does what', analysis: 'Analysis', analysisOf: 'Analysis: {{profile}}', verification: 'Independent check', sameAgent: 'the same agent, with new questions',
+    outside: 'Connections with other systems', name: 'Name', kind: 'Kind', kinds: { message: 'messages to others', webhook: 'events of a git server', alerts: 'results of tools' }, state: 'State', on: 'on', off: 'off', what: 'What', where: 'Repositories', everywhere: 'all', webhookEvents: { push: 'new commits', proposal: 'pull or merge requests' }, perDay: 'audits in a day, at most: {{count}}', forks: 'also from copies of the project',
+  },
+  notifications: {
+    help: 'Messages to other systems, the newest first. They hold numbers, states and links, never a text about a defect.', limited: 'This list is for those who have access to the whole workspace.', empty: 'No message was written yet. Where messages go is a part of the settings.',
+    at: 'Written', event: 'About', target: 'To', status: 'State', attempts: 'Attempts', finished: 'Ended', reason: 'Why it is not there', events: { auditFinished: 'audit has ended', auditStuck: 'audit needs a person', approvalWaiting: 'something waits for approval', deliveryStuck: 'issue could not be sent' },
+  },
+  imports: {
+    help: 'Files that a CI has uploaded from static analysis tools, the newest first. The next audit gives them to the agents as hints. They prove nothing by themselves.', empty: 'No file was uploaded yet.',
+    at: 'Uploaded', tool: 'Tool', repository: 'Repository and commit', status: 'State', kept: 'Used', keptOf: '{{kept}} of {{total}}', rest: 'Not used', restCounts: 'repeated: {{duplicates}}, marked by the tool as no problem: {{ignored}}, without a place in the code: {{unusable}}', by: 'Who (source)',
+  },
   trail: {
-    help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.',
+    help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.', from: 'From', to: 'To, included', detail: 'What was decided',
+    details: { full: 'full', incremental: 'changes only', crossRepository: 'links between repositories', open: 'open again', acceptedRisk: 'risk accepted', falsePositive: 'not a defect', suppressed: 'hidden', approved: 'approved', refused: 'refused', paused: 'paused', suspended: 'stopped', continued: 'goes on' },
   },
   access: {
     principals: 'Who has access', help: 'Access is given and taken away in the settings of the installation. Tokens and their hashes are never shown.', name: 'Name', kind: 'Signs in with', kinds: { token: 'Token', oAuth: 'OAuth' }, role: 'Role', where: 'Where', expires: 'Expires', never: 'Never', tools: 'Writing tools of MCP', withApproval: '{{tool}} (with approval)',
@@ -227,6 +249,7 @@ export const en = {
     publication: { planned: 'Waits for approval', expired: 'Expired', approved: 'Approved' },
     patch: { requested: 'Being written', proposed: 'Ready to read', failed: 'No change', approved: 'Being published', published: 'Published', withdrawing: 'Being withdrawn', withdrawn: 'Withdrawn', outdated: 'Out of date', blocked: 'Needs a person' },
     delivery: { pending: 'Waits', sending: 'Being sent', sent: 'Sent', superseded: 'Out of date', blocked: 'Needs a person', failed: 'Failed' },
+    import: { accepted: 'Accepted', rejected: 'Refused' },
     request: { waiting: 'Waiting', approved: 'Approved', refused: 'Refused', used: 'Done', expired: 'Expired' },
     run: { queued: 'Queued', running: 'Running', deferred: 'Deferred', blocked: 'Blocked', partial: 'Partial', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Stopped' },
     resolution: { codeChanged: 'Repaired', sameCode: 'Refuted', codeGone: 'Code removed' },

@@ -49,4 +49,9 @@ public sealed record AuditEntry
     public required string Subject { get; init; }
 
     public required AuditOutcome Outcome { get; init; }
+
+    public string? Detail { get; init; }
+
+    /// <summary>What an accepted command has made.</summary>
+    public Guid? Reference { get; init; }
 }
