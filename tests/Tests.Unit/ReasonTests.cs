@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace Levante.AuditMesh.Tests.Unit;
@@ -9,7 +8,13 @@ public sealed partial class ReasonTests
     [Fact]
     public void Should_Find_Every_Translated_Reason_In_The_Source_When_The_Portal_Lists_It()
     {
-        var source = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../../src");
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Levante.AuditMesh.slnx")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+
+        var source = Path.Combine(root, "src");
         var texts = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
             .Where(static path => !path.Contains("/obj/", StringComparison.Ordinal) && !path.Contains("/bin/", StringComparison.Ordinal))
             .SelectMany(static path => Literal().Matches(File.ReadAllText(path))).Select(static match => Normalize(match.Groups[1].Value)).ToHashSet(StringComparer.Ordinal);
@@ -22,8 +27,6 @@ public sealed partial class ReasonTests
 
     /// <summary>Only the place of a value counts, not its name.</summary>
     private static string Normalize(string text) => Value().Replace(text, "{}");
-
-    private static string ThisFile([CallerFilePath] string path = "") => path;
 
     [GeneratedRegex("\"((?:[^\"\\\\\\r\\n]|\\\\.)*)\"")]
     private static partial Regex Literal();

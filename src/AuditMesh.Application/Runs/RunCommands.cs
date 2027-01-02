@@ -44,7 +44,7 @@ public sealed record StartRun : IApprovable
 
     public string Subject => ScheduleId is null ? Workspace.Value : $"{Workspace}/{ScheduleId}";
 
-    public string? Detail => Trail.Label(Mode);
+    string? ICommand.Detail => Trail.Label(Mode);
 
     public void Authorize(AccessContext access)
     {
@@ -113,7 +113,7 @@ public sealed record PauseSchedule(string IdempotencyKey, WorkspaceId Workspace,
 
     public string Subject => $"{Workspace}/{ScheduleId}";
 
-    public string? Detail => Paused ? "paused" : "continued";
+    string? ICommand.Detail => Paused ? "paused" : "continued";
 
     public void Authorize(AccessContext access) => access.DemandWholeWorkspace(AccessRight.ManageSchedules, Workspace);
 }

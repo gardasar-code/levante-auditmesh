@@ -15,6 +15,7 @@ public interface ICommand
     string Subject { get; }
 
     /// <summary>What was asked for in a fixed word, for example the new status. No free text from the caller.</summary>
+    /// <remarks>Implement it explicitly: a public property would be a part of the content that is hashed and that a person approves.</remarks>
     string? Detail => null;
 
     /// <summary>Throws when the caller may not do this.</summary>
