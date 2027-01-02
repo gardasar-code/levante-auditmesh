@@ -34,7 +34,7 @@ public sealed class PortalTests(TopologyFixture topology)
             var output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
             await process.WaitForExitAsync(timeout.Token);
 
-            Assert.True(process.ExitCode == 0, output + await error);
+            Assert.True(process.ExitCode == 0, output + await error + await ReadPagesAsync(timeout.Token));
         }
         finally
         {
@@ -43,5 +43,13 @@ public sealed class PortalTests(TopologyFixture topology)
                 process.Kill(entireProcessTree: true);
             }
         }
+    }
+
+    /// <summary>What the page showed when a test failed: a run in the CI leaves no picture behind.</summary>
+    private static async Task<string> ReadPagesAsync(CancellationToken ct)
+    {
+        var results = Path.Combine(TopologyFixture.PortalDirectory, "test-results");
+        var pages = Directory.Exists(results) ? Directory.GetFiles(results, "error-context.md", SearchOption.AllDirectories) : [];
+        return string.Concat(await Task.WhenAll(pages.Select(page => File.ReadAllTextAsync(page, ct))));
     }
 }
