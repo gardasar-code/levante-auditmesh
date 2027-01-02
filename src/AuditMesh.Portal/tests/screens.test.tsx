@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './navigation';
 
-import { cleanup, act, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { FindingScreen } from '@/components/findings/FindingScreen';
@@ -10,13 +10,14 @@ import { OverviewScreen } from '@/components/overview/OverviewScreen';
 import { RepositoriesScreen } from '@/components/overview/RepositoriesScreen';
 import { RunScreen } from '@/components/runs/RunScreen';
 import { RunsScreen } from '@/components/runs/RunsScreen';
+import { NotFound } from '@/components/shell/NotFound';
 import { Shell } from '@/components/shell/Shell';
 import { SignInForm } from '@/components/shell/SignInForm';
 import { WorkspacesScreen } from '@/components/shell/WorkspacesScreen';
 import { leaveTo } from '@/lib/leave';
 
 import * as data from './data';
-import { address, router, show, stubApi, type Answer } from './render';
+import { address, router, show, stubApi, Wrapper, type Answer } from './render';
 
 vi.mock('@/lib/leave', () => ({ leaveTo: vi.fn() }));
 
@@ -234,6 +235,36 @@ test('waiting approvals are seen from every page, and the menu of a phone closes
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
+test('another page takes the keyboard to its content', () => {
+  stubApi({ [`GET ${w}/approvals`]: empty });
+  const page = (text: string) => <Shell caller={data.caller('viewer')}>{text}</Shell>;
+  const { rerender } = render(page('one'), { wrapper: Wrapper });
+  expect(screen.getByRole('main')).not.toHaveFocus();
+  address.path = '/w/shop/findings';
+  rerender(page('two'));
+  expect(screen.getByRole('main')).toHaveFocus();
+});
+
+test('an address without a page says so and leads back', () => {
+  show(<NotFound />);
+  expect(screen.getByRole('heading', { level: 1, name: 'There is no such page' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'To the overview' })).toHaveAttribute('href', '/w/shop');
+});
+
+test('an object that does not exist has a heading and a way back, an existing one its own title', async () => {
+  stubApi({});
+  show(findingScreen);
+  expect(await screen.findByText(/There is no such object/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Finding' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Findings' })).toHaveAttribute('href', '/w/shop/findings');
+  cleanup();
+
+  findingApi({});
+  show(findingScreen);
+  const title = (await screen.findByRole('heading', { level: 1 })).textContent;
+  expect(document.title).toBe(`${title} · Levante.AuditMesh`);
+});
+
 test('full coverage says it in words', async () => {
   address.query = 'tab=coverage';
   runApi({}, { [`GET ${w}/runs/run-1/coverage`]: { body: { ...data.coverage(), gaps: [] } } });
@@ -393,11 +424,14 @@ test('a decision needs a choice and a reason and names the version it was made f
   const user = show(findingScreen, { role: 'reviewer' });
 
   await user.click(await screen.findByRole('button', { name: 'Save the decision' }));
-  expect(screen.getByText('Choose a decision.')).toBeInTheDocument();
+  expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription('Choose a decision.');
+  expect(screen.getAllByRole('radio')[0]).toHaveFocus();
   expect(screen.getByText('Enter a reason.')).toBeInTheDocument();
   expect(calls.some((call) => call.method === 'POST')).toBe(false);
 
   await user.click(screen.getByRole('radio', { name: 'Accept the risk' }));
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+  expect(screen.getByLabelText(/Reason/)).toHaveFocus();
   await user.type(screen.getByLabelText(/Reason/), ' Known. ');
   await user.type(screen.getByLabelText('Valid until'), '2027-02-01');
   await user.click(screen.getByRole('button', { name: 'Save the decision' }));

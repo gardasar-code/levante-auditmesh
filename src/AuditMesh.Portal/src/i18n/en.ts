@@ -9,6 +9,7 @@ export const en = {
     loading: 'Loading…', retry: 'Try again', cancel: 'Cancel', close: 'Close', none: 'None', unknown: 'unknown', copy: 'Copy', copied: 'Copied', next: 'Next page', first: 'First page', all: 'All',
     line: 'line {{line}}', lines: 'lines {{from}}–{{to}}',
   },
+  notFound: { title: 'There is no such page', text: 'The address is wrong, or the page has moved.', overview: 'To the overview', home: 'To the workspaces' },
   error: {
     title: 'It did not work', stale: 'What you see below is from {{time}}.', offline: 'The portal gives no answer. Check the connection.', gone: 'The file was removed when its retention ended.', notFound: 'There is no such object, or you have no access to it.',
     forbidden: 'Your role does not allow this.', conflict: 'Somebody changed it in the meantime. Read the new state and decide again.', busy: 'Too much is waiting already. Try again later.', other: 'The request failed (code {{status}}).',
@@ -52,7 +53,7 @@ export const en = {
   run: {
     repair: 'This run only writes and tests a repair. It is no audit: it has no report and changes no findings.',
     proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
-    title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'Work that is already done stays. The audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
+    title: 'Audit', cancel: 'Stop the audit', cancelTitle: 'Stop the audit?', cancelText: 'What it has found so far does not go into the findings, and the audit cannot be continued.', confirmCancel: 'Stop', cancelling: 'Stopping…', cancelRequested: 'The audit stops after the current steps.',
     waitRun: 'Another audit of one of these repositories is running. This one starts after it.', waitShow: 'Show that audit', waitTime: 'It goes on by itself not before', waitWorker: 'Every worker is busy, or none is running.',
     resume: 'Continue', finish: 'Finish with what is there', finishHelp: 'If the reason does not go away, finish the audit: the results so far stay, and the next audit of the changes takes the rest. Stopping throws them away.', keep: 'Keep running', finished: 'Finished', notStarted: 'not yet', started: 'Started', elapsed: 'Duration', tabs: { overview: 'Overview', statements: 'Statements', work: 'Steps', coverage: 'Coverage', graph: 'Links', usage: 'Usage', compare: 'Comparison' }, sections: 'Parts of the audit',
     progress: 'Progress', stageCount: '{{done}} of {{total}}', stageFailed: '{{count}} failed', stageWaiting: 'not started', commits: 'Commits', repository: 'Repository', branch: 'Branch', commit: 'Commit', compared: 'Compared with',

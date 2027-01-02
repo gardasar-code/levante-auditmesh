@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
@@ -55,6 +55,8 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
   const settings = useGetWorkspace(workspace);
+  const fields = useRef<HTMLDivElement>(null);
+  const [checked, setChecked] = useState(false);
   const [form, setForm] = useState(() => begin(schedule));
   const change = (changes: Partial<typeof form>) => setForm({ ...form, ...changes, key: crypto.randomUUID() });
 
@@ -76,10 +78,22 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
     },
   });
   const busy = save.isPending;
-  const idWrong = form.id !== '' && !validId.test(form.id);
+  const idWrong = (checked || form.id !== '') && !validId.test(form.id);
   const nothingChosen = form.target === chosen && form.repositories.length === 0;
   const { data: found } = preview;
   const ready = validId.test(form.id) && !nothingChosen && found !== undefined && found.next.length > 0 && !found.tooOften;
+
+  const submit = () => {
+    setChecked(true);
+    if (ready) {
+      save.mutate();
+      return;
+    }
+
+    // A button that cannot be pressed says nothing. The first wrong field does.
+    const wrong = !validId.test(form.id) ? '#schedule-id' : nothingChosen ? 'fieldset input' : form.frequency === 'custom' ? '#schedule-cron' : '#schedule-time';
+    fields.current?.querySelector<HTMLElement>(wrong)?.focus();
+  };
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="schedule-title">
@@ -88,7 +102,7 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
         {({ repositories, groups, provider }) => (
           <>
             <DialogContent>
-              <Stack spacing={5}>
+              <Stack ref={fields} spacing={5}>
                 {save.error ? <ErrorMessage error={save.error} /> : null}
                 {provider === 'fake' ? null : <Alert severity="warning">{t('runs.leaves', { provider })}</Alert>}
                 {schedule ? null : (
@@ -163,7 +177,7 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
               <Button onClick={onClose} disabled={busy}>
                 {t('common.cancel')}
               </Button>
-              <Button variant="contained" loading={busy} loadingPosition="start" disabled={!ready} onClick={() => save.mutate()}>
+              <Button variant="contained" loading={busy} loadingPosition="start" disabled={cron !== '' && preview.isPending} onClick={submit}>
                 {t('schedules.save')}
               </Button>
             </DialogActions>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
@@ -44,17 +44,22 @@ export function stubApi(answers: Record<string, Answer>): Call[] {
   return calls;
 }
 
-export function show(node: ReactNode, { role = 'admin', locale = 'en' }: { role?: Role; locale?: Locale } = {}) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const user = userEvent.setup();
-  render(
-    <I18nextProvider i18n={createI18n(locale)}>
+export function Wrapper({ children, role = 'admin', locale = 'en' }: { children: ReactNode; role?: Role; locale?: Locale }) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  const [i18n] = useState(() => createI18n(locale));
+  return (
+    <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <ThemeProvider theme={theme}>
-          <CallerContext value={caller(role)}>{node}</CallerContext>
+          <CallerContext value={caller(role)}>{children}</CallerContext>
         </ThemeProvider>
       </QueryClientProvider>
-    </I18nextProvider>,
+    </I18nextProvider>
   );
+}
+
+export function show(node: ReactNode, { role = 'admin', locale = 'en' }: { role?: Role; locale?: Locale } = {}) {
+  const user = userEvent.setup();
+  render(<Wrapper role={role} locale={locale}>{node}</Wrapper>);
   return user;
 }

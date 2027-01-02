@@ -102,7 +102,10 @@ test('a new schedule is tried before it is saved', async () => {
   await user.click(screen.getByRole('button', { name: 'Create a schedule' }));
   const dialog = within(await screen.findByRole('dialog'));
   const save = await dialog.findByRole('button', { name: 'Save' });
-  expect(save).toBeDisabled();
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(dialog.getByRole('textbox', { name: /Name/ })).toBeInvalid();
+  expect(dialog.getByRole('textbox', { name: /Name/ })).toHaveFocus();
 
   await user.type(dialog.getByRole('textbox', { name: /Name/ }), 'Not good');
   expect(dialog.getByRole('textbox', { name: /Name/ })).toBeInvalid();
@@ -112,7 +115,10 @@ test('a new schedule is tried before it is saved', async () => {
   await user.selectOptions(dialog.getByLabelText('Day'), 'Friday');
   await user.selectOptions(dialog.getByLabelText('What'), 'chosen repositories');
   expect(dialog.getByText('Choose at least one repository.')).toBeInTheDocument();
-  expect(save).toBeDisabled();
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(dialog.getAllByRole('checkbox')[0]).toHaveFocus();
+  expect(sent(calls, 'PUT')).toHaveLength(0);
   await user.click(dialog.getByRole('checkbox', { name: 'orders-web' }));
   const zone = dialog.getByRole('combobox', { name: 'Time zone' });
   await user.clear(zone);
@@ -132,14 +138,16 @@ test.each([
   [{ next, cronValid: true, timeZoneValid: true, tooOften: true }, 'Audits have to be at least 15 minutes apart.'],
   [{ next: [], cronValid: true, timeZoneValid: true, tooOften: false }, 'There is no such moment in the future.'],
 ])('an own expression with %j cannot be saved', async (preview, text) => {
-  schedulesApi([schedule({ cron: '0 0/20 1 * * ?', group: 'backend', repositories: [] })], { [`GET ${w}/schedules/preview`]: { body: preview } });
+  const calls = schedulesApi([schedule({ cron: '0 0/20 1 * * ?', group: 'backend', repositories: [] })], { [`GET ${w}/schedules/preview`]: { body: preview } });
   const user = show(<SchedulesScreen workspace="shop" />, { role: 'operator' });
   await user.click(await screen.findByRole('button', { name: 'Change weekly' }));
 
   expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Quartz expression')).toHaveValue('0 0/20 1 * * ?');
   expect(screen.getByLabelText('What')).toHaveDisplayValue('group backend');
-  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByLabelText('Quartz expression')).toHaveFocus();
+  expect(sent(calls, 'PUT')).toHaveLength(0);
 });
 
 const agent = (changes: Partial<ProviderView> = {}): ProviderView => ({

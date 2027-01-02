@@ -21,9 +21,11 @@ import { BackLink } from '@/components/design/BackLink';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
 import { Meter } from '@/components/design/Meter';
+import { PageHeading } from '@/components/design/PageHeading';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
-import { duration, Time } from '@/components/design/Time';
+import { duration, formatTime, Time } from '@/components/design/Time';
+import { usePageTitle } from '@/components/design/usePageTitle';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
 import { cancelRun, finishRun, resumeRun, useGetRun } from '@/lib/generated/api';
@@ -47,13 +49,14 @@ const messages: Record<RunStatus, 'info' | 'warning' | 'error' | 'success'> = {
 };
 
 export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; run: string }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { params, change } = useQueryParams();
   const query = useGetRun(workspace, id, { query: { refetchInterval: (state) => (state.state.data && isFinal(state.state.data.run.status) ? false : pollMs) } });
   const tab = tabs.find((item) => item === params.get('tab')) ?? 'overview';
+  usePageTitle(query.data ? `${t('run.title')}, ${formatTime(query.data.run.createdAt, i18n.language)}` : t('run.title'));
 
   return (
-    <QueryState query={query}>
+    <QueryState query={query} heading={<PageHeading href={`/w/${workspace}/runs`} list={t('app.runs')}>{t('run.title')}</PageHeading>}>
       {(details) => {
         const live: number | false = isFinal(details.run.status) ? false : pollMs;
         const shared = { workspace, run: details.run, live };
