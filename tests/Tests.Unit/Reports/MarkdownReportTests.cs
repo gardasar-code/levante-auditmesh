@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
 using Levante.AuditMesh.Domain.Findings;
@@ -89,6 +90,18 @@ public sealed class MarkdownReportTests
         var text = MarkdownReport.Write(report with { Coverage = report.Coverage with { Units = new UnitCounts(0, 0, 4, 0, 0) } });
 
         Assert.Contains("No agent was called: nothing has changed since an earlier check", text);
+    }
+
+    [Fact]
+    public void Should_Name_The_Configured_Model_Only_When_There_Is_No_Doubt()
+    {
+        UsageView[] usage = [new() { Provider = "local", Model = null, Stage = RunStage.Analyze, Calls = 1, FailedCalls = 0, CallsWithoutUsage = 1, InputTokens = null, CachedInputTokens = null, OutputTokens = null, EstimatedTokens = 5, Seconds = 1 }];
+        AgentChoice small = new() { Provider = "local", Model = "small" };
+        var report = Sample.Report() with { Usage = usage, Links = new LinkCounts(1, 0, 0, 2, 3) };
+
+        Assert.Contains("| local | not reported, the settings ask for small |", MarkdownReport.Write(report with { Agents = [small, new() { Provider = "other" }] }));
+        Assert.Contains("| local | not reported |", MarkdownReport.Write(report with { Agents = [small, small with { Model = "large" }] }));
+        Assert.Contains("2 unknown. Offered without a known consumer: 3", MarkdownReport.Write(report));
     }
 
     [Fact]

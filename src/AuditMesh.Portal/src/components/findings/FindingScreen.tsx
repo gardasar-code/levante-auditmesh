@@ -50,6 +50,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
   const { t } = useTranslation();
   const caller = useCaller();
   const { finding, statement, history, lastCheck } = details;
+  const closing = history.at(-1);
   const decides = canTriage(caller.role) || (canManageRuns(caller.role) && canBeRechecked(finding));
   const text = (value: string) => <AgentText>{value}</AgentText>;
   const list = (values: string[]) =>
@@ -88,6 +89,12 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
         />
       </Stack>
       {finding.resolution === 'sameCode' ? <Alert severity="info">{t('finding.sameCode')}</Alert> : null}
+      {finding.status === 'resolved' && finding.resolution !== 'sameCode' && closing?.reason ? (
+        <Alert severity="info">
+          {t('finding.closed')} <Reason text={closing.reason} byPerson />
+          {finding.resolution ? null : ` ${t('finding.closedUnknown')}`}
+        </Alert>
+      ) : null}
       {lastCheck && lastCheck.status !== 'refuted' && finding.status !== 'resolved' ? (
         <Alert severity="warning">
           <AlertTitle>
@@ -112,7 +119,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
             <Typography sx={{ maxWidth: '75ch' }}>
               {text(statement.rootCause)}
             </Typography>
-            {finding.reproduced === false ? (
+            {finding.reproduced === false && finding.status !== 'resolved' ? (
               <Typography color="textSecondary" sx={{ maxWidth: '75ch' }}>
                 {t('finding.sourceOnly')}
               </Typography>

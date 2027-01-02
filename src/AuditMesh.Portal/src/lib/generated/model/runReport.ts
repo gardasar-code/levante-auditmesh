@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { AgentChoice } from './agentChoice';
 import type { AlertUseView } from './alertUseView';
 import type { ContextView } from './contextView';
 import type { CoverageView } from './coverageView';
@@ -54,6 +55,8 @@ export interface RunReport {
   coverage: CoverageView;
   links: LinkCounts;
   usage: UsageView[];
+  /** What the settings of the audit asked for. A provider does not always say which model answered. */
+  agents?: AgentChoice[];
   /** What external sources were asked. Their answers prove nothing. */
   context: ContextView[];
   /** Results of static analysis tools. They are hints for the agents and prove nothing. */

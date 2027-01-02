@@ -198,7 +198,14 @@ public sealed record UnitView(
 {
     /// <summary>Only when a file was looked for: the files of the unit that match, at most 20.</summary>
     public IReadOnlyList<string>? Matches { get; init; }
+
+    /// <summary>Only when a file was looked for and the unit has no result here: the last audit that checked the same content.</summary>
+    public CheckedByView? CheckedBy { get; init; }
 }
+
+/// <param name="RunId">The audit.</param>
+/// <param name="FinishedAt">When it ended.</param>
+public sealed record CheckedByView(Guid RunId, DateTimeOffset? FinishedAt);
 
 /// <summary>What was looked at and what was not.</summary>
 public sealed record CoverageView
@@ -674,7 +681,8 @@ public sealed record GraphView(IReadOnlyList<LinkView> Links, IReadOnlyList<IRea
 
 /// <param name="Repository">A consumer, direct or indirect.</param>
 /// <param name="Distance">Number of links to the asked repository.</param>
-public sealed record ImpactView(RepositoryId Repository, int Distance);
+/// <param name="AfterUpgrade">Somebody on the way uses an older package, so the change arrives only after an upgrade.</param>
+public sealed record ImpactView(RepositoryId Repository, int Distance, bool AfterUpgrade = false);
 
 /// <param name="Id">Name in the settings.</param>
 /// <param name="Enabled">The installation allows it.</param>

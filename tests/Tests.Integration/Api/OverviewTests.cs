@@ -101,6 +101,32 @@ public sealed class OverviewTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((1, complete), (after.Repositories.Incomplete, after.LastComplete!.Id.ToString()));
     }
 
+    [Theory]
+    [InlineData(RunStatus.Cancelled)]
+    [InlineData(RunStatus.Failed)]
+    public async Task Should_Keep_The_Coverage_When_A_Later_Audit_Ends_Without_Results(RunStatus status)
+    {
+        using var client = _host.Client("viewer");
+        var complete = await _host.RunAsync(Ct);
+        var before = await GetAsync<OverviewView>(client, $"{Workspace}/overview");
+        var later = await _host.RunAsync(Ct, "orders-api");
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+            await database.Runs.Where(row => row.Id == Guid.Parse(later)).ExecuteUpdateAsync(row => row.SetProperty(static item => item.Status, status), Ct);
+        }
+
+        var state = (await GetAsync<List<RepositoryState>>(client, $"{Workspace}/repositories")).ToDictionary(static item => item.Id.Value);
+        var api = state["orders-api"];
+        Assert.Equal((RepositoryCoverage.Complete, complete), (api.Coverage, api.Last!.RunId.ToString()));
+        Assert.Equal((later, status), (api.Later!.RunId.ToString(), api.Later.Status));
+        Assert.Null(state["orders-web"].Later);
+        Assert.Equal(before.Units, (await GetAsync<OverviewView>(client, $"{Workspace}/overview")).Units);
+
+        // Links come only from an audit of several repositories.
+        Assert.Equal(complete, api.LinksRunId.ToString());
+    }
+
     [Fact]
     public async Task Should_Count_Only_What_The_Caller_Sees_When_The_Scope_Is_Limited()
     {

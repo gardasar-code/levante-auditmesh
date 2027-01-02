@@ -25,7 +25,7 @@ the other side stays unknown. A description that a consumer holds is a copy and 
 | Strength `weak` | Only the route, the topic or the short name of the service fits. Another one can have the same |
 | Strength `unknown` | A side is missing, or several repositories fit. The link says what would settle it |
 | Version `same` | The consumer uses the source that is in the run |
-| Version `consumerOlder` | The consumer is pinned to an older package. A change reaches it only after an upgrade, so it is **not** a defect today. For events it is different: an older schema does not stop them |
+| Version `consumerOlder` | The consumer is pinned to an older package. A change reaches it only after an upgrade, so it is **not** a defect today. For events it is different: an older schema does not stop them. "What a change can reach" lists such a consumer as `afterUpgrade` |
 | Version `consumerNewer`, `unknown` | Cannot be compared with this source |
 
 A contract that nobody uses in the run is listed too, with the remark that other consumers can exist.

@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { CheckedByView } from './checkedByView';
 import type { UnitStatus } from './unitStatus';
 
 export interface UnitView {
@@ -25,4 +26,5 @@ export interface UnitView {
      * @nullable
      */
   matches?: string[] | null;
+  checkedBy?: null | CheckedByView;
 }

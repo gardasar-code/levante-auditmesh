@@ -268,8 +268,12 @@ public static class GraphBuilder
 /// <summary>Questions to a graph. Every walk is limited and ends in a cycle.</summary>
 public static class GraphWalk
 {
+    /// <param name="edges">The links.</param>
+    /// <param name="changed">Where the change is.</param>
+    /// <param name="maxDepth">How many links to follow.</param>
+    /// <param name="upgraded">As if everybody had upgraded to the current packages.</param>
     /// <returns>Consumers that can feel a change, with the shortest distance.</returns>
-    public static IReadOnlyDictionary<RepositoryId, int> Impact(IReadOnlyList<GraphEdge> edges, IEnumerable<RepositoryId> changed, int maxDepth)
+    public static IReadOnlyDictionary<RepositoryId, int> Impact(IReadOnlyList<GraphEdge> edges, IEnumerable<RepositoryId> changed, int maxDepth, bool upgraded = false)
     {
         Dictionary<RepositoryId, int> distance = changed.Distinct().ToDictionary(static id => id, static _ => 0);
         var queue = new Queue<RepositoryId>(distance.Keys);
@@ -280,7 +284,7 @@ public static class GraphWalk
                 continue;
             }
 
-            foreach (var consumer in edges.Where(edge => edge.Provider == current && edge.Consumer is not null && !edge.WaitsForUpgrade).Select(static edge => edge.Consumer!.Value).Distinct())
+            foreach (var consumer in edges.Where(edge => edge.Provider == current && edge.Consumer is not null && (upgraded || !edge.WaitsForUpgrade)).Select(static edge => edge.Consumer!.Value).Distinct())
             {
                 if (distance.TryAdd(consumer, distance[current] + 1))
                 {

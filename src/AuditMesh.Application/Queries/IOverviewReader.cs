@@ -25,5 +25,11 @@ public interface IOverviewReader
     Task<IReadOnlyDictionary<RepositoryId, RepositoryAudit>> ListLastAuditsAsync(
         WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, bool complete, CancellationToken ct);
 
+    /// <summary>The newest audit of every repository when it was stopped or failed.</summary>
+    Task<IReadOnlyDictionary<RepositoryId, WithoutResults>> ListWithoutResultsAsync(WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, CancellationToken ct);
+
+    /// <summary>The newest audit with results that had the repository together with others.</summary>
+    Task<IReadOnlyDictionary<RepositoryId, Guid>> ListLastWithLinksAsync(WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, CancellationToken ct);
+
     Task<UsageTotals> SumUsageAsync(WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, DateTimeOffset since, CancellationToken ct);
 }

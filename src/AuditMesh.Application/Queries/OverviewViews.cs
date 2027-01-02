@@ -74,8 +74,17 @@ public sealed record RepositoryState
 
     public required RepositoryCoverage Coverage { get; init; }
 
-    /// <summary>The last finished audit of its source. An audit of the links alone does not count.</summary>
+    /// <summary>
+    /// The last audit of its source with results. One that was stopped or failed checked nothing for good, so it is here only when there is no
+    /// other. An audit of the links alone does not count.
+    /// </summary>
     public required RepositoryAudit? Last { get; init; }
+
+    /// <summary>A newer audit that ended without results. Null: there is none.</summary>
+    public WithoutResults? Later { get; init; }
+
+    /// <summary>The last audit that looked at it together with others. Only such an audit knows links.</summary>
+    public Guid? LinksRunId { get; init; }
 
     /// <summary>The last one that checked everything it had planned.</summary>
     public required RepositoryAudit? LastComplete { get; init; }
@@ -83,6 +92,11 @@ public sealed record RepositoryState
     /// <summary>Findings that are open or have returned.</summary>
     public required int OpenFindings { get; init; }
 }
+
+/// <param name="RunId">The audit.</param>
+/// <param name="Status">Stopped or failed.</param>
+/// <param name="FinishedAt">When it ended.</param>
+public sealed record WithoutResults(Guid RunId, RunStatus Status, DateTimeOffset? FinishedAt);
 
 /// <param name="RunId">The audit.</param>
 /// <param name="Mode">Whether everything was looked at or only changes.</param>

@@ -37,7 +37,7 @@ export function RepositoriesScreen({ workspace }: Readonly<{ workspace: string }
     { title: t('repositories.coverage'), cell: (item) => <StatusChip kind="coverage" value={item.coverage} /> },
     {
       title: t('repositories.last'),
-      cell: ({ id, last }) =>
+      cell: ({ id, last, later }) =>
         last ? (
           <Stack>
             <Link component={NextLink} href={`${home}/runs/${last.runId}`} aria-label={t('repositories.lastOf', { repository: id, time: last.finishedAt ? formatTime(last.finishedAt, i18n.language) : '' })}>
@@ -46,12 +46,17 @@ export function RepositoriesScreen({ workspace }: Readonly<{ workspace: string }
             <Typography component="span" color="textSecondary">
               {t(`status.run.${last.status}`)}, {t(`mode.${last.mode}`)}
             </Typography>
+            {last.commit ? <code>{last.commit.slice(0, shortCommit)}</code> : null}
+            {later ? (
+              <Link component={NextLink} href={`${home}/runs/${later.runId}`}>
+                {t(`repositories.later.${later.status === 'cancelled' ? 'cancelled' : 'failed'}`, { time: later.finishedAt ? formatTime(later.finishedAt, i18n.language) : '' })}
+              </Link>
+            ) : null}
           </Stack>
         ) : (
           t('common.none')
         ),
     },
-    { title: t('run.commit'), cell: ({ last }) => (last?.commit ? <code>{last.commit.slice(0, shortCommit)}</code> : null) },
     {
       title: t('overview.withResult'),
       cell: ({ last }) => {
@@ -85,12 +90,14 @@ export function RepositoriesScreen({ workspace }: Readonly<{ workspace: string }
     },
     {
       title: t('repositories.links'),
-      cell: ({ id, last }) =>
-        last ? (
-          <Link component={NextLink} href={`${home}/runs/${last.runId}?tab=graph&repository=${id}`} aria-label={t('repositories.linksOf', { repository: id })}>
+      cell: ({ id, linksRunId }) =>
+        linksRunId ? (
+          <Link component={NextLink} href={`${home}/runs/${linksRunId}?tab=graph&repository=${id}`} aria-label={t('repositories.linksOf', { repository: id })}>
             {t('repositories.show')}
           </Link>
-        ) : null,
+        ) : (
+          t('repositories.noLinks')
+        ),
     },
   ];
   if (canManageRuns(caller.role)) {

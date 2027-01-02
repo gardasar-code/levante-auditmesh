@@ -1,6 +1,8 @@
 'use client';
 
+import NextLink from 'next/link';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -14,6 +16,7 @@ import { QueryState } from '@/components/design/QueryState';
 import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
+import { formatTime } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetContext, useGetCoverage, useGetRunAlerts, useListUnits } from '@/lib/generated/api';
 import { useProfileName } from '@/lib/profiles';
@@ -160,7 +163,7 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
 }
 
 function FindFile({ workspace, run, live }: Readonly<TabProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { params, change } = useQueryParams();
   const file = params.get('file') ?? '';
   const units = useListUnits(workspace, run.id, { file, limit: 50 }, { query: { enabled: file !== '', refetchInterval: live, queryKey: ['units', workspace, run.id, run.status, 'file', file] } });
@@ -194,6 +197,20 @@ function FindFile({ workspace, run, live }: Readonly<TabProps>) {
                     { title: t('coverage.files'), cell: (unit) => unit.matches?.map((path) => <div key={path}><code>{path}</code></div>) },
                     { title: t('run.repository'), cell: (unit) => unit.repository },
                     { title: t('coverage.profile'), cell: (unit) => unit.profile },
+                    {
+                      title: t('coverage.otherAudit'),
+                      cell: (unit) => {
+                        if (unit.status === 'checked' || unit.status === 'reused') {
+                          return null;
+                        }
+
+                        return unit.checkedBy ? (
+                          <Link component={NextLink} href={`/w/${workspace}/runs/${unit.checkedBy.runId}`}>
+                            {t('coverage.checkedBy', { time: unit.checkedBy.finishedAt ? formatTime(unit.checkedBy.finishedAt, i18n.language) : t('common.unknown') })}
+                          </Link>
+                        ) : t('coverage.neverChecked');
+                      },
+                    },
                     { title: t('coverage.reason'), cell: (unit) => <Reason text={unit.reason} /> },
                   ]}
                 />

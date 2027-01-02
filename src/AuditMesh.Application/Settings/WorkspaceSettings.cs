@@ -107,6 +107,9 @@ public sealed record AgentSettings
 
     /// <summary>What an operator may choose for a single run, in addition to the ones above.</summary>
     public IReadOnlyList<AgentChoice> Alternatives { get; init; } = [];
+
+    /// <summary>Who works in an audit with these settings.</summary>
+    public IReadOnlyList<AgentChoice> Used(AgentChoice standard) => [.. ((AgentChoice?[])[standard, Verification, .. Profiles.Values]).OfType<AgentChoice>().Distinct()];
 }
 
 public sealed record RepositorySettings

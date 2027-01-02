@@ -20,6 +20,8 @@ export const reasons: readonly (readonly [string, string])[] = [
   ['The settings of the workspace do not name this agent.', 'В настройках рабочего пространства нет такого агента.'],
   ['Use either a group or repositories.', 'Укажите либо группу, либо репозитории.'],
   ['There is no group with this id.', 'Такой группы нет.'],
+  ['The cursor is not valid.', 'Ссылка на страницу списка устарела. Откройте список заново.'],
+  ['The language is not supported: {extension}', 'Такие файлы не поддерживаются: {extension}'],
   // Agents
   ['The executor cannot run the agent: a recipe, a credential or the isolation is missing.', 'Исполнитель не может запустить агента: не хватает рецепта, учётных данных или изоляции.'],
   ['The model declined the task.', 'Модель отказалась от задачи.'],

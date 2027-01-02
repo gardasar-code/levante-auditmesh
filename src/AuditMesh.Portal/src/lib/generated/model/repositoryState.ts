@@ -6,6 +6,7 @@
  */
 import type { RepositoryAudit } from './repositoryAudit';
 import type { RepositoryCoverage } from './repositoryCoverage';
+import type { WithoutResults } from './withoutResults';
 
 export interface RepositoryState {
   /** Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL. */
@@ -16,6 +17,12 @@ export interface RepositoryState {
   tags: string[];
   coverage: RepositoryCoverage;
   last: null | RepositoryAudit;
+  later?: null | WithoutResults;
+  /**
+     * The last audit that looked at it together with others. Only such an audit knows links.
+     * @nullable
+     */
+  linksRunId?: string | null;
   lastComplete: null | RepositoryAudit;
   /** Findings that are open or have returned. */
   openFindings: number;

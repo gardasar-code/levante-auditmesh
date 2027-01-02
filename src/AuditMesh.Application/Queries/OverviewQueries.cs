@@ -56,6 +56,8 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
         var visible = access.VisibleRepositories(workspace);
         var last = await reader.ListLastAuditsAsync(workspace, visible, complete: false, ct);
         var complete = await reader.ListLastAuditsAsync(workspace, visible, complete: true, ct);
+        var without = await reader.ListWithoutResultsAsync(workspace, visible, ct);
+        var links = await reader.ListLastWithLinksAsync(workspace, visible, ct);
         var open = await reader.CountOpenFindingsAsync(workspace, visible, ct);
         return
         [
@@ -66,6 +68,8 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
                 Profiles = item.Profiles,
                 Tags = item.Tags,
                 Last = last.GetValueOrDefault(item.Id),
+                Later = without.GetValueOrDefault(item.Id) is { } later && later.RunId != last.GetValueOrDefault(item.Id)?.RunId ? later : null,
+                LinksRunId = links.TryGetValue(item.Id, out var linked) ? linked : null,
                 LastComplete = complete.GetValueOrDefault(item.Id),
                 Coverage = last.GetValueOrDefault(item.Id) is not { } audit ? RepositoryCoverage.Unknown
                     : audit.Status == Domain.Runs.RunStatus.Succeeded ? RepositoryCoverage.Complete : RepositoryCoverage.Incomplete,

@@ -48,7 +48,7 @@ export const en = {
   },
   repositories: {
     title: 'Repositories', help: 'The list belongs to the settings of the workspace. An audit of the links alone does not count here.', empty: 'No repository fits this filter.', coverage: 'State', last: 'Last audit', lastOf: 'Last audit of {{repository}}: {{time}}', files: 'Files not analyzed',
-    findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', together: 'With earlier audits: {{done}} of {{total}}', start: 'Start', startOf: 'Start an audit of {{repository}}',
+    findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', later: { cancelled: 'A later audit was stopped without results, {{time}}', failed: 'A later audit failed, {{time}}' }, noLinks: 'Not known: audit it together with others', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', together: 'With earlier audits: {{done}} of {{total}}', start: 'Start', startOf: 'Start an audit of {{repository}}',
   },
   filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
   runs: { startNeeds: 'Audits are started by others.',
@@ -91,7 +91,7 @@ export const en = {
   },
   coverage: {
     elsewhere: 'Without a result here, but checked by another audit', profiles: 'Units by what was looked for', without: 'Without a result',
-    find: 'Was a file checked?', path: 'A part of the path', profile: 'Looked for', noFile: 'No unit of this audit has such a file. It was excluded, see “What is missing”, or the checked commit does not have it.', moreFiles: 'There are more. Write a longer part of the path.',
+    find: 'Was a file checked?', path: 'A part of the path', profile: 'Looked for', otherAudit: 'Other audits', checkedBy: 'The same content was checked by the audit of {{time}}', neverChecked: 'No audit has checked it', noFile: 'No unit of this audit has such a file. It was excluded, see “What is missing”, or the checked commit does not have it.', moreFiles: 'There are more. Write a longer part of the path.',
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
     reasons: 'Reasons', count: 'Units', example: 'For example', openHelp: 'Deferred units were planned but did not fit into the limits of the workspace. Start another audit: it begins with what nobody has checked yet. To fit more into one audit, an operator can raise the limit named in the reason in the settings.', each: 'Single units', hidden: 'Do not show', noneOfThese: 'There are no such units.',
     reason: 'Reason', files: 'Files', kind: 'Kind', examples: 'Examples', open: 'Units without a result', noOpen: 'Every planned unit has a result.', unit: 'Unit', context: 'External sources', source: 'Source', question: 'Question', result: 'Result', 
@@ -100,14 +100,14 @@ export const en = {
   graph: {
     title: 'Links between repositories', empty: 'No links were found between the repositories of this audit.', pending: 'The links are known after the planning.', picture: 'Picture of the links. The table below has the same data.', consumer: 'Consumer', provider: 'Provider', contract: 'Contract', state: 'State', versions: 'Versions', note: 'Note',
     type: 'Type', direction: 'Direction', both: 'Both', uses: 'What it uses', usedBy: 'Who uses it', shown: '{{shown}} of {{total}} links', evidence: 'Evidence', show: 'Show', showLink: 'Show {{contract}}, {{consumer}}', origin: 'Known from', origins: { declared: 'the settings', static: 'the source code', declaredAndStatic: 'the settings and the source code' },
-    version: 'Version', places: 'Places', noPlaces: 'No line in the source is known.', impact: 'What a change can reach', impactHelp: 'Repositories that use the changed one, also through others. It is a hint where to look and not a defect. A link that is not known can hide more.', changed: 'Changed repository', choose: 'Choose…', noImpact: 'No known consumer in this audit.', distance: 'Distance, 1 is direct',
+    version: 'Version', places: 'Places', noPlaces: 'No line in the source is known.', impact: 'What a change can reach', impactHelp: 'Repositories that use the changed one, also through others. It is a hint where to look and not a defect. A link that is not known can hide more.', changed: 'Changed repository', choose: 'Choose…', when: 'When', now: 'With the next build', afterUpgrade: 'Only after an upgrade: an older package is in use', noImpact: 'No known consumer in this audit.', distance: 'Distance, 1 is direct',
     outside: 'outside of the audit', cycles: 'Repositories that depend on each other', tooLarge: 'There are too many repositories for a picture. Choose a group or a repository, or use the table.', cluster: 'Group', clusterOf: '{{first}} and {{more}} more',
     compatibility: 'Change of the contract', compatibilityHelp: 'A program compared the descriptions. It does not know whether the consumer uses the changed part, so this is not a finding.', basis: { earlierCommit: 'Compared with the earlier commit of the provider', consumerCopy: 'Compared with the description the consumer holds' }, before: 'Before', after: 'After', gone: 'Not described any more', notCompared: 'Not compared',
     changes: 'Differences', element: 'Part', effect: 'Effect', change: 'What is different', moreChanges_one: '{{count}} more difference is not listed.', moreChanges_other: '{{count}} more differences are not listed.',
   },
   usage: {
     budget: 'Budget of the audit', budgetHelp: 'The audit ends as partial when a limit is reached. Calls without a report count with their estimate. There are no prices.', agent: 'Agent', share: '{{used}} of {{limit}}', counted: 'Counted tokens',
-    title: 'Calls of the agents', help: 'Only what the providers reported. The estimate is an upper bound for the limits and not usage.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', withoutUsage: 'Calls without numbers', estimate: 'Estimate for them', empty: 'No agent was called.',
+    title: 'Calls of the agents', help: 'Only what the providers reported. The estimate is an upper bound for the limits and not usage.', provider: 'Provider', model: 'Model', stage: 'Stage', calls: 'Calls', failed: 'Failed', input: 'Input tokens', output: 'Output tokens', notReported: 'not reported', withoutUsage: 'Calls without numbers', estimate: 'Estimate for them', empty: 'No agent was called.',
     each: 'Each call', show: 'Show', onlyFailed: 'Only without an answer', noneFailed: 'Every call has an answer.', prompt: 'Prompt', answered: 'Answered',
   },
   findings: {
@@ -116,7 +116,7 @@ export const en = {
   finding: {
     around: 'The marked lines are the evidence. The others help to understand them.', decideNeeds: 'You can read this finding. Decisions about it are made by others.', recheckNeeds: 'Another check is asked for by others.',
     evidenceFile: 'Download the evidence',
-    sameCode: 'The code of this finding is the same as when it was confirmed. A later check refuted the defect, so nobody repaired it: either the first check was wrong or this one is. The reasons of both are in the history and below.',
+    closed: 'A check has closed this finding:', closedUnknown: 'Whether the code was repaired is not known: nobody could compare it.', sameCode: 'The code of this finding is the same as when it was confirmed. A later check refuted the defect, so nobody repaired it: either the first check was wrong or this one is. The reasons of both are in the history and below.',
     lastUndecided: 'The last check could not decide.', lastGone: 'The last check did not find the quoted code any more, but the rest of the repository was not checked completely.', lastMissing: 'What it lacked:',
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
     recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', exactPlace: 'Commit, symbol and hash',

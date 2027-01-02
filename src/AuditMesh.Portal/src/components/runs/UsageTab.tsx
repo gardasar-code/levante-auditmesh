@@ -47,7 +47,7 @@ export function UsageTab({ workspace, run, live, budget }: Readonly<TabProps & {
                 rowKey={(item) => `${item.provider} ${item.model} ${item.stage}`}
                 columns={[
                   { title: t('usage.provider'), cell: (item) => item.provider },
-                  { title: t('usage.model'), cell: (item) => item.model ?? t('common.unknown') },
+                  { title: t('usage.model'), cell: (item) => item.model ?? t('usage.notReported') },
                   { title: t('usage.stage'), cell: (item) => t(`stage.${item.stage}`) },
                   { title: t('usage.calls'), numeric: true, cell: (item) => item.calls },
                   { title: t('usage.failed'), numeric: true, cell: (item) => item.failedCalls },

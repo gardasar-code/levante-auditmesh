@@ -101,6 +101,23 @@ test('a person finds out whether a file was checked', async () => {
   expect(router.replace.mock.lastCall?.[0] ?? router.push.mock.lastCall?.[0]).toContain('file=Absent.cs');
 });
 
+test('a file without a result here leads to the audit that checked it', async () => {
+  address.query = 'tab=coverage&file=Orders';
+  const unit = { key: 'orders-api/src', repository: 'orders-api', profile: 'correctness', status: 'deferred', reason: null, matches: ['src/Orders.cs'] };
+  runApi({}, { [`GET ${w}/runs/run-1/units`]: { body: { items: [{ ...unit, checkedBy: { runId: 'run-0', finishedAt: '2026-12-31T10:00:00Z' } }, { ...unit, key: 'orders-api/test' }], nextCursor: null } } });
+  show(runScreen);
+  expect(await screen.findByRole('link', { name: /The same content was checked by the audit of/ })).toHaveAttribute('href', '/w/shop/runs/run-0');
+  expect(screen.getByText('No audit has checked it')).toBeInTheDocument();
+});
+
+test('a change that arrives only after an upgrade is listed and marked', async () => {
+  address.query = 'tab=graph&changed=orders-api';
+  runApi({}, { [`GET ${w}/runs/run-1/graph`]: { body: { links: [data.link()], cycles: [], impact: [{ repository: 'orders-web', distance: 1, afterUpgrade: false }, { repository: 'orders-worker', distance: 1, afterUpgrade: true }] } } });
+  show(runScreen);
+  expect(await screen.findByRole('row', { name: 'orders-worker Only after an upgrade: an older package is in use 1' })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: 'orders-web With the next build 1' })).toBeInTheDocument();
+});
+
 test('a file without a unit is explained', async () => {
   address.query = 'tab=coverage&file=absent';
   runApi({});
@@ -331,7 +348,8 @@ test('missing token numbers are unknown, not zero', async () => {
   runApi({}, { [`GET ${w}/runs/run-1/usage`]: { body: [{ provider: 'fake', model: null, stage: 'analyze', calls: 3, failedCalls: 0, callsWithoutUsage: 3, inputTokens: null, cachedInputTokens: null, outputTokens: 1200, estimatedTokens: 48000, seconds: 1 }] } });
   const user = show(runScreen);
   const table = await screen.findByRole('table');
-  expect(within(table).getAllByText('unknown')).toHaveLength(2);
+  expect(within(table).getByText('unknown')).toBeInTheDocument();
+  expect(within(table).getByText('not reported')).toBeInTheDocument();
   expect(within(table).getByText('1,200')).toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: 'Overview' }));
   expect(router.replace).toHaveBeenCalledWith('/w/shop/runs', { scroll: false });
@@ -842,7 +860,9 @@ test('repositories tell what is known, and one of them can be audited alone', as
   expect(within(table).getByText('No audit to see')).toBeInTheDocument();
   expect(within(table).getByText('10 of 12')).toBeInTheDocument();
   expect(within(table).getByRole('link', { name: 'Open findings of orders-api: 4' })).toHaveAttribute('href', '/w/shop/findings?repository=orders-api');
-  expect(within(table).getByRole('link', { name: 'Show the links of orders-api' })).toHaveAttribute('href', '/w/shop/runs/run-1?tab=graph&repository=orders-api');
+  expect(within(table).getByRole('link', { name: 'Show the links of orders-api' })).toHaveAttribute('href', '/w/shop/runs/run-0?tab=graph&repository=orders-api');
+  expect(within(table).getByText('Not known: audit it together with others')).toBeInTheDocument();
+  expect(within(table).getByRole('link', { name: /A later audit was stopped without results/ })).toHaveAttribute('href', '/w/shop/runs/run-2');
   await user.click(within(table).getByRole('button', { name: 'Start an audit of orders-web' }));
   const dialog = await screen.findByRole('dialog');
   expect(await within(dialog).findByRole('checkbox', { name: 'orders-web' })).toBeChecked();

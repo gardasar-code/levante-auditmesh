@@ -14,4 +14,6 @@ export interface LinkCounts {
   weak: number;
   /** A side or the version is not known. */
   unknown: number;
+  /** Offered contracts that nobody in the audit is known to use. They are not among the others. */
+  withoutConsumer?: number;
 }
