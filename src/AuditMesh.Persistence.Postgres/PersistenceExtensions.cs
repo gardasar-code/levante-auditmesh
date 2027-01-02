@@ -49,6 +49,7 @@ public static class PersistenceExtensions
         services.AddScoped<IScheduleStore, PostgresScheduleStore>();
         services.AddScoped<IConnectionStore, PostgresConnectionStore>();
         services.AddScoped<ISystemReader, PostgresSystemReader>();
+        services.AddScoped<IAlertHistory, PostgresSystemReader>();
         services.AddScoped<IWorkerStore, PostgresWorkerStore>();
         services.AddScoped<ITaskQueue, PostgresTaskQueue>();
         services.AddSingleton<ITaskLease, PostgresTaskLease>();

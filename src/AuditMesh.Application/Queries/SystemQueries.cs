@@ -31,6 +31,19 @@ public sealed record SystemView
 
     /// <summary>What needs a person now.</summary>
     public required IReadOnlyList<SystemAlert> Alerts { get; init; }
+
+    /// <summary>What needed a person in the last 30 days, the newest first. The present ones have no end.</summary>
+    public IReadOnlyList<AlertPeriod> History { get; init; } = [];
+}
+
+/// <summary>An alert from the look that saw it first to the look that did not see it any more.</summary>
+public sealed record AlertPeriod
+{
+    public required SystemAlert Alert { get; init; }
+
+    public required DateTimeOffset BeganAt { get; init; }
+
+    public DateTimeOffset? EndedAt { get; init; }
 }
 
 /// <param name="Current">The database is exactly as this version expects it.</param>
@@ -92,6 +105,9 @@ public interface ISystemReader
     /// <returns>Number and size of the files that exist.</returns>
     Task<(int Count, long Bytes)> MeasureArtifactsAsync(CancellationToken ct);
 
+    /// <summary>The newest first.</summary>
+    Task<IReadOnlyList<AlertPeriod>> ListAlertsAsync(DateTimeOffset since, int limit, CancellationToken ct);
+
     Task<DependencyState> GetDependenciesAsync(DateTimeOffset since, CancellationToken ct);
 
     Task<IReadOnlyDictionary<RunStatus, int>> CountRunsAsync(CancellationToken ct);
@@ -100,6 +116,13 @@ public interface ISystemReader
 
     /// <summary>The newest first. Entries of the given workspaces and of the installation.</summary>
     Task<IReadOnlyList<TrailEntry>> ListTrailAsync(IReadOnlyCollection<WorkspaceId> workspaces, TrailFilter filter, PageRequest page, CancellationToken ct);
+}
+
+/// <summary>Keeps when alerts began and ended. Several processes look at the same state and write one history.</summary>
+public interface IAlertHistory
+{
+    /// <summary>Begins and ends periods, so that exactly these alerts are open. Removes what ended before <paramref name="keepFrom"/>.</summary>
+    Task RecordAsync(IReadOnlyCollection<SystemAlert> alerts, DateTimeOffset now, DateTimeOffset keepFrom, CancellationToken ct);
 }
 
 /// <summary>Reads the state for the installation itself: metrics, alerts and, after a check of the access, the portal.</summary>
@@ -111,7 +134,12 @@ public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retentio
     /// <summary>The scheduler looks for changes every few seconds.</summary>
     private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long the history of alerts is kept and shown.</summary>
+    public static readonly TimeSpan History = TimeSpan.FromDays(30);
+
     private const int MaxOverdue = 1000;
+
+    private const int MaxHistory = 50;
 
     public async Task<SystemView> ReadAsync(CancellationToken ct)
     {
@@ -133,21 +161,21 @@ public sealed class SystemMonitor(ISystemReader reader, IRetentionStore retentio
             Storage = new StorageState(count, bytes, files.MeasureFreeSpace(), overdue.Count),
             Dependencies = await reader.GetDependenciesAsync(now - TimeSpan.FromDays(1), ct),
             Alerts = [],
+            History = schema.Current ? await reader.ListAlertsAsync(now - History, MaxHistory, ct) : [],
         };
         return view with { Alerts = [.. SystemAlerts.Find(view)] };
     }
 }
 
-/// <summary>For administrators only.</summary>
 public sealed class SystemQueries(ISystemReader reader, SystemMonitor monitor)
 {
     public Task<SystemView> GetAsync(AccessContext access, CancellationToken ct)
     {
-        access.DemandInstallation(AccessRight.Administer);
+        access.DemandInstallation(AccessRight.ReadSystem);
         return monitor.ReadAsync(ct);
     }
 
-    /// <summary>Only workspaces the caller has as a whole: a subject can name a repository outside a smaller grant.</summary>
+    /// <summary>For administrators. Only workspaces the caller has as a whole: a subject can name a repository outside a smaller grant.</summary>
     public async Task<Page<TrailEntry>> ListTrailAsync(AccessContext access, TrailFilter filter, PageRequest page, CancellationToken ct)
     {
         access.DemandInstallation(AccessRight.Administer);

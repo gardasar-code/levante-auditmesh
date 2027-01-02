@@ -1,0 +1,55 @@
+'use client';
+
+import NextLink from 'next/link';
+import Alert from '@mui/material/Alert';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import { useTranslation } from 'react-i18next';
+
+import { Section } from '@/components/design/Section';
+import { useCaller } from '@/components/shell/CallerContext';
+import { agentHealth } from '@/lib/agents';
+import { useGetSystemState, useGetWorkspace, useListApprovals, useListProviders } from '@/lib/generated/api';
+import { canManageRuns, canTriage } from '@/lib/rights';
+
+const often = { refetchInterval: 30_000, retry: false } as const;
+
+/** What a person has to do now, each with the page where it is done. Nothing is shown when there is nothing. */
+export function Attention({ workspace, blocked }: Readonly<{ workspace: string; blocked: number }>) {
+  const { t } = useTranslation();
+  const { role } = useCaller();
+  const home = `/w/${workspace}`;
+  const settings = useGetWorkspace(workspace);
+  const providers = useListProviders({ query: often });
+  const requests = useListApprovals(workspace, { waiting: true, limit: 50 }, { query: { ...often, enabled: canTriage(role) } });
+  const state = useGetSystemState({ query: { ...often, enabled: canManageRuns(role) } });
+
+  const used = new Set(settings.data?.agents.map((item) => item.provider));
+  const waiting = requests.data?.items.filter((item) => item.canDecide).length ?? 0;
+  const items = [
+    ...(blocked > 0 ? [[t('attention.blocked', { count: blocked }), `${home}/runs?status=blocked`] as const] : []),
+    ...(waiting > 0 ? [[t('attention.approvals', { count: waiting }), `${home}/approvals`] as const] : []),
+    ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready').map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
+    // The first two lines say these with their numbers.
+    ...(state.data?.alerts ?? []).filter((item) => item !== 'runsBlocked' && item !== 'agentPaused').map((item) => [t(`state.alert.${item}`), `${home}/system?tab=state`] as const),
+  ];
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <Section title={t('attention.title')}>
+      <Alert severity="warning">
+        <Stack component="ul" spacing={1} sx={{ m: 0, paddingInlineStart: 4 }}>
+          {items.map(([text, href]) => (
+            <li key={text}>
+              <Link component={NextLink} href={href} color="inherit">
+                {text}
+              </Link>
+            </li>
+          ))}
+        </Stack>
+      </Alert>
+    </Section>
+  );
+}

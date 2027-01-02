@@ -201,13 +201,13 @@ test('an administrator updates an agent and reads why the executor refused to re
   expect(await screen.findByText(/The executor refused\./)).toHaveTextContent('An update is running.');
 });
 
-test('others see only whether the agents work', async () => {
+test.each([['viewer', ['Agents']], ['operator', ['Agents', 'State']]] as const)('a %s sees only these parts: %s', async (role, parts) => {
   address.query = 'tab=access';
   stubApi({ [`GET ${providers}`]: { body: [agent({ today: null })] } });
-  show(<SystemScreen workspace="shop" />, { role: 'operator' });
+  show(<SystemScreen workspace="shop" />, { role });
 
   expect(await screen.findByText('Calls in a day, at most')).toBeInTheDocument();
-  expect(screen.getAllByRole('tab')).toHaveLength(1);
+  expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(parts);
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
@@ -309,6 +309,17 @@ test('a lost worker, a silent scheduler and a wrong schema are said in words', a
   expect(screen.getByText(/Calls of an agent are held back/)).toBeInTheDocument();
   expect(screen.getByText(/could not be sent/)).toBeInTheDocument();
   expect(screen.getAllByText('unknown')).toHaveLength(2);
+});
+
+test('an alert leads to its cause, and one of the night is still seen', async () => {
+  address.query = 'tab=state';
+  const history = [{ alert: 'runsBlocked', beganAt: '2026-01-05T08:00:00Z', endedAt: null }, { alert: 'lowSpace', beganAt: '2026-01-05T01:00:00Z', endedAt: '2026-01-05T02:30:00Z' }];
+  stubApi({ 'GET /api/v1/system/state': { body: { ...state, at: '2026-01-05T09:00:00Z', alerts: ['runsBlocked'], history } } });
+  show(<SystemScreen workspace="shop" />, { role: 'operator' });
+  expect(await screen.findByRole('link', { name: 'Show the cause' })).toHaveAttribute('href', '/w/shop/runs?status=blocked');
+  const rows = within(screen.getByRole('table', { name: '' })).getAllByRole('row');
+  expect(rows[1]).toHaveTextContent(/Audits needed an operator.*still goes on.*1:00:00/);
+  expect(rows[2]).toHaveTextContent(/Little free space.*1:30:00/);
 });
 
 test('every process says whether it takes work', async () => {

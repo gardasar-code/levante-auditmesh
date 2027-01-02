@@ -22,11 +22,10 @@ import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime, Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
+import { agentHealth } from '@/lib/agents';
 import { rollBackProvider, updateProvider, useListProviders } from '@/lib/generated/api';
 import type { ProviderView } from '@/lib/generated/model';
 import { canAdminister } from '@/lib/rights';
-
-const health = ({ enabled, available, pause }: ProviderView) => (!enabled ? 'off' : pause ? 'paused' : available ? 'ready' : 'unavailable');
 
 export function AgentsTab() {
   const { t } = useTranslation();
@@ -59,8 +58,8 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
   const limit = (used: number | undefined, most: number | undefined) =>
     used === undefined ? number.format(most ?? 0) : t('usage.share', { used: number.format(used), limit: number.format(most ?? 0) });
 
-  const state = [t('agents.state'), <StatusChip key="state" kind="agent" value={health(agent)} />] as const;
-  const help = health(agent) === 'unavailable' && agent.kind !== 'builtIn' ? <Alert severity="warning" sx={{ maxWidth: 640 }}>{t(`agents.unreachable.${agent.kind}`)}</Alert> : null;
+  const state = [t('agents.state'), <StatusChip key="state" kind="agent" value={agentHealth(agent)} />] as const;
+  const help = agentHealth(agent) === 'unavailable' && agent.kind !== 'builtIn' ? <Alert severity="warning" sx={{ maxWidth: 640 }}>{t(`agents.unreachable.${agent.kind}`)}</Alert> : null;
   // Shown before somebody switches the agent on, not only when it fails.
   const traits = [
     [t('agents.kind'), t(`agents.kindOf.${agent.kind}`)],

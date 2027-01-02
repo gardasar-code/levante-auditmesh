@@ -15,6 +15,7 @@ export * from './agentRuntimeEvent';
 export * from './alertImportResult';
 export * from './alertImportStatus';
 export * from './alertImportView';
+export * from './alertPeriod';
 export * from './alertUseView';
 export * from './approvalStatus';
 export * from './approvalView';

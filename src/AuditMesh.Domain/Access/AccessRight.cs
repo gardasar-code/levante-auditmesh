@@ -8,6 +8,9 @@ public enum AccessRight
     ManageRuns,
     ManageSchedules,
 
+    /// <summary>State of the installation in numbers: who keeps audits running has to see why they do not.</summary>
+    ReadSystem,
+
     /// <summary>Sends texts about findings to a system outside.</summary>
     Publish,
 

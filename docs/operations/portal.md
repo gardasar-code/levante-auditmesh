@@ -107,13 +107,13 @@ The page lists what starts audits: the next moment with the clock of the schedul
 
 | Tab | Shows |
 |---|---|
-| Agents | Whether each agent works, why it is paused, its version and limits. Administrators also see today's use, update and return a version |
-| External sources | [MCP servers](context.md) of the workspace. "Check" compares what a server offers with what is approved and prepares the lines for the settings file. "Stop" works at once |
-| State | Queue, scheduler, files and database in numbers. **A step without a worker** is taken over by another worker |
+| Agents | For everybody. Whether each agent works, why it is paused, its version and limits. Administrators also see today's use, update and return a version |
+| External sources | [MCP servers](context.md) of the workspace. "Check" compares what a server offers with what is approved and prepares the lines for the settings file. "Stop" asks first and then works at once, in running audits too |
+| State | Queue, scheduler, files and database in numbers. **A step without a worker** is taken over by another worker. What needed a person in the last 30 days stays in the list with its begin and end. Also for operators |
 | Commands | Who did what and what was refused, for the workspaces you administer as a whole |
 | Access | Names, roles, scopes and [MCP](mcp.md) tools of every access, without tokens and hashes |
 
-All tabs but the first are for administrators. Numbers that are not known are called unknown: calls without a report may have cost money,
+The tabs without another note are for administrators. What needs a person now is also at the top of the overview. Numbers that are not known are called unknown: calls without a report may have cost money,
 and the portal cannot tell whether there is a [backup](database.md).
 
 ## Settings

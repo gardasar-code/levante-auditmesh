@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Levante.AuditMesh.Persistence.Postgres;
 
-internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMigrator migrator) : ISystemReader
+internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMigrator migrator) : ISystemReader, IAlertHistory
 {
     public async Task<SchemaState> GetSchemaAsync(CancellationToken ct)
     {
@@ -41,6 +41,21 @@ internal sealed class PostgresSystemReader(AuditMeshDbContext database, SchemaMi
 
     public async Task<(int Count, long Bytes)> MeasureArtifactsAsync(CancellationToken ct) =>
         (await database.Artifacts.CountAsync(static row => row.RemovedAt == null, ct), await database.Artifacts.Where(static row => row.RemovedAt == null).SumAsync(static row => row.Size, ct));
+
+    public async Task<IReadOnlyList<AlertPeriod>> ListAlertsAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
+        await database.AlertPeriods.Where(row => row.EndedAt == null || row.EndedAt >= since).OrderByDescending(static row => row.BeganAt).ThenBy(static row => row.Alert).Take(limit).ToListAsync(ct);
+
+    public async Task RecordAsync(IReadOnlyCollection<SystemAlert> alerts, DateTimeOffset now, DateTimeOffset keepFrom, CancellationToken ct)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        await database.LockAsync("alerts", ct);
+        await database.AlertPeriods.Where(row => row.EndedAt < keepFrom).ExecuteDeleteAsync(ct);
+        await database.AlertPeriods.Where(row => row.EndedAt == null && !alerts.Contains(row.Alert)).ExecuteUpdateAsync(set => set.SetProperty(static row => row.EndedAt, now), ct);
+        var open = await database.AlertPeriods.Where(static row => row.EndedAt == null).Select(static row => row.Alert).ToListAsync(ct);
+        database.AddRange(alerts.Except(open).Select(alert => new AlertPeriod { Alert = alert, BeganAt = now }));
+        await database.SaveAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
 
     public async Task<DependencyState> GetDependenciesAsync(DateTimeOffset since, CancellationToken ct) => new(
         await database.ProviderStates.CountAsync(static row => row.Reason != null, ct),

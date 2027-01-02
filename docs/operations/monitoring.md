@@ -17,7 +17,7 @@ and external servers are: give the collector the same protection as a list of yo
 
 The Host looks at its state every 30 seconds. An alert appears in the portal (System → State), in `GET /api/v1/system/state`, in the log
 (`Alert … began`, `… ended`) and as the metric `auditmesh.alerts`. [Messages](webhooks.md#messages) tell about audits and not about these alerts:
-set up the notification in your monitoring.
+set up the notification in your monitoring. The state keeps for 30 days when each alert began and ended.
 
 | Alert (`status` of the metric) | Meaning | What to do |
 |---|---|---|

@@ -18,6 +18,8 @@ import { useGetOverview } from '@/lib/generated/api';
 import { FindingStatus, RunStatus, Severity } from '@/lib/generated/model';
 import { isFinal } from '@/lib/runs';
 
+import { Attention } from './Attention';
+
 const periods = ['7', '30', '90', '365'] as const;
 
 /** Every number is counted by the API and leads to the list with the same filter. */
@@ -54,6 +56,7 @@ export function OverviewScreen({ workspace }: Readonly<{ workspace: string }>) {
           const total = units.planned + units.checked + units.reused + units.deferred + units.failed;
           return (
             <Stack spacing={8}>
+              <Attention workspace={workspace} blocked={runs.find((item) => item.status === 'blocked')?.count ?? 0} />
               {/* An empty backlog is no good news while something was not checked. */}
               <Alert severity={repositories.complete < repositories.total || repositories.total === 0 ? 'warning' : 'info'} role="status">
                 <Typography>{t('overview.complete', { done: repositories.complete, total: repositories.total })}</Typography>
