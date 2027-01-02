@@ -17,7 +17,7 @@ import { useGetTrends, useGetWorkspace } from '@/lib/generated/api';
 import { isKnown, TrendChart } from './TrendChart';
 
 const periods = ['7', '30', '90', '365'] as const;
-const measures = ['open', 'new', 'resolved', 'regressed'] as const;
+const measures = ['open', 'new', 'resolved', 'refuted', 'regressed'] as const;
 
 /** Two equal periods over the same repositories. Nothing here is counted by person. */
 export function TrendsScreen({ workspace }: Readonly<{ workspace: string }>) {
@@ -63,9 +63,9 @@ export function TrendsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   rowKey={(item) => item}
                   columns={[
                     { title: t('trends.measure'), cell: (item) => t(`trends.measures.${item}`) },
-                    { title: t('trends.before', { from: formatTime(previous.from, i18n.language) }), numeric: true, cell: (item) => previous[item] },
-                    { title: t('trends.now', { from: formatTime(current.from, i18n.language) }), numeric: true, cell: (item) => current[item] },
-                    { title: t('trends.difference'), numeric: true, cell: (item) => difference(current[item] - previous[item]) },
+                    { title: t('trends.before', { from: formatTime(previous.from, i18n.language) }), numeric: true, cell: (item) => previous[item] ?? 0 },
+                    { title: t('trends.now', { from: formatTime(current.from, i18n.language) }), numeric: true, cell: (item) => current[item] ?? 0 },
+                    { title: t('trends.difference'), numeric: true, cell: (item) => difference((current[item] ?? 0) - (previous[item] ?? 0)) },
                   ]}
                 />
               ) : null}

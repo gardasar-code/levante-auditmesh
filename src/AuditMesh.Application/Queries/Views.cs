@@ -417,6 +417,11 @@ public sealed record FindingView
 
     public required FindingStatus Status { get; init; }
 
+    /// <summary>
+    /// Only of a resolved finding. <c>sameCode</c>: nobody repaired it, a later check refuted it. Null: nobody could compare the code.
+    /// </summary>
+    public Resolution? Resolution { get; init; }
+
     public required DateTimeOffset FirstObservedAt { get; init; }
 
     public required DateTimeOffset LastObservedAt { get; init; }
@@ -437,6 +442,7 @@ public sealed record FindingView
         Severity = row.Severity,
         Confidence = row.Confidence,
         Status = row.Status,
+        Resolution = row.Resolution,
         FirstObservedAt = row.FirstObservedAt,
         LastObservedAt = row.LastObservedAt,
         LastVerifiedAt = row.LastVerifiedAt,
@@ -554,9 +560,24 @@ public sealed record RunStatementView
     }
 }
 
-public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt);
+public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt, Resolution? Resolution = null);
 
-public sealed record FindingDetails(FindingView Finding, StatementView Statement, IReadOnlyList<FindingEventView> History);
+/// <param name="Finding">The current state.</param>
+/// <param name="Statement">What the last confirmation said.</param>
+/// <param name="History">Every change of the state, the oldest first.</param>
+/// <param name="LastCheck">How the last check of this finding ended, when it did not confirm it. An undecided one changes nothing, but the reader has to know.</param>
+public sealed record FindingDetails(FindingView Finding, StatementView Statement, IReadOnlyList<FindingEventView> History, LastCheckView? LastCheck = null);
+
+/// <param name="RunId">The audit.</param>
+/// <param name="At">When it finished.</param>
+/// <param name="Status">Inconclusive, refuted or gone.</param>
+/// <param name="Reason">What the check said.</param>
+/// <param name="Missing">What would settle the question.</param>
+public sealed record LastCheckView(Guid RunId, DateTimeOffset At, CandidateStatus Status, string? Reason, IReadOnlyList<string> Missing)
+{
+    public static LastCheckView? From((Candidate Check, DateTimeOffset At)? last) => last is not { Check.Status: not CandidateStatus.Confirmed } found ? null
+        : new LastCheckView(found.Check.RunId, found.At, found.Check.Status, found.Check.Reason, RunStatementView.From(found.Check).Missing);
+}
 
 public sealed record LinkView
 {

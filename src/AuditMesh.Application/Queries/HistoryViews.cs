@@ -43,9 +43,10 @@ public sealed record TrendsView
 /// <param name="To">End, which belongs to the next period.</param>
 /// <param name="Open">Findings that were open at the end.</param>
 /// <param name="New">Seen for the first time in the period.</param>
-/// <param name="Resolved">Findings that a check of the source found repaired in the period.</param>
+/// <param name="Resolved">Findings that a check of the source found absent in the period.</param>
 /// <param name="Regressed">Findings that returned in the period.</param>
-public sealed record PeriodView(DateTimeOffset From, DateTimeOffset To, int Open, int New, int Resolved, int Regressed);
+/// <param name="Refuted">Those of <paramref name="Resolved"/> whose code did not change: an earlier confirmation was taken back, nothing was repaired.</param>
+public sealed record PeriodView(DateTimeOffset From, DateTimeOffset To, int Open, int New, int Resolved, int Regressed, int Refuted = 0);
 
 public sealed record RepositoryPeriods(RepositoryId Repository, PeriodCoverage Previous, PeriodCoverage Current);
 

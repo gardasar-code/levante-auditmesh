@@ -157,7 +157,7 @@ public sealed class VerifyHandler(
         ClaimedTask task, Candidate candidate, CandidateDetails details, List<EvidenceAnchor> anchors, EvidenceSet evidence, CancellationToken ct)
     {
         var run = task.Run;
-        candidate = candidate with { Details = JsonSerializer.Serialize(details with { Anchors = anchors }, AuditMeshJson.Options) };
+        details = details with { Anchors = anchors };
         var statement = details.Statement;
         var settings = WorkspaceSettings.FromJson(run.Configuration);
         var agent = settings.Agents.Verification ?? settings.DefaultAgent;
@@ -192,9 +192,15 @@ public sealed class VerifyHandler(
             Sensitivity.Source,
             JsonSerializer.SerializeToUtf8Bytes(file, AuditMeshJson.Options),
             ct);
+        if (candidate.FindingId is { } known && verification.Verdict == Verdict.Refuted)
+        {
+            details = details with { SameCode = await IsSameCodeAsync(run, known, [.. anchors, .. verification.Contradictions], ct) };
+        }
+
         return Finish(
             candidate with
             {
+                Details = JsonSerializer.Serialize(details, AuditMeshJson.Options),
                 Status = Enum.Parse<CandidateStatus>(verification.Verdict.ToString()),
                 Reason = verification.Reasoning,
                 Verification = JsonSerializer.Serialize(verification, AuditMeshJson.Options),
@@ -245,6 +251,49 @@ public sealed class VerifyHandler(
         return FindingIdentity.Main(anchors).Count == FindingIdentity.Main(last.Anchors).Count
             ? await AskAsync(task, candidate, details, anchors, evidence, ct)
             : Finish(candidate with { Status = CandidateStatus.Gone, Reason = "The quoted symbol does not exist in the file any more." });
+    }
+
+    /// <summary>
+    /// Whole files and not the quoted lines: a repair often stands next to them. What contradicts the finding counts too, because a repair
+    /// can be in another file.
+    /// </summary>
+    private async Task<bool?> IsSameCodeAsync(AuditRun run, Guid findingId, IReadOnlyList<EvidenceAnchor> places, CancellationToken ct)
+    {
+        var confirmed = await findings.GetConfirmedCommitsAsync(findingId, ct);
+        var settings = WorkspaceSettings.FromJson(run.Configuration);
+        foreach (var repository in places.GroupBy(static item => item.Repository))
+        {
+            var current = repository.First().Commit;
+            if (!confirmed.TryGetValue(repository.Key, out var before))
+            {
+                return null;
+            }
+
+            if (before == current)
+            {
+                continue;
+            }
+
+            var source = settings.Repositories.First(item => item.Id == repository.Key);
+            try
+            {
+                if (await sources.FindBaselineProblemAsync(run.Workspace, source, before, current, ct) is not null)
+                {
+                    return null;
+                }
+
+                if ((await sources.ListChangesAsync(run.Workspace, source, before, current, ct)).Intersect(repository.Select(static item => item.Path), StringComparer.Ordinal).Any())
+                {
+                    return false;
+                }
+            }
+            catch (SourceException)
+            {
+                return null;
+            }
+        }
+
+        return true;
     }
 
     private EvidenceAnchor? Move(EvidenceAnchor anchor, EvidenceSet evidence)

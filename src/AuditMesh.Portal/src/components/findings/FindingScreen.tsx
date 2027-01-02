@@ -1,6 +1,8 @@
 'use client';
 
 import NextLink from 'next/link';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
@@ -45,7 +47,7 @@ export function FindingScreen({ workspace, finding: id }: Readonly<{ workspace: 
 function Details({ workspace, details }: Readonly<{ workspace: string; details: FindingDetails }>) {
   const { t } = useTranslation();
   const caller = useCaller();
-  const { finding, statement, history } = details;
+  const { finding, statement, history, lastCheck } = details;
   const decides = canTriage(caller.role) || (canManageRuns(caller.role) && canBeRechecked(finding));
   const text = (value: string) => <AgentText>{value}</AgentText>;
   const list = (values: string[]) =>
@@ -65,7 +67,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           {text(finding.title)}
         </Typography>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <StatusChip kind="finding" value={finding.status} />
+          <StatusChip kind="finding" value={finding.status} resolution={finding.resolution} />
           <SeverityChip value={finding.severity} />
         </Stack>
         <Facts
@@ -81,6 +83,24 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           ]}
         />
       </Stack>
+      {finding.resolution === 'sameCode' ? <Alert severity="info">{t('finding.sameCode')}</Alert> : null}
+      {lastCheck && lastCheck.status !== 'refuted' && finding.status !== 'resolved' ? (
+        <Alert severity="warning">
+          <AlertTitle>
+            {t(lastCheck.status === 'gone' ? 'finding.lastGone' : 'finding.lastUndecided')} <Time value={lastCheck.at} />
+          </AlertTitle>
+          {lastCheck.reason ? <Typography>{text(lastCheck.reason)}</Typography> : null}
+          {lastCheck.missing.length > 0 ? (
+            <>
+              <Typography>{t('finding.lastMissing')}</Typography>
+              {list(lastCheck.missing)}
+            </>
+          ) : null}
+          <Link component={NextLink} href={`/w/${workspace}/runs/${lastCheck.runId}`} color="inherit">
+            {t('finding.run')}
+          </Link>
+        </Alert>
+      ) : null}
       {/* On a wide screen the decision stands next to the reasons, elsewhere after the evidence. */}
       <Box sx={{ display: 'grid', columnGap: 8, rowGap: 8, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: decides ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)' } }}>
         <Stack spacing={8}>
@@ -134,7 +154,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
         <List dense disablePadding>
           {history.toReversed().map((item) => (
             <ListItem key={item.version} disableGutters divider sx={{ gap: 3, flexWrap: 'wrap' }}>
-              <StatusChip kind="finding" value={item.status} />
+              <StatusChip kind="finding" value={item.status} resolution={item.resolution} />
               {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
               <Time value={item.at} />
               <span>{t('finding.system', { actor: item.actor })}</span>

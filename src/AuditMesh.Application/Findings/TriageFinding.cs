@@ -58,7 +58,7 @@ public sealed class FindingCommands(CommandExecutor executor, IFindingStore find
             }
 
             VersionConflictException.ThrowIfDifferent(request.ExpectedVersion, finding.Version);
-            var changed = finding with { Status = request.Status, ExpiresAt = request.ExpiresAt?.ToUniversalTime(), Version = finding.Version + 1 };
+            var changed = finding with { Status = request.Status, Resolution = null, ExpiresAt = request.ExpiresAt?.ToUniversalTime(), Version = finding.Version + 1 };
             await findings.ChangeAsync(
                 changed,
                 new FindingEvent

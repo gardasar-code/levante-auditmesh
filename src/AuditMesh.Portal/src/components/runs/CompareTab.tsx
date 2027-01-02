@@ -142,7 +142,7 @@ function Differences({ workspace, data }: Readonly<{ workspace: string; data: Ru
               },
               { title: t('findings.severity'), cell: ({ finding }) => <SeverityChip value={finding.severity} /> },
               { title: t('compare.first'), cell: (item) => (item.before ? <StatusChip kind="finding" value={item.before} /> : t('compare.unknownThen')) },
-              { title: t('compare.second'), cell: (item) => <StatusChip kind="finding" value={item.after} /> },
+              { title: t('compare.second'), cell: (item) => <StatusChip kind="finding" value={item.after} resolution={item.finding.resolution} /> },
             ]}
           />
         )}

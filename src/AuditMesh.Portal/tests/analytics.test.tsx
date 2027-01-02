@@ -41,7 +41,7 @@ test('the difference has a sign, and a state of a repository has words', async (
   show(<TrendsScreen workspace="shop" />);
 
   const periods = (await screen.findAllByRole('table'))[0]!;
-  expect(cells(periods).slice(1)).toEqual([['Open at the end', '5', '3', '-2'], ['New', '2', '1', '-1'], ['Resolved', '0', '3', '+3'], ['Returned', '0', '0', '0']]);
+  expect(cells(periods).slice(1)).toEqual([['Open at the end', '5', '3', '-2'], ['New', '2', '1', '-1'], ['Resolved', '0', '3', '+3'], ['of them refuted, the code did not change', '0', '1', '+1'], ['Returned', '0', '0', '0']]);
   expect(cells(screen.getAllByRole('table')[1]!)[1]?.slice(1)).toEqual(['unknown', 'unknown', '0', '0', '2']);
   expect(cells(screen.getAllByRole('table')[1]!).at(-1)?.slice(1)).toEqual(['7', '2', '1', '1', '0']);
   expect(cells(screen.getAllByRole('table')[2]!)[2]).toEqual(['orders-web', 'Checked only in part', 'No audit in the period, known from an earlier one']);

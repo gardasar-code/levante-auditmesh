@@ -261,7 +261,8 @@ public sealed class AuditQueries(
         return new FindingDetails(
             FindingView.From(finding, details),
             StatementView.From(details),
-            [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt))]);
+            [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt, item.Resolution))],
+            LastCheckView.From(await findings.FindLastCheckAsync(id, ct)));
     }
 
     /// <summary>Lines of source without credentials, as the last confirmation saw them.</summary>

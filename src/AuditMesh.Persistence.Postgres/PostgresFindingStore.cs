@@ -59,6 +59,20 @@ internal sealed class PostgresFindingStore(AuditMeshDbContext database) : IFindi
             .GroupBy(static item => item.FindingId).Select(static group => group.OrderByDescending(static item => item.CreatedAt).First()).ToListAsync(ct))
         .ToDictionary(static item => item.FindingId, static item => (item.RunId, item.CreatedAt, JsonSerializer.Deserialize<OccurrenceDetails>(item.Details, AuditMeshJson.Options)!));
 
+    public async Task<IReadOnlyDictionary<RepositoryId, CommitSha>> GetConfirmedCommitsAsync(Guid findingId, CancellationToken ct)
+    {
+        var run = (await ListLastAsync([findingId], ct))[findingId].RunId;
+        return await database.Snapshots.Where(row => row.RunId == run).ToDictionaryAsync(static row => row.Repository, static row => row.Commit, ct);
+    }
+
+    public async Task<(Candidate Check, DateTimeOffset At)?> FindLastCheckAsync(Guid findingId, CancellationToken ct)
+    {
+        var last = await database.Candidates.Where(row => row.FindingId == findingId)
+            .Join(database.Runs.WithResults(), static row => row.RunId, static run => run.Id, static (row, run) => new { Check = row, run.CreatedAt, run.FinishedAt })
+            .OrderByDescending(static item => item.CreatedAt).FirstOrDefaultAsync(ct);
+        return last is null || (await ListLastAsync([findingId], ct))[findingId].At > last.CreatedAt ? null : (last.Check, last.FinishedAt ?? last.CreatedAt);
+    }
+
     public async Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct) =>
         await database.FindingEvents.Where(row => row.FindingId == findingId).OrderBy(static row => row.Version).ToListAsync(ct);
 

@@ -7798,16 +7798,30 @@
         "type": "object",
         "properties": {
           "finding": {
+            "description": "The current state.",
             "$ref": "#/components/schemas/FindingView"
           },
           "statement": {
+            "description": "What the last confirmation said.",
             "$ref": "#/components/schemas/StatementView"
           },
           "history": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FindingEventView"
-            }
+            },
+            "description": "Every change of the state, the oldest first."
+          },
+          "lastCheck": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the last check of this finding ended, when it did not confirm it. An undecided one changes nothing, but the reader has to know.",
+                "$ref": "#/components/schemas/LastCheckView"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -7857,6 +7871,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "resolution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Resolution"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -7990,6 +8014,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/FindingStatus"
+          },
+          "resolution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only of a resolved finding. \u0060sameCode\u0060: nobody repaired it, a later check refuted it. Null: nobody could compare the code.",
+                "$ref": "#/components/schemas/Resolution"
+              }
+            ]
           },
           "firstObservedAt": {
             "type": "string",
@@ -8258,6 +8293,47 @@
             ],
             "description": "When its state was read last.",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LastCheckView": {
+        "required": [
+          "runId",
+          "at",
+          "status",
+          "reason",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The audit.",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it finished.",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "Inconclusive, refuted or gone.",
+            "$ref": "#/components/schemas/CandidateStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the check said."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What would settle the question."
           }
         },
         "additionalProperties": false
@@ -9188,13 +9264,19 @@
           },
           "resolved": {
             "type": "integer",
-            "description": "Findings that a check of the source found repaired in the period.",
+            "description": "Findings that a check of the source found absent in the period.",
             "format": "int32"
           },
           "regressed": {
             "type": "integer",
             "description": "Findings that returned in the period.",
             "format": "int32"
+          },
+          "refuted": {
+            "type": "integer",
+            "description": "Those of Resolved whose code did not change: an earlier confirmation was taken back, nothing was repaired.",
+            "format": "int32",
+            "default": 0
           }
         },
         "additionalProperties": false
@@ -10227,6 +10309,14 @@
           }
         },
         "additionalProperties": false
+      },
+      "Resolution": {
+        "enum": [
+          "codeChanged",
+          "sameCode",
+          "codeGone",
+          null
+        ]
       },
       "Role": {
         "enum": [

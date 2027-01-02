@@ -451,6 +451,23 @@ test('a decision about an old state is refused in words', async () => {
   expect(screen.getByLabelText(/Reason/)).toHaveValue('Checked.');
 });
 
+test.each([['codeChanged', 'Repaired'], ['sameCode', 'Refuted'], ['codeGone', 'Code removed'], [null, 'Resolved']] as const)('a resolved finding says what is known: %s', async (resolution, words) => {
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ status: 'resolved', resolution }) } });
+  show(findingScreen, { role: 'viewer' });
+  expect(await screen.findByText(words)).toBeInTheDocument();
+  expect(screen.queryAllByText(/nobody repaired it/)).toHaveLength(resolution === 'sameCode' ? 1 : 0);
+});
+
+test('a check that could not decide is seen at the finding', async () => {
+  const lastCheck = { runId: 'run-2', at: data.at, status: 'inconclusive', reason: 'The caller is not shown.', missing: ['The code of the caller.'] };
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: { ...data.finding(), lastCheck } } });
+  show(findingScreen, { role: 'viewer' });
+  const note = within((await screen.findByText(/The last check could not decide/)).closest<HTMLElement>('[role=alert]')!);
+  expect(note.getByText('The caller is not shown.')).toBeInTheDocument();
+  expect(note.getByText('The code of the caller.')).toBeInTheDocument();
+  expect(note.getByRole('link')).toHaveAttribute('href', '/w/shop/runs/run-2');
+});
+
 test('a decision of somebody else does not take away what was written', async () => {
   let state = data.finding();
   const calls = findingApi({

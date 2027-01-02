@@ -131,7 +131,7 @@ internal static class AuditTools
 
     [McpServerTool(Name = "compare_runs", Title = "Compare two audits", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns what changed from an earlier run to a later one over the repositories of both: findings whose state differs (findings), findings that were open both times (remaining), "
-        + "units that were checked, and links. A repaired finding is in findings with resolved as its state after; onlyInBase and onlyInRun are repositories, not findings. "
+        + "units that were checked, and links. A repaired finding is in findings with resolved as its state after and the resolution codeChanged or codeGone; onlyInBase and onlyInRun are repositories, not findings. "
         + "Both runs have to be finished.")]
     public static Task<RunComparison> CompareRunsAsync(
         AccessContext access, HistoryQueries queries, [Description(WorkspaceText)] string workspace, [Description("The later run, an id from list_runs.")] string run,
@@ -139,7 +139,7 @@ internal static class AuditTools
         queries.CompareAsync(access, Workspace(workspace), Id(run, "run"), Id(baseRun, "baseRun"), ct);
 
     [McpServerTool(Name = "list_findings", Title = "List findings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns confirmed defects, also those that are resolved or were judged by a person. " + TrustText + "To see what changed between two runs call compare_runs: a finding that a run did not look at again is not repaired.")]
+    [Description("Returns confirmed defects, also those that are resolved or were judged by a person. " + TrustText + "To see what changed between two runs call compare_runs: a finding that a run did not look at again is not repaired. Resolved with the resolution sameCode means that nobody repaired anything: a later check refuted the defect.")]
     public static Task<Page<FindingView>> ListFindingsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
         FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,
@@ -153,7 +153,7 @@ internal static class AuditTools
             PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns a finding with cause, trigger, impact, assumptions, the reasoning of the check, exact places and its history. " + TrustText)]
+    [Description("Returns a finding with cause, trigger, impact, assumptions, the reasoning of the check, exact places and its history. lastCheck says how the last check ended when it did not confirm the defect; an inconclusive one leaves the finding open. " + TrustText)]
     public static Task<FindingDetails> GetFindingAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(FindingText)] string finding, CancellationToken ct) =>
         queries.GetFindingAsync(access, Workspace(workspace), Id(finding, "finding"), ct);

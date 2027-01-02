@@ -14,8 +14,10 @@ export interface PeriodView {
   open: number;
   /** Seen for the first time in the period. */
   new: number;
-  /** Findings that a check of the source found repaired in the period. */
+  /** Findings that a check of the source found absent in the period. */
   resolved: number;
   /** Findings that returned in the period. */
   regressed: number;
+  /** Those of Resolved whose code did not change: an earlier confirmation was taken back, nothing was repaired. */
+  refuted?: number;
 }
