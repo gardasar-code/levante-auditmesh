@@ -49,6 +49,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["task"] = (await database.Tasks.FirstAsync(row => row.RunId == id, Ct)).Id.ToString(),
             // Both concern a repository that the smaller grant does not have.
             ["finding"] = (await database.Findings.FirstAsync(static row => row.Rule == "contract.response-nullability", Ct)).Id.ToString(),
+            ["statement"] = (await database.Candidates.FirstAsync(row => row.RunId == id, Ct)).Id.ToString(),
             ["sha256"] = (await database.Reports.FirstAsync(row => row.RunId == id, Ct)).Sha256,
             ["schedule"] = "nightly",
             ["server"] = "schema-catalog",

@@ -13,7 +13,7 @@ test('an operator continues a blocked audit and stops it', async ({ page }) => {
   await page.getByRole('button', { name: 'Start an audit' }).click();
   const dialog = page.getByRole('dialog');
   // This agent is a choice of the workspace, but the installation does not enable it.
-  await dialog.getByLabel('Agent').selectOption('codex');
+  await dialog.getByLabel('Agent').selectOption({ label: 'codex — Not enabled' });
   await expect(dialog.getByRole('alert')).toContainText('The agent codex is not enabled');
   await expect(dialog.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
   await look(page, 'start-agent');
