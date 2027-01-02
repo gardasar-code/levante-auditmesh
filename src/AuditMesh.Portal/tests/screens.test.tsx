@@ -907,3 +907,21 @@ test('an error of the server has a number for its log', async () => {
   await user.click(screen.getByRole('button', { name: 'Copy: Number for the log of the server:' }));
   expect(await navigator.clipboard.readText()).toBe(trace);
 });
+
+test('the code around a place is shown, and the evidence in it is marked', async () => {
+  const [place] = data.evidence.places;
+  const around = { startLine: place!.anchor.startLine - 1, text: `void Before()\n${place!.excerpt}\nvoid After()` };
+  findingApi({ [`GET ${w}/findings/finding-1/evidence`]: { body: { ...data.evidence, places: [{ ...place, around }] } } });
+  show(findingScreen);
+  const before = await screen.findByText((_, element) => element?.textContent === `${around.startLine}void Before()`);
+  expect(before).not.toHaveAttribute('data-named');
+  expect(before).toHaveTextContent(`${around.startLine}void Before()`);
+  expect(document.querySelectorAll('[data-named]')).toHaveLength(place!.excerpt.split('\n').length);
+  expect(screen.getByText(/The marked lines are the evidence/)).toBeInTheDocument();
+});
+
+test('a viewer learns who decides', async () => {
+  findingApi();
+  show(findingScreen, { role: 'viewer' });
+  expect(await screen.findByText(/Decisions about it are made by others\. Needed role: Reviewer or higher/)).toBeInTheDocument();
+});

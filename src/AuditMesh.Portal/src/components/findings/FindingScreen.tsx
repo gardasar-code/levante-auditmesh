@@ -17,6 +17,8 @@ import { BackLink } from '@/components/design/BackLink';
 import { Facts } from '@/components/design/Facts';
 import { PageHeading } from '@/components/design/PageHeading';
 import { QueryState } from '@/components/design/QueryState';
+import { NeedsRole } from '@/components/design/NeedsRole';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
@@ -89,7 +91,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           <AlertTitle>
             {t(lastCheck.status === 'gone' ? 'finding.lastGone' : 'finding.lastUndecided')} <Time value={lastCheck.at} />
           </AlertTitle>
-          {lastCheck.reason ? <Typography>{text(lastCheck.reason)}</Typography> : null}
+          {lastCheck.reason ? <Typography><Reason text={lastCheck.reason} byAgent /></Typography> : null}
           {lastCheck.missing.length > 0 ? (
             <>
               <Typography>{t('finding.lastMissing')}</Typography>
@@ -130,8 +132,8 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           {statement.test ? (
             <Section title={t('finding.test')}>
               <Typography>{t(`finding.testOutcomes.${statement.test.outcome}`)}</Typography>
-              <Typography color="textSecondary" lang="en">
-                {statement.test.reason}
+              <Typography color="textSecondary">
+                <Reason text={statement.test.reason} />
               </Typography>
               {statement.test.artifact ? (
                 <Button component="a" href={getGetArtifactUrl(workspace, statement.test.artifact)} download variant="outlined" sx={{ alignSelf: 'flex-start' }}>
@@ -148,6 +150,8 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           </Stack>
         ) : null}
       </Box>
+      {canTriage(caller.role) ? null : <NeedsRole role="reviewer">{t('finding.decideNeeds')}</NeedsRole>}
+      {canTriage(caller.role) && !canManageRuns(caller.role) && canBeRechecked(finding) ? <NeedsRole role="operator">{t('finding.recheckNeeds')}</NeedsRole> : null}
       <PatchesSection workspace={workspace} finding={finding} />
       <IssuesSection workspace={workspace} finding={finding} />
       <Section title={t('finding.history')}>
@@ -158,7 +162,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
               {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
               <Time value={item.at} />
               <span>{t('finding.system', { actor: item.actor })}</span>
-              {item.reason ? <span>{item.reason}</span> : null}
+              {item.reason ? <Reason text={item.reason} byPerson /> : null}
               {item.runId ? (
                 <Link component={NextLink} href={`/w/${workspace}/runs/${item.runId}`} aria-label={t('finding.runOf', { version: item.version })}>
                   {t('finding.run')}

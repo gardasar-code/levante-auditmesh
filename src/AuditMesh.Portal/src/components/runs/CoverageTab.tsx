@@ -11,6 +11,7 @@ import { Facts } from '@/components/design/Facts';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -57,7 +58,7 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
                   rows={open}
                   rowKey={(item) => `${item.status} ${item.reason}`}
                   columns={[
-                    { title: t('coverage.reason'), cell: (item) => <span lang="en">{item.reason}</span> },
+                    { title: t('coverage.reason'), cell: (item) => <Reason text={item.reason} /> },
                     { title: t('runs.status'), cell: (item) => <StatusChip kind="unit" value={item.status} /> },
                     { title: t('coverage.count'), numeric: true, cell: (item) => item.units },
                     { title: t('coverage.example'), cell: (item) => item.example },
@@ -83,7 +84,7 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
                 columns={[
                   { title: t('run.repository'), cell: (gap) => gap.repository },
                   { title: t('coverage.kind'), cell: (gap) => t(`status.gap.${gap.kind}`) },
-                  { title: t('coverage.reason'), cell: (gap) => <span lang="en">{gap.reason}</span> },
+                  { title: t('coverage.reason'), cell: (gap) => <Reason text={gap.reason} /> },
                   { title: t('coverage.files'), numeric: true, cell: (gap) => gap.files },
                   { title: t('coverage.examples'), cell: (gap) => gap.examples.slice(0, 3).join(', ') },
                 ]}
@@ -104,7 +105,7 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
                   { title: t('coverage.source'), cell: (call) => `${call.server}, ${call.capability}` },
                   { title: t('coverage.question'), cell: (call) => Object.values(call.arguments).join(', ') },
                   { title: t('coverage.result'), cell: (call) => <StatusChip kind="context" value={call.status} /> },
-                  { title: t('coverage.reason'), cell: (call) => <span lang="en">{call.reason}</span> },
+                  { title: t('coverage.reason'), cell: (call) => <Reason text={call.reason} /> },
                 ]}
               />
             )}
@@ -129,7 +130,7 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
                   { title: t('coverage.alertsMatched'), numeric: true, cell: (use) => use.matched },
                   { title: t('coverage.alertsStale'), numeric: true, cell: (use) => use.stale },
                   { title: t('coverage.alertsOutside'), numeric: true, cell: (use) => use.outside },
-                  { title: t('coverage.reason'), cell: (use) => <span lang="en">{use.reason}</span> },
+                  { title: t('coverage.reason'), cell: (use) => <Reason text={use.reason} /> },
                 ]}
               />
             )}
@@ -175,7 +176,7 @@ function FindFile({ workspace, run, live }: Readonly<TabProps>) {
                     { title: t('coverage.files'), cell: (unit) => unit.matches?.map((path) => <div key={path}><code>{path}</code></div>) },
                     { title: t('run.repository'), cell: (unit) => unit.repository },
                     { title: t('coverage.profile'), cell: (unit) => unit.profile },
-                    { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
+                    { title: t('coverage.reason'), cell: (unit) => <Reason text={unit.reason} /> },
                   ]}
                 />
                 {page.nextCursor ? <Typography color="textSecondary">{t('coverage.moreFiles')}</Typography> : null}
@@ -216,7 +217,7 @@ function OpenUnits({ workspace, run, live }: Readonly<TabProps>) {
                   rowKey={(unit) => unit.key}
                   columns={[
                     { title: t('coverage.unit'), cell: (unit) => unit.key },
-                    { title: t('coverage.reason'), cell: (unit) => <span lang="en">{unit.reason}</span> },
+                    { title: t('coverage.reason'), cell: (unit) => <Reason text={unit.reason} /> },
                   ]}
                 />
               )}

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
+import { NeedsRole } from '@/components/design/NeedsRole';
 import { QueryState } from '@/components/design/QueryState';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime } from '@/components/design/Time';
@@ -58,6 +59,7 @@ export function SchedulesScreen({ workspace }: Readonly<{ workspace: string }>) 
           </Button>
         ) : null}
       </Stack>
+      {manages ? null : <NeedsRole role="operator">{t('schedules.needs')}</NeedsRole>}
       <Typography color="textSecondary" sx={{ maxWidth: '65ch' }}>
         {t('schedules.help')}
       </Typography>

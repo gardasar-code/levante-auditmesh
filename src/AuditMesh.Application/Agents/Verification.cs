@@ -98,7 +98,15 @@ public sealed record EvidenceFile(int SchemaVersion, string Rule, IReadOnlyList<
 {
     public const string MediaType = "application/vnd.auditmesh.evidence+json";
 
-    public sealed record Place(EvidenceAnchor Anchor, string Role, string Excerpt);
+    /// <param name="Anchor">Where it is.</param>
+    /// <param name="Role">Who named it.</param>
+    /// <param name="Excerpt">The named lines.</param>
+    /// <param name="Around">The same lines with those around them, for a person. Nobody has named the others. Null: an older file, or the lines are too long.</param>
+    public sealed record Place(EvidenceAnchor Anchor, string Role, string Excerpt, Surroundings? Around = null);
+
+    /// <param name="StartLine">Number of the first line.</param>
+    /// <param name="Text">The lines.</param>
+    public sealed record Surroundings(int StartLine, string Text);
 }
 
 /// <summary>
@@ -109,6 +117,12 @@ public sealed class VerifyHandler(
     ISourceStore sources, IRunStore runs, IPlanStore plans, ICandidateStore candidates, IArtifactStore artifacts, ArtifactService storage, ISymbolReader symbols,
     IFindingStore findings, FactsView facts, AgentRunner agents, Reproducer reproducer) : IStageHandler
 {
+    /// <summary>Before and after the named lines: enough to see the method they belong to.</summary>
+    private const int LinesAround = 12;
+
+    /// <summary>Characters. More is a generated or a packed file, which nobody reads.</summary>
+    private const int MaxAround = 16 * 1024;
+
     public RunStage Stage => RunStage.Verify;
 
     public async Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct)
@@ -361,8 +375,13 @@ public sealed class VerifyHandler(
     }
 
     private static IEnumerable<EvidenceFile.Place> Places(IEnumerable<EvidenceAnchor> anchors, string role, EvidenceSet evidence) => anchors.Select(anchor =>
-        new EvidenceFile.Place(anchor, role, Redactor.Redact(evidence.Documents
-            .First(item => item.Repository == anchor.Repository && item.Path == anchor.Path).Excerpt(anchor.StartLine, anchor.EndLine))));
+    {
+        var document = evidence.Documents.First(item => item.Repository == anchor.Repository && item.Path == anchor.Path);
+        var start = Math.Max(1, anchor.StartLine - LinesAround);
+        var around = document.Excerpt(start, anchor.EndLine + LinesAround);
+        return new EvidenceFile.Place(
+            anchor, role, Redactor.Redact(document.Excerpt(anchor.StartLine, anchor.EndLine)), around.Length <= MaxAround ? new EvidenceFile.Surroundings(start, Redactor.Redact(around)) : null);
+    });
 
     private TaskOutcome.Completed Finish(Candidate candidate, EvidenceArtifact? artifact = null, IReadOnlyList<NewTask>? next = null) => new(
         JsonSerializer.Serialize(new { status = candidate.Status }, AuditMeshJson.Options),

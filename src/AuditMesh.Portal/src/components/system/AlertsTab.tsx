@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { DataTable } from '@/components/design/DataTable';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -43,7 +44,7 @@ export function AlertsTab({ workspace }: Readonly<{ workspace: string }>) {
                     cell: (item) => (
                       <Stack spacing={1} sx={{ alignItems: 'start' }}>
                         <StatusChip kind="import" value={item.status} />
-                        {item.reason ? <span lang="en">{item.reason}</span> : null}
+                        {item.reason ? <Reason text={item.reason} /> : null}
                       </Stack>
                     ),
                   },

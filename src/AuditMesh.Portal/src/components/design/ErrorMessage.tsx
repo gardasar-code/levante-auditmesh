@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/lib/request';
 
 import { CopyButton } from './CopyButton';
+import { Reason } from './Reason';
 
 const known: Record<number, 'offline' | 'forbidden' | 'notFound' | 'conflict' | 'gone' | 'busy'> = { 0: 'offline', 403: 'forbidden', 404: 'notFound', 409: 'conflict', 410: 'gone', 412: 'conflict', 429: 'busy' };
 
@@ -23,7 +24,7 @@ export function ErrorMessage({ error, action, refused }: Readonly<{ error: unkno
       <AlertTitle>{t('error.title')}</AlertTitle>
       {own ?? (key ? t(`error.${key}`) : t('error.other', { status }))}
       {/* For a wrong request the API says what is wrong with it. */}
-      {(status === 400 || own) && error instanceof ApiError && error.message ? <span lang="en"> {error.message}</span> : null}
+      {(status === 400 || own) && error instanceof ApiError && error.message ? <> <Reason text={error.message} /></> : null}
       {trace ? (
         <div>
           {t('error.trace')} <code>{trace}</code> <CopyButton text={trace} name={t('error.trace')} />

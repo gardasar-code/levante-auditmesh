@@ -14,6 +14,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { duration, Time } from '@/components/design/Time';
@@ -61,7 +62,7 @@ export function WorkTab({ workspace, run, live }: Readonly<TabProps>) {
                   { title: t('work.stage'), cell: (task) => t(`stage.${task.stage}`) },
                   { title: t('work.task'), cell: (task) => <PartName workspace={workspace} part={task.key} /> },
                   { title: t('runs.status'), cell: (task) => <StatusChip kind="task" value={task.status} /> },
-                  { title: t('coverage.reason'), cell: (task) => <span lang="en">{task.error ?? task.deferReason}</span> },
+                  { title: t('coverage.reason'), cell: (task) => <Reason text={task.error ?? task.deferReason} /> },
                   { title: t('work.next'), cell: (task) => (task.status === 'pending' && (task.attempts > 0 || task.deferReason) ? <Time value={task.availableAt} /> : null) },
                   {
                     title: t('work.attempts'),
@@ -108,7 +109,7 @@ function Attempts({ workspace, run, live, task, onClose }: Readonly<TabProps & {
                     { title: t('work.duration'), numeric: true, cell: (item) => (item.finishedAt ? duration(item.startedAt, item.finishedAt, 0) : t('common.unknown')) },
                     // Without an end the worker is still busy or has disappeared. The list cannot tell which.
                     { title: t('coverage.result'), cell: (item) => (item.outcome ? <StatusChip kind="task" value={item.outcome} /> : t('work.noEnd')) },
-                    { title: t('coverage.reason'), cell: (item) => <span lang="en">{item.error}</span> },
+                    { title: t('coverage.reason'), cell: (item) => <Reason text={item.error} /> },
                   ]}
                 />
                 {page.nextCursor ? <Typography color="textSecondary">{t('work.newest', { count: attemptLimit })}</Typography> : null}

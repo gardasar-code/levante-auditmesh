@@ -50,7 +50,7 @@ export const en = {
     findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', start: 'Start', startOf: 'Start an audit of {{repository}}',
   },
   filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
-  runs: {
+  runs: { startNeeds: 'Audits are started by others.',
     title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', showAgents: 'Show the agents', agentState: {
       off: 'The agent {{provider}} is not enabled in this installation, so the audit could not begin. Choose another one, or enable it in the settings of the installation.',
       paused: 'Calls of {{provider}} are held back now. The audit will wait and continue by itself.', unavailable: '{{provider}} does not answer now. The audit will try again, and can stop until an operator continues it.',
@@ -59,6 +59,7 @@ export const en = {
     mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
+    finishNot: 'It cannot end with what is there: nothing was checked yet.',
     support: 'For the logs', id: 'Number of the audit', trace: 'Number of the trace', noTrace: 'It was not recorded: the installation sends no traces, or this audit is not in the sample.',
     repair: 'This run only writes and tests a repair. It is no audit: it has no report and changes no findings.',
     proposal: 'This audit looked only at the files of a proposed change. What it found is in the report, and the findings of the workspace stay as they are.',
@@ -109,6 +110,7 @@ export const en = {
     title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned',
   },
   finding: {
+    around: 'The marked lines are the evidence. The others help to understand them.', decideNeeds: 'You can read this finding. Decisions about it are made by others.', recheckNeeds: 'Another check is asked for by others.',
     evidenceFile: 'Download the evidence',
     sameCode: 'The code of this finding is the same as when it was confirmed. A later check refuted the defect, so nobody repaired it: either the first check was wrong or this one is. The reasons of both are in the history and below.',
     lastUndecided: 'The last check could not decide.', lastGone: 'The last check did not find the quoted code any more, but the rest of the repository was not checked completely.', lastMissing: 'What it lacked:',
@@ -140,6 +142,7 @@ export const en = {
   },
   issues: { title: 'Issues in trackers', none: 'There is no issue yet.', link: '{{destination}}, number {{id}}', opened: 'open', closed: 'closed', closedEarly: 'closed in the tracker, although the finding still needs work', missing: 'removed from the tracker', checked: 'looked at' },
   patches: {
+    impossible: 'A repair cannot be asked for now.', askNeeds: 'A repair is asked for by others.',
     download: 'Download as .patch',
     title: 'Repair', help: 'An agent writes a small change, and the test that showed the problem runs without it and with it. Nothing leaves the installation until an administrator has read the change and allows it.',
     where: 'An allowed change becomes a new branch with a draft request in {{destination}}. It is never merged from here.', nowhere: 'The settings name no place for it, so it can only be read here.', request: 'Ask for a repair', of: 'Change for {{commit}}', run: 'Open the run',
@@ -151,7 +154,7 @@ export const en = {
   recheck: {
     title: 'Check again', help: 'Starts a full audit of {{repositories}}. It looks at this finding again and uses the budget of an ordinary audit.', submit: 'Start the audit', busy: 'Starting…',
   },
-  schedules: {
+  schedules: { needs: 'Schedules are changed by others.',
     title: 'Schedules', help: 'Schedules of the settings file are changed in the file. They can be paused here, and the pause stays after a restart.', empty: 'There are no schedules, or you do not see the whole workspace.', create: 'Create a schedule', createTitle: 'New schedule', editTitle: 'Change the schedule {{id}}',
     name: 'Name', nameHelp: 'Lowercase letters, digits and hyphens. It cannot be changed later.', state: 'State', when: 'When', next: 'Next audit', what: 'What', last: 'Last audit', never: 'Not yet', actions: 'Actions', origins: { settings: 'from the settings file', operator: 'created by an operator' },
     pause: 'Pause', pauseOf: 'Pause {{id}}', resume: 'Continue', resumeOf: 'Continue {{id}}', edit: 'Change', editOf: 'Change {{id}}', delete: 'Delete', deleteOf: 'Delete {{id}}', deleteTitle: 'Delete the schedule {{id}}?', deleteText: 'The audits it has started stay.',
@@ -232,7 +235,7 @@ export const en = {
     at: 'Uploaded', tool: 'Tool', repository: 'Repository and commit', status: 'State', kept: 'Used', keptOf: '{{kept}} of {{total}}', rest: 'Not used', restCounts: 'repeated: {{duplicates}}, marked by the tool as no problem: {{ignored}}, without a place in the code: {{unusable}}', by: 'Who (source)',
   },
   trail: {
-    help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.', from: 'From', to: 'To, included', detail: 'What was decided',
+    help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.', from: 'From', to: 'To, included', detail: 'What was asked for',
     details: { full: 'full', incremental: 'changes only', crossRepository: 'links between repositories', open: 'open again', acceptedRisk: 'risk accepted', falsePositive: 'not a defect', suppressed: 'hidden', approved: 'approved', refused: 'refused', paused: 'paused', suspended: 'stopped', continued: 'goes on' },
   },
   access: {
@@ -263,7 +266,7 @@ export const en = {
   severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   confidence: { low: 'Low', medium: 'Medium', high: 'High' },
   mode: { full: 'Full', incremental: 'Changes only', crossRepository: 'Links between repositories' },
-  role: { viewer: 'Viewer', reviewer: 'Reviewer', operator: 'Operator', admin: 'Administrator' },
+  role: { viewer: 'Viewer', reviewer: 'Reviewer', operator: 'Operator', admin: 'Administrator', needed: 'Needed role: {{role}} or higher.' },
   stage: { acquire: 'Reading the sources', plan: 'Planning', analyze: 'Analysis', verify: 'Independent check', reconcile: 'Comparing with known findings', report: 'Report', repair: 'Writing and testing a repair' },
   contract: { nuget: 'NuGet package', msbuildSdk: 'MSBuild SDK', npm: 'npm package', http: 'HTTP', grpc: 'gRPC', kafka: 'Kafka', configuration: 'Configuration' },
   compatibility: { breaking: 'Can break the consumer', unknown: 'Cannot be decided', compatible: 'Compatible', unchanged: 'No difference', notCompared: 'Not compared' },

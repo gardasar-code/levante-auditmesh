@@ -24,11 +24,17 @@ const patch = (changes: Partial<PatchView> = {}): PatchView => ({
 const patches = (items: PatchView[] = [], changes: Partial<FindingPatches> = {}): Answer => ({ body: { problem: null, commit, destination: 'github:api.github.com/example/orders', items, ...changes } });
 const change: Answer = { body: { patch: patch(), summary: 'Keeps only the last answer.', diff: '-old line\n+<b>new line</b>\n' } };
 
-test('nothing is shown when the settings do not mention repairs', async () => {
-  const calls = stubApi({ [list]: patches([], { commit: null, destination: null, problem: 'The settings do not allow repairs for this repository.' }) });
-  show(section);
-  await waitFor(() => expect(calls).toHaveLength(1));
-  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Repair' })).not.toBeInTheDocument());
+test('the page says why no repair can be asked for', async () => {
+  stubApi({ [list]: patches([], { commit: null, destination: null, problem: 'The settings do not allow repairs for this repository.' }) });
+  show(section, { locale: 'ru' });
+  expect(await screen.findByText(/Попросить исправление сейчас нельзя\./)).toHaveTextContent('Настройки не разрешают исправления для этого репозитория.');
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+test('whoever cannot ask for a repair learns who can', async () => {
+  stubApi({ [list]: patches() });
+  show(section, { role: 'reviewer' });
+  expect(await screen.findByText(/Needed role: Operator or higher/)).toBeInTheDocument();
 });
 
 test('an operator asks for a repair of the commit on the screen and cannot allow it', async () => {
@@ -106,7 +112,7 @@ test('a blocked change says why and can be tried again', async () => {
     [`POST ${w}/patches/p1/retry`]: { body: patch({ status: 'approved' }) },
   });
   const user = show(section, { locale: 'ru' });
-  expect(await screen.findByText('The credential has no right to do this (403).')).toBeInTheDocument();
+  expect(await screen.findByText('У учётной записи нет на это права (403).')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Попробовать снова' }));
   await waitFor(() => expect(calls.some((call) => call.path.endsWith('/p1/retry'))).toBe(true));
 });
