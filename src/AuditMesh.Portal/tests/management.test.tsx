@@ -422,15 +422,28 @@ test('a used request leads to what it has made', async () => {
 });
 
 test('a refusal that comes too late says it, and the history has the deciders', async () => {
-  const calls = stubApi({ [`GET ${w}/approvals`]: { body: { items: [request(), request({ id: 'r2', status: 'refused', decidedBy: 'anna', canDecide: false })], nextCursor: null } }, [`POST ${w}/approvals/r1/decision`]: { status: 403 } });
+  const calls = stubApi({ [`GET ${w}/approvals`]: { body: { items: [request(), request({ id: 'r2', status: 'refused', decidedBy: 'anna', canDecide: false, reason: 'Too early.' })], nextCursor: null } }, [`POST ${w}/approvals/r1/decision`]: { status: 403 } });
   address.query = 'show=all';
   const user = show(<ApprovalsScreen workspace="shop" />);
 
-  expect(await screen.findByRole('row', { name: /Refused anna/ })).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: /Refused anna Reason: Too early\./ })).toBeInTheDocument();
   expect(calls[0]?.path).toContain('waiting=false');
   await user.click(screen.getByRole('button', { name: /^Refuse/ }));
-  expect(await screen.findByText('Your role does not allow this.')).toBeInTheDocument();
-  expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: false });
+  const dialog = within(screen.getByRole('dialog', { name: 'Refuse this request?' }));
+  await user.click(dialog.getByRole('button', { name: 'Refuse the request' }));
+  expect(await dialog.findByText('Your role does not allow this.')).toBeInTheDocument();
+  expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: false, reason: null });
+});
+
+test('a refusal takes the words of the person along', async () => {
+  const calls = stubApi({ [`GET ${w}/approvals`]: { body: { items: [request()], nextCursor: null } }, [`POST ${w}/approvals/r1/decision`]: { body: request({ status: 'refused' }) } });
+  const user = show(<ApprovalsScreen workspace="shop" />);
+  await user.click(await screen.findByRole('button', { name: /^Refuse/ }));
+  await user.type(screen.getByRole('textbox', { name: 'Reason' }), ' Ask for one repository. ');
+  await user.click(screen.getByRole('button', { name: 'Refuse the request' }));
+  const message = await screen.findByText(/The program learns it/);
+  expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: false, reason: 'Ask for one repository.' });
+  await waitFor(() => expect(message.closest('[tabindex="-1"]')).toHaveFocus());
 });
 
 test.each([['', 'Ничто не ждёт решения.'], ['show=all', 'Программы ещё ни о чём не спрашивали.']])('an empty list with "%s" says it', async (query, text) => {

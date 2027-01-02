@@ -78,7 +78,8 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(JsonElement.DeepEquals(repositories, (await CallAsync(client, "list_repositories", workspace)).StructuredContent!.Value.GetProperty("repositories")));
         Assert.True(JsonElement.DeepEquals(repositories[0], (await CallAsync(client, "get_repository", new(workspace) { ["repository"] = "orders-api" })).StructuredContent!.Value));
         var (overview, expected) = ((await CallAsync(client, "get_overview", new(workspace) { ["days"] = 7 })).StructuredContent!.Value, await rest.GetFromJsonAsync<JsonElement>("/api/v1/workspaces/shop/overview?days=7", Ct));
-        Assert.All(expected.EnumerateObject().Where(static item => item.Name != "since"), item => Assert.True(JsonElement.DeepEquals(item.Value, overview.GetProperty(item.Name)), item.Name));
+        // These two are counted from the moment of the call.
+        Assert.All(expected.EnumerateObject().Where(static item => item.Name is not ("since" or "endingBefore")), item => Assert.True(JsonElement.DeepEquals(item.Value, overview.GetProperty(item.Name)), item.Name));
         foreach (var part in (string[])["overview", "repositories/orders-api"])
         {
             Assert.Single((await client.ReadResourceAsync($"auditmesh://workspaces/shop/{part}", cancellationToken: Ct)).Contents);

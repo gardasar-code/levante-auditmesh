@@ -49,14 +49,15 @@ export function OverviewScreen({ workspace }: Readonly<{ workspace: string }>) {
         />
       </Stack>
       <QueryState query={overview}>
-        {({ since, runs, findings, undecided = 0, changes, repositories, units, lastComplete, usage }) => {
+        {(data) => {
+          const { since, runs, findings, undecided = 0, changes, repositories, units, lastComplete, usage } = data;
           const from = encodeURIComponent(since);
           const inSeverity = (severity: Severity) => findings.filter((item) => item.severity === severity && (item.status === 'open' || item.status === 'regressed')).reduce((sum, item) => sum + item.count, 0);
           const inStatus = (status: FindingStatus) => findings.filter((item) => item.status === status).reduce((sum, item) => sum + item.count, 0);
           const total = units.planned + units.checked + units.reused + units.deferred + units.failed;
           return (
             <Stack spacing={8}>
-              <Attention workspace={workspace} blocked={runs.find((item) => item.status === 'blocked')?.count ?? 0} />
+              <Attention workspace={workspace} overview={data} />
               {/* An empty backlog is no good news while something was not checked. */}
               <Alert severity={repositories.complete < repositories.total || repositories.total === 0 ? 'warning' : 'info'} role="status">
                 <Typography>{t('overview.complete', { done: repositories.complete, total: repositories.total })}</Typography>

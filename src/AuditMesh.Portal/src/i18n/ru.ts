@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 type MorePlurals = {
-  attention: { blocked_few: string; blocked_many: string; approvals_few: string; approvals_many: string; plans_few: string; plans_many: string };
+  attention: { blocked_few: string; blocked_many: string; approvals_few: string; approvals_many: string; plans_few: string; plans_many: string; repairs_few: string; repairs_many: string; ending_few: string; ending_many: string; incomplete_few: string; incomplete_many: string };
   run: { elsewhere_few: string; elsewhere_many: string; showFindings_few: string; showFindings_many: string; unchecked_few: string; unchecked_many: string };
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
@@ -56,6 +56,9 @@ export const ru: Dictionary & MorePlurals = {
     nothing: 'Ничто не ждёт вашего решения.', unknown: 'Не удалось проверить, требует ли что-то внимания.', state: 'Состояние системы',
     title: 'Требует внимания', blocked_one: '{{count}} аудиту нужен оператор', blocked_few: '{{count}} аудитам нужен оператор', blocked_many: '{{count}} аудитам нужен оператор', blocked_other: '{{count}} аудита ждут оператора',
     approvals_one: '{{count}} запрос ждёт вашего решения', approvals_few: '{{count}} запроса ждут вашего решения', approvals_many: '{{count}} запросов ждут вашего решения', approvals_other: '{{count}} запроса ждут вашего решения', plans_one: '{{count}} план issues ждёт вашего одобрения', plans_few: '{{count}} плана issues ждут вашего одобрения', plans_many: '{{count}} планов issues ждут вашего одобрения', plans_other: '{{count}} плана issues ждут вашего одобрения', agent: 'Агент {{agent}}: {{state}}',
+    repairs_one: 'Исправление {{count}} находки ждёт вашего разрешения', repairs_few: 'Исправления {{count}} находок ждут вашего разрешения', repairs_many: 'Исправления {{count}} находок ждут вашего разрешения', repairs_other: 'Исправления {{count}} находки ждут вашего разрешения',
+    ending_one: '{{count}} решение закончится в течение 7 дней или уже закончилось', ending_few: '{{count}} решения закончатся в течение 7 дней или уже закончились', ending_many: '{{count}} решений закончатся в течение 7 дней или уже закончились', ending_other: '{{count}} решения закончатся в течение 7 дней или уже закончились',
+    incomplete_one: 'Последний аудит {{count}} репозитория проверил не всё', incomplete_few: 'Последний аудит {{count}} репозиториев проверил не всё', incomplete_many: 'Последний аудит {{count}} репозиториев проверил не всё', incomplete_other: 'Последний аудит {{count}} репозитория проверил не всё',
   },
   overview: {
     title: 'Обзор', period: 'Период', periods: { 7: '7 дней', 30: '30 дней', 90: '90 дней', 365: '365 дней' },
@@ -67,7 +70,7 @@ export const ru: Dictionary & MorePlurals = {
     title: 'Репозитории', help: 'Список задан в настройках рабочего пространства. Аудит только связей здесь не учитывается.', empty: 'Под этот фильтр не подходит ни один репозиторий.', coverage: 'Состояние', last: 'Последний аудит', lastOf: 'Последний аудит {{repository}}: {{time}}', files: 'Файлы без анализа',
     findings: 'Открытые находки', findingsOf: 'Открытые находки {{repository}}: {{count}}', later: { cancelled: 'Более поздний аудит остановлен без результата, {{time}}', failed: 'Более поздний аудит не удался, {{time}}' }, noLinks: 'Неизвестны: проверьте вместе с другими', links: 'Связи', linksOf: 'Показать связи {{repository}}', show: 'Показать', audit: 'Аудит', together: 'Вместе с прошлыми аудитами: {{done}} из {{total}}', start: 'Запустить', startOf: 'Запустить аудит {{repository}}',
   },
-  filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}', run: 'Подтверждены одним аудитом' },
+  filter: { since: 'Созданы с {{time}}', newSince: 'Новые с {{time}}', changedSince: 'Изменились с {{time}}', run: 'Подтверждены одним аудитом', endsBefore: 'Решение заканчивается до {{time}}', repairWaiting: 'Исправление ждёт разрешения' },
   runs: { repair: 'Исправление', startNeeds: 'Аудиты запускают другие.',
     title: 'Аудиты', empty: 'Аудитов ещё не было.', emptyFilter: 'Под эти фильтры не подходит ни один аудит.', agent: 'Агент', leaves: 'Части исходного кода уходят агенту {{provider}}, и его вызовы могут стоить денег.', showAgents: 'Показать агентов', agentState: {
       off: 'Агент {{provider}} не включён в этой установке, и аудит не смог бы начаться. Выберите другого или включите его в настройках установки.',
@@ -151,8 +154,9 @@ export const ru: Dictionary & MorePlurals = {
   },
   approvals: {
     title: 'Подтверждения', help: 'Здесь программы спрашивают разрешения, прежде чем что-то изменить. Подтверждение относится ровно к этому запросу, действует один раз и в течение 15 минут после решения. Сам запрос ждёт час. Тексты запроса пишет программа: проверяйте их.', show: 'Показать', waiting: 'Ждут решения', empty: 'Ничто не ждёт решения.', none: 'Программы ещё ни о чём не спрашивали.',
-    requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Срок', state: 'Состояние', decision: 'Решение', notYours: 'Решает другой человек: у него есть право на это действие, и просил не он.', approve: 'Разрешить', refuse: 'Отказать', approveOf: 'Разрешить: {{what}}, {{requester}}, номер {{number}}', refuseOf: 'Отказать: {{what}}, {{requester}}, номер {{number}}', number: 'Номер …{{number}}', result: 'Показать результат', resultOf: 'Показать результат запроса {{number}}',
+    requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Срок', state: 'Состояние', decision: 'Решение', notYours: 'Решает другой человек: у него есть право на это действие, и просил не он.', approve: 'Разрешить', refuse: 'Отказать…', approveOf: 'Разрешить: {{what}}, {{requester}}, номер {{number}}', refuseOf: 'Отказать: {{what}}, {{requester}}, номер {{number}}', number: 'Номер …{{number}}', result: 'Показать результат', resultOf: 'Показать результат запроса {{number}}',
     approvedNow: 'Разрешено. Действие выполнится, когда программа повторит запрос. На это есть 15 минут.', refusedNow: 'Отказано. Программа узнает об этом, когда повторит запрос.',
+    refuseTitle: 'Отказать в этом запросе?', refuseText: '{{what}}, {{requester}}, номер {{number}}. Ничего не произойдёт, и разрешить этот запрос будет уже нельзя.', reasonHelp: 'Необязательно. Программа прочитает причину и сможет попросить иначе.', confirmRefuse: 'Отказать в запросе', because: 'Причина: {{reason}}',
     commands: { start: 'Начать аудит', cancel: 'Отменить аудит', recheck: 'Проверить находку ещё раз', triage: 'Принять решение о находке' },
   },
   publications: {
@@ -171,7 +175,12 @@ export const ru: Dictionary & MorePlurals = {
     title: 'Исправление', help: 'Агент пишет небольшое изменение, а тест, который показал проблему, запускается без него и с ним. Ничего не покидает установку, пока администратор не прочитает изменение и не разрешит его.',
     where: 'Разрешённое изменение станет новой веткой с черновиком запроса в {{destination}}. Отсюда его никогда не вливают.', nowhere: 'В настройках для него нет места, поэтому его можно только прочитать здесь.', request: 'Попросить исправление', of: 'Изменение для {{commit}}', run: 'Открыть запуск',
     check: 'Тест', checks: { notTested: 'не запускался', repaired: 'падает без изменения и проходит с ним', stillFails: 'падает и с изменением', inconclusive: 'ничего не показал' }, commit: 'Для коммита', by: 'Кто попросил', until: 'Можно разрешить до', approvedBy: 'Кто разрешил', withdrawnBy: 'Кто отозвал', published: 'Запрос',
-    needsAdmin: 'Администратор должен прочитать это изменение и разрешить его.', show: 'Показать изменение', review: 'Прочитать и решить…', retry: 'Попробовать снова', withdraw: 'Отозвать…', close: 'Закрыть',
+    needsAdmin: 'Администратор должен прочитать это изменение и разрешить его.', cannot: {
+      notTested: 'Разрешить это изменение нельзя: ни один тест не показал проблему, и ничто не доказывает, что она исправлена. Прочитайте его и, если оно верно, скачайте и примените сами.',
+      notProved: 'Разрешить это изменение нельзя: тест не показывает, что проблема исправлена. Попросите другое исправление или используйте это как черновик.',
+      nowhere: 'Опубликовать это изменение отсюда нельзя: в настройках для него нет места. Скачайте его или добавьте место в настройки и попросите исправление снова.',
+      expired: 'Разрешить это изменение уже нельзя: его срок истёк. Попросите другое исправление.',
+    }, show: 'Показать изменение', review: 'Прочитать и решить…', retry: 'Попробовать снова', withdraw: 'Отозвать…', close: 'Закрыть',
     changeTitle: 'Изменение', agentSays: 'Что говорит об этом агент. Эти слова никто не проверял:', diff: 'Изменённые строки', approveText: 'Это изменение станет новой веткой в {{destination}}. Проект может запустить свои сборки с этим кодом.', approve: 'Разрешить и опубликовать',
     withdrawTitle: 'Отозвать это изменение?', refuseText: 'Его больше нельзя будет разрешить. Ничего не было опубликовано.', withdrawText: 'Запрос закроется, а ветка удалится. Ветка с чужими коммитами останется. То, что уже влито, не изменится.', confirmWithdraw: 'Отозвать',
   },

@@ -16,7 +16,7 @@ export function readSince(params: { get: (name: string) => string | null }, name
 const subscribe = () => () => undefined;
 
 /** Shows the filter that came with a link, and removes it. */
-export function Since({ name }: Readonly<{ name: 'since' | 'newSince' | 'changedSince' }>) {
+export function Since({ name }: Readonly<{ name: 'since' | 'newSince' | 'changedSince' | 'endsBefore' }>) {
   const { t, i18n } = useTranslation();
   const { params, change } = useQueryParams();
   const value = readSince(params, name);

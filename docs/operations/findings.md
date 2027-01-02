@@ -24,6 +24,7 @@ code. Lines, words and severity can change.
   they were last looked at, also resolved ones. At most `limits.maxUnits` are checked in one run, the longest unchecked first. The tab
   "Coverage" names the files of the others, the audit is partial, and the next one goes on with them.
 - Agreeing is a decision, too: the finding stays open, and `decided=false` lists those nobody has looked at.
+- `endsBefore` lists accepted risks and suppressions that end before a moment. One that has ended is opened again by the next audit, not by the clock.
   `decision.kind` tells it (`defect`) from opening a finding again (`reopened`).
 - Every decision needs a reason. The history keeps who decided and when, and is never rewritten.
 - After a type or a file is renamed, the finding stays the same if its lines did not change. After a method is renamed, a new finding is

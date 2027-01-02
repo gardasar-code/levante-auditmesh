@@ -85,7 +85,7 @@ public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, 
         }
 
         await journal.AddAuditAsync(Audit(AuditOutcome.Denied), ct);
-        throw new AccessForbiddenException("A person refused this request. Do not ask for the same again.");
+        throw new AccessForbiddenException($"A person refused this request. Do not ask for the same again.{(waiting.Reason is { } reason ? $" The reason: {reason}" : null)}");
 
         AuditEntry Audit(AuditOutcome outcome, Guid? reference = null) => new()
         {

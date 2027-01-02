@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Repairs;
 using Levante.AuditMesh.Domain.Runs;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,7 +56,11 @@ internal static class AuditFilters
         .If(filter.ChangedSince is not null, row => database.FindingEvents.Any(change => change.FindingId == row.Id && change.Version == row.Version && change.At >= filter.ChangedSince))
         .If(filter.Run is not null, row => database.FindingOccurrences.Any(seen => seen.RunId == filter.Run && seen.FindingId == row.Id))
         // An event without a run comes from a person.
-        .If(filter.Decided is not null, row => database.FindingEvents.Any(change => change.FindingId == row.Id && change.Version == row.Version && change.RunId == null) == filter.Decided);
+        .If(filter.Decided is not null, row => database.FindingEvents.Any(change => change.FindingId == row.Id && change.Version == row.Version && change.RunId == null) == filter.Decided)
+        .If(filter.EndsBefore is not null, row => row.ExpiresAt < filter.EndsBefore)
+        // The same as PatchView.CanBeApproved.
+        .If(filter.RepairWaitingAt is not null, row => database.Patches.Any(patch => patch.FindingId == row.Id && patch.Status == PatchStatus.Proposed
+            && patch.Check == PatchCheck.Repaired && patch.Destination != null && patch.ExpiresAt > filter.RepairWaitingAt));
 
     public static IQueryable<T> If<T>(this IQueryable<T> rows, bool condition, Expression<Func<T, bool>> filter) => condition ? rows.Where(filter) : rows;
 

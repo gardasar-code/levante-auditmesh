@@ -134,9 +134,10 @@ public sealed class McpApprovalTests(PostgresFixture postgres) : IAsyncLifetime
         using var hidden = await limited.GetAsync(Approvals, Ct);
         Assert.Equal(HttpStatusCode.Forbidden, hidden.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, await DecideAsync(person, request, approved: false));
+        Assert.Equal(HttpStatusCode.OK, await DecideAsync(person, request, approved: false, "Synthetic: too early."));
         Assert.Equal(HttpStatusCode.BadRequest, await DecideAsync(person, request, approved: true));
-        Assert.Contains("refused", await FailAsync(client));
+        Assert.Contains("The reason: Synthetic: too early.", await FailAsync(client));
+        Assert.Equal("Synthetic: too early.", Text(Assert.Single(await ListAsync(person), static item => Text(item, "status") == "refused"), "reason"));
         Assert.Equal(0, await CountRunsAsync());
     }
 
@@ -158,9 +159,9 @@ public sealed class McpApprovalTests(PostgresFixture postgres) : IAsyncLifetime
     private static async Task<List<JsonElement>> ListAsync(HttpClient client) =>
         [.. (await client.GetFromJsonAsync<JsonElement>(Approvals, Ct)).GetProperty("items").EnumerateArray()];
 
-    private static async Task<HttpStatusCode> DecideAsync(HttpClient client, JsonElement request, bool approved)
+    private static async Task<HttpStatusCode> DecideAsync(HttpClient client, JsonElement request, bool approved, string? reason = null)
     {
-        using var response = await AuditHost.PostAsync(client, $"{Approvals}/{Text(request, "id")}/decision", new { approved }, Guid.NewGuid().ToString(), Ct);
+        using var response = await AuditHost.PostAsync(client, $"{Approvals}/{Text(request, "id")}/decision", new { approved, reason }, Guid.NewGuid().ToString(), Ct);
         return response.StatusCode;
     }
 

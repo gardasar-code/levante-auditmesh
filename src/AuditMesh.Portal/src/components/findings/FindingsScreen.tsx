@@ -36,6 +36,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const repository = params.get('repository') ?? '';
   const text = params.get('text') ?? '';
   const run = params.get('run') ?? '';
+  const repair = params.get('repairWaiting') === 'true';
   const decided = ['true', 'false'].find((item) => item === params.get('decided')) ?? '';
   const sort = params.get('sort') === 'severity' ? ListFindingsSort.severity : ListFindingsSort.newest;
   const known = Object.values(FindingStatus).find((item) => item === status);
@@ -47,6 +48,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
     newSince: readSince(params, 'newSince'),
     changedSince: readSince(params, 'changedSince'),
     run: run || undefined,
+    endsBefore: readSince(params, 'endsBefore'),
+    repairWaiting: repair || undefined,
     decided: decided === '' ? undefined : decided === 'true',
     sort: sort === ListFindingsSort.newest ? undefined : sort,
     cursor: params.get('cursor') ?? undefined,
@@ -97,6 +100,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
         <SavedFilters workspace={workspace} screen="findings" />
         <Since name="newSince" />
         <Since name="changedSince" />
+        <Since name="endsBefore" />
+        {repair ? <Chip label={t('filter.repairWaiting')} onDelete={() => change({ repairWaiting: null, cursor: null })} sx={{ alignSelf: 'end' }} /> : null}
         {run ? <Chip label={t('filter.run')} onDelete={() => change({ run: null, cursor: null })} sx={{ alignSelf: 'end' }} /> : null}
         <Stack
           component="form"

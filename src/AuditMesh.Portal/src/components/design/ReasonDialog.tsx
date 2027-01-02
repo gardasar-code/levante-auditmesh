@@ -14,10 +14,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from './ErrorMessage';
 
-type Props = Readonly<{ title: string; text: string; confirm: string; act: (reason: string, key: string) => Promise<unknown>; /** After the dialog has gone. */ onDone?: () => void; onClose: () => void }>;
+type Props = Readonly<{ title: string; text: string; confirm: string; /** Without a reason it goes on too. */ optional?: boolean; help?: string; act: (reason: string, key: string) => Promise<unknown>; /** After the dialog has gone. */ onDone?: () => void; onClose: () => void }>;
 
 /** Asks for a reason before something that ends the work of somebody else. */
-export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Props) {
+export function ReasonDialog({ title, text, confirm, optional = false, help, act, onDone, onClose }: Props) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -25,7 +25,7 @@ export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Pro
   // The same text sent twice is one request, another text is another one.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [checked, setChecked] = useState(false);
-  const missing = checked && !reason.trim();
+  const missing = checked && !optional && !reason.trim();
   const save = useMutation({
     mutationFn: () => act(reason.trim(), key),
     onSuccess: async () => {
@@ -47,7 +47,7 @@ export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Pro
           onSubmit={(event) => {
             event.preventDefault();
             setChecked(true);
-            if (!reason.trim()) {
+            if (!optional && !reason.trim()) {
               field.current?.focus();
             } else if (!save.isPending) {
               save.mutate();
@@ -58,7 +58,7 @@ export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Pro
           {save.error ? <ErrorMessage error={save.error} /> : null}
           <TextField
             label={t('triage.reason')}
-            helperText={t(missing ? 'triage.reasonRequired' : 'triage.reasonHelp')}
+            helperText={missing ? t('triage.reasonRequired') : (help ?? t('triage.reasonHelp'))}
             error={missing}
             value={reason}
             onChange={(event) => {
@@ -68,7 +68,7 @@ export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Pro
             disabled={save.isPending}
             inputRef={field}
             slotProps={{ htmlInput: { maxLength: 1000 } }}
-            required
+            required={!optional}
             multiline
             minRows={2}
           />

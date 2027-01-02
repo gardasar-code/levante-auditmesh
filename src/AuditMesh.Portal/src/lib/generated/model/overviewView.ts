@@ -25,6 +25,12 @@ export interface OverviewView {
   findings: FindingCount[];
   /** Findings that are open or have returned and that no person has decided about. */
   undecided?: number;
+  /** Findings with a repair that an administrator can allow now. */
+  repairsWaiting?: number;
+  /** Findings whose accepted risk or suppression ends before DateTimeOffset? OverviewView.EndingBefore, or has ended and waits for the next audit. */
+  decisionsEnding?: number;
+  /** @nullable */
+  endingBefore?: string | null;
   changes: FindingChanges;
   repositories: RepositoryCounts;
   /** Units of the last finished audit of every repository. */

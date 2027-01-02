@@ -30,6 +30,8 @@ has exactly as many items. A person with rights for some repositories gets numbe
 - **Repositories** shows the last audit of each one, its commit, units with a result and files that were not analyzed. "No audit to see"
   can also mean that an audit exists that includes a repository hidden from you.
 - When nothing waits for you, the page says so. When a part could not be asked, it says that instead.
+- "Needs attention" comes first and holds only what you can act on: stuck audits, requests of programs, plans, repairs you can allow, accepted
+  risks and hidden findings that end within seven days, and repositories whose last audit left something out. Each line leads to the place where it is done.
 - "Nobody has decided yet" counts open findings without a decision of a person, and leads to them.
 - An audit that was stopped or failed changes nothing about what the one before it checked. It is named next to that one.
 - Links are known only from an audit of several repositories, so "Show" leads to the last one of those.
@@ -40,7 +42,7 @@ has exactly as many items. A person with rights for some repositories gets numbe
 
 Programs with [such a token](mcp.md#with-the-approval-of-a-person) ask here before they change something. Read the request, then approve or refuse
 it. The page looks for new requests every 15 seconds. An approval covers one request, once, within 15 minutes. The number tells requests with the
-same content apart, and a used one leads to what it has made.
+same content apart, and a used one leads to what it has made. A refusal can have a reason: the program reads it, and it stays with the request.
 
 ## Publications
 
