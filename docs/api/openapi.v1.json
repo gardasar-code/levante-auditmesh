@@ -7670,6 +7670,18 @@
           "units": {
             "$ref": "#/components/schemas/UnitCounts"
           },
+          "elsewhere": {
+            "type": "integer",
+            "description": "Deferred or failed units whose same content another audit checked. Nobody has to look at them again.",
+            "format": "int32"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileCoverage"
+            },
+            "description": "What was looked for, in the order of the names. A point of view that is not here was not taken."
+          },
           "candidates": {
             "$ref": "#/components/schemas/CandidateCounts"
           },
@@ -9802,6 +9814,24 @@
         },
         "additionalProperties": false
       },
+      "ProfileCoverage": {
+        "required": [
+          "profile",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "description": "Id of the point of view."
+          },
+          "units": {
+            "description": "Its units.",
+            "$ref": "#/components/schemas/UnitCounts"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderDay": {
         "required": [
           "calls",
@@ -10474,6 +10504,12 @@
             "type": "integer",
             "description": "Files of this repository that no profile looked at.",
             "format": "int32"
+          },
+          "elsewhere": {
+            "type": "integer",
+            "description": "Units without a result here whose same content another audit checked.",
+            "format": "int32",
+            "default": 0
           }
         },
         "additionalProperties": false
@@ -10973,6 +11009,13 @@
               "$ref": "#/components/schemas/ReportFinding"
             },
             "description": "The most severe first."
+          },
+          "undecided": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStatementView"
+            },
+            "description": "Statements the check could neither confirm nor refute, the most severe first. They are not findings. The coverage has their number."
           },
           "coverage": {
             "$ref": "#/components/schemas/CoverageView"

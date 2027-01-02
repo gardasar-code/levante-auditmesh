@@ -2,6 +2,7 @@ using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
 using Levante.AuditMesh.Domain.Runs;
 
@@ -38,6 +39,56 @@ public sealed class MarkdownReportTests
         Assert.EndsWith(" And 5 more. |", row);
         Assert.DoesNotContain("https://", row);
         Assert.Equal(8, row.Replace("\\|", string.Empty, StringComparison.Ordinal).Count(static symbol => symbol == '|'));
+    }
+
+    [Fact]
+    public void Should_Say_What_Speaks_Against_A_Finding_And_What_Is_Undecided()
+    {
+        var report = Sample.Report();
+        var finding = report.Findings[0];
+        var undecided = new RunStatementView
+        {
+            Id = Guid.Empty,
+            Status = CandidateStatus.Inconclusive,
+            Unit = "u",
+            Finding = null,
+            Rule = "correctness.race",
+            Title = "Two writers " + Sample.Hostile,
+            Severity = Severity.Medium,
+            RootCause = "c",
+            Trigger = "t",
+            Impact = "i",
+            Reason = "The caller is not known.",
+            Missing = ["The caller."],
+            Places = finding.Statement.Places,
+        };
+        report = report with
+        {
+            Findings = [finding with { Statement = finding.Statement with { Assumptions = ["The cache is empty."], CounterEvidence = ["A test covers it."] } }],
+            Undecided = [undecided],
+            Coverage = report.Coverage with { Candidates = report.Coverage.Candidates with { Inconclusive = 3 }, Elsewhere = 1, Profiles = [new ProfileCoverage("security", new UnitCounts(0, 3, 0, 1, 0))] },
+        };
+
+        var text = MarkdownReport.Write(report);
+
+        Assert.Contains("- **Against it:** A test covers it.\n", text);
+        Assert.Contains("- **Taken for granted:** The cache is empty.\n", text);
+        Assert.Contains("## Undecided statements: 3\n", text);
+        Assert.Contains("- **medium: Two writers ", text);
+        Assert.Contains("  - Why: The caller is not known.\n  - Would settle it: The caller.\n- And 2 more.\n", text);
+        Assert.Contains("- Looked for: security (3 of 4 units)\n", text);
+        Assert.Contains("1 were checked with the same content by another audit", text);
+        Assert.DoesNotContain("https://", text);
+    }
+
+    [Fact]
+    public void Should_Say_That_No_Agent_Was_Called_When_Nothing_Has_Changed()
+    {
+        var report = Sample.Report();
+
+        var text = MarkdownReport.Write(report with { Coverage = report.Coverage with { Units = new UnitCounts(0, 0, 4, 0, 0) } });
+
+        Assert.Contains("No agent was called: nothing has changed since an earlier check", text);
     }
 
     [Fact]

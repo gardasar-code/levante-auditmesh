@@ -24,9 +24,10 @@ public sealed class ReportHandler(
     public async Task<TaskOutcome> ExecuteAsync(ClaimedTask task, CancellationToken ct)
     {
         var run = task.Run;
-        var coverage = await AuditQueries.ReadCoverageAsync(reader, plans, run.Id, ct);
+        var coverage = await AuditQueries.ReadCoverageAsync(reader, plans, run, ct);
         var gap = FindGap(coverage, await reader.ListTasksAsync(run.Id, AuditTaskStatus.Failed, PageRequest.Create(null, PageRequest.MaxLimit), ct));
         var edges = await plans.ListEdgesAsync(run.Id, ct);
+        var statements = await candidates.ListAsync(run.Id, ct);
         var report = new RunReport
         {
             SchemaVersion = RunReport.CurrentVersion,
@@ -44,7 +45,9 @@ public sealed class ReportHandler(
             Snapshots = [.. (await runs.ListSnapshotsAsync(run.Id, ct)).Select(SnapshotView.From)],
             Findings = run.Proposal is null
                 ? await ReadFindingsAsync(run.Id, ct)
-                : await ProposalFindings.ReadAsync(run, await candidates.ListAsync(run.Id, ct), findings, time.GetUtcNow(), ct),
+                : await ProposalFindings.ReadAsync(run, statements, findings, time.GetUtcNow(), ct),
+            Undecided = [.. statements.Where(static item => item.Status == CandidateStatus.Inconclusive).Select(RunStatementView.From)
+                .OrderByDescending(static item => item.Severity).ThenBy(static item => item.Id).Take(RunReport.MaxUndecided)],
             Coverage = coverage,
             Links = LinkCounts.From(edges),
             Context = [.. (await plans.ListContextAsync(run.Id, ct)).Select(ContextView.From)],

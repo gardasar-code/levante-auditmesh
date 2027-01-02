@@ -29,7 +29,7 @@ import { duration, formatTime, Time } from '@/components/design/Time';
 import { usePageTitle } from '@/components/design/usePageTitle';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useCaller } from '@/components/shell/CallerContext';
-import { cancelRun, finishRun, resumeRun, useGetRun } from '@/lib/generated/api';
+import { cancelRun, finishRun, resumeRun, useGetCoverage, useGetRun } from '@/lib/generated/api';
 import type { RunStatus, RunView, WaitView } from '@/lib/generated/model';
 import { canManageRuns } from '@/lib/rights';
 import { canCancel, canFinish, canResume, isFinal, startedBy } from '@/lib/runs';
@@ -38,6 +38,7 @@ import { CompareTab } from './CompareTab';
 import { CoverageTab } from './CoverageTab';
 import { GraphTab } from './GraphTab';
 import { OverviewTab } from './OverviewTab';
+import { StartRunDialog } from './StartRunDialog';
 import { StatementsTab } from './StatementsTab';
 import { UsageTab } from './UsageTab';
 import { WorkTab } from './WorkTab';
@@ -63,7 +64,7 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
         const shared = { workspace, run: details.run, live };
         return (
           <Stack spacing={4}>
-            <Header workspace={workspace} run={details.run} waiting={details.waiting ?? null} seenAt={query.dataUpdatedAt} />
+            <Header workspace={workspace} run={details.run} calls={details.budget.calls} waiting={details.waiting ?? null} seenAt={query.dataUpdatedAt} />
             <Tabs value={tab} onChange={(_, value: string) => change({ tab: value === 'overview' ? null : value, task: null, cursor: null, repository: null, side: null, type: null, link: null, changed: null, cluster: null, page: null, failed: null, base: null, findings: null, links: null, verdict: null, units: null })} variant="scrollable" aria-label={t('run.sections')}>
               {tabs.map((item) => (
                 <Tab key={item} value={item} id={`tab-${item}`} aria-controls="run-panel" label={t(`run.tabs.${item}`)} />
@@ -85,11 +86,12 @@ export function RunScreen({ workspace, run: id }: Readonly<{ workspace: string; 
   );
 }
 
-function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: string; run: RunView; waiting: WaitView | null; seenAt: number }>) {
+function Header({ workspace, run, calls, waiting, seenAt }: Readonly<{ workspace: string; run: RunView; calls: number; waiting: WaitView | null; seenAt: number }>) {
   const { t } = useTranslation();
   const caller = useCaller();
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
+  const [starting, setStarting] = useState(false);
   const act = useMutation({
     mutationFn: (action: typeof cancelRun) => action(workspace, run.id, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
     onSettled: async () => {
@@ -101,6 +103,10 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
   // A running audit has gaps too, but they are only the work that is left.
   const open = run.results && isFinal(run.status) ? run.results.units - run.results.checked : 0;
   const gaps = run.status === 'partial' || open > 0;
+  const coverage = useGetCoverage(workspace, run.id, { query: { enabled: open > 0, queryKey: ['coverage', workspace, run.id, run.status] } });
+  const elsewhere = coverage.data?.elsewhere ?? 0;
+  // An audit of changes skips what was checked with the same content, so it takes the rest. It cannot take only links or a proposed change.
+  const rest = open > elsewhere && coverage.isSuccess && run.proposal === null && run.repair === null && run.mode !== 'crossRepository' && canManageRuns(caller.role);
 
   return (
     <Stack spacing={3}>
@@ -128,6 +134,11 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
                 {t('run.cancel')}
               </Button>
             ) : null}
+            {rest ? (
+              <Button variant="contained" onClick={() => setStarting(true)}>
+                {t('run.rest')}
+              </Button>
+            ) : null}
           </Stack>
         ) : null}
       </Stack>
@@ -135,6 +146,9 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
         {/* "Everything was checked" would be wrong for a run that checks nothing. */}
         {run.repair !== null && run.status === 'succeeded' ? null : t(`runMessage.${run.status}`)}
         {open > 0 ? <Typography>{t('run.unchecked', { count: open })}</Typography> : null}
+        {elsewhere > 0 ? <Typography>{elsewhere >= open ? t('run.elsewhereAll') : t('run.elsewhere', { count: elsewhere })}</Typography> : null}
+        {/* Without this it looks as if somebody had read the code again. */}
+        {run.status === 'succeeded' && run.repair === null && calls === 0 && run.results ? <Typography>{t(run.results.units > 0 ? 'run.noCalls' : 'run.noUnits')}</Typography> : null}
         {waiting ? (
           <Typography>
             {waiting.until ? <>{t('run.waitTime')} <Time value={waiting.until} /></> : t(waiting.reason === 'anotherRun' ? 'run.waitRun' : 'run.waitWorker')}
@@ -182,6 +196,7 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
         ]}
       />
       {act.error ? <ErrorMessage error={act.error} /> : null}
+      {starting ? <StartRunDialog workspace={workspace} only={run.repositories} rest onClose={() => setStarting(false)} /> : null}
       <Dialog open={asking} onClose={() => setAsking(false)} aria-labelledby="cancel-title">
         <DialogTitle id="cancel-title">{t('run.cancelTitle')}</DialogTitle>
         <DialogContent>{t('run.cancelText')}</DialogContent>

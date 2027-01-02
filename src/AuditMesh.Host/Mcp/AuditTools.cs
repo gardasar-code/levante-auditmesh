@@ -159,7 +159,7 @@ internal static class AuditTools
         queries.GetFindingAsync(access, Workspace(workspace), Id(finding, "finding"), ct);
 
     [McpServerTool(Name = "get_finding_evidence", Title = "Get finding evidence", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns the lines of source code that prove a finding, as they were at the checked commit. Credentials are removed.")]
+    [Description("Returns the lines of source code that prove a finding, as they were at the checked commit. around has the same lines with their neighbors, which prove nothing. Credentials are removed.")]
     public static Task<EvidenceFile> GetFindingEvidenceAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(FindingText)] string finding, CancellationToken ct) =>
         queries.GetEvidenceAsync(access, Workspace(workspace), Id(finding, "finding"), ct);

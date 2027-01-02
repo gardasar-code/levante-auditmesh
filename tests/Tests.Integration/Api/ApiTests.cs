@@ -96,10 +96,16 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.Equal(new RunResults(units.Checked + units.Reused, units.Checked + units.Reused + units.Deferred + units.Failed + units.Planned, found.Count), run.Results);
             Assert.Equal(run.Results, (await GetAsync<RunDetails>(client, $"{Runs}/{run.Id}")).Run.Results);
             Assert.Equal(units.Deferred + units.Failed, coverage.Open.Sum(static item => item.Units));
+            Assert.Equal((units.Checked, units.Deferred), (coverage.Profiles.Sum(static item => item.Units.Checked), coverage.Profiles.Sum(static item => item.Units.Deferred)));
+            // The code has not changed, so the first audit has an answer for everything the second one left out.
+            Assert.Equal(units.Deferred, coverage.Elsewhere);
             var report = await GetAsync<RunReport>(client, $"{Runs}/{run.Id}/report");
             Assert.Equal(report.Findings.Where(static item => item.Change != FindingChange.Resolved).Select(static item => item.Finding.Id).Order(), found.Select(static item => item.Id).Order());
         }
 
+        var states = await GetAsync<List<RepositoryState>>(client, "/api/v1/workspaces/shop/repositories");
+        Assert.All(states, static item => Assert.Equal(item.Last!.Units.Deferred, item.Last.Elsewhere));
+        Assert.Contains(states, static item => item.Last!.Elsewhere > 0);
         Assert.NotEmpty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={complete}")).Items);
         var open = Assert.Single((await GetAsync<CoverageView>(client, $"{Runs}/{partial}/coverage")).Open);
         Assert.Equal((UnitStatus.Deferred, "The limit of 2 units (limits.maxUnits) is reached. The next audit begins with what was never checked."), (open.Status, open.Reason));

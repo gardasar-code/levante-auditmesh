@@ -88,4 +88,5 @@ public sealed record RepositoryState
 /// <param name="Commit">Null: the source could not be read.</param>
 /// <param name="Units">Units of this repository.</param>
 /// <param name="FilesNotAnalyzed">Files of this repository that no profile looked at.</param>
-public sealed record RepositoryAudit(Guid RunId, RunMode Mode, RunStatus Status, DateTimeOffset? FinishedAt, CommitSha? Commit, UnitCounts Units, int FilesNotAnalyzed);
+/// <param name="Elsewhere">Units without a result here whose same content another audit checked.</param>
+public sealed record RepositoryAudit(Guid RunId, RunMode Mode, RunStatus Status, DateTimeOffset? FinishedAt, CommitSha? Commit, UnitCounts Units, int FilesNotAnalyzed, int Elsewhere = 0);

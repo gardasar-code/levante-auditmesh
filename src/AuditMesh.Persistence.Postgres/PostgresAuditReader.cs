@@ -75,9 +75,15 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         .OrderBy(static row => row.Key).Take(page.Limit + 1).ToListAsync(ct);
 #pragma warning restore CA1309
 
-    public async Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct) => await database.Units
-        .Where(row => row.RunId == runId).GroupBy(static row => row.Status).Select(static group => new { group.Key, Count = group.Count() })
-        .ToDictionaryAsync(static item => item.Key, static item => item.Count, ct);
+    public async Task<IReadOnlyList<ProfileCoverage>> CountUnitsAsync(Guid runId, CancellationToken ct) =>
+    [
+        .. (await database.Units.Where(row => row.RunId == runId)
+            .GroupBy(static row => new { row.Profile, row.Status }).Select(static group => new { group.Key.Profile, group.Key.Status, Count = group.Count() }).ToListAsync(ct))
+            .GroupBy(static item => item.Profile).OrderBy(static group => group.Key, StringComparer.Ordinal)
+            .Select(static group => new ProfileCoverage(group.Key, UnitCounts.From(group.ToDictionary(static item => item.Status, static item => item.Count)))),
+    ];
+
+    public Task<int> CountElsewhereAsync(AuditRun run, CancellationToken ct) => database.CheckedElsewhere(run.Workspace).CountAsync(row => row.RunId == run.Id, ct);
 
     public async Task<IReadOnlyList<OpenUnitsView>> ListOpenUnitsAsync(Guid runId, CancellationToken ct) => (await database.Units
             .Where(row => row.RunId == runId && (row.Status == UnitStatus.Deferred || row.Status == UnitStatus.Failed)).GroupBy(static row => new { row.Status, row.Reason })

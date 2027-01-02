@@ -86,6 +86,8 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Refuted is not repaired:** a resolved finding says whether its code changed, was removed or is the same as when it was confirmed; the trends count the last ones apart. A check that could not decide is shown at the finding with what it lacked (#138).
 - **What needs a person:** the overview begins with blocked audits, waiting requests, agents that do not work and alerts of the installation. Operators read the [state](docs/operations/monitoring.md#alerts) too, which keeps alerts for 30 days, and the start of an audit says that an agent is not ready (#139).
 - **Nothing hidden:** the portal shows settings, [messages](docs/operations/webhooks.md) to other systems and uploaded results of tools, the code of undecided statements, and numbers for logs and traces. Evidence and repairs can be downloaded, and the list of commands says what was decided, links to it and has a filter by days (#140).
+- **Reasons:** an action that is not possible says why and who can do it, reasons of the API are shown in Russian too, and evidence shows the code around the marked lines (#141).
+- **What was checked:** an audit says what it looked for, what other audits checked with the same content and when no agent was called. "Check the rest" starts an audit of what is left, reports name assumptions, counter-evidence and undecided statements, and a comparison begins with the audit before (#142).
 
 ### Security
 

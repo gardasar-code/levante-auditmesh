@@ -72,7 +72,11 @@ public interface IAuditReader
     /// <param name="ct">Cancellation.</param>
     Task<IReadOnlyList<AnalysisUnit>> ListUnitsAsync(Guid runId, UnitStatus? status, string? file, PageRequest page, CancellationToken ct);
 
-    Task<IReadOnlyDictionary<UnitStatus, int>> CountUnitsAsync(Guid runId, CancellationToken ct);
+    /// <summary>Number of units by point of view, in the order of the names.</summary>
+    Task<IReadOnlyList<ProfileCoverage>> CountUnitsAsync(Guid runId, CancellationToken ct);
+
+    /// <summary>Number of units without a result whose same content another audit checked.</summary>
+    Task<int> CountElsewhereAsync(AuditRun run, CancellationToken ct);
 
     /// <summary>Units without a result by reason, the most frequent first.</summary>
     Task<IReadOnlyList<OpenUnitsView>> ListOpenUnitsAsync(Guid runId, CancellationToken ct);

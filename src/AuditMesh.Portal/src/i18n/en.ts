@@ -30,6 +30,7 @@ export const en = {
     states: { none: 'Never checked completely', stale: 'No audit in the period, known from an earlier one', partial: 'Checked only in part', complete: 'Checked completely' },
   },
   compare: {
+    noState: 'This run did not look at a state of the branch, so there is nothing to compare.',
     title: 'Comparison with an earlier audit', help: 'Only what both audits looked at is compared.', pending: 'An audit can be compared after it has ended.', none: 'There is no earlier audit of the same repositories.', base: 'Earlier audit', both: 'Both audits', first: 'Earlier', second: 'This one', units: 'Units with a result',
     partial: 'One of the audits did not check everything. That can hide a new defect as well as a repaired one.', leftOut: 'Not compared, because only one of the audits has them: {{list}}.', findings: 'Findings that changed', findingsHelp: 'Decisions of people and other audits between the two count too.', noFindings: 'No finding changed.', unknownThen: 'Not known yet',
     remaining: 'Findings still open: {{count}}', remainingHelp: 'They were open after both audits. This audit did not have to look at them again.', remainingShown: 'The most severe ones are shown: {{count}}.', verified: 'Last checked',
@@ -47,7 +48,7 @@ export const en = {
   },
   repositories: {
     title: 'Repositories', help: 'The list belongs to the settings of the workspace. An audit of the links alone does not count here.', empty: 'No repository fits this filter.', coverage: 'State', last: 'Last audit', lastOf: 'Last audit of {{repository}}: {{time}}', files: 'Files not analyzed',
-    findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', start: 'Start', startOf: 'Start an audit of {{repository}}',
+    findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', together: 'With earlier audits: {{done}} of {{total}}', start: 'Start', startOf: 'Start an audit of {{repository}}',
   },
   filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
   runs: { startNeeds: 'Audits are started by others.',
@@ -55,10 +56,12 @@ export const en = {
       off: 'The agent {{provider}} is not enabled in this installation, so the audit could not begin. Choose another one, or enable it in the settings of the installation.',
       paused: 'Calls of {{provider}} are held back now. The audit will wait and continue by itself.', unavailable: '{{provider}} does not answer now. The audit will try again, and can stop until an operator continues it.',
     },
-    start: 'Start an audit', startTitle: 'Start an audit', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
+    start: 'Start an audit', startTitle: 'Start an audit', restTitle: 'Check the rest', restHelp: 'An audit of changes skips what was checked with the same content. It takes what is left and what has changed since. A large rest can need several audits.', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
     mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
+    rest: 'Check the rest', elsewhere_one: 'Another audit checked {{count}} of them with the same content.', elsewhere_other: 'Other audits checked {{count}} of them with the same content.', elsewhereAll: 'Other audits checked all of them with the same content.', created: 'Created',
+    noCalls: 'No agent was called: nothing has changed since an earlier check, and its results still hold.', noUnits: 'No agent was called: there was nothing to check.',
     finishNot: 'It cannot end with what is there: nothing was checked yet.',
     support: 'For the logs', id: 'Number of the audit', trace: 'Number of the trace', noTrace: 'It was not recorded: the installation sends no traces, or this audit is not in the sample.',
     repair: 'This run only writes and tests a repair. It is no audit: it has no report and changes no findings.',
@@ -87,6 +90,7 @@ export const en = {
     notStarted: 'It was not tried yet.', newest: 'Only the last {{count}} are shown.',
   },
   coverage: {
+    elsewhere: 'Without a result here, but checked by another audit', profiles: 'Units by what was looked for', without: 'Without a result',
     find: 'Was a file checked?', path: 'A part of the path', profile: 'Looked for', noFile: 'No unit of this audit has such a file. It was excluded, see “What is missing”, or the checked commit does not have it.', moreFiles: 'There are more. Write a longer part of the path.',
     units: 'Units of work', checked: 'Checked', reused: 'Unchanged since an earlier check', planned: 'Not finished', deferred: 'Deferred', failed: 'Failed', gaps: 'What is missing', noGaps: 'Every file was a part of the analysis.',
     reasons: 'Reasons', count: 'Units', example: 'For example', openHelp: 'Deferred units were planned but did not fit into the limits of the workspace. Start another audit: it begins with what nobody has checked yet. To fit more into one audit, an operator can raise the limit named in the reason in the settings.', each: 'Single units', hidden: 'Do not show', noneOfThese: 'There are no such units.',

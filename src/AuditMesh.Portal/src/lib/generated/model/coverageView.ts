@@ -8,6 +8,7 @@ import type { CandidateCounts } from './candidateCounts';
 import type { ContextCounts } from './contextCounts';
 import type { GapView } from './gapView';
 import type { OpenUnitsView } from './openUnitsView';
+import type { ProfileCoverage } from './profileCoverage';
 import type { UnitCounts } from './unitCounts';
 
 /**
@@ -15,6 +16,10 @@ import type { UnitCounts } from './unitCounts';
  */
 export interface CoverageView {
   units: UnitCounts;
+  /** Deferred or failed units whose same content another audit checked. Nobody has to look at them again. */
+  elsewhere?: number;
+  /** What was looked for, in the order of the names. A point of view that is not here was not taken. */
+  profiles?: ProfileCoverage[];
   candidates: CandidateCounts;
   /** Units without a result by reason, the most frequent first. At most 50 reasons. */
   open?: OpenUnitsView[];

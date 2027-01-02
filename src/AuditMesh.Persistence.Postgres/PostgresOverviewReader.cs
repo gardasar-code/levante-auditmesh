@@ -50,16 +50,16 @@ internal sealed class PostgresOverviewReader(AuditMeshDbContext database) : IOve
         var files = (await database.Gaps.Where(row => ids.Contains(row.RunId) && row.Kind != GapKind.WithoutFacts && row.Kind != GapKind.NotRechecked)
             .GroupBy(static row => new { row.RunId, row.Repository }).Select(static group => new { group.Key, Files = group.Sum(static row => row.Files) }).ToListAsync(ct))
             .ToDictionary(static item => (item.Key.RunId, item.Key.Repository), static item => item.Files);
+        var elsewhere = (await database.CheckedElsewhere(workspace).Where(row => ids.Contains(row.RunId))
+            .GroupBy(static row => new { row.RunId, row.Repository }).Select(static group => new { group.Key, Count = group.Count() }).ToListAsync(ct))
+            .ToDictionary(static item => (item.Key.RunId, item.Key.Repository), static item => item.Count);
         return last.ToDictionary(static item => item.Repository, item =>
         {
             var (run, key) = (runs[item.RunId], (item.RunId, item.Repository));
             var counts = units[key].ToDictionary(static unit => unit.Status, static unit => unit.Count);
             return new RepositoryAudit(
                 run.Id, run.Mode, run.Status, run.FinishedAt, commits.TryGetValue(key, out var commit) ? commit : null,
-                new UnitCounts(
-                    counts.GetValueOrDefault(UnitStatus.Planned), counts.GetValueOrDefault(UnitStatus.Checked), counts.GetValueOrDefault(UnitStatus.Reused),
-                    counts.GetValueOrDefault(UnitStatus.Deferred), counts.GetValueOrDefault(UnitStatus.Failed)),
-                files.GetValueOrDefault(key));
+                UnitCounts.From(counts), files.GetValueOrDefault(key), elsewhere.GetValueOrDefault(key));
         });
     }
 

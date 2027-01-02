@@ -199,6 +199,12 @@ public sealed record CoverageView
 {
     public required UnitCounts Units { get; init; }
 
+    /// <summary>Deferred or failed units whose same content another audit checked. Nobody has to look at them again.</summary>
+    public int Elsewhere { get; init; }
+
+    /// <summary>What was looked for, in the order of the names. A point of view that is not here was not taken.</summary>
+    public IReadOnlyList<ProfileCoverage> Profiles { get; init; } = [];
+
     public required CandidateCounts Candidates { get; init; }
 
     /// <summary>Units without a result by reason, the most frequent first. At most 50 reasons.</summary>
@@ -305,7 +311,16 @@ public sealed record AlertUseView
     };
 }
 
-public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferred, int Failed);
+public sealed record UnitCounts(int Planned, int Checked, int Reused, int Deferred, int Failed)
+{
+    public static UnitCounts From(IReadOnlyDictionary<UnitStatus, int> counts) => new(
+        counts.GetValueOrDefault(UnitStatus.Planned), counts.GetValueOrDefault(UnitStatus.Checked), counts.GetValueOrDefault(UnitStatus.Reused),
+        counts.GetValueOrDefault(UnitStatus.Deferred), counts.GetValueOrDefault(UnitStatus.Failed));
+}
+
+/// <param name="Profile">Id of the point of view.</param>
+/// <param name="Units">Its units.</param>
+public sealed record ProfileCoverage(string Profile, UnitCounts Units);
 
 /// <param name="Status">Deferred or failed.</param>
 /// <param name="Reason">Why there is no result.</param>

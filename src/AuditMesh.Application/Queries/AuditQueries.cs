@@ -205,8 +205,7 @@ public sealed class AuditQueries(
 
     public async Task<CoverageView> GetCoverageAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
     {
-        await FindRunAsync(access, workspace, runId, ct);
-        return await ReadCoverageAsync(reader, plans, runId, ct);
+        return await ReadCoverageAsync(reader, plans, await FindRunAsync(access, workspace, runId, ct), ct);
     }
 
     public async Task<IReadOnlyList<ContextView>> GetContextAsync(AccessContext access, WorkspaceId workspace, Guid runId, CancellationToken ct)
@@ -322,15 +321,20 @@ public sealed class AuditQueries(
         }
     }
 
-    internal static async Task<CoverageView> ReadCoverageAsync(IAuditReader reader, IPlanStore plans, Guid runId, CancellationToken ct)
+    internal static async Task<CoverageView> ReadCoverageAsync(IAuditReader reader, IPlanStore plans, AuditRun run, CancellationToken ct)
     {
-        var units = await reader.CountUnitsAsync(runId, ct);
+        var runId = run.Id;
+        var profiles = await reader.CountUnitsAsync(runId, ct);
         var candidates = await reader.CountCandidatesAsync(runId, ct);
         var context = await plans.ListContextAsync(runId, ct);
         var received = context.Count(static call => call.Status == ContextStatus.Received);
         return new CoverageView
         {
-            Units = new UnitCounts(Of(UnitStatus.Planned), Of(UnitStatus.Checked), Of(UnitStatus.Reused), Of(UnitStatus.Deferred), Of(UnitStatus.Failed)),
+            Units = new UnitCounts(
+                profiles.Sum(static item => item.Units.Planned), profiles.Sum(static item => item.Units.Checked), profiles.Sum(static item => item.Units.Reused),
+                profiles.Sum(static item => item.Units.Deferred), profiles.Sum(static item => item.Units.Failed)),
+            Elsewhere = await reader.CountElsewhereAsync(run, ct),
+            Profiles = profiles,
             Candidates = new CandidateCounts(
                 By(CandidateStatus.Pending), By(CandidateStatus.Rejected), By(CandidateStatus.Confirmed), By(CandidateStatus.Refuted), By(CandidateStatus.Inconclusive),
                 By(CandidateStatus.Gone)),
@@ -339,7 +343,6 @@ public sealed class AuditQueries(
             Context = new ContextCounts(received, context.Count - received),
         };
 
-        int Of(UnitStatus status) => units.GetValueOrDefault(status);
         int By(CandidateStatus status) => candidates.GetValueOrDefault(status);
     }
 

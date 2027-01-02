@@ -7,6 +7,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { FindingsScreen } from '@/components/findings/FindingsScreen';
 import { topOf } from '@/components/overview/TrendChart';
 import { TrendsScreen } from '@/components/overview/TrendsScreen';
+import { formatTime } from '@/components/design/Time';
 import { comparable } from '@/components/runs/CompareTab';
 import { RunScreen } from '@/components/runs/RunScreen';
 import { clusters } from '@/lib/graph';
@@ -71,12 +72,31 @@ test('an audit is compared with an earlier one', async () => {
   expect(await screen.findByText(/One of the audits did not check everything/)).toBeInTheDocument();
   expect(screen.getByText(/only one of the audits has them: orders-web/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Download Markdown' })).toHaveAttribute('href', `${w}/runs/run-1/comparison/run-0/report`);
-  expect(within(screen.getByLabelText('Earlier audit')).getAllByRole('option')).toHaveLength(2);
+  expect(within(screen.getByLabelText('Earlier audit')).getAllByRole('option')).toHaveLength(1);
   const tables = screen.getAllByRole('table');
   expect(cells(tables[0]!)).toContainEqual(['Open findings', '4', '3']);
   expect(cells(tables[1]!)[1]).toEqual(['orders-api', 'a'.repeat(12), 'unknown']);
   expect(cells(tables[2]!).slice(1).map((row) => row.slice(2))).toEqual([['Not known yet', 'Open'], ['Open', 'Resolved']]);
   expect(cells(tables[3]!).slice(1).map((row) => [row[0], row[4], row[5]])).toEqual([['Added', 'None', 'Current'], ['Removed', 'Current', 'None'], ['Changed', 'Current, 1.0.0', 'Current, 2.0.0']]);
+});
+
+test('without a choice an audit is compared with the one before it, named by the time of the list', async () => {
+  address.query = 'tab=compare';
+  const base = data.run({ id: 'run-0', createdAt: '2026-01-04T08:00:00Z', finishedAt: '2026-01-04T09:00:00Z' });
+  const oldest = data.run({ id: 'run-x', createdAt: '2026-01-03T08:00:00Z', finishedAt: '2026-01-03T09:00:00Z' });
+  runApi({ [`GET ${w}/runs`]: { body: { items: [data.run(), base, oldest], nextCursor: null } }, [`GET ${w}/runs/run-1/comparison/run-0`]: { body: data.comparison({ base }) } });
+  show(<RunScreen workspace="shop" run="run-1" />);
+
+  expect(await screen.findByRole('link', { name: 'Download Markdown' })).toHaveAttribute('href', `${w}/runs/run-1/comparison/run-0/report`);
+  expect(screen.getByLabelText('Earlier audit')).toHaveValue('run-0');
+  expect(within(screen.getByLabelText('Earlier audit')).getAllByRole('option')[0]).toHaveTextContent(formatTime(base.createdAt, 'en'));
+});
+
+test('the audit of a proposed change is not compared', async () => {
+  address.query = 'tab=compare';
+  runApi({ [`GET ${w}/runs/run-1`]: { body: data.details({ proposal: 7 }) } });
+  show(<RunScreen workspace="shop" run="run-1" />);
+  expect(await screen.findByText(/did not look at a state of the branch/)).toBeInTheDocument();
 });
 
 test('the comparison waits for the end and says when there is nothing to compare', async () => {
@@ -114,7 +134,7 @@ test('a running audit is not compared', async () => {
 
 test('only earlier audits of the same repositories can be the base', () => {
   const earlier = '2026-01-04T09:00:00Z';
-  expect(comparable(data.run(), [data.run(), data.run({ id: 'a', finishedAt: earlier }), data.run({ id: 'b', finishedAt: earlier, repositories: ['other'] }), data.run({ id: 'c', finishedAt: null })]).map((item) => item.id)).toEqual(['a']);
+  expect(comparable(data.run(), [data.run({ id: 'p', finishedAt: earlier, proposal: 7 }), data.run(), data.run({ id: 'a', finishedAt: earlier }), data.run({ id: 'b', finishedAt: earlier, repositories: ['other'] }), data.run({ id: 'c', finishedAt: null })]).map((item) => item.id)).toEqual(['a']);
 });
 
 test('a large graph has groups instead of a picture, and pages for the keyboard', async () => {
