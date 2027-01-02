@@ -112,7 +112,9 @@ jobs:
             # Everything that is not in the next part, so a test in a new namespace runs too.
             test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-not-namespace "*Integration.Execution"
           - part: executor
-            test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-namespace "*Integration.Execution"
+            test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-namespace "*Integration.Execution" --filter-not-class "*.PipelineTests"
+          - part: pipeline
+            test: dotnet test --project tests/Tests.Integration -c Release --no-build -- --filter-class "*Integration.Execution.PipelineTests"
           - part: topology
             test: dotnet test --project tests/Tests.Aspire -c Release --no-build
     permissions:
