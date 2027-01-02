@@ -88,6 +88,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Nothing hidden:** the portal shows settings, [messages](docs/operations/webhooks.md) to other systems and uploaded results of tools, the code of undecided statements, and numbers for logs and traces. Evidence and repairs can be downloaded, and the list of commands says what was decided, links to it and has a filter by days (#140).
 - **Reasons:** an action that is not possible says why and who can do it, reasons of the API are shown in Russian too, and evidence shows the code around the marked lines (#141).
 - **What was checked:** an audit says what it looked for, what other audits checked with the same content and when no agent was called. "Check the rest" starts an audit of what is left, reports name assumptions, counter-evidence and undecided statements, and a comparison begins with the audit before (#142).
+- **Decisions:** a person can agree with a finding, and the list and the overview show those nobody has decided about. A plan of issues can be dropped and a repair withdrawn with a reason, a sent issue has its link, and a request of a program has a number and leads to its result (#146).
 
 ### Security
 

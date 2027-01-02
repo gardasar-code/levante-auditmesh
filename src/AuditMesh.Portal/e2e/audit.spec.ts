@@ -164,7 +164,7 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
   await expect(page.getByText('The synthetic consumer is replaced next month.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Risk accepted').first()).toBeVisible();
-  await expect(page.getByText('by local-admin')).toBeVisible();
+  await expect(page.getByText('by local-admin', { exact: true })).toBeVisible();
 
   // A repair is written and shown. No test has run, so nobody can publish it.
   await page.getByRole('navigation').getByRole('link', { name: 'Findings' }).click();

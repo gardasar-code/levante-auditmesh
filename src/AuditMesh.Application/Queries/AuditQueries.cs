@@ -262,8 +262,13 @@ public sealed class AuditQueries(
         var found = page.Cut(
             await reader.ListFindingsAsync(workspace, access.VisibleRepositories(workspace), filter, page, ct),
             item => filter.Sort == FindingSort.Severity ? $"{item.Severity}/{item.Id}" : item.Id.ToString());
-        var details = await findings.ListLastDetailsAsync([.. found.Items.Select(static item => item.Id)], ct);
-        return found.Select(item => details.TryGetValue(item.Id, out var last) ? FindingView.From(item, last) : FindingView.From(item));
+        List<Guid> ids = [.. found.Items.Select(static item => item.Id)];
+        var details = await findings.ListLastDetailsAsync(ids, ct);
+        var decisions = await findings.ListDecisionsAsync(ids, ct);
+        return found.Select(item => (details.TryGetValue(item.Id, out var last) ? FindingView.From(item, last) : FindingView.From(item)) with
+        {
+            Decision = DecisionView.From(decisions.GetValueOrDefault(item.Id)),
+        });
     }
 
     public async Task<FindingDetails> GetFindingAsync(AccessContext access, WorkspaceId workspace, Guid id, CancellationToken ct)
@@ -272,10 +277,11 @@ public sealed class AuditQueries(
         var finding = await findings.FindAsync(workspace, id, ct) ?? throw new ObjectNotFoundException();
         access.Demand(AccessRight.Read, workspace, finding.Repositories);
         var details = await findings.GetLastDetailsAsync(id, ct);
+        var events = await findings.ListEventsAsync(id, ct);
         return new FindingDetails(
-            FindingView.From(finding, details),
+            FindingView.From(finding, details) with { Decision = DecisionView.From(events.LastOrDefault(item => item.Version == finding.Version)) },
             StatementView.From(details),
-            [.. (await findings.ListEventsAsync(id, ct)).Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt, item.Resolution))],
+            [.. events.Select(static item => new FindingEventView(item.Version, item.At, item.Actor, item.Status, item.Reason, item.RunId, item.ExpiresAt, item.Resolution))],
             LastCheckView.From(await findings.FindLastCheckAsync(id, ct)));
     }
 

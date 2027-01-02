@@ -40,6 +40,9 @@ public interface IFindingStore
 
     Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct);
 
+    /// <summary>The events of people that made the current state. A finding whose state comes from a check is not in the answer.</summary>
+    Task<IReadOnlyDictionary<Guid, FindingEvent>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct);
+
     Task AddAsync(Finding finding, FindingEvent created, CancellationToken ct);
 
     /// <summary>Saves a copy with the next version and the event that explains it.</summary>

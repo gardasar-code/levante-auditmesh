@@ -23,6 +23,8 @@ export interface OverviewView {
   runs: RunCount[];
   /** All findings, not only those of the period. Combinations without findings are left out. */
   findings: FindingCount[];
+  /** Findings that are open or have returned and that no person has decided about. */
+  undecided?: number;
   changes: FindingChanges;
   repositories: RepositoryCounts;
   /** Units of the last finished audit of every repository. */

@@ -58,7 +58,8 @@ public sealed class McpApprovalTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(first.IsError != true);
         Assert.True(JsonElement.DeepEquals(first.StructuredContent!.Value, second.StructuredContent!.Value));
         Assert.Equal(1, await CountRunsAsync());
-        Assert.Equal("used", Text(Assert.Single(await ListAsync(person)), "status"));
+        var used = Assert.Single(await ListAsync(person));
+        Assert.Equal(("used", first.StructuredContent.Value.GetProperty("id").GetString()), (Text(used, "status"), Text(used, "reference")));
         Assert.Contains("already used", await FailAsync(again, new(Start) { ["mode"] = "incremental" }));
         Assert.Contains("portal", await FailAsync(again, new(Start) { ["idempotencyKey"] = "next" }));
 

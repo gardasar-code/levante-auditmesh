@@ -1,7 +1,9 @@
 'use client';
 
+import NextLink from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +19,7 @@ import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { decideApproval, useListApprovals } from '@/lib/generated/api';
 import type { ApprovalView } from '@/lib/generated/model';
+import { trailLink } from '@/lib/trail';
 
 const commands = { 'run.start': 'start', 'run.cancel': 'cancel', 'finding.recheck': 'recheck', 'finding.triage': 'triage' } as const;
 
@@ -38,13 +41,23 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
     const known = commands[item.command as keyof typeof commands];
     return known ? t(`approvals.commands.${known}`) : item.command;
   };
+  // The requests of one client can have the same content. The end of the number tells them apart, here and for the client.
+  const numberOf = (item: ApprovalView) => item.id.slice(-8);
+  const result = (item: ApprovalView) => {
+    const href = item.status === 'used' ? trailLink({ command: item.command, subject: item.subject, reference: item.reference ?? null }) : null;
+    return href ? (
+      <Link component={NextLink} href={href} aria-label={t('approvals.resultOf', { number: numberOf(item) })}>
+        {t('approvals.result')}
+      </Link>
+    ) : null;
+  };
   const actions = (item: ApprovalView) => (
     <Stack direction="row" sx={{ gap: 2 }}>
       {[true, false].map((approved) => (
         <Button
           key={String(approved)} size="small" variant={approved ? 'outlined' : 'text'} color={approved ? 'primary' : 'inherit'}
           disabled={decide.isPending} loading={decide.isPending && decide.variables.id === item.id && decide.variables.approved === approved}
-          aria-label={t(approved ? 'approvals.approveOf' : 'approvals.refuseOf', { what: what(item), requester: item.requester })}
+          aria-label={t(approved ? 'approvals.approveOf' : 'approvals.refuseOf', { what: what(item), requester: item.requester, number: numberOf(item) })}
           onClick={() => decide.mutate({ id: item.id, approved })}
         >
           {t(approved ? 'approvals.approve' : 'approvals.refuse')}
@@ -83,6 +96,7 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
                     cell: (item) => (
                       <Stack spacing={1} sx={{ minWidth: 240, maxWidth: 480 }}>
                         <span>{what(item)}</span>
+                        <Typography color="textSecondary">{t('approvals.number', { number: numberOf(item) })}</Typography>
                         <Typography color="textSecondary">{item.subject}</Typography>
                         <Box component="pre" sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', typography: 'body2', fontFamily: 'monospace' }}>
                           {item.content}
@@ -92,7 +106,7 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
                   },
                   { title: t('approvals.at'), cell: (item) => <Time value={item.requestedAt} /> },
                   { title: t('approvals.until'), cell: (item) => (item.status === 'waiting' || item.status === 'approved' ? <Time value={item.expiresAt} /> : null) },
-                  { title: t('approvals.state'), cell: (item) => <StatusChip kind="request" value={item.status} /> },
+                  { title: t('approvals.state'), cell: (item) => <Stack spacing={1} sx={{ alignItems: 'start' }}><StatusChip kind="request" value={item.status} />{result(item)}</Stack> },
                   { title: t('approvals.decision'), cell: (item) => (item.canDecide ? actions(item) : (item.decidedBy ?? (item.status === 'waiting' ? t('approvals.notYours') : null))) },
                 ]}
               />

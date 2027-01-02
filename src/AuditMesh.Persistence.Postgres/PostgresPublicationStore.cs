@@ -28,6 +28,12 @@ internal sealed class PostgresPublicationStore(AuditMeshDbContext database, Time
         return database.SaveAsync(ct);
     }
 
+    public Task UpdateAsync(Publication publication, CancellationToken ct)
+    {
+        database.Update(publication);
+        return database.SaveAsync(ct);
+    }
+
     public Task ApproveAsync(Publication approved, IReadOnlyList<Delivery> deliveries, CancellationToken ct)
     {
         database.Update(approved);

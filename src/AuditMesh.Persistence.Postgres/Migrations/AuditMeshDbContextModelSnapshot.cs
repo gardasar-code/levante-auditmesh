@@ -17,7 +17,7 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102084509_TrailDetails";
+    public override string LastMigrationId => "20270102090820_Refusals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -148,6 +148,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("idempotency_key");
+
+                b.Property<Guid?>("Reference")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reference");
 
                 b.Property<DateTimeOffset>("RequestedAt")
                     .HasColumnType("timestamp with time zone")
@@ -1109,6 +1113,18 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<string>("RefusalReason")
+                    .HasColumnType("text")
+                    .HasColumnName("refusal_reason");
+
+                b.Property<DateTimeOffset?>("RefusedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("refused_at");
+
+                b.Property<string>("RefusedBy")
+                    .HasColumnType("text")
+                    .HasColumnName("refused_by");
+
                 b.PrimitiveCollection<string[]>("Repositories")
                     .IsRequired()
                     .HasColumnType("text[]")
@@ -1235,6 +1251,10 @@ partial class AuditMeshDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Url")
                     .HasColumnType("text")
                     .HasColumnName("url");
+
+                b.Property<string>("WithdrawalReason")
+                    .HasColumnType("text")
+                    .HasColumnName("withdrawal_reason");
 
                 b.Property<DateTimeOffset?>("WithdrawnAt")
                     .HasColumnType("timestamp with time zone")

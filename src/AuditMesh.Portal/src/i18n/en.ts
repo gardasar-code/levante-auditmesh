@@ -38,12 +38,12 @@ export const en = {
     noGraph: 'One of the audits ended before it had read the links.',
   },
   attention: {
-    title: 'Needs attention', blocked_one: '{{count}} audit needs an operator', blocked_other: '{{count}} audits need an operator', approvals_one: '{{count}} request waits for your decision', approvals_other: '{{count}} requests wait for your decision', agent: 'The agent {{agent}}: {{state}}',
+    title: 'Needs attention', blocked_one: '{{count}} audit needs an operator', blocked_other: '{{count}} audits need an operator', approvals_one: '{{count}} request waits for your decision', approvals_other: '{{count}} requests wait for your decision', plans_one: '{{count}} plan of issues waits for your approval', plans_other: '{{count}} plans of issues wait for your approval', agent: 'The agent {{agent}}: {{state}}',
   },
   overview: {
     title: 'Overview', period: 'Period', periods: { 7: '7 days', 30: '30 days', 90: '90 days', 365: '365 days' },
     complete: 'Repositories whose last audit checked everything planned: {{done}} of {{total}}.', gaps: 'The numbers say nothing about what was not checked.', noProof: 'This does not mean that the code has no defects.', showRepositories: 'Show the repositories',
-    open: 'Open findings', changes: 'Changes since {{time}}', new: 'New', resolved: 'Resolved', regressed: 'Returned', decided: 'Findings with a decision', runs: 'Audits', noRuns: 'There was no audit in this period.',
+    open: 'Open findings', undecided: 'Nobody has decided yet', changes: 'Changes since {{time}}', new: 'New', resolved: 'Resolved', regressed: 'Returned', decided: 'Findings with a decision', runs: 'Audits', noRuns: 'There was no audit in this period.',
     lastComplete: 'Last complete audit: {{time}}', neverComplete: 'No audit has checked everything planned yet.', units: 'Coverage', unitsHelp: 'Units of work in the last audit of every repository.', withResult: 'With a result', usage: 'Calls of the agents in the period',
   },
   repositories: {
@@ -111,7 +111,7 @@ export const en = {
     each: 'Each call', show: 'Show', onlyFailed: 'Only without an answer', noneFailed: 'Every call has an answer.', prompt: 'Prompt', answered: 'Answered',
   },
   findings: {
-    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned',
+    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned', decided: 'Decision', undecided: 'Nobody has decided yet', withDecision: 'Somebody has decided', by: 'Decided by {{actor}}',
   },
   finding: {
     around: 'The marked lines are the evidence. The others help to understand them.', decideNeeds: 'You can read this finding. Decisions about it are made by others.', recheckNeeds: 'Another check is asked for by others.',
@@ -129,18 +129,18 @@ export const en = {
   triage: {
     title: 'Decision', help: 'It is recorded with your name and does not change the code.', status: 'Decision', reason: 'Reason', reasonHelp: 'Write what the next reader has to know.', reasonRequired: 'Enter a reason.', until: 'Valid until', untilHelp: 'After this day the finding is open again.', submit: 'Save the decision', busy: 'Saving…', saved: 'The decision is saved.', choose: 'Choose a decision.', again: 'Another reason or end of this decision', untilPast: 'Choose a day that is not over.',
     overtaken: 'While you were writing, {{actor}} changed this finding. It is now: {{status}}.', overtakenReason: 'The reason: {{reason}}', overtakenNext: 'Your text is still here. Save it again only if your decision has to replace that one.',
-    options: { acceptedRisk: 'Accept the risk', falsePositive: 'Not a defect', suppressed: 'Hide', open: 'Open again' },
+    options: { acceptedRisk: 'Accept the risk', falsePositive: 'Not a defect', suppressed: 'Hide', open: 'Open again' }, agree: 'It is a defect and has to be repaired',
   },
   approvals: {
     title: 'Approvals', help: 'Programs ask here before they change something. An approval is for exactly this request, once, within 15 minutes after the decision. A request waits for an hour. The texts of a request come from the program: check them.', show: 'Show', waiting: 'Waiting for a decision', empty: 'Nothing waits for a decision.', none: 'No program has asked yet.',
-    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Ends at', state: 'State', decision: 'Decision', notYours: 'Somebody else decides: a person who may do the same and who did not ask.', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}', refuseOf: 'Refuse: {{what}}, {{requester}}',
+    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Ends at', state: 'State', decision: 'Decision', notYours: 'Somebody else decides: a person who may do the same and who did not ask.', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}, number {{number}}', refuseOf: 'Refuse: {{what}}, {{requester}}, number {{number}}', number: 'Number …{{number}}', result: 'Show the result', resultOf: 'Show the result of the request {{number}}',
     commands: { start: 'Start an audit', cancel: 'Cancel an audit', recheck: 'Check a finding again', triage: 'Decide about a finding' },
   },
   publications: {
     title: 'Publications', help: 'Findings become issues in a tracker. First a plan shows every text and calls nobody. After an administrator has approved it, exactly these texts are sent.', targets: 'Trackers', noTargets: 'The settings name no tracker, or you do not see all its repositories.',
     target: 'Name', destination: 'Place', minSeverity: 'From severity', state: 'State', plan: 'Plan', prepare: 'Make a plan', prepareOf: 'Make a plan for {{target}}', nothing: 'There is nothing to publish.', plans: 'Plans', empty: 'There are no plans yet.', created: 'Created', open: 'Plan of {{time}}',
     issues: 'Issues', by: 'Made by', approvedBy: 'Approved by', planTitle: 'Plan of issues', until: 'Can be approved until', read: 'Read every text below. It tells about private code, and what is sent cannot be taken back.', needsAdmin: 'An administrator has to approve this plan.',
-    remaining_one: '{{count}} more finding waits for the next plan.', remaining_other: '{{count}} more findings wait for the next plan.', approve: 'Approve…', approveTitle: 'Send these texts?', approveText_one: '{{count}} issue goes to {{destination}}.', approveText_other: '{{count}} issues go to {{destination}}.', send: 'Send',
+    remaining_one: '{{count}} more finding waits for the next plan.', remaining_other: '{{count}} more findings wait for the next plan.', refuse: 'Do not send…', refuseTitle: 'Drop this plan?', refuseText: 'Nothing is sent, and this plan can no longer be approved. The findings stay as they are, and another plan can be made.', confirmRefuse: 'Drop the plan', refusedBy: 'Refused by', approve: 'Approve…', approveTitle: 'Send these texts?', approveText_one: '{{count}} issue goes to {{destination}}.', approveText_other: '{{count}} issues go to {{destination}}.', send: 'Send',
     texts: 'Texts', action: 'What happens', actions: { create: 'A new issue', update: 'The issue is updated', close: 'The issue is closed', reopen: 'The issue was closed and is opened again' }, labels: 'Labels', finding: 'Finding', openFinding: 'Open the finding', findingOf: 'Open the finding: {{title}}',
     deliveries: 'Delivery', issue: 'Issue', reason: 'Reason', attempts: 'Attempts', ended: 'Ended', again: 'Repeat', retry: 'Send again', retryOf: 'Send again: {{title}}',
   },
@@ -240,7 +240,7 @@ export const en = {
   },
   trail: {
     help: 'Every command and every refused attempt, with the name of the access. Commands that failed for another reason are not here.', outcome: 'Result', channel: 'Channel', channels: { rest: 'Portal or REST', mcp: 'MCP', internal: 'The system' }, actor: 'Who', command: 'Command', subject: 'Object', at: 'When', empty: 'No command fits these filters.', from: 'From', to: 'To, included', detail: 'What was asked for',
-    details: { full: 'full', incremental: 'changes only', crossRepository: 'links between repositories', open: 'open again', acceptedRisk: 'risk accepted', falsePositive: 'not a defect', suppressed: 'hidden', approved: 'approved', refused: 'refused', paused: 'paused', suspended: 'stopped', continued: 'goes on' },
+    details: { full: 'full', incremental: 'changes only', crossRepository: 'links between repositories', open: 'open', acceptedRisk: 'risk accepted', falsePositive: 'not a defect', suppressed: 'hidden', approved: 'approved', refused: 'refused', paused: 'paused', suspended: 'stopped', continued: 'goes on' },
   },
   access: {
     principals: 'Who has access', help: 'Access is given and taken away in the settings of the installation. Tokens and their hashes are never shown.', name: 'Name', kind: 'Signs in with', kinds: { token: 'Token', oAuth: 'OAuth' }, role: 'Role', where: 'Where', expires: 'Expires', never: 'Never', tools: 'Writing tools of MCP', withApproval: '{{tool}} (with approval)',
@@ -253,7 +253,7 @@ export const en = {
     connection: { enabled: 'Allowed', disabled: 'Off in the settings', suspended: 'Stopped', expired: 'Approval has ended' },
     approval: { none: 'Not approved', approved: 'Approved', changed: 'Changed since the approval', missing: 'Not offered any more', writes: 'Can change something: not possible' },
     outcome: { accepted: 'Accepted', denied: 'Denied', waiting: 'Waits for a person' },
-    publication: { planned: 'Waits for approval', expired: 'Expired', approved: 'Approved' },
+    publication: { planned: 'Waits for approval', expired: 'Expired', approved: 'Approved', refused: 'Refused' },
     patch: { requested: 'Being written', proposed: 'Ready to read', failed: 'No change', approved: 'Being published', published: 'Published', withdrawing: 'Being withdrawn', withdrawn: 'Withdrawn', outdated: 'Out of date', blocked: 'Needs a person' },
     delivery: { pending: 'Waits', sending: 'Being sent', sent: 'Sent', superseded: 'Out of date', blocked: 'Needs a person', failed: 'Failed' },
     import: { accepted: 'Accepted', rejected: 'Refused' },

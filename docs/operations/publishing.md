@@ -51,8 +51,8 @@ Everything below is also in the portal under "Publications" and on the page of a
 1. **Plan.** `POST /publications` with `{"target": "tracker"}` shows every issue as it would be sent. Nothing leaves the installation. Name
    `findings` to choose them yourself. Reviewers can do it.
 2. **Approve.** Read the texts, then `POST /publications/{id}/approve` with the `contentHash` of the plan. Only administrators can do it, within
-   24 hours.
-3. **Look.** `GET /publications/{id}` shows every delivery.
+   24 hours. Whoever can plan can also drop a waiting plan: `/refuse` with a `reason`. Nothing is sent, and the findings are free for another plan.
+3. **Look.** `GET /publications/{id}` shows every delivery, and the link of its issue once there is one.
 
 | Delivery | Meaning |
 |---|---|

@@ -19,9 +19,10 @@ public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repositor
 /// <param name="NewSince">Seen for the first time then or later.</param>
 /// <param name="ChangedSince">In its current state since then or later.</param>
 /// <param name="Run">Confirmed by this run.</param>
+/// <param name="Decided">Whether the current state is the word of a person.</param>
 public sealed record FindingFilter(
     IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null,
-    string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null, Guid? Run = null)
+    string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null, Guid? Run = null, bool? Decided = null)
 {
     public const int MaxText = 100;
 }

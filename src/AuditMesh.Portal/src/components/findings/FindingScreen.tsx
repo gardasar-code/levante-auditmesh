@@ -78,6 +78,8 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
             [t('findings.repositories'), finding.repositories.join(', ')],
             [t('finding.rule'), <code key="rule">{finding.rule}</code>],
             ...(typeof finding.reproduced === 'boolean' ? [[t('findings.reproduced'), t(finding.reproduced ? 'finding.byTest' : 'finding.byReading')] as const] : []),
+            ...(finding.decision ? [[t('findings.decided'), <span key="decision">{t('findings.by', { actor: finding.decision.actor })}, <Time value={finding.decision.at} /></span>] as const]
+              : finding.status === 'open' || finding.status === 'regressed' ? [[t('findings.decided'), t('findings.undecided')] as const] : []),
             [t('finding.confidence'), t(`confidence.${finding.confidence}`)],
             [t('finding.firstSeen'), <Time key="first" value={finding.firstObservedAt} />],
             [t('finding.lastChecked'), <Time key="last" value={finding.lastVerifiedAt} />],

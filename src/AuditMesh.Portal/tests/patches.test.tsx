@@ -102,8 +102,12 @@ test('a published change has a link and can be withdrawn', async () => {
   expect(screen.queryByRole('link', { name: 'auditmesh/repair-2' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Ask for a repair' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Withdraw…' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Withdraw' }));
-  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/p1/withdraw'))).toBe(true));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('button', { name: 'Withdraw' }));
+  expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  await user.type(dialog.getByRole('textbox'), 'The owner repairs it.');
+  await user.click(dialog.getByRole('button', { name: 'Withdraw' }));
+  await waitFor(() => expect(calls.find((call) => call.path.endsWith('/p1/withdraw'))?.body).toEqual({ reason: 'The owner repairs it.' }));
 });
 
 test('a blocked change says why and can be tried again', async () => {

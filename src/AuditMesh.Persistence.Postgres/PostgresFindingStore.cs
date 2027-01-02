@@ -76,6 +76,11 @@ internal sealed class PostgresFindingStore(AuditMeshDbContext database) : IFindi
     public async Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct) =>
         await database.FindingEvents.Where(row => row.FindingId == findingId).OrderBy(static row => row.Version).ToListAsync(ct);
 
+    public async Task<IReadOnlyDictionary<Guid, FindingEvent>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct) =>
+        await database.FindingEvents.Where(row => findings.Contains(row.FindingId) && row.RunId == null
+                && database.Findings.Any(finding => finding.Id == row.FindingId && finding.Version == row.Version))
+            .ToDictionaryAsync(static row => row.FindingId, ct);
+
     public Task AddAsync(Finding finding, FindingEvent created, CancellationToken ct)
     {
         database.Add(finding);

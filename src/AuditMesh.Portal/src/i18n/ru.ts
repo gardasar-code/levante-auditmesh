@@ -1,7 +1,7 @@
 import type { Dictionary } from './en';
 
 type MorePlurals = {
-  attention: { blocked_few: string; blocked_many: string; approvals_few: string; approvals_many: string };
+  attention: { blocked_few: string; blocked_many: string; approvals_few: string; approvals_many: string; plans_few: string; plans_many: string };
   run: { elsewhere_few: string; elsewhere_many: string; showFindings_few: string; showFindings_many: string; unchecked_few: string; unchecked_many: string };
   workspaces: { repositories_few: string; repositories_many: string };
   graph: { moreChanges_few: string; moreChanges_many: string };
@@ -52,12 +52,12 @@ export const ru: Dictionary & MorePlurals = {
   },
   attention: {
     title: 'Требует внимания', blocked_one: '{{count}} аудиту нужен оператор', blocked_few: '{{count}} аудитам нужен оператор', blocked_many: '{{count}} аудитам нужен оператор', blocked_other: '{{count}} аудита ждут оператора',
-    approvals_one: '{{count}} запрос ждёт вашего решения', approvals_few: '{{count}} запроса ждут вашего решения', approvals_many: '{{count}} запросов ждут вашего решения', approvals_other: '{{count}} запроса ждут вашего решения', agent: 'Агент {{agent}}: {{state}}',
+    approvals_one: '{{count}} запрос ждёт вашего решения', approvals_few: '{{count}} запроса ждут вашего решения', approvals_many: '{{count}} запросов ждут вашего решения', approvals_other: '{{count}} запроса ждут вашего решения', plans_one: '{{count}} план issues ждёт вашего одобрения', plans_few: '{{count}} плана issues ждут вашего одобрения', plans_many: '{{count}} планов issues ждут вашего одобрения', plans_other: '{{count}} плана issues ждут вашего одобрения', agent: 'Агент {{agent}}: {{state}}',
   },
   overview: {
     title: 'Обзор', period: 'Период', periods: { 7: '7 дней', 30: '30 дней', 90: '90 дней', 365: '365 дней' },
     complete: 'Репозитории, где последний аудит проверил всё запланированное: {{done}} из {{total}}.', gaps: 'Числа ничего не говорят о том, что не проверялось.', noProof: 'Это не значит, что в коде нет дефектов.', showRepositories: 'Показать репозитории',
-    open: 'Открытые находки', changes: 'Изменения с {{time}}', new: 'Новые', resolved: 'Закрытые проверкой', regressed: 'Вернувшиеся', decided: 'Находки с решением', runs: 'Аудиты', noRuns: 'За этот период аудитов не было.',
+    open: 'Открытые находки', undecided: 'Решения ещё нет', changes: 'Изменения с {{time}}', new: 'Новые', resolved: 'Закрытые проверкой', regressed: 'Вернувшиеся', decided: 'Находки с решением', runs: 'Аудиты', noRuns: 'За этот период аудитов не было.',
     lastComplete: 'Последний полный аудит: {{time}}', neverComplete: 'Ещё ни один аудит не проверил всё запланированное.', units: 'Охват', unitsHelp: 'Единицы работы в последнем аудите каждого репозитория.', withResult: 'С результатом', usage: 'Вызовы агентов за период',
   },
   repositories: {
@@ -125,7 +125,7 @@ export const ru: Dictionary & MorePlurals = {
     each: 'Отдельные вызовы', show: 'Показать', onlyFailed: 'Только без ответа', noneFailed: 'На каждый вызов есть ответ.', prompt: 'Промпт', answered: 'Получен ответ',
   },
   findings: {
-    title: 'Находки', text: 'Название или правило', search: 'Найти', sort: 'Порядок', sorts: { newest: 'Сначала новые', severity: 'Сначала серьёзные' }, empty: 'С этими фильтрами находок нет. О непроверенном коде это ничего не говорит.', status: 'Состояние', severity: 'Серьёзность', repository: 'Репозиторий', finding: 'Находка', repositories: 'Репозитории', verified: 'Последняя проверка', reproduced: 'Воспроизведена', active: 'Открытые и вернувшиеся',
+    title: 'Находки', text: 'Название или правило', search: 'Найти', sort: 'Порядок', sorts: { newest: 'Сначала новые', severity: 'Сначала серьёзные' }, empty: 'С этими фильтрами находок нет. О непроверенном коде это ничего не говорит.', status: 'Состояние', severity: 'Серьёзность', repository: 'Репозиторий', finding: 'Находка', repositories: 'Репозитории', verified: 'Последняя проверка', reproduced: 'Воспроизведена', active: 'Открытые и вернувшиеся', decided: 'Решение', undecided: 'Решения ещё нет', withDecision: 'Решение принято', by: 'Кто решил: {{actor}}',
   },
   finding: {
     around: 'Отмеченные строки — доказательство. Остальные помогают их понять.', decideNeeds: 'Вы можете читать эту находку, решения по ней принимают другие.', recheckNeeds: 'Новую проверку запрашивают другие.',
@@ -143,18 +143,18 @@ export const ru: Dictionary & MorePlurals = {
   triage: {
     title: 'Решение', help: 'Оно записывается с вашим именем и не меняет код.', status: 'Решение', reason: 'Причина', reasonHelp: 'Напишите, что нужно знать следующему читателю.', reasonRequired: 'Укажите причину.', until: 'Действует до', untilHelp: 'После этого дня находка снова станет открытой.', submit: 'Сохранить решение', busy: 'Сохраняем…', saved: 'Решение сохранено.', choose: 'Выберите решение.', again: 'Другая причина или другой срок этого решения', untilPast: 'Выберите день, который ещё не прошёл.',
     overtaken: 'Пока вы писали, находку изменил другой участник: {{actor}}. Теперь её состояние: {{status}}.', overtakenReason: 'Причина: {{reason}}', overtakenNext: 'Ваш текст сохранён. Отправьте его ещё раз, только если ваше решение должно заменить это.',
-    options: { acceptedRisk: 'Принять риск', falsePositive: 'Не дефект', suppressed: 'Скрыть', open: 'Открыть снова' },
+    options: { acceptedRisk: 'Принять риск', falsePositive: 'Не дефект', suppressed: 'Скрыть', open: 'Открыть снова' }, agree: 'Это дефект, его нужно исправить',
   },
   approvals: {
     title: 'Подтверждения', help: 'Здесь программы спрашивают разрешения, прежде чем что-то изменить. Подтверждение относится ровно к этому запросу, действует один раз и в течение 15 минут после решения. Сам запрос ждёт час. Тексты запроса пишет программа: проверяйте их.', show: 'Показать', waiting: 'Ждут решения', empty: 'Ничто не ждёт решения.', none: 'Программы ещё ни о чём не спрашивали.',
-    requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Срок', state: 'Состояние', decision: 'Решение', notYours: 'Решает другой человек: у него есть право на это действие, и просил не он.', approve: 'Разрешить', refuse: 'Отказать', approveOf: 'Разрешить: {{what}}, {{requester}}', refuseOf: 'Отказать: {{what}}, {{requester}}',
+    requester: 'Кто просит', what: 'Что', at: 'Запрошено', until: 'Срок', state: 'Состояние', decision: 'Решение', notYours: 'Решает другой человек: у него есть право на это действие, и просил не он.', approve: 'Разрешить', refuse: 'Отказать', approveOf: 'Разрешить: {{what}}, {{requester}}, номер {{number}}', refuseOf: 'Отказать: {{what}}, {{requester}}, номер {{number}}', number: 'Номер …{{number}}', result: 'Показать результат', resultOf: 'Показать результат запроса {{number}}',
     commands: { start: 'Начать аудит', cancel: 'Отменить аудит', recheck: 'Проверить находку ещё раз', triage: 'Принять решение о находке' },
   },
   publications: {
     title: 'Публикации', help: 'Находки становятся issues в трекере. Сначала план показывает каждый текст и ни к кому не обращается. После одобрения администратором отправляются именно эти тексты.', targets: 'Трекеры', noTargets: 'В настройках нет трекеров, или вам видны не все их репозитории.',
     target: 'Имя', destination: 'Куда', minSeverity: 'Начиная с важности', state: 'Состояние', plan: 'План', prepare: 'Составить план', prepareOf: 'Составить план для {{target}}', nothing: 'Публиковать нечего.', plans: 'Планы', empty: 'Планов ещё нет.', created: 'Создан', open: 'План от {{time}}',
     issues: 'Issues', by: 'Кто составил', approvedBy: 'Кто одобрил', planTitle: 'План issues', until: 'Можно одобрить до', read: 'Прочитайте все тексты ниже. Они рассказывают о закрытом коде, и отправленное нельзя вернуть.', needsAdmin: 'Этот план должен одобрить администратор.',
-    remaining_one: 'Следующего плана ждёт ещё {{count}} находка.', remaining_few: 'Следующего плана ждут ещё {{count}} находки.', remaining_many: 'Следующего плана ждут ещё {{count}} находок.', remaining_other: 'Следующего плана ждут ещё {{count}} находки.', approve: 'Одобрить…', approveTitle: 'Отправить эти тексты?',
+    remaining_one: 'Следующего плана ждёт ещё {{count}} находка.', remaining_few: 'Следующего плана ждут ещё {{count}} находки.', remaining_many: 'Следующего плана ждут ещё {{count}} находок.', remaining_other: 'Следующего плана ждут ещё {{count}} находки.', refuse: 'Не отправлять…', refuseTitle: 'Отклонить этот план?', refuseText: 'Ничего не отправится, и одобрить этот план будет уже нельзя. Находки не изменятся, и можно составить другой план.', confirmRefuse: 'Отклонить план', refusedBy: 'Кто отклонил', approve: 'Одобрить…', approveTitle: 'Отправить эти тексты?',
     approveText_one: '{{count}} issue уйдёт в {{destination}}.', approveText_few: '{{count}} issues уйдут в {{destination}}.', approveText_many: '{{count}} issues уйдут в {{destination}}.', approveText_other: '{{count}} issues уйдут в {{destination}}.', send: 'Отправить',
     texts: 'Тексты', action: 'Что произойдёт', actions: { create: 'Появится новая issue', update: 'Issue обновится', close: 'Issue закроется', reopen: 'Закрытая issue откроется снова' }, labels: 'Метки', finding: 'Находка', openFinding: 'Открыть находку', findingOf: 'Открыть находку: {{title}}',
     deliveries: 'Отправка', issue: 'Issue', reason: 'Причина', attempts: 'Попытки', ended: 'Завершена', again: 'Повтор', retry: 'Отправить снова', retryOf: 'Отправить снова: {{title}}',
@@ -255,7 +255,7 @@ export const ru: Dictionary & MorePlurals = {
   },
   trail: {
     help: 'Все команды и все отклонённые попытки с именем доступа. Команд, которые не выполнились по другой причине, здесь нет.', outcome: 'Результат', channel: 'Канал', channels: { rest: 'Портал или REST', mcp: 'MCP', internal: 'Система' }, actor: 'Кто', command: 'Команда', subject: 'Объект', at: 'Когда', empty: 'Нет команд с такими фильтрами.', from: 'С', to: 'По, включительно', detail: 'Что запрошено',
-    details: { full: 'полный', incremental: 'только изменения', crossRepository: 'связи между репозиториями', open: 'открыта снова', acceptedRisk: 'риск принят', falsePositive: 'не дефект', suppressed: 'скрыта', approved: 'разрешено', refused: 'отклонено', paused: 'на паузе', suspended: 'остановлен', continued: 'снова работает' },
+    details: { full: 'полный', incremental: 'только изменения', crossRepository: 'связи между репозиториями', open: 'открыта', acceptedRisk: 'риск принят', falsePositive: 'не дефект', suppressed: 'скрыта', approved: 'разрешено', refused: 'отклонено', paused: 'на паузе', suspended: 'остановлен', continued: 'снова работает' },
   },
   access: {
     principals: 'У кого есть доступ', help: 'Доступ выдают и отзывают в настройках установки. Токены и их хеши никогда не показываются.', name: 'Имя', kind: 'Способ входа', kinds: { token: 'Токен', oAuth: 'OAuth' }, role: 'Роль', where: 'Где', expires: 'Истекает', never: 'Никогда', tools: 'Изменяющие инструменты MCP', withApproval: '{{tool}} (с подтверждением)',
@@ -268,7 +268,7 @@ export const ru: Dictionary & MorePlurals = {
     connection: { enabled: 'Разрешён', disabled: 'Выключен в настройках', suspended: 'Остановлен', expired: 'Срок одобрения истёк' },
     approval: { none: 'Не разрешено', approved: 'Разрешено', changed: 'Изменилось после разрешения', missing: 'Больше не предлагается', writes: 'Может вносить изменения: нельзя' },
     outcome: { accepted: 'Принята', denied: 'Отклонена', waiting: 'Ждёт человека' },
-    publication: { planned: 'Ждёт одобрения', expired: 'Истёк', approved: 'Одобрен' },
+    publication: { planned: 'Ждёт одобрения', expired: 'Истёк', approved: 'Одобрен', refused: 'Отклонён' },
     patch: { requested: 'Пишется', proposed: 'Можно прочитать', failed: 'Изменения нет', approved: 'Публикуется', published: 'Опубликовано', withdrawing: 'Отзывается', withdrawn: 'Отозвано', outdated: 'Устарело', blocked: 'Нужен человек' },
     delivery: { pending: 'Ждёт', sending: 'Отправляется', sent: 'Отправлена', superseded: 'Устарела', blocked: 'Нужен человек', failed: 'Ошибка' },
     import: { accepted: 'Принят', rejected: 'Отклонён' },

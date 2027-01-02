@@ -176,6 +176,7 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal("closed", Assert.Single(_server.Requests).State);
         Assert.Equal([SyntheticRepository.Branch], _server.Branches.Keys);
+        Assert.Equal("The owner repairs it.", Assert.Single((await ListAsync()).Items).WithdrawalReason);
         // The way is free for another one.
         Assert.Null((await ListAsync()).Problem);
     }
@@ -511,7 +512,7 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
     private Task<PatchView> ApproveAsync(PatchView patch, AccessContext? access = null) =>
         AskAsync((patches, ct) => patches.ApproveAsync(access ?? Admin, new ApprovePatch(Key(), TestData.Shop, patch.Id, patch.ContentHash!), ct));
 
-    private Task<PatchView> WithdrawAsync(PatchView patch) => AskAsync((patches, ct) => patches.WithdrawAsync(Admin, new WithdrawPatch(Key(), TestData.Shop, patch.Id), ct));
+    private Task<PatchView> WithdrawAsync(PatchView patch) => AskAsync((patches, ct) => patches.WithdrawAsync(Admin, new WithdrawPatch(Key(), TestData.Shop, patch.Id, "The owner repairs it."), ct));
 
     private async Task<PatchView> PublishAsync()
     {

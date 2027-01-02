@@ -49,6 +49,9 @@ public sealed record ApprovalRequest
 
     public DateTimeOffset? DecidedAt { get; init; }
 
+    /// <summary>What the executed command made, for example the audit.</summary>
+    public Guid? Reference { get; init; }
+
     public ApprovalStatus StatusAt(DateTimeOffset now) =>
         Status is ApprovalStatus.Waiting or ApprovalStatus.Approved && ExpiresAt <= now ? ApprovalStatus.Expired : Status;
 }

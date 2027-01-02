@@ -19,6 +19,9 @@ public sealed record OverviewView
     /// <summary>All findings, not only those of the period. Combinations without findings are left out.</summary>
     public required IReadOnlyList<FindingCount> Findings { get; init; }
 
+    /// <summary>Findings that are open or have returned and that no person has decided about.</summary>
+    public int Undecided { get; init; }
+
     public required FindingChanges Changes { get; init; }
 
     public required RepositoryCounts Repositories { get; init; }

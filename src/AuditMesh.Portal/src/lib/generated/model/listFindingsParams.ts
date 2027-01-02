@@ -23,6 +23,8 @@ export type ListFindingsParams = {
   changedSince?: string;
   /** Confirmed by this run. */
   run?: string;
+  /** Whether the current state is the word of a person. false: what nobody has decided about yet. */
+  decided?: boolean;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

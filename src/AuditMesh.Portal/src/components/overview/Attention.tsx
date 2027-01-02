@@ -9,8 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { Section } from '@/components/design/Section';
 import { useCaller } from '@/components/shell/CallerContext';
 import { agentHealth } from '@/lib/agents';
-import { useGetSystemState, useGetWorkspace, useListApprovals, useListProviders } from '@/lib/generated/api';
-import { canManageRuns, canTriage } from '@/lib/rights';
+import { useGetSystemState, useGetWorkspace, useListApprovals, useListProviders, useListPublications } from '@/lib/generated/api';
+import { canAdminister, canManageRuns, canTriage } from '@/lib/rights';
 
 const often = { refetchInterval: 30_000, retry: false } as const;
 
@@ -24,11 +24,15 @@ export function Attention({ workspace, blocked }: Readonly<{ workspace: string; 
   const requests = useListApprovals(workspace, { waiting: true, limit: 50 }, { query: { ...often, enabled: canTriage(role) } });
   const state = useGetSystemState({ query: { ...often, enabled: canManageRuns(role) } });
 
+  const publications = useListPublications(workspace, { limit: 50 }, { query: { ...often, enabled: canAdminister(role) } });
+
   const used = new Set(settings.data?.agents.map((item) => item.provider));
   const waiting = requests.data?.items.filter((item) => item.canDecide).length ?? 0;
+  const plans = publications.data?.items.filter((item) => item.state === 'planned' && item.issues > 0).length ?? 0;
   const items = [
     ...(blocked > 0 ? [[t('attention.blocked', { count: blocked }), `${home}/runs?status=blocked`] as const] : []),
     ...(waiting > 0 ? [[t('attention.approvals', { count: waiting }), `${home}/approvals`] as const] : []),
+    ...(plans > 0 ? [[t('attention.plans', { count: plans }), `${home}/publications`] as const] : []),
     ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready').map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
     // The first two lines say these with their numbers.
     ...(state.data?.alerts ?? []).filter((item) => item !== 'runsBlocked' && item !== 'agentPaused').map((item) => [t(`state.alert.${item}`), `${home}/system?tab=state`] as const),

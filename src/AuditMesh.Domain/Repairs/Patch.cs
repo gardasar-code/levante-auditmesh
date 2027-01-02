@@ -92,6 +92,9 @@ public sealed record Patch
 
     public DateTimeOffset? WithdrawnAt { get; init; }
 
+    /// <summary>Why, in the words of the person.</summary>
+    public string? WithdrawalReason { get; init; }
+
     /// <summary>Number of the pull or merge request.</summary>
     public string? ExternalId { get; init; }
 

@@ -147,9 +147,10 @@ internal static class AuditTools
         [Description("Seen for the first time then or later.")] DateTimeOffset? newSince = null,
         [Description("In its current state since then or later.")] DateTimeOffset? changedSince = null,
         [Description("Id of a run: only findings it confirmed.")] string? run = null,
+        [Description("Whether the current state is the word of a person. false: what nobody has decided about yet.")] bool? decided = null,
         [Description(CursorText)] string? cursor = null, [Description(LimitText)] int? limit = null, CancellationToken ct = default) =>
         queries.ListFindingsAsync(
-            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime(), run is null ? null : Id(run, "run")),
+            access, Workspace(workspace), new FindingFilter(status, severity, Repository(repository), rule, text, sort, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime(), run is null ? null : Id(run, "run"), decided),
             PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]

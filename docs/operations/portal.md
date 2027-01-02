@@ -29,18 +29,21 @@ has exactly as many items. A person with rights for some repositories gets numbe
   nothing.
 - **Repositories** shows the last audit of each one, its commit, units with a result and files that were not analyzed. "No audit to see"
   can also mean that an audit exists that includes a repository hidden from you.
+- "Nobody has decided yet" counts open findings without a decision of a person, and leads to them.
 - An audit of the links alone does not make a repository look checked.
 - Repositories are added and removed in the [settings](settings.md), not here.
 
 ## Approvals
 
 Programs with [such a token](mcp.md#with-the-approval-of-a-person) ask here before they change something. Read the request, then approve or refuse
-it. The page looks for new requests every 15 seconds. An approval covers one request, once, within 15 minutes.
+it. The page looks for new requests every 15 seconds. An approval covers one request, once, within 15 minutes. The number tells requests with the
+same content apart, and a used one leads to what it has made.
 
 ## Publications
 
 Findings become [issues in a tracker](publishing.md). A reviewer makes a plan, an administrator reads every text and sends exactly these. The page
-then shows what arrived and why something did not.
+then shows what arrived, with links to the issues, and why something did not. "Do not send" drops a plan with a reason. The overview tells
+administrators how many plans wait.
 
 ## Trends
 

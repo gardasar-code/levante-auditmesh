@@ -83,6 +83,18 @@ internal sealed record ApprovePublicationRequest
     public required string ContentHash { get; init; }
 }
 
+internal sealed record RefusePublicationRequest
+{
+    /// <summary>Why it is not sent, for the next reader.</summary>
+    public required string Reason { get; init; }
+}
+
+internal sealed record WithdrawPatchRequest
+{
+    /// <summary>Why it is not wanted, for the next reader.</summary>
+    public required string Reason { get; init; }
+}
+
 internal sealed record RequestPatchRequest
 {
     /// <summary>The commit of the finding that was read. Another one is refused.</summary>

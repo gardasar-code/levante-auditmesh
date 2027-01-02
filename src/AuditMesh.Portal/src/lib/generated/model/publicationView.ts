@@ -30,4 +30,10 @@ export interface PublicationView {
   approvedBy: string | null;
   /** @nullable */
   approvedAt: string | null;
+  /** @nullable */
+  refusedBy?: string | null;
+  /** @nullable */
+  refusedAt?: string | null;
+  /** @nullable */
+  refusalReason?: string | null;
 }

@@ -16,6 +16,8 @@ public interface IPublicationStore
 
     Task AddAsync(Publication publication, CancellationToken ct);
 
+    Task UpdateAsync(Publication publication, CancellationToken ct);
+
     /// <summary>Saves the approval and the outbox together.</summary>
     Task ApproveAsync(Publication approved, IReadOnlyList<Delivery> deliveries, CancellationToken ct);
 

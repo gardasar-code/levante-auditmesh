@@ -25,6 +25,9 @@ public enum PublicationState
     /// <summary>Nobody approved it in time.</summary>
     Expired,
     Approved,
+
+    /// <summary>A person decided that it is not sent.</summary>
+    Refused,
 }
 
 public sealed record PublicationSummary(
@@ -35,7 +38,12 @@ public sealed record PublicationSummary(
         row.CreatedAt, row.ApprovedBy, row.ApprovedAt);
 
     internal static PublicationState StateOf(Publication row, DateTimeOffset now) =>
-        row.Status == PublicationStatus.Approved ? PublicationState.Approved : row.ExpiresAt <= now ? PublicationState.Expired : PublicationState.Planned;
+        row.Status switch
+        {
+            PublicationStatus.Approved => PublicationState.Approved,
+            PublicationStatus.Refused => PublicationState.Refused,
+            _ => row.ExpiresAt <= now ? PublicationState.Expired : PublicationState.Planned,
+        };
 }
 
 /// <summary>A plan with every text as it would be sent.</summary>
@@ -72,6 +80,12 @@ public sealed record PublicationView : ICommandResult
 
     public required DateTimeOffset? ApprovedAt { get; init; }
 
+    public string? RefusedBy { get; init; }
+
+    public DateTimeOffset? RefusedAt { get; init; }
+
+    public string? RefusalReason { get; init; }
+
     public static PublicationView From(Publication row, DateTimeOffset now)
     {
         var content = JsonSerializer.Deserialize<PublicationContent>(row.Content, AuditMeshJson.Options)!;
@@ -90,6 +104,9 @@ public sealed record PublicationView : ICommandResult
             ExpiresAt = row.ExpiresAt,
             ApprovedBy = row.ApprovedBy,
             ApprovedAt = row.ApprovedAt,
+            RefusedBy = row.RefusedBy,
+            RefusedAt = row.RefusedAt,
+            RefusalReason = row.RefusalReason,
         };
     }
 }
@@ -101,7 +118,9 @@ public sealed record PublicationView : ICommandResult
 /// <param name="AvailableAt">Not tried before.</param>
 /// <param name="Reason">Why it is not sent.</param>
 /// <param name="FinishedAt">When it ended.</param>
-public sealed record DeliveryView(Guid Id, Guid FindingId, DeliveryStatus Status, int Attempts, DateTimeOffset AvailableAt, string? Reason, DateTimeOffset? FinishedAt)
+/// <param name="Url">The issue of the finding in the tracker, for people. Null: there is none yet.</param>
+public sealed record DeliveryView(
+    Guid Id, Guid FindingId, DeliveryStatus Status, int Attempts, DateTimeOffset AvailableAt, string? Reason, DateTimeOffset? FinishedAt, string? Url = null)
 {
     public static DeliveryView From(Delivery row) => new(row.Id, row.FindingId, row.Status, row.Attempts, row.AvailableAt, row.Reason, row.FinishedAt);
 }

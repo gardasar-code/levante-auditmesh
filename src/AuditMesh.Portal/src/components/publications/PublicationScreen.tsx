@@ -22,13 +22,15 @@ import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Reason } from '@/components/design/Reason';
+import { ReasonDialog } from '@/components/design/ReasonDialog';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
-import { approvePublication, retryDelivery, useGetPublication } from '@/lib/generated/api';
+import { isPage } from '@/lib/address';
+import { approvePublication, refusePublication, retryDelivery, useGetPublication } from '@/lib/generated/api';
 import type { DeliveryView, PublicationDetails, PublicationView } from '@/lib/generated/model';
-import { canAdminister } from '@/lib/rights';
+import { canAdminister, canTriage } from '@/lib/rights';
 
 const waits = (delivery: DeliveryView) => delivery.status === 'pending' || delivery.status === 'sending';
 
@@ -40,7 +42,7 @@ export function PublicationScreen({ workspace, publication: id }: Readonly<{ wor
 function Details({ workspace, details: { publication, deliveries } }: Readonly<{ workspace: string; details: PublicationDetails }>) {
   const { t } = useTranslation();
   const caller = useCaller();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'approve' | 'refuse' | null>(null);
   const canApprove = publication.state === 'planned' && publication.issues.length > 0 && canAdminister(caller.role);
 
   return (
@@ -58,15 +60,23 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
             [t('publications.created'), <Time key="created" value={publication.createdAt} />],
             ...(publication.state === 'planned' ? [[t('publications.until'), <Time key="until" value={publication.expiresAt} />] as const] : []),
             ...(publication.approvedBy ? [[t('publications.approvedBy'), publication.approvedBy] as const] : []),
+            ...(publication.refusedBy ? [[t('publications.refusedBy'), publication.refusedBy] as const, [t('triage.reason'), publication.refusalReason] as const] : []),
           ]}
         />
         {publication.state === 'planned' ? <Alert severity="info">{t(canApprove ? 'publications.read' : 'publications.needsAdmin')}</Alert> : null}
         {publication.remaining > 0 ? <Typography>{t('publications.remaining', { count: publication.remaining })}</Typography> : null}
-        {canApprove ? (
-          <Button variant="contained" sx={{ alignSelf: 'start' }} onClick={() => setAsking(true)}>
-            {t('publications.approve')}
-          </Button>
-        ) : null}
+        <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
+          {canApprove ? (
+            <Button variant="contained" onClick={() => setAsking('approve')}>
+              {t('publications.approve')}
+            </Button>
+          ) : null}
+          {publication.state === 'planned' && canTriage(caller.role) ? (
+            <Button color="error" variant="outlined" onClick={() => setAsking('refuse')}>
+              {t('publications.refuse')}
+            </Button>
+          ) : null}
+        </Stack>
       </Stack>
       {deliveries.length > 0 ? <Deliveries workspace={workspace} publication={publication} deliveries={deliveries} /> : null}
       <Section title={t('publications.texts')}>
@@ -95,7 +105,13 @@ function Details({ workspace, details: { publication, deliveries } }: Readonly<{
           </Paper>
         ))}
       </Section>
-      {asking ? <ApproveDialog workspace={workspace} publication={publication} onClose={() => setAsking(false)} /> : null}
+      {asking === 'approve' ? <ApproveDialog workspace={workspace} publication={publication} onClose={() => setAsking(null)} /> : null}
+      {asking === 'refuse' ? (
+        <ReasonDialog
+          title={t('publications.refuseTitle')} text={t('publications.refuseText')} confirm={t('publications.confirmRefuse')}
+          act={(reason, key) => refusePublication(workspace, publication.id, { reason }, { headers: { 'Idempotency-Key': key } })} onClose={() => setAsking(null)}
+        />
+      ) : null}
     </Stack>
   );
 }
@@ -153,7 +169,7 @@ function Deliveries({ workspace, publication, deliveries }: Readonly<{ workspace
         rows={deliveries}
         rowKey={(item) => item.id}
         columns={[
-          { title: t('publications.issue'), cell: (item) => <span lang="en">{titleOf(item)}</span> },
+          { title: t('publications.issue'), cell: (item) => (isPage(item.url) ? <Link href={item.url} target="_blank" rel="noreferrer" lang="en">{titleOf(item)}</Link> : <span lang="en">{titleOf(item)}</span>) },
           { title: t('publications.state'), cell: (item) => <StatusChip kind="delivery" value={item.status} /> },
           { title: t('publications.reason'), cell: (item) => <Reason text={item.reason} /> },
           { title: t('publications.attempts'), numeric: true, cell: (item) => item.attempts },

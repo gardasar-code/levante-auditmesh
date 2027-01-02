@@ -36,6 +36,16 @@ public sealed record ApprovePublication(string IdempotencyKey, WorkspaceId Works
     public void Authorize(AccessContext access) => access.Demand(AccessRight.Publish, Workspace);
 }
 
+/// <summary>Ends a plan without sending anything. Whoever may make a plan may also drop it.</summary>
+public sealed record RefusePublication(string IdempotencyKey, WorkspaceId Workspace, Guid PublicationId, string Reason) : ICommand
+{
+    public static string Name => "publication.refuse";
+
+    public string Subject => $"{Workspace}/{PublicationId}";
+
+    public void Authorize(AccessContext access) => access.Demand(AccessRight.TriageFindings, Workspace);
+}
+
 /// <summary>Sends a stopped delivery again. The approval still covers the same text only.</summary>
 public sealed record RetryDelivery(string IdempotencyKey, WorkspaceId Workspace, Guid PublicationId, Guid DeliveryId) : ICommand
 {
@@ -176,6 +186,26 @@ public sealed class Publications(
         },
         ct);
 
+    public Task<PublicationView> RefuseAsync(AccessContext access, RefusePublication command, CancellationToken ct) => executor.ExecuteAsync(
+        access,
+        command,
+        async (request, token) =>
+        {
+            var reason = PersonReason.Require(request.Reason);
+            await store.LockAsync(request.Workspace, token);
+            var publication = await FindAsync(access, request.Workspace, request.PublicationId, token);
+            var now = time.GetUtcNow();
+            if (publication.Status != PublicationStatus.Planned || publication.ExpiresAt <= now)
+            {
+                throw new InvalidCommandException("Only a plan that waits can be refused.");
+            }
+
+            var refused = publication with { Status = PublicationStatus.Refused, RefusedBy = access.Actor, RefusedAt = now, RefusalReason = reason };
+            await store.UpdateAsync(refused, token);
+            return PublicationView.From(refused, now);
+        },
+        ct);
+
     public Task<DeliveryView> RetryAsync(AccessContext access, RetryDelivery command, CancellationToken ct) => executor.ExecuteAsync(
         access,
         command,
@@ -217,9 +247,11 @@ public sealed class Publications(
     {
         access.Demand(AccessRight.Read, workspace);
         var publication = await FindAsync(access, workspace, id, ct);
+        var deliveries = await store.ListDeliveriesAsync(id, ct);
+        var links = deliveries.Count == 0 ? [] : (await store.ListIssuesAsync(workspace, publication.Destination, ct)).ToDictionary(static item => item.FindingId, static item => item.Url);
         return new PublicationDetails(
             PublicationView.From(publication, time.GetUtcNow()),
-            [.. (await store.ListDeliveriesAsync(id, ct)).Select(DeliveryView.From)]);
+            [.. deliveries.Select(item => DeliveryView.From(item) with { Url = links.GetValueOrDefault(item.FindingId) })]);
     }
 
     public async Task<IReadOnlyList<IssueLinkView>> ListIssuesAsync(AccessContext access, WorkspaceId workspace, Guid findingId, CancellationToken ct)

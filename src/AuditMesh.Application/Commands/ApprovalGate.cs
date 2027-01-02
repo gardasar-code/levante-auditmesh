@@ -53,7 +53,8 @@ public sealed class ApprovalGate(IApprovalStore store, TimeProvider time)
         return (created, true);
     }
 
-    public Task UseAsync(ApprovalRequest approved, CancellationToken ct) => store.ChangeAsync(approved with { Status = ApprovalStatus.Used }, ApprovalStatus.Approved, ct);
+    public Task UseAsync(ApprovalRequest approved, Guid? reference, CancellationToken ct) =>
+        store.ChangeAsync(approved with { Status = ApprovalStatus.Used, Reference = reference }, ApprovalStatus.Approved, ct);
 
     private static string Describe<TCommand>(TCommand command)
     {

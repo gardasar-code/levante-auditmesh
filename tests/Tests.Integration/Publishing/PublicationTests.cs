@@ -56,7 +56,7 @@ public sealed class PublicationTests(PostgresFixture postgres) : IAsyncLifetime
         await SendAllAsync();
 
         Assert.Equal(plan.Issues.Select(static item => item.Issue.Title).Order(), _tracker.Issues.Select(static item => item.Title).Order());
-        Assert.All(await DeliveriesAsync(plan), static item => Assert.Equal(DeliveryStatus.Sent, item.Status));
+        Assert.All(await DeliveriesAsync(plan), static item => Assert.Equal((DeliveryStatus.Sent, true), (item.Status, item.Url is not null)));
         // Nothing has changed, so there is nothing to say again. A newer audit alone changes nothing either.
         await _pipeline.RunAsync(Ct);
         Assert.Empty((await PrepareAsync()).Issues);
@@ -124,6 +124,28 @@ public sealed class PublicationTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(plan.Issues.Count, _tracker.Issues.Count);
         Assert.Equal(1, _tracker.MostAtOnce);
+    }
+
+    [Fact]
+    public async Task Should_Never_Send_A_Plan_When_A_Person_Refused_It()
+    {
+        var plan = await PrepareAsync();
+        await Assert.ThrowsAsync<AccessForbiddenException>(() => RefuseAsync(Role.Viewer, "No."));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => RefuseAsync(Role.Reviewer, " "));
+
+        var refused = await RefuseAsync(Role.Reviewer, "The team knows it.");
+
+        Assert.Equal((PublicationState.Refused, "The team knows it."), (refused.State, refused.RefusalReason));
+        Assert.NotNull(refused.RefusedBy);
+        await Assert.ThrowsAsync<InvalidCommandException>(() => ApproveAsync(plan));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => RefuseAsync(Role.Reviewer, "Again."));
+        Assert.Null(await SendAsync());
+        Assert.Empty(_tracker.Calls);
+        // The findings are free for another plan.
+        Assert.Equal(plan.Issues.Count, (await PrepareAsync()).Issues.Count);
+
+        Task<PublicationView> RefuseAsync(Role role, string reason) => _pipeline.DoAsync<Publications, PublicationView>(
+            (service, ct) => service.RefuseAsync(Access(role), new RefusePublication(Guid.NewGuid().ToString(), TestData.Shop, plan.Id, reason), ct), Ct);
     }
 
     [Fact]
