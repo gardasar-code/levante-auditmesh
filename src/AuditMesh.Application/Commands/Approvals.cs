@@ -31,7 +31,7 @@ public sealed record DecideApproval(string IdempotencyKey, WorkspaceId Workspace
 
     public string Subject => $"{Workspace}/{ApprovalId}";
 
-    public string? Detail => Approved ? "approved" : "refused";
+    string? ICommand.Detail => Approved ? "approved" : "refused";
 
     /// <summary>The right of the command itself is checked with the request.</summary>
     public void Authorize(AccessContext access) => access.DemandWholeWorkspace(AccessRight.TriageFindings, Workspace);
