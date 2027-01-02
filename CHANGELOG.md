@@ -92,6 +92,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Schedules:** the form names the agent and warns that source code leaves the installation, the list says which moments were missed and why, every next moment has the clock of the reader too, and operators see what is left of the limits of an agent (#147).
 - **Honest numbers:** a stopped or failed audit no longer hides what the one before it checked, the search for a file names another audit that checked the same content, the impact of a change lists consumers that first need an upgrade, and the Markdown report counts contracts without a known consumer and names the configured model (#151).
 - **What happened:** a decision is named (defect confirmed, opened again), a finding leads to the audit that confirmed it last, approvals, decisions and dropped plans end with a message, a plan that waits is not made twice, and the overview says when nothing waits (#152).
+- **Small remarks:** the dialogs explain the modes of an audit, a stopped audit names who stopped it, and the list of findings names the file and the line (#155).
 
 ### Security
 

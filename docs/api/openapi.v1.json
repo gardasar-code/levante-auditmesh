@@ -8499,6 +8499,16 @@
             "description": "What the agent took for granted without a proof. Null: not looked up here.",
             "format": "int32"
           },
+          "places": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaceView"
+            },
+            "description": "Where the evidence of the last check is, in the order the agent named the places. Null: not looked up here."
+          },
           "status": {
             "$ref": "#/components/schemas/FindingStatus"
           },
@@ -9932,6 +9942,28 @@
                 "$ref": "#/components/schemas/Surroundings"
               }
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlaceView": {
+        "required": [
+          "repository",
+          "path",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Id of a repository inside its workspace. It is chosen by the operator and does not depend on a path or a URL."
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -11589,6 +11621,7 @@
           "status",
           "statusReason",
           "cancelRequested",
+          "cancelledBy",
           "createdAt",
           "startedAt",
           "finishedAt",
@@ -11653,6 +11686,13 @@
           },
           "cancelRequested": {
             "type": "boolean"
+          },
+          "cancelledBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who stopped it. Null: nobody, or it was not recorded yet."
           },
           "createdAt": {
             "type": "string",

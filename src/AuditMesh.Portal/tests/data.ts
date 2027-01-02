@@ -7,7 +7,7 @@ export const caller = (role: Caller['role']): Caller => ({ name: 'tester', role,
 
 export const run = (changes: Partial<RunView> = {}): RunView => ({
   id: 'run-1', workspace: 'shop', repositories: ['orders-api'], mode: 'full', trigger: 'manual', scheduleId: null, requestedBy: 'tester', proposal: null, repair: null, status: 'succeeded',
-  statusReason: null, cancelRequested: false, createdAt: at, startedAt: at, finishedAt: at, traceId: null, ...changes,
+  statusReason: null, cancelRequested: false, cancelledBy: null, createdAt: at, startedAt: at, finishedAt: at, traceId: null, ...changes,
 });
 
 export const details = (changes: Partial<RunView> = {}): RunDetails => ({

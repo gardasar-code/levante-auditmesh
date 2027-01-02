@@ -188,6 +188,7 @@ function Header({ workspace, run, calls, waiting, seenAt }: Readonly<{ workspace
         inline
         items={[
           [t('runs.by'), startedBy(run, t)],
+          ...(run.cancelledBy ? [[t('runs.stoppedBy'), run.cancelledBy] as const] : []),
           [t('runs.repositories'), run.repositories.join(', ')],
           [t('run.started'), run.startedAt ? <Time key="started" value={run.startedAt} /> : t('run.notStarted')],
           ...(run.finishedAt ? [[t('run.finished'), <Time key="finished" value={run.finishedAt} />] as const] : []),

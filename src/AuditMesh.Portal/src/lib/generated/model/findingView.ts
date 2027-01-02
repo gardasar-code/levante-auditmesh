@@ -7,6 +7,7 @@
 import type { Confidence } from './confidence';
 import type { DecisionView } from './decisionView';
 import type { FindingStatus } from './findingStatus';
+import type { PlaceView } from './placeView';
 import type { Resolution } from './resolution';
 import type { Severity } from './severity';
 
@@ -28,6 +29,11 @@ export interface FindingView {
      * @nullable
      */
   assumptions?: number | null;
+  /**
+     * Where the evidence of the last check is, in the order the agent named the places. Null: not looked up here.
+     * @nullable
+     */
+  places?: PlaceView[] | null;
   status: FindingStatus;
   resolution?: null | Resolution;
   firstObservedAt: string;

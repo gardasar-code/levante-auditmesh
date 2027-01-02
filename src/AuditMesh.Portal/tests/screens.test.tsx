@@ -73,6 +73,13 @@ test('stopping a run is asked for once more', async () => {
   await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.headers.get('idempotency-key')).toBeTruthy());
 });
 
+test('a stopped run names the person who stopped it', async () => {
+  runApi({ status: 'cancelled', cancelRequested: true, cancelledBy: 'masha' });
+  show(runScreen);
+  expect(await screen.findByText('Stopped by')).toBeInTheDocument();
+  expect(screen.getByText('masha')).toBeInTheDocument();
+});
+
 test('a blocked run is continued by an operator, and a refusal is shown', async () => {
   runApi({ status: 'blocked', statusReason: 'The provider is not signed in.' }, { [`POST ${w}/runs/run-1/resume`]: { status: 409, body: { title: 'x' } } });
   const user = show(runScreen, { role: 'operator' });
@@ -260,8 +267,9 @@ test('the list of audits tells them apart by what they checked and found', async
 
 test('the list of findings says what shows each of them', async () => {
   address.path = '/w/shop/findings';
-  stubApi({ [`GET ${w}/findings`]: { body: { items: [data.finding({ reproduced: true }).finding, data.finding({ id: 'finding-2', reproduced: false }).finding, data.finding({ id: 'finding-3' }).finding], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
+  stubApi({ [`GET ${w}/findings`]: { body: { items: [data.finding({ reproduced: true }).finding, data.finding({ id: 'finding-2', reproduced: false }).finding, data.finding({ id: 'finding-3', places: [{ repository: 'orders-api', path: 'src/Dto.cs', line: 8 }, { repository: 'orders-web', path: 'src/card.ts', line: 4 }] }).finding], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
   show(<FindingsScreen workspace="shop" />);
+  expect(await screen.findByText('src/Dto.cs:8 and 1 more')).toBeInTheDocument();
   const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2]!.textContent);
   expect(rows).toEqual(['Yes, by a test', 'No, from reading the code', '']);
 });
@@ -366,6 +374,8 @@ test('a new audit is started once with one key', async () => {
   await user.click(within(dialog).getByRole('checkbox', { name: 'orders-api' }));
   expect(within(dialog).getByRole('button', { name: 'Start' })).toBeDisabled();
   await user.click(within(dialog).getByRole('checkbox', { name: 'orders-api' }));
+  // Each mode says what it does.
+  expect(within(dialog).getByRole('radio', { name: 'Changes only' })).toHaveAccessibleDescription(/what has changed since the last audit/);
   await user.click(within(dialog).getByRole('radio', { name: 'Changes only' }));
   await user.click(within(dialog).getByRole('button', { name: 'Start' }));
 

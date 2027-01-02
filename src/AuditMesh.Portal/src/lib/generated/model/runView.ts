@@ -36,6 +36,11 @@ export interface RunView {
      */
   statusReason: string | null;
   cancelRequested: boolean;
+  /**
+     * Who stopped it. Null: nobody, or it was not recorded yet.
+     * @nullable
+     */
+  cancelledBy: string | null;
   createdAt: string;
   /** @nullable */
   startedAt: string | null;

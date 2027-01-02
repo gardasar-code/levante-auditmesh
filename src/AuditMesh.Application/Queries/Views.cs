@@ -86,6 +86,9 @@ public sealed record RunView
 
     public required bool CancelRequested { get; init; }
 
+    /// <summary>Who stopped it. Null: nobody, or it was not recorded yet.</summary>
+    public required string? CancelledBy { get; init; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     public required DateTimeOffset? StartedAt { get; init; }
@@ -112,6 +115,7 @@ public sealed record RunView
         Status = run.Status,
         StatusReason = run.StatusReason,
         CancelRequested = run.CancelRequested,
+        CancelledBy = run.CancelledBy,
         CreatedAt = run.CreatedAt,
         StartedAt = run.StartedAt,
         FinishedAt = run.FinishedAt,
@@ -443,6 +447,9 @@ public sealed record FindingView
     /// <summary>What the agent took for granted without a proof. Null: not looked up here.</summary>
     public int? Assumptions { get; init; }
 
+    /// <summary>Where the evidence of the last check is, in the order the agent named the places. Null: not looked up here.</summary>
+    public IReadOnlyList<PlaceView>? Places { get; init; }
+
     public required FindingStatus Status { get; init; }
 
     /// <summary>
@@ -485,8 +492,11 @@ public sealed record FindingView
     {
         Reproduced = details.Verification.Test?.Outcome == Reproduction.TestOutcome.Reproduced,
         Assumptions = details.Statement.Assumptions.Count,
+        Places = [.. details.Anchors.Select(static item => new PlaceView(item.Repository, item.Path, item.StartLine)).Distinct()],
     };
 }
+
+public sealed record PlaceView(RepositoryId Repository, string Path, int Line);
 
 /// <param name="Actor">The person, or the program a person allowed it.</param>
 /// <param name="At">When.</param>

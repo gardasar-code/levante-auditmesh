@@ -46,8 +46,11 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.NotEmpty(stored);
         // No test was tried, so the source is all there is.
         Assert.All(findings.Items, static item => Assert.False(item.Reproduced));
+        Assert.All(findings.Items, static item => Assert.All(item.Places!, place => Assert.Contains(place.Repository, item.Repositories)));
         var single = await GetAsync<FindingDetails>(client, $"{Findings}/{stored[0].Id}");
         Assert.Equal((false, single.Statement.Assumptions.Count), (single.Finding.Reproduced, single.Finding.Assumptions));
+        Assert.Equal(single.Finding.Places, findings.Items[0].Places);
+        Assert.NotEmpty(single.Finding.Places!);
 
         var report = await GetAsync<RunReport>(client, $"{Runs}/{id}/report");
         Assert.Equal(stored.Select(static item => item.Id).Order(), report.Findings.Select(static item => item.Finding.Id).Order());
@@ -381,7 +384,8 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         using var cancelled = await AuditHost.PostAsync(client, $"{Runs}/{id}/cancel", null, "three", Ct);
         Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
-        Assert.Equal(RunStatus.Cancelled, (await GetAsync<RunDetails>(client, $"{Runs}/{id}")).Run.Status);
+        var stopped = (await GetAsync<RunDetails>(client, $"{Runs}/{id}")).Run;
+        Assert.Equal((RunStatus.Cancelled, "operator"), (stopped.Status, stopped.CancelledBy));
     }
 
     [Fact]

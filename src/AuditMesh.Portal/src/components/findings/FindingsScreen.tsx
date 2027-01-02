@@ -20,9 +20,12 @@ import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetWorkspace, useListFindings } from '@/lib/generated/api';
-import { ListFindingsSort, FindingStatus, Severity, type ListFindingsParams } from '@/lib/generated/model';
+import { ListFindingsSort, FindingStatus, Severity, type ListFindingsParams, type PlaceView } from '@/lib/generated/model';
 
 const active: FindingStatus[] = ['open', 'regressed'];
+
+/** The repository has its own column. */
+const placeText = (place: PlaceView) => `${place.path}:${place.line}`;
 
 export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const { t } = useTranslation();
@@ -128,9 +131,12 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   {
                     title: t('findings.finding'),
                     cell: (item) => (
-                      <Link component={NextLink} href={`/w/${workspace}/findings/${item.id}`}>
-                        <AgentText>{item.title}</AgentText>
-                      </Link>
+                      <Stack spacing={1} sx={{ alignItems: 'start' }}>
+                        <Link component={NextLink} href={`/w/${workspace}/findings/${item.id}`}>
+                          <AgentText>{item.title}</AgentText>
+                        </Link>
+                        {item.places?.[0] ? <Typography variant="body2" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>{placeText(item.places[0])}{item.places.length > 1 ? ` ${t('findings.morePlaces', { count: item.places.length - 1 })}` : ''}</Typography> : null}
+                      </Stack>
                     ),
                   },
                   { title: t('findings.severity'), cell: (item) => <SeverityChip value={item.severity} /> },

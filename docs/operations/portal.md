@@ -61,9 +61,9 @@ Two periods of equal length are compared, the last one and the one before it.
 
 ## Starting an audit
 
-Choose the repositories, a full audit or changes only, and the agent if the workspace offers [more than one](agents.md). A warning says when
+Choose the repositories, the mode (each says what it reads) and the agent if the workspace offers [more than one](agents.md). A warning says when
 source code leaves the installation. An agent that is not enabled leaves the audit blocked: "Continue" tries it again, "Finish with what
-is there" keeps the results so far and leaves the rest to the next audit of the changes, "Stop the audit" throws them away. Two clicks or a repeated request start one audit.
+is there" keeps the results so far and leaves the rest to the next audit of the changes, "Stop the audit" throws them away and keeps the name of who did it. Two clicks or a repeated request start one audit.
 
 ## Reading the screens
 

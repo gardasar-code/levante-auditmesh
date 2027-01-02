@@ -172,7 +172,7 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
         },
         ct);
 
-    public Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct) => database.InTransactionAsync(
+    public Task<AuditRun> CancelRunAsync(Guid runId, string actor, CancellationToken ct) => database.InTransactionAsync(
         async token =>
         {
             var run = await LockRunAsync(runId, token);
@@ -181,7 +181,7 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
                 return run;
             }
 
-            run = run with { CancelRequested = true, Version = run.Version + 1 };
+            run = run with { CancelRequested = true, CancelledBy = actor, Version = run.Version + 1 };
             await SaveRunAsync(run, token);
             return await AdvanceAsync(run, null, token);
         },
@@ -281,6 +281,7 @@ internal sealed class PostgresTaskQueue(AuditMeshDbContext database, TimeProvide
             .SetProperty(static row => row.StartedAt, run.StartedAt)
             .SetProperty(static row => row.FinishedAt, run.FinishedAt)
             .SetProperty(static row => row.CancelRequested, run.CancelRequested)
+            .SetProperty(static row => row.CancelledBy, run.CancelledBy)
             .SetProperty(static row => row.Version, run.Version),
         ct);
 

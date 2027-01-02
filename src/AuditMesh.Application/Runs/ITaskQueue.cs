@@ -66,7 +66,10 @@ public interface ITaskQueue
     /// <summary>Returns false when the task was lost in the meantime. Nothing is written then.</summary>
     Task<bool> FinishAsync(AuditTask task, TaskOutcome outcome, CancellationToken ct);
 
-    Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct);
+    /// <param name="runId">A run that has ended or is being stopped stays as it is.</param>
+    /// <param name="actor">Who asks for it.</param>
+    /// <param name="ct">Cancellation.</param>
+    Task<AuditRun> CancelRunAsync(Guid runId, string actor, CancellationToken ct);
 
     Task<AuditRun> ResumeRunAsync(Guid runId, CancellationToken ct);
 

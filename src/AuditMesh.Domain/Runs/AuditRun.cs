@@ -75,6 +75,9 @@ public sealed record AuditRun
     /// <summary>The workers stop at the next checkpoint.</summary>
     public bool CancelRequested { get; init; }
 
+    /// <summary>Who asked to stop it. Null also for runs that were stopped before this was recorded.</summary>
+    public string? CancelledBy { get; init; }
+
     /// <summary>The first span of the run as a W3C traceparent. Null when nobody recorded it.</summary>
     public string? TraceParent { get; init; }
 

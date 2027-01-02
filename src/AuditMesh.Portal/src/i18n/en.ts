@@ -58,7 +58,7 @@ export const en = {
       paused: 'Calls of {{provider}} are held back now. The audit will wait and continue by itself.', unavailable: '{{provider}} does not answer now. The audit will try again, and can stop until an operator continues it.',
     },
     start: 'Start an audit', startTitle: 'Start an audit', restTitle: 'Check the rest', restHelp: 'An audit of changes skips what was checked with the same content. It takes what is left and what has changed since. A large rest can need several audits.', startHelp: 'The audit looks at the last commit of each branch. The source is not changed.',
-    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
+    mode: 'Mode', repositories: 'Repositories', repositoriesRequired: 'Choose at least one repository.', submit: 'Start', busy: 'Starting…', status: 'Status', created: 'Created', by: 'Started by', stoppedBy: 'Stopped by', schedule: 'schedule {{id}}', proposal: '{{by}}, proposed change {{number}}', open: 'Audit of {{time}}', checked: 'Checked', findings: 'Findings', inReport: 'in the report',
   },
   run: {
     rest: 'Check the rest', elsewhere_one: 'Another audit checked {{count}} of them with the same content.', elsewhere_other: 'Other audits checked {{count}} of them with the same content.', elsewhereAll: 'Other audits checked all of them with the same content.', created: 'Created',
@@ -112,7 +112,7 @@ export const en = {
     each: 'Each call', show: 'Show', onlyFailed: 'Only without an answer', noneFailed: 'Every call has an answer.', prompt: 'Prompt', answered: 'Answered',
   },
   findings: {
-    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Confirmed', reproduced: 'Reproduced', active: 'Open and returned', decided: 'Decision', undecided: 'Nobody has decided yet', withDecision: 'Somebody has decided', by: 'Decided by {{actor}}',
+    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Confirmed', reproduced: 'Reproduced', active: 'Open and returned', decided: 'Decision', morePlaces: 'and {{count}} more', undecided: 'Nobody has decided yet', withDecision: 'Somebody has decided', by: 'Decided by {{actor}}',
   },
   finding: {
     around: 'The marked lines are the evidence. The others help to understand them.', decideNeeds: 'You can read this finding. Decisions about it are made by others.', recheckNeeds: 'Another check is asked for by others.',
@@ -276,6 +276,11 @@ export const en = {
   severity: { info: 'Info', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   confidence: { low: 'Low', medium: 'Medium', high: 'High' },
   mode: { full: 'Full', incremental: 'Changes only', crossRepository: 'Links between repositories' },
+  modeHelp: {
+    full: 'Reads all code within the limits of the settings and checks every open finding again. It takes the longest and costs the most.',
+    incremental: 'Reads what has changed since the last audit or was left out by it. Good for frequent audits. Without an earlier audit it checks everything.',
+    crossRepository: 'Looks only at how repositories use each other: API calls, messages, packages. It does not read the other code. It needs at least two repositories.',
+  },
   role: { viewer: 'Viewer', reviewer: 'Reviewer', operator: 'Operator', admin: 'Administrator', needed: 'Needed role: {{role}} or higher.' },
   stage: { acquire: 'Reading the sources', plan: 'Planning', analyze: 'Analysis', verify: 'Independent check', reconcile: 'Comparing with known findings', report: 'Report', repair: 'Writing and testing a repair' },
   contract: { nuget: 'NuGet package', msbuildSdk: 'MSBuild SDK', npm: 'npm package', http: 'HTTP', grpc: 'gRPC', kafka: 'Kafka', configuration: 'Configuration' },
