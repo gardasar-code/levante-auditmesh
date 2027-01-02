@@ -40,6 +40,8 @@ export const en = {
   attention: {
     nothing: 'Nothing waits for your decision.', unknown: 'Whether something needs attention could not be checked.', state: 'State of the system',
     title: 'Needs attention', blocked_one: '{{count}} audit needs an operator', blocked_other: '{{count}} audits need an operator', approvals_one: '{{count}} request waits for your decision', approvals_other: '{{count}} requests wait for your decision', plans_one: '{{count}} plan of issues waits for your approval', plans_other: '{{count}} plans of issues wait for your approval', agent: 'The agent {{agent}}: {{state}}',
+    repairs_one: '{{count}} finding has a repair that waits for your approval', repairs_other: '{{count}} findings have a repair that waits for your approval', ending_one: '{{count}} decision ends within 7 days or has ended', ending_other: '{{count}} decisions end within 7 days or have ended',
+    incomplete_one: 'The last audit of {{count}} repository did not check everything', incomplete_other: 'The last audit of {{count}} repositories did not check everything',
   },
   overview: {
     title: 'Overview', period: 'Period', periods: { 7: '7 days', 30: '30 days', 90: '90 days', 365: '365 days' },
@@ -51,7 +53,7 @@ export const en = {
     title: 'Repositories', help: 'The list belongs to the settings of the workspace. An audit of the links alone does not count here.', empty: 'No repository fits this filter.', coverage: 'State', last: 'Last audit', lastOf: 'Last audit of {{repository}}: {{time}}', files: 'Files not analyzed',
     findings: 'Open findings', findingsOf: 'Open findings of {{repository}}: {{count}}', later: { cancelled: 'A later audit was stopped without results, {{time}}', failed: 'A later audit failed, {{time}}' }, noLinks: 'Not known: audit it together with others', links: 'Links', linksOf: 'Show the links of {{repository}}', show: 'Show', audit: 'Audit', together: 'With earlier audits: {{done}} of {{total}}', start: 'Start', startOf: 'Start an audit of {{repository}}',
   },
-  filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit' },
+  filter: { since: 'Created since {{time}}', newSince: 'New since {{time}}', changedSince: 'Changed since {{time}}', run: 'Confirmed by one audit', endsBefore: 'The decision ends before {{time}}', repairWaiting: 'A repair waits for approval' },
   runs: { repair: 'Repair', startNeeds: 'Audits are started by others.',
     title: 'Audits', empty: 'There are no audits yet.', emptyFilter: 'No audit fits these filters.', agent: 'Agent', leaves: 'Parts of the source code are sent to the agent {{provider}}, and its calls can cost money.', showAgents: 'Show the agents', agentState: {
       off: 'The agent {{provider}} is not enabled in this installation, so the audit could not begin. Choose another one, or enable it in the settings of the installation.',
@@ -135,8 +137,9 @@ export const en = {
   },
   approvals: {
     title: 'Approvals', help: 'Programs ask here before they change something. An approval is for exactly this request, once, within 15 minutes after the decision. A request waits for an hour. The texts of a request come from the program: check them.', show: 'Show', waiting: 'Waiting for a decision', empty: 'Nothing waits for a decision.', none: 'No program has asked yet.',
-    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Ends at', state: 'State', decision: 'Decision', notYours: 'Somebody else decides: a person who may do the same and who did not ask.', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}, number {{number}}', refuseOf: 'Refuse: {{what}}, {{requester}}, number {{number}}', number: 'Number …{{number}}', result: 'Show the result', resultOf: 'Show the result of the request {{number}}',
+    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Ends at', state: 'State', decision: 'Decision', notYours: 'Somebody else decides: a person who may do the same and who did not ask.', approve: 'Approve', refuse: 'Refuse…', approveOf: 'Approve: {{what}}, {{requester}}, number {{number}}', refuseOf: 'Refuse: {{what}}, {{requester}}, number {{number}}', number: 'Number …{{number}}', result: 'Show the result', resultOf: 'Show the result of the request {{number}}',
     approvedNow: 'Approved. It is done when the program repeats its request. It has 15 minutes for that.', refusedNow: 'Refused. The program learns it when it repeats its request.',
+    refuseTitle: 'Refuse this request?', refuseText: '{{what}}, {{requester}}, number {{number}}. Nothing is done, and this request can no longer be approved.', reasonHelp: 'Not required. The program reads it and can ask for something better.', confirmRefuse: 'Refuse the request', because: 'Reason: {{reason}}',
     commands: { start: 'Start an audit', cancel: 'Cancel an audit', recheck: 'Check a finding again', triage: 'Decide about a finding' },
   },
   publications: {
@@ -154,7 +157,12 @@ export const en = {
     title: 'Repair', help: 'An agent writes a small change, and the test that showed the problem runs without it and with it. Nothing leaves the installation until an administrator has read the change and allows it.',
     where: 'An allowed change becomes a new branch with a draft request in {{destination}}. It is never merged from here.', nowhere: 'The settings name no place for it, so it can only be read here.', request: 'Ask for a repair', of: 'Change for {{commit}}', run: 'Open the run',
     check: 'Test', checks: { notTested: 'not run', repaired: 'fails without the change and passes with it', stillFails: 'fails with the change too', inconclusive: 'shows nothing' }, commit: 'For the commit', by: 'Asked for by', until: 'Can be allowed until', approvedBy: 'Allowed by', withdrawnBy: 'Withdrawn by', published: 'Request',
-    needsAdmin: 'An administrator has to read this change and allow it.', show: 'Show the change', review: 'Read and decide…', retry: 'Try again', withdraw: 'Withdraw…', close: 'Close',
+    needsAdmin: 'An administrator has to read this change and allow it.', cannot: {
+      notTested: 'This change cannot be allowed: no test has shown the problem, so nothing proves that it is repaired. Read it, and apply the downloaded change yourself if it is right.',
+      notProved: 'This change cannot be allowed: the test does not show that the problem is repaired. Ask for another repair, or use this one as a draft.',
+      nowhere: 'This change cannot be published from here: the settings name no place for it. Download it, or have a place added to the settings and ask again.',
+      expired: 'This change can no longer be allowed: its time is over. Ask for another repair.',
+    }, show: 'Show the change', review: 'Read and decide…', retry: 'Try again', withdraw: 'Withdraw…', close: 'Close',
     changeTitle: 'The change', agentSays: 'What the agent says about it. Nobody has checked these words:', diff: 'Changed lines', approveText: 'This change becomes a new branch in {{destination}}. The project can start its own builds with this code.', approve: 'Allow and publish',
     withdrawTitle: 'Withdraw this change?', refuseText: 'It can no longer be allowed. Nothing was published.', withdrawText: 'The request is closed and the branch removed. A branch with commits of other people stays. What is merged already is not changed.', confirmWithdraw: 'Withdraw',
   },

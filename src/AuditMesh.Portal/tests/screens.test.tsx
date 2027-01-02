@@ -800,6 +800,23 @@ test('an administrator sees the plans that wait', async () => {
   expect(await screen.findByRole('link', { name: '1 plan of issues waits for your approval' })).toHaveAttribute('href', '/w/shop/publications');
 });
 
+test('an administrator sees repairs that wait and decisions that end, and the list has the same filters', async () => {
+  stubApi({
+    [`GET ${w}/overview`]: { body: data.overview({ runs: [], repairsWaiting: 2, decisionsEnding: 1, endingBefore: data.at }) }, [`GET ${w}`]: { body: data.workspace },
+  });
+  show(<OverviewScreen workspace="shop" />);
+  expect(await screen.findByRole('link', { name: '2 findings have a repair that waits for your approval' })).toHaveAttribute('href', '/w/shop/findings?status=all&repairWaiting=true');
+  expect(screen.getByRole('link', { name: '1 decision ends within 7 days or has ended' })).toHaveAttribute('href', `/w/shop/findings?status=all&endsBefore=${encodeURIComponent(data.at)}`);
+  cleanup();
+
+  address.query = `status=all&repairWaiting=true&endsBefore=${encodeURIComponent(data.at)}`;
+  const calls = stubApi({ [`GET ${w}/findings`]: { body: { items: [], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
+  show(<FindingsScreen workspace="shop" />);
+  expect(await screen.findByText('A repair waits for approval')).toBeInTheDocument();
+  expect(screen.getByText(/The decision ends before/)).toBeInTheDocument();
+  await waitFor(() => expect(calls.find((call) => call.path.includes('/findings'))?.path).toMatch(/endsBefore=.*repairWaiting=true|repairWaiting=true.*endsBefore=/));
+});
+
 test('the overview begins with what needs a person, and only with that', async () => {
   const api = {
     [`GET ${w}/overview`]: { body: data.overview() }, [`GET ${w}`]: { body: data.workspace }, [`GET ${w}/approvals`]: { body: { items: [{ id: 'a', canDecide: true }, { id: 'b', canDecide: false }], nextCursor: null } },
@@ -814,7 +831,9 @@ test('the overview begins with what needs a person, and only with that', async (
   expect(await list.findByRole('link', { name: '1 request waits for your decision' })).toHaveAttribute('href', '/w/shop/approvals');
   // The workspace does not use the other agent.
   expect(await list.findByRole('link', { name: 'The agent codex: Does not work' })).toHaveAttribute('href', '/w/shop/system');
-  expect(list.getAllByRole('link')).toHaveLength(4);
+  expect(list.getByRole('link', { name: 'The last audit of 1 repository did not check everything' })).toHaveAttribute('href', '/w/shop/repositories');
+  // An operator cannot allow a repair, and a decision belongs to a reviewer.
+  expect(list.getAllByRole('link')).toHaveLength(5);
   cleanup();
 
   const calls = stubApi({ ...api, [`GET ${w}/overview`]: { body: data.overview({ runs: [] }) }, 'GET /api/v1/providers': { body: [] } });

@@ -71,7 +71,8 @@ job of the executor. The request that started the audit is linked. An error has 
 | Reports and evidence files | 180 days, `Retention__EvidenceDays` changes it for new files |
 | Questions and answers of agents | Not kept. `Retention__ExchangeDays`, 1 to 30, [keeps them](#questions-and-answers-of-agents) |
 | Evidence of a finding that is open, accepted or hidden | As long as the finding is in this state |
-| Findings with their history, runs, the audit trail | Without a limit |
+| Findings with their history, runs with their steps and calls, the audit trail | Without a limit |
+| Statements of agents, requests of programs, results of commands, questions to external sources, uploaded results of tools, plans and messages | Without a limit. Statements and uploads can quote source code: the database needs the same protection as the repositories |
 | Mirrors of repositories | [30 days after the last use](#mirrors-of-repositories) |
 
 The Host removes expired files every hour, at most 500 at a time. The row with the hash stays, and the API answers `410`. Backups have their own life:

@@ -8,4 +8,9 @@
 export interface DecideApprovalRequest {
   /** False refuses the request for good. */
   approved: boolean;
+  /**
+     * Why it is refused, for the program and the next reader. Not with an approval.
+     * @nullable
+     */
+  reason?: string | null;
 }

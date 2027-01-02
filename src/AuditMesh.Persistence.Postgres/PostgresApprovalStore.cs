@@ -40,6 +40,6 @@ internal sealed class PostgresApprovalStore(AuditMeshDbContext database, TimePro
         await database.Approvals.Where(row => row.Id == changed.Id && row.Status == expected).ExecuteUpdateAsync(
             update => update.SetProperty(static row => row.Status, changed.Status).SetProperty(static row => row.ExpiresAt, changed.ExpiresAt)
                 .SetProperty(static row => row.DecidedBy, changed.DecidedBy).SetProperty(static row => row.DecidedAt, changed.DecidedAt)
-                .SetProperty(static row => row.Reference, changed.Reference),
+                .SetProperty(static row => row.Reference, changed.Reference).SetProperty(static row => row.Reason, changed.Reason),
             ct) == 1;
 }

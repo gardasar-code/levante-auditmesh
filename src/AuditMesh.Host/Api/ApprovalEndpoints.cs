@@ -22,7 +22,7 @@ internal static class ApprovalEndpoints
         approvals.MapPost("/{approval:guid}/decision", static (
                 WorkspaceId workspace, Guid approval, DecideApprovalRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, Approvals requests, CancellationToken ct) =>
-                requests.DecideAsync(access, new DecideApproval(key, workspace, approval, request.Approved), ct))
+                requests.DecideAsync(access, new DecideApproval(key, workspace, approval, request.Approved, request.Reason), ct))
             .WithName("decideApproval").WithSummary("Allows one request once, or refuses it. Whoever asked cannot decide.").ProducesConflicts();
     }
 }

@@ -25,7 +25,7 @@ public sealed class ApprovalRequiredException(Guid id, WorkspaceId workspace, bo
     public WorkspaceId Workspace { get; } = workspace;
 }
 
-public sealed record DecideApproval(string IdempotencyKey, WorkspaceId Workspace, Guid ApprovalId, bool Approved) : ICommand
+public sealed record DecideApproval(string IdempotencyKey, WorkspaceId Workspace, Guid ApprovalId, bool Approved, string? Reason = null) : ICommand
 {
     public static string Name => "approval.decide";
 
@@ -48,10 +48,11 @@ public sealed record DecideApproval(string IdempotencyKey, WorkspaceId Workspace
 /// <param name="DecidedBy">Never the requester.</param>
 /// <param name="DecidedAt">When.</param>
 /// <param name="CanDecide">Whether the caller may decide now.</param>
+/// <param name="Reason">Why it was refused, in the words of the person. Null: nothing was said.</param>
 /// <param name="Reference">What the executed command made, for example the audit. Null: not executed, or nothing new.</param>
 public sealed record ApprovalView(
     Guid Id, string Requester, string Command, string Subject, string Content, ApprovalStatus Status, DateTimeOffset RequestedAt, DateTimeOffset ExpiresAt,
-    string? DecidedBy, DateTimeOffset? DecidedAt, bool CanDecide, Guid? Reference = null);
+    string? DecidedBy, DateTimeOffset? DecidedAt, bool CanDecide, Guid? Reference = null, string? Reason = null);
 
 /// <summary>
 /// Approvals of commands that clients ask for (ADR-028). A client is a program that reads texts of others, so its own word that a person
@@ -81,12 +82,18 @@ public sealed class Approvals(CommandExecutor executor, IApprovalStore store, Ti
                 throw new AccessForbiddenException("Whoever asked cannot approve.");
             }
 
+            if (request is { Approved: true, Reason: not null })
+            {
+                throw new InvalidCommandException("Only a refusal has a reason.");
+            }
+
             var now = time.GetUtcNow();
             var decided = found with
             {
                 Status = request.Approved ? ApprovalStatus.Approved : ApprovalStatus.Refused,
                 DecidedBy = access.Actor,
                 DecidedAt = now,
+                Reason = request.Reason is null ? null : PersonReason.Require(request.Reason),
                 ExpiresAt = request.Approved ? now + Validity : found.ExpiresAt,
             };
             return found.StatusAt(now) == ApprovalStatus.Waiting && await store.ChangeAsync(decided, ApprovalStatus.Waiting, token)
@@ -100,6 +107,6 @@ public sealed class Approvals(CommandExecutor executor, IApprovalStore store, Ti
         var status = item.StatusAt(time.GetUtcNow());
         return new ApprovalView(
             item.Id, item.Requester, item.Command, item.Subject, JsonSerializer.Serialize(JsonElement.Parse(item.Content), Indented), status, item.RequestedAt, item.ExpiresAt, item.DecidedBy, item.DecidedAt,
-            status == ApprovalStatus.Waiting && item.Requester != access.Actor && access.Role.Allows(item.Right) && access.MayRun(DecideApproval.Name), item.Reference);
+            status == ApprovalStatus.Waiting && item.Requester != access.Actor && access.Role.Allows(item.Right) && access.MayRun(DecideApproval.Name), item.Reference, item.Reason);
     }
 }

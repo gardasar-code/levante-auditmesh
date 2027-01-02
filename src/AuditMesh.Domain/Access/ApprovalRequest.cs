@@ -49,6 +49,9 @@ public sealed record ApprovalRequest
 
     public DateTimeOffset? DecidedAt { get; init; }
 
+    /// <summary>Why it was refused, in the words of the person.</summary>
+    public string? Reason { get; init; }
+
     /// <summary>What the executed command made, for example the audit.</summary>
     public Guid? Reference { get; init; }
 

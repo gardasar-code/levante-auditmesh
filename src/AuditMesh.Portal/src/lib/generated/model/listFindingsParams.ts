@@ -25,6 +25,10 @@ export type ListFindingsParams = {
   run?: string;
   /** Whether the current state is the word of a person. false: what nobody has decided about yet. */
   decided?: boolean;
+  /** An accepted risk or a suppression that ends before then. */
+  endsBefore?: string;
+  /** true: only those with a repair that an administrator can allow now. */
+  repairWaiting?: boolean;
   /** nextCursor of the previous page. */
   cursor?: string;
   /** 1 to 200, 50 by default. */

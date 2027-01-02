@@ -22,6 +22,14 @@ public sealed record OverviewView
     /// <summary>Findings that are open or have returned and that no person has decided about.</summary>
     public int Undecided { get; init; }
 
+    /// <summary>Findings with a repair that an administrator can allow now.</summary>
+    public int RepairsWaiting { get; init; }
+
+    /// <summary>Findings whose accepted risk or suppression ends before <see cref="EndingBefore"/>, or has ended and waits for the next audit.</summary>
+    public int DecisionsEnding { get; init; }
+
+    public DateTimeOffset? EndingBefore { get; init; }
+
     public required FindingChanges Changes { get; init; }
 
     public required RepositoryCounts Repositories { get; init; }

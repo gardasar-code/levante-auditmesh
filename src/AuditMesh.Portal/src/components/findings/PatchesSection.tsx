@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import NextLink from 'next/link';
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -16,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { Diff } from '@/components/design/Diff';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
 import { NeedsRole } from '@/components/design/NeedsRole';
@@ -31,6 +31,9 @@ import { isPage } from '@/lib/address';
 import { approvePatch, requestPatch, retryPatch, useGetPatch, useListPatches, withdrawPatch } from '@/lib/generated/api';
 import type { FindingPatches, FindingView, PatchStatus, PatchView } from '@/lib/generated/model';
 import { canAdminister, canManageRuns } from '@/lib/rights';
+
+/** Why nobody can allow it. The server has the last word, this only explains it. */
+const obstacle = (patch: PatchView) => (patch.check === 'notTested' ? 'notTested' : patch.check !== 'repaired' ? 'notProved' : patch.destination ? 'expired' : 'nowhere');
 
 /** The address comes from another server. Anything but a page is only shown as text. */
 const moves = (status: PatchStatus) => status === 'requested' || status === 'approved' || status === 'withdrawing';
@@ -129,6 +132,7 @@ function Patch({ workspace, patch }: Readonly<{ workspace: string; patch: PatchV
               : []),
           ]}
         />
+        {patch.status === 'proposed' && !patch.canBeApproved ? <Alert severity="info">{t(`patches.cannot.${obstacle(patch)}`)}</Alert> : null}
         {patch.canBeApproved && !admin ? <Alert severity="info">{t('patches.needsAdmin')}</Alert> : null}
         {retry.error ? <ErrorMessage error={retry.error} /> : null}
         <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
@@ -185,9 +189,7 @@ function ChangeDialog({ workspace, patch, onClose }: Readonly<{ workspace: strin
               <Stack spacing={3}>
                 <Typography color="textSecondary">{t('patches.agentSays')}</Typography>
                 <Typography lang="en" sx={{ overflowWrap: 'anywhere' }}>{summary}</Typography>
-                <Box component="pre" role="region" lang="en" aria-label={t('patches.diff')} sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', typography: 'body2', fontFamily: 'monospace' }}>
-                  {diff}
-                </Box>
+                {diff ? <Diff label={t('patches.diff')} text={diff} /> : null}
               </Stack>
             )}
           </QueryState>

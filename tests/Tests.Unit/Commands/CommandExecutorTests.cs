@@ -112,6 +112,20 @@ public sealed class CommandExecutorTests
         Assert.Equal(0, _calls);
     }
 
+    [Fact]
+    public async Task Should_Tell_The_Client_Why_When_The_Person_Gave_A_Reason()
+    {
+        await Assert.ThrowsAsync<ApprovalRequiredException>(() => AskAsync(new Order("key", "first")));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => DecideAsync("reviewer", approved: true, reason: "Good."));
+        await Assert.ThrowsAsync<InvalidCommandException>(() => DecideAsync("reviewer", approved: false, reason: " "));
+
+        var view = await DecideAsync("reviewer", approved: false, reason: "Too early, password=synthetic-value-123456");
+
+        var message = (await Assert.ThrowsAsync<AccessForbiddenException>(() => AskAsync(new Order("key", "first")))).Message;
+        Assert.Contains("The reason: Too early", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("synthetic-value", message + view.Reason, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(false, 61)]
     [InlineData(true, 16)]
@@ -179,8 +193,8 @@ public sealed class CommandExecutorTests
     private Task<int> AskAsync(Order command) => _executor.ExecuteAsync(
         Access("tester", Role.Operator) with { ApprovedCommands = new HashSet<string> { "order" } }, command, (_, _) => Task.FromResult(++_calls), Ct);
 
-    private Task<ApprovalView> DecideAsync(string actor, bool approved, Role role = Role.Operator, string? repository = null) => new Approvals(_executor, _approvals, _time).DecideAsync(
-        Access(actor, role, repository), new DecideApproval(Guid.NewGuid().ToString(), WorkspaceId.Parse("shop"), _approvals.Items[0].Id, approved), Ct);
+    private Task<ApprovalView> DecideAsync(string actor, bool approved, Role role = Role.Operator, string? repository = null, string? reason = null) => new Approvals(_executor, _approvals, _time).DecideAsync(
+        Access(actor, role, repository), new DecideApproval(Guid.NewGuid().ToString(), WorkspaceId.Parse("shop"), _approvals.Items[0].Id, approved, reason), Ct);
 
     private sealed record Order(string IdempotencyKey, string Title) : IApprovable
     {

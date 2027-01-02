@@ -3,7 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
+using Levante.AuditMesh.Domain.Repairs;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Persistence.Postgres;
 using Levante.AuditMesh.Tests.Integration.Persistence;
@@ -99,6 +101,59 @@ public sealed class OverviewTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Matches("^[0-9a-f]{40}$", state["orders-api"].Last!.Commit!.Value.Value);
         var after = await GetAsync<OverviewView>(client, $"{Workspace}/overview");
         Assert.Equal((1, complete), (after.Repositories.Incomplete, after.LastComplete!.Id.ToString()));
+    }
+
+    [Fact]
+    public async Task Should_Count_What_Waits_For_A_Person_When_A_Repair_Can_Be_Allowed_Or_A_Decision_Ends()
+    {
+        await _host.RunAsync(Ct);
+        using var client = _host.Client("viewer");
+        var findings = (await GetAsync<Page<FindingView>>(client, AuditHost.Findings)).Items;
+        var run = (await GetAsync<Page<RunView>>(client, AuditHost.Runs)).Items[0].Id;
+        var now = DateTimeOffset.UtcNow;
+        await using (var scope = _host.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+
+            // Two of one finding count once. The others cannot be allowed.
+            Add(findings[0], static patch => patch);
+            Add(findings[0], static patch => patch);
+            Add(findings[1], static patch => patch with { Check = PatchCheck.NotTested });
+            Add(findings[1], static patch => patch with { Destination = null });
+            Add(findings[1], patch => patch with { ExpiresAt = now.AddMinutes(-1) });
+            Add(findings[1], static patch => patch with { Status = PatchStatus.Published });
+            await database.SaveChangesAsync(Ct);
+            await EndAsync(findings[0].Id, now.AddDays(6));
+            await EndAsync(findings[1].Id, now.AddDays(8));
+
+            void Add(FindingView finding, Func<Patch, Patch> change) => database.Add(change(new Patch
+            {
+                Id = Guid.CreateVersion7(),
+                Workspace = WorkspaceId.Parse("shop"),
+                FindingId = finding.Id,
+                FindingVersion = finding.Version,
+                Repository = finding.Repositories[0],
+                Commit = CommitSha.Parse(new string('a', 40)),
+                RunId = run,
+                Status = PatchStatus.Proposed,
+                Check = PatchCheck.Repaired,
+                Destination = "synthetic",
+                RequestedBy = "operator",
+                CreatedAt = now,
+                ExpiresAt = now.AddDays(1),
+                AvailableAt = now,
+            }));
+
+            Task EndAsync(Guid id, DateTimeOffset end) => database.Findings.Where(row => row.Id == id).ExecuteUpdateAsync(
+                row => row.SetProperty(static item => item.Status, FindingStatus.AcceptedRisk).SetProperty(static item => item.ExpiresAt, end), Ct);
+        }
+
+        var overview = await GetAsync<OverviewView>(client, $"{Workspace}/overview");
+
+        Assert.Equal((1, 1), (overview.RepairsWaiting, overview.DecisionsEnding));
+        Assert.Equal(1, await CountAsync(client, $"{AuditHost.Findings}?repairWaiting=true"));
+        var before = Uri.EscapeDataString(overview.EndingBefore!.Value.ToString("O", CultureInfo.InvariantCulture));
+        Assert.Equal(findings[0].Id, Assert.Single((await GetAsync<Page<FindingView>>(client, $"{AuditHost.Findings}?endsBefore={before}")).Items).Id);
     }
 
     [Theory]

@@ -10,12 +10,13 @@ import { Section } from '@/components/design/Section';
 import { useCaller } from '@/components/shell/CallerContext';
 import { agentHealth } from '@/lib/agents';
 import { useGetSystemState, useGetWorkspace, useListApprovals, useListProviders, useListPublications } from '@/lib/generated/api';
+import type { OverviewView } from '@/lib/generated/model';
 import { canAdminister, canManageRuns, canTriage } from '@/lib/rights';
 
 const often = { refetchInterval: 30_000, retry: false } as const;
 
 /** What a person has to do now, each with the page where it is done. When there is nothing, it says so. */
-export function Attention({ workspace, blocked }: Readonly<{ workspace: string; blocked: number }>) {
+export function Attention({ workspace, overview }: Readonly<{ workspace: string; overview: OverviewView }>) {
   const { t } = useTranslation();
   const { role } = useCaller();
   const home = `/w/${workspace}`;
@@ -29,10 +30,17 @@ export function Attention({ workspace, blocked }: Readonly<{ workspace: string; 
   const used = new Set(settings.data?.agents.map((item) => item.provider));
   const waiting = requests.data?.items.filter((item) => item.canDecide).length ?? 0;
   const plans = publications.data?.items.filter((item) => item.state === 'planned' && item.issues > 0).length ?? 0;
+  const blocked = overview.runs.find((item) => item.status === 'blocked')?.count ?? 0;
+  const repairs = canAdminister(role) ? (overview.repairsWaiting ?? 0) : 0;
+  const ending = canTriage(role) ? (overview.decisionsEnding ?? 0) : 0;
+  const incomplete = canManageRuns(role) ? overview.repositories.incomplete : 0;
   const items = [
     ...(blocked > 0 ? [[t('attention.blocked', { count: blocked }), `${home}/runs?status=blocked`] as const] : []),
     ...(waiting > 0 ? [[t('attention.approvals', { count: waiting }), `${home}/approvals`] as const] : []),
     ...(plans > 0 ? [[t('attention.plans', { count: plans }), `${home}/publications`] as const] : []),
+    ...(repairs > 0 ? [[t('attention.repairs', { count: repairs }), `${home}/findings?status=all&repairWaiting=true`] as const] : []),
+    ...(ending > 0 && overview.endingBefore ? [[t('attention.ending', { count: ending }), `${home}/findings?status=all&endsBefore=${encodeURIComponent(overview.endingBefore)}`] as const] : []),
+    ...(incomplete > 0 ? [[t('attention.incomplete', { count: incomplete }), `${home}/repositories`] as const] : []),
     ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready' && (agentHealth(item) !== 'off' || item.id === settings.data?.provider)).map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
     // The first two lines say these with their numbers.
     ...(state.data?.alerts ?? []).filter((item) => item !== 'runsBlocked' && item !== 'agentPaused').map((item) => [t(`state.alert.${item}`), `${home}/system?tab=state`] as const),

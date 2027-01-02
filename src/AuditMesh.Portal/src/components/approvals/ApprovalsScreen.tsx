@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import NextLink from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -14,6 +15,7 @@ import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { ReasonDialog } from '@/components/design/ReasonDialog';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useResult } from '@/components/design/useResult';
@@ -34,9 +36,10 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
   const all = params.get('show') === 'all';
   const requests = useListApprovals(workspace, { waiting: !all, cursor: params.get('cursor') ?? undefined, limit: 50 }, { query: { refetchInterval: interval } });
   const { result: outcome, tell } = useResult();
+  const [refusing, setRefusing] = useState<ApprovalView | null>(null);
   const decide = useMutation({
-    mutationFn: ({ id, approved }: { id: string; approved: boolean }) => decideApproval(workspace, id, { approved }, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
-    onSuccess: (_, { approved }) => tell(t(approved ? 'approvals.approvedNow' : 'approvals.refusedNow')),
+    mutationFn: (id: string) => decideApproval(workspace, id, { approved: true }, { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
+    onSuccess: () => tell(t('approvals.approvedNow')),
     onError: () => tell(null),
     onSettled: () => client.invalidateQueries(),
   });
@@ -60,9 +63,9 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
       {[true, false].map((approved) => (
         <Button
           key={String(approved)} size="small" variant={approved ? 'outlined' : 'text'} color={approved ? 'primary' : 'inherit'}
-          disabled={decide.isPending} loading={decide.isPending && decide.variables.id === item.id && decide.variables.approved === approved}
+          disabled={decide.isPending} loading={approved && decide.isPending && decide.variables === item.id}
           aria-label={t(approved ? 'approvals.approveOf' : 'approvals.refuseOf', { what: what(item), requester: item.requester, number: numberOf(item) })}
-          onClick={() => decide.mutate({ id: item.id, approved })}
+          onClick={() => (approved ? decide.mutate(item.id) : setRefusing(item))}
         >
           {t(approved ? 'approvals.approve' : 'approvals.refuse')}
         </Button>
@@ -112,7 +115,12 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
                   { title: t('approvals.at'), cell: (item) => <Time value={item.requestedAt} /> },
                   { title: t('approvals.until'), cell: (item) => (item.status === 'waiting' || item.status === 'approved' ? <Time value={item.expiresAt} /> : null) },
                   { title: t('approvals.state'), cell: (item) => <Stack spacing={1} sx={{ alignItems: 'start' }}><StatusChip kind="request" value={item.status} />{result(item)}</Stack> },
-                  { title: t('approvals.decision'), cell: (item) => (item.canDecide ? actions(item) : (item.decidedBy ?? (item.status === 'waiting' ? t('approvals.notYours') : null))) },
+                  { title: t('approvals.decision'), cell: (item) => (item.canDecide ? actions(item) : item.decidedBy ? (
+                    <Stack spacing={1} sx={{ maxWidth: 320, overflowWrap: 'anywhere' }}>
+                      <span>{item.decidedBy}</span>
+                      {item.reason ? <span>{t('approvals.because', { reason: item.reason })}</span> : null}
+                    </Stack>
+                  ) : item.status === 'waiting' ? t('approvals.notYours') : null) },
                 ]}
               />
             )}
@@ -120,6 +128,13 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
           </>
         )}
       </QueryState>
+      {refusing ? (
+        <ReasonDialog
+          optional title={t('approvals.refuseTitle')} text={t('approvals.refuseText', { what: what(refusing), requester: refusing.requester, number: numberOf(refusing) })} help={t('approvals.reasonHelp')} confirm={t('approvals.confirmRefuse')}
+          act={(reason, key) => decideApproval(workspace, refusing.id, { approved: false, reason: reason || null }, { headers: { 'Idempotency-Key': key } })}
+          onDone={() => tell(t('approvals.refusedNow'))} onClose={() => setRefusing(null)}
+        />
+      ) : null}
     </Stack>
   );
 }

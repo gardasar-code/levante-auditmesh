@@ -75,6 +75,9 @@ internal sealed record DecideApprovalRequest
 {
     /// <summary>False refuses the request for good.</summary>
     public required bool Approved { get; init; }
+
+    /// <summary>Why it is refused, for the program and the next reader. Not with an approval.</summary>
+    public string? Reason { get; init; }
 }
 
 internal sealed record ApprovePublicationRequest

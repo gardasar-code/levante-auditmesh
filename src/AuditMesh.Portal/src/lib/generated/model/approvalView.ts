@@ -40,4 +40,9 @@ export interface ApprovalView {
      * @nullable
      */
   reference?: string | null;
+  /**
+     * Why it was refused, in the words of the person. Null: nothing was said.
+     * @nullable
+     */
+  reason?: string | null;
 }

@@ -5,6 +5,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { PatchesSection } from '@/components/findings/PatchesSection';
+import { Diff } from '@/components/design/Diff';
+import { readDiff } from '@/lib/diff';
 import type { FindingPatches, PatchView } from '@/lib/generated/model';
 
 import * as data from './data';
@@ -119,4 +121,26 @@ test('a blocked change says why and can be tried again', async () => {
   expect(await screen.findByText('У учётной записи нет на это права (403).')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Попробовать снова' }));
   await waitFor(() => expect(calls.some((call) => call.path.endsWith('/p1/retry'))).toBe(true));
+});
+
+test.each([
+  [{ check: 'notTested' }, /no test has shown the problem/],
+  [{ check: 'stillFails' }, /the test does not show that the problem is repaired/],
+  [{ destination: null }, /the settings name no place for it/],
+  [{}, /its time is over/],
+] as const)('a change that nobody can allow says why: %o', async (changes, text) => {
+  stubApi({ [list]: patches([patch({ canBeApproved: false, ...changes })]) });
+  show(section);
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Show the change' })).toBeInTheDocument();
+});
+
+test('added and removed lines differ by more than the colour, whatever they begin with', () => {
+  const text = '--- a/q.sql\n+++ b/q.sql\n@@ -1,3 +1,3 @@\n select 1\n--- old comment\n+++ new\n \n\\ No newline at end of file\n--- a/b.sql\n+++ b/b.sql\n@@ -1 +1 @@\n-x\n+y\n';
+  expect(readDiff(text).map((line) => line.kind)).toEqual(['head', 'head', 'head', 'same', 'removed', 'added', 'same', 'head', 'head', 'head', 'head', 'removed', 'added']);
+  show(<Diff label="Changed lines" text={text} />);
+  const region = screen.getByRole('region', { name: 'Changed lines' });
+  expect(region.textContent).toBe(text);
+  expect([...region.querySelectorAll('ins')].map((line) => line.textContent)).toEqual(['+++ new\n', '+y\n']);
+  expect([...region.querySelectorAll('del')].map((line) => line.textContent)).toEqual(['--- old comment\n', '-x\n']);
 });

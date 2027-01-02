@@ -3,7 +3,8 @@
 # MCP server
 
 An MCP client such as an editor or an agent can read the results of audits at `/mcp` (Streamable HTTP, without sessions), and change
-something if you [allow it](#tools-that-change-something). It sees the same objects with the same rights as in [REST](api.md): both use one set of queries.
+something if you [allow it](#tools-that-change-something). It has the same rights as in [REST](api.md), because both
+use one set of queries, but [fewer objects](#what-it-leaves-out).
 
 ## Connect
 
@@ -63,6 +64,12 @@ for the client. They only name what to read. They give no rights and start nothi
 
 A client that completes arguments is offered the ids of workspaces, repositories, runs and findings that its token can see.
 
+## What it leaves out
+
+Only REST and the portal have: steps and attempts of an audit, calls and tokens, questions and answers of agents, questions to external sources, uploaded
+results of tools, trends, issues and their plans, [repairs](repairs.md), messages, the state of the system and the audit trail. Continuing and finishing
+a stuck audit are for a person too. So is the decision about an approval, on purpose.
+
 ## Tools that change something
 
 | Tool | What it does | Role |
@@ -92,7 +99,7 @@ Name a tool in `ApprovalTools` too, and every call of it waits for a person:
 ```
 
 1. The client calls the tool and is told that nothing was done yet.
-2. A person opens **Approvals** in the portal, reads the request and approves or refuses it. They need the role of the tool, the whole
+2. A person opens **Approvals** in the portal, reads the request and approves or refuses it. A refusal can have a reason, and the client is told it. They need the role of the tool, the whole
    workspace and another token than the client.
 3. The client repeats the same call with the same `idempotencyKey`, and it happens once.
 

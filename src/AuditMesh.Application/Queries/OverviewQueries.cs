@@ -12,6 +12,7 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
 {
     public const int DefaultDays = 30;
     public const int MaxDays = 365;
+    private static readonly TimeSpan Soon = TimeSpan.FromDays(7);
 
     public async Task<OverviewView> GetAsync(AccessContext access, WorkspaceId workspace, int? days, CancellationToken ct)
     {
@@ -22,7 +23,8 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
 
         var repositories = await ListRepositoriesAsync(access, workspace, ct);
         var visible = access.VisibleRepositories(workspace);
-        var since = time.GetUtcNow().AddDays(-(days ?? DefaultDays));
+        var now = time.GetUtcNow();
+        var since = now.AddDays(-(days ?? DefaultDays));
         var last = repositories.Select(static item => item.Last?.Units).OfType<UnitCounts>().ToList();
         return new OverviewView
         {
@@ -30,6 +32,9 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
             Runs = await reader.CountRunsAsync(workspace, visible, since, ct),
             Findings = await reader.CountFindingsAsync(workspace, visible, ct),
             Undecided = await reader.CountFindingsAsync(workspace, visible, new FindingFilter([FindingStatus.Open, FindingStatus.Regressed], Decided: false), ct),
+            RepairsWaiting = await reader.CountFindingsAsync(workspace, visible, new FindingFilter(RepairWaitingAt: now), ct),
+            EndingBefore = now + Soon,
+            DecisionsEnding = await reader.CountFindingsAsync(workspace, visible, new FindingFilter(EndsBefore: now + Soon), ct),
             Changes = new FindingChanges(
                 await reader.CountFindingsAsync(workspace, visible, new FindingFilter(NewSince: since), ct),
                 await reader.CountFindingsAsync(workspace, visible, new FindingFilter([FindingStatus.Resolved], ChangedSince: since), ct),
