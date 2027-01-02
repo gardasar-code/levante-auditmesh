@@ -80,7 +80,7 @@ public sealed partial class InventoryReader(ISourceStore sources, IYamlDocuments
             tests += file.Language is null && entry.Kind == SourceEntryKind.File && FileClassifier.IsTest(entry.Path) ? 1 : 0;
             if (file.Language is not null && ++candidates > limits.MaxFiles)
             {
-                file = new FileClass(null, GapKind.Deferred, $"More than {limits.MaxFiles} source files.");
+                file = new FileClass(null, GapKind.Deferred, $"More than {limits.MaxFiles} source files (limits.maxFiles).");
             }
 
             if (file.Language is not null)

@@ -96,7 +96,7 @@ public static class AuditPlanner
                     .Select(item => !item.Fresh && incremental.Where(repository => item.Unit.Covers(repository.Key)).All(static repository => repository.Value)
                         ? item.Unit with { Status = UnitStatus.Reused, Reason = "The same content was checked by an earlier run." }
                         : ++place > limits.MaxUnits
-                            ? item.Unit with { Status = UnitStatus.Deferred, Reason = $"The limit of {limits.MaxUnits} units is reached." }
+                            ? item.Unit with { Status = UnitStatus.Deferred, Reason = $"The limit of {limits.MaxUnits} units (limits.maxUnits) is reached. The next audit begins with what was never checked." }
                             : item.Unit),
             ],
             // Several links can leave files of the same repository out.

@@ -122,7 +122,7 @@ public sealed class BudgetTests(PostgresFixture postgres)
         Assert.Equal(2, units.Count(static item => item.Status == UnitStatus.Checked));
         var left = units.Where(static item => item.Status == UnitStatus.Deferred).ToList();
         Assert.NotEmpty(left);
-        Assert.All(left, static item => Assert.Equal("The budget of the run is used up.", item.Reason));
+        Assert.All(left, static item => Assert.Equal("The budget of the run (limits.maxCalls, limits.maxTokens) is used up.", item.Reason));
 
         var next = await pipeline.RunAsync(Ct);
         var done = await pipeline.QueryAsync(database => database.Units.Where(row => row.RunId == next.Id && row.Status == UnitStatus.Checked), Ct);

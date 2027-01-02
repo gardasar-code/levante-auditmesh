@@ -140,7 +140,7 @@ public static class AgentBudget
         var share = stage == RunStage.Analyze ? AnalysisShare : 1;
         if (ledger.RunCalls + 1 > run.MaxCalls * share || ledger.RunTokens + estimate > run.MaxTokens * share)
         {
-            return new AgentAdmission(new TaskOutcome.Failed("The budget of the run is used up.", OverBudget: true));
+            return new AgentAdmission(new TaskOutcome.Failed("The budget of the run (limits.maxCalls, limits.maxTokens) is used up.", OverBudget: true));
         }
 
         if (estimate > account.MaxTokensPerDay)

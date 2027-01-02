@@ -101,7 +101,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.NotEmpty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={complete}")).Items);
         var open = Assert.Single((await GetAsync<CoverageView>(client, $"{Runs}/{partial}/coverage")).Open);
-        Assert.Equal((UnitStatus.Deferred, "The limit of 2 units is reached."), (open.Status, open.Reason));
+        Assert.Equal((UnitStatus.Deferred, "The limit of 2 units (limits.maxUnits) is reached. The next audit begins with what was never checked."), (open.Status, open.Reason));
         Assert.Equal((await GetAsync<Page<UnitView>>(client, $"{Runs}/{partial}/units?status=deferred&limit=1")).Items[0].Key, open.Example);
         Assert.Empty((await GetAsync<Page<FindingView>>(client, $"{Findings}?run={Guid.NewGuid()}")).Items);
     }
