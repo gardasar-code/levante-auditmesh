@@ -21,11 +21,11 @@ public sealed record RunFilter(RunStatus? Status = null, RepositoryId? Repositor
 /// <param name="Run">Confirmed by this run.</param>
 /// <param name="Decided">Whether the current state is the word of a person.</param>
 /// <param name="EndsBefore">An accepted risk or a suppression ends before then.</param>
-/// <param name="RepairWaitingAt">A repair could be allowed at this moment.</param>
+/// <param name="Ids">Only these.</param>
 public sealed record FindingFilter(
     IReadOnlyList<FindingStatus>? Statuses = null, IReadOnlyList<Severity>? Severities = null, RepositoryId? Repository = null, string? Rule = null,
     string? Text = null, FindingSort Sort = FindingSort.Newest, DateTimeOffset? NewSince = null, DateTimeOffset? ChangedSince = null, Guid? Run = null, bool? Decided = null,
-    DateTimeOffset? EndsBefore = null, DateTimeOffset? RepairWaitingAt = null)
+    DateTimeOffset? EndsBefore = null, IReadOnlyCollection<Guid>? Ids = null)
 {
     public const int MaxText = 100;
 }

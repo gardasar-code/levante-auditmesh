@@ -160,7 +160,10 @@ export const en = {
     needsAdmin: 'An administrator has to read this change and allow it.', cannot: {
       notTested: 'This change cannot be allowed: no test has shown the problem, so nothing proves that it is repaired. Read it, and apply the downloaded change yourself if it is right.',
       notProved: 'This change cannot be allowed: the test does not show that the problem is repaired. Ask for another repair, or use this one as a draft.',
-      nowhere: 'This change cannot be published from here: the settings name no place for it. Download it, or have a place added to the settings and ask again.',
+      noPlace: 'This change cannot be published from here: the settings name no place for it. Download it, or have a place added to the settings and ask again.',
+      otherPlace: 'This change can no longer be allowed: the settings name another place for it now, or none. Ask for another repair.',
+      findingChanged: 'This change can no longer be allowed: the finding has changed since it was written, for example by a decision. Ask for another repair.',
+      anotherPublished: 'This change cannot be allowed now: another repair of this finding is published or being published. Withdraw that one first.',
       expired: 'This change can no longer be allowed: its time is over. Ask for another repair.',
     }, show: 'Show the change', review: 'Read and decide…', retry: 'Try again', withdraw: 'Withdraw…', close: 'Close',
     changeTitle: 'The change', agentSays: 'What the agent says about it. Nobody has checked these words:', diff: 'Changed lines', approveText: 'This change becomes a new branch in {{destination}}. The project can start its own builds with this code.', approve: 'Allow and publish',

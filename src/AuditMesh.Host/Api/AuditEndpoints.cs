@@ -5,6 +5,7 @@ using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
@@ -186,20 +187,20 @@ internal static class AuditEndpoints
 
     private static void MapFindings(RouteGroupBuilder findings)
     {
-        findings.MapGet("/", static (
+        findings.MapGet("/", static async (
                 WorkspaceId workspace, Choice<FindingStatus>[]? status, Choice<Severity>[]? severity, RepositoryId? repository, string? rule,
                 [Description("A part of the title or the rule.")] string? text, [Description("newest by default.")] Choice<FindingSort>? sort,
                 [Description("Seen for the first time then or later.")] DateTimeOffset? newSince, [Description("In its current state since then or later.")] DateTimeOffset? changedSince,
                 [Description("Confirmed by this run.")] Guid? run, [Description("Whether the current state is the word of a person. false: what nobody has decided about yet.")] bool? decided,
                 [Description("An accepted risk or a suppression that ends before then.")] DateTimeOffset? endsBefore, [Description("true: only those with a repair that an administrator can allow now.")] bool? repairWaiting,
-                [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, TimeProvider time, CancellationToken ct) =>
-                queries.ListFindingsAsync(
+                [Description(CursorText)] string? cursor, [Description(LimitText)] int? limit, AccessContext access, AuditQueries queries, Patches patches, CancellationToken ct) =>
+                await queries.ListFindingsAsync(
                     access,
                     workspace,
                     new FindingFilter(
                         status?.Select(static item => item.Value).ToList(), severity?.Select(static item => item.Value).ToList(), repository, rule, text,
                         sort?.Value ?? FindingSort.Newest, newSince?.ToUniversalTime(), changedSince?.ToUniversalTime(), run, decided, endsBefore?.ToUniversalTime(),
-                        repairWaiting == true ? time.GetUtcNow() : null),
+                        repairWaiting == true ? await patches.ListWaitingAsync(access, workspace, ct) : null),
                     PageRequest.Create(cursor, limit), ct))
             .WithName("listFindings");
         findings.MapGet("/{id:guid}", static (WorkspaceId workspace, Guid id, AccessContext access, AuditQueries queries, CancellationToken ct) => queries.GetFindingAsync(access, workspace, id, ct))

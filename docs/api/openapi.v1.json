@@ -9885,6 +9885,18 @@
         },
         "additionalProperties": false
       },
+      "PatchObstacle": {
+        "enum": [
+          "notTested",
+          "notProved",
+          "noPlace",
+          "otherPlace",
+          "findingChanged",
+          "anotherPublished",
+          "expired",
+          null
+        ]
+      },
       "PatchStatus": {
         "enum": [
           "requested",
@@ -10016,7 +10028,18 @@
           },
           "canBeApproved": {
             "type": "boolean",
-            "description": "The test shows the repair, the settings have a place for it, and its time is not over."
+            "description": "It is proposed, and nothing stands in the way of an approval."
+          },
+          "obstacle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only of a proposed one that cannot be approved.",
+                "$ref": "#/components/schemas/PatchObstacle"
+              }
+            ]
           }
         },
         "additionalProperties": false

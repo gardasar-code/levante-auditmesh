@@ -124,12 +124,15 @@ test('a blocked change says why and can be tried again', async () => {
 });
 
 test.each([
-  [{ check: 'notTested' }, /no test has shown the problem/],
-  [{ check: 'stillFails' }, /the test does not show that the problem is repaired/],
-  [{ destination: null }, /the settings name no place for it/],
-  [{}, /its time is over/],
-] as const)('a change that nobody can allow says why: %o', async (changes, text) => {
-  stubApi({ [list]: patches([patch({ canBeApproved: false, ...changes })]) });
+  ['notTested', /no test has shown the problem/],
+  ['notProved', /the test does not show that the problem is repaired/],
+  ['noPlace', /the settings name no place for it/],
+  ['otherPlace', /another place for it now/],
+  ['findingChanged', /the finding has changed/],
+  ['anotherPublished', /another repair of this finding is published/],
+  ['expired', /its time is over/],
+] as const)('a change that nobody can allow says why: %s', async (obstacle, text) => {
+  stubApi({ [list]: patches([patch({ canBeApproved: false, obstacle })]) });
   show(section);
   expect(await screen.findByText(text)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Show the change' })).toBeInTheDocument();

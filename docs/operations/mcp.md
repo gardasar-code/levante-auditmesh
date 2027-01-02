@@ -68,7 +68,8 @@ A client that completes arguments is offered the ids of workspaces, repositories
 
 Only REST and the portal have: steps and attempts of an audit, calls and tokens, questions and answers of agents, questions to external sources, uploaded
 results of tools, trends, issues and their plans, [repairs](repairs.md), messages, the state of the system and the audit trail. Continuing and finishing
-a stuck audit are for a person too. So is the decision about an approval, on purpose.
+a stuck audit are for a person too. So is the decision about an approval, on purpose. `list_findings`
+has no filter for repairs that wait.
 
 ## Tools that change something
 

@@ -141,6 +141,7 @@ export * from './pageOfTrailEntry';
 export * from './pageOfUnitView';
 export * from './patchCheck';
 export * from './patchDetails';
+export * from './patchObstacle';
 export * from './patchStatus';
 export * from './patchView';
 export * from './pauseScheduleRequest';

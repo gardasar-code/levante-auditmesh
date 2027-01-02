@@ -405,6 +405,41 @@ public sealed class RepairTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(_server.Writes);
     }
 
+    [Theory]
+    [InlineData(PatchObstacle.FindingChanged, "finding has changed")]
+    [InlineData(PatchObstacle.OtherPlace, "settings do not allow")]
+    [InlineData(PatchObstacle.AnotherPublished, "published already")]
+    [InlineData(PatchObstacle.Expired, "Ask for another one")]
+    public async Task Should_Not_Offer_The_Patch_When_The_Approval_Would_Be_Refused(PatchObstacle obstacle, string message)
+    {
+        await StartAsync(PublishKind.GitHub);
+        var patch = await ProposeAsync();
+        Assert.Equal([_finding.Id], await WaitingAsync());
+
+        switch (obstacle)
+        {
+            case PatchObstacle.FindingChanged:
+                await ChangeFindingAsync();
+                break;
+            case PatchObstacle.OtherPlace:
+                await ApplyAsync(static repair => repair with { Publish = repair.Publish! with { Project = "example/other" } });
+                break;
+            case PatchObstacle.AnotherPublished:
+                await ApproveAsync(await ProposeAsync());
+                break;
+            default:
+                _pipeline.Time.Advance(TimeSpan.FromDays(7));
+                break;
+        }
+
+        var view = (await ListAsync()).Items.Single(item => item.Id == patch.Id);
+        Assert.Equal((false, obstacle), (view.CanBeApproved, view.Obstacle));
+        Assert.Empty(await WaitingAsync());
+        Assert.Contains(message, (await Assert.ThrowsAsync<InvalidCommandException>(() => ApproveAsync(patch))).Message, StringComparison.Ordinal);
+
+        Task<IReadOnlyList<Guid>> WaitingAsync() => AskAsync(static (patches, ct) => patches.ListWaitingAsync(Viewer, TestData.Shop, ct));
+    }
+
     [Fact]
     public async Task Should_Allow_Nothing_When_The_Settings_Do_Not_Mention_Repairs()
     {

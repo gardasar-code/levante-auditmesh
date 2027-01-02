@@ -95,6 +95,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Small remarks:** the dialogs explain the modes of an audit, a stopped audit names who stopped it, and the list of findings names the file and the line (#155).
 - **Questions and answers of agents:** an installation can keep them for 1 to 30 days for its administrators, without values that look like credentials. Off by default (#156).
 - **Nothing is overlooked:** the overview also names repairs that wait, decisions that end soon and incomplete audits, a repair that cannot be allowed says why, its changed lines look different, and a refused request of a program can have a reason (#158).
+- **Only what can be done:** a repair waits only while it can really be allowed, and otherwise the page names what is in the way; the overview shows stuck audits and agents only to those who can act, and MCP lists decisions that end soon (#161).
 
 ### Security
 
