@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -17,7 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Section } from '@/components/design/Section';
 import { triageFinding } from '@/lib/generated/api';
-import type { FindingView } from '@/lib/generated/model';
+import type { FindingEventView, FindingView } from '@/lib/generated/model';
+import { ApiError } from '@/lib/request';
 
 const decisions = ['acceptedRisk', 'falsePositive', 'suppressed', 'open'] as const;
 type Decision = (typeof decisions)[number];
@@ -27,13 +29,21 @@ const hasEnd = (decision: Decision | null) => decision === 'acceptedRisk' || dec
 /** The end of the chosen day where the person is. */
 const endOfDay = (day: string) => new Date(`${day}T23:59:59`).toISOString();
 
-export function TriageForm({ workspace, finding }: Readonly<{ workspace: string; finding: FindingView }>) {
+/** @param last The newest entry of the history: who changed the finding while this form was being filled in. */
+export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: string; finding: FindingView; last: FindingEventView | undefined }>) {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const [decision, setDecision] = useState<Decision | null>(null);
+  const [seen, setSeen] = useState(finding.version);
+  const [chosen, setChosen] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
   const [until, setUntil] = useState('');
+  const [refusedDay, setRefusedDay] = useState('');
   const [checked, setChecked] = useState(false);
+  // A risk that is accepted already can get another end or reason.
+  const offered = decisions.filter((item) => item !== finding.status || hasEnd(item));
+  const decision = chosen && offered.includes(chosen) ? chosen : null;
+  const overtaken = finding.version !== seen && (chosen !== null || reason !== '');
+  const past = hasEnd(decision) && until !== '' && until === refusedDay;
   const save = useMutation({
     mutationFn: (status: Decision) =>
       triageFinding(
@@ -42,9 +52,18 @@ export function TriageForm({ workspace, finding }: Readonly<{ workspace: string;
         { status, reason: reason.trim(), expectedVersion: finding.version, expiresAt: hasEnd(status) && until ? endOfDay(until) : null },
         { headers: { 'Idempotency-Key': crypto.randomUUID() } },
       ),
-    // After a conflict the new state is shown too. The form starts again with it.
+    onSuccess: ({ version }) => {
+      setSeen(version);
+      setChosen(null);
+      setReason('');
+      setUntil('');
+      setChecked(false);
+    },
+    // After a conflict the new state is shown too, next to what was written.
     onSettled: () => client.invalidateQueries(),
   });
+
+  const conflict = save.error instanceof ApiError && (save.error.status === 409 || save.error.status === 412);
 
   return (
     <Section title={t('triage.title')}>
@@ -57,19 +76,27 @@ export function TriageForm({ workspace, finding }: Readonly<{ workspace: string;
         onSubmit={(event) => {
           event.preventDefault();
           setChecked(true);
-          if (!decision || !reason.trim()) {
-            event.currentTarget.querySelector<HTMLElement>(decision ? 'textarea' : 'input[type=radio]')?.focus();
+          const over = hasEnd(decision) && until !== '' && Date.parse(endOfDay(until)) <= Date.now();
+          setRefusedDay(over ? until : '');
+          if (!decision || !reason.trim() || over) {
+            event.currentTarget.querySelector<HTMLElement>(!decision ? 'input[type=radio]' : !reason.trim() ? 'textarea' : 'input[type=date]')?.focus();
           } else if (!save.isPending) {
             save.mutate(decision);
           }
         }}
       >
-        {save.error ? <ErrorMessage error={save.error} /> : null}
+        {overtaken ? (
+          <Alert severity="warning">
+            {t('triage.overtaken', { actor: last?.actor, status: t(`status.finding.${finding.status}`) })}
+            {last?.reason ? ` ${t('triage.overtakenReason', { reason: last.reason })}` : null} {t('triage.overtakenNext')}
+          </Alert>
+        ) : null}
+        {save.error && !(conflict && overtaken) ? <ErrorMessage error={save.error} /> : null}
         <FormControl error={checked && !decision} disabled={save.isPending}>
           <FormLabel id="decision">{t('triage.status')}</FormLabel>
-          <RadioGroup aria-labelledby="decision" aria-describedby={checked && !decision ? 'decision-error' : undefined} value={decision} onChange={(event) => setDecision(event.target.value as Decision)}>
-            {decisions.filter((item) => item !== finding.status).map((item) => (
-              <FormControlLabel key={item} value={item} control={<Radio />} label={t(`triage.options.${item}`)} />
+          <RadioGroup aria-labelledby="decision" aria-describedby={checked && !decision ? 'decision-error' : undefined} value={decision} onChange={(event) => setChosen(event.target.value as Decision)}>
+            {offered.map((item) => (
+              <FormControlLabel key={item} value={item} control={<Radio />} label={t(item === finding.status ? 'triage.again' : `triage.options.${item}`)} />
             ))}
           </RadioGroup>
           {checked && !decision ? <FormHelperText id="decision-error">{t('triage.choose')}</FormHelperText> : null}
@@ -90,7 +117,8 @@ export function TriageForm({ workspace, finding }: Readonly<{ workspace: string;
           <TextField
             type="date"
             label={t('triage.until')}
-            helperText={t('triage.untilHelp')}
+            error={past}
+            helperText={t(past ? 'triage.untilPast' : 'triage.untilHelp')}
             value={until}
             onChange={(event) => setUntil(event.target.value)}
             disabled={save.isPending}

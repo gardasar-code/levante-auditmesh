@@ -93,7 +93,7 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
                   { title: t('approvals.at'), cell: (item) => <Time value={item.requestedAt} /> },
                   { title: t('approvals.until'), cell: (item) => (item.status === 'waiting' || item.status === 'approved' ? <Time value={item.expiresAt} /> : null) },
                   { title: t('approvals.state'), cell: (item) => <StatusChip kind="request" value={item.status} /> },
-                  { title: t('approvals.decision'), cell: (item) => (item.canDecide ? actions(item) : (item.decidedBy ?? null)) },
+                  { title: t('approvals.decision'), cell: (item) => (item.canDecide ? actions(item) : (item.decidedBy ?? (item.status === 'waiting' ? t('approvals.notYours') : null))) },
                 ]}
               />
             )}

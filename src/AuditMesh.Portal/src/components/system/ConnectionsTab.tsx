@@ -4,6 +4,10 @@ import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -51,9 +55,13 @@ function Connection({ workspace, connection }: Readonly<{ workspace: string; con
   const client = useQueryClient();
   const { id, calls, suspended } = connection;
   const options = () => ({ headers: { 'Idempotency-Key': crypto.randomUUID() } });
+  const [asking, setAsking] = useState(false);
   const suspend = useMutation({
     mutationFn: () => suspendConnection(workspace, id, { suspended: !suspended, expectedVersion: connection.version }, options()),
-    onSettled: () => client.invalidateQueries(),
+    onSettled: async () => {
+      setAsking(false);
+      await client.invalidateQueries();
+    },
   });
   const probe = useMutation({ mutationFn: () => probeConnection(workspace, id, options()) });
   const error = suspend.error ?? probe.error;
@@ -79,13 +87,23 @@ function Connection({ workspace, connection }: Readonly<{ workspace: string; con
       />
       {error ? <ErrorMessage error={error} /> : null}
       <Stack direction="row" spacing={2}>
-        <Button variant="outlined" color={suspended ? 'primary' : 'error'} loading={suspend.isPending} onClick={() => suspend.mutate()} aria-label={t(suspended ? 'connections.resumeOf' : 'connections.suspendOf', { id })}>
+        <Button variant="outlined" color={suspended ? 'primary' : 'error'} loading={suspend.isPending} onClick={() => (suspended ? suspend.mutate() : setAsking(true))} aria-label={t(suspended ? 'connections.resumeOf' : 'connections.suspendOf', { id })}>
           {t(suspended ? 'connections.resume' : 'connections.suspend')}
         </Button>
         <Button variant="outlined" loading={probe.isPending} onClick={() => probe.mutate()} aria-label={t('connections.probeOf', { id })}>
           {t('connections.probe')}
         </Button>
       </Stack>
+      <Dialog open={asking} onClose={() => setAsking(false)} aria-labelledby={`suspend-${id}`}>
+        <DialogTitle id={`suspend-${id}`}>{t('connections.suspendTitle', { id })}</DialogTitle>
+        <DialogContent>{t('connections.suspendText')}</DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
+          <Button color="error" loading={suspend.isPending} onClick={() => suspend.mutate()}>
+            {t('connections.suspend')}
+          </Button>
+        </DialogActions>
+      </Dialog>
       {probe.data ? <Offer id={id} probe={probe.data} /> : null}
     </Section>
   );

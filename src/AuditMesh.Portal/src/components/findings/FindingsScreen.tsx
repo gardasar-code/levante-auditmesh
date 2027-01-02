@@ -125,7 +125,12 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   },
                   { title: t('findings.severity'), cell: (item) => <SeverityChip value={item.severity} /> },
                   { title: t('findings.reproduced'), cell: (item) => (typeof item.reproduced === 'boolean' ? t(item.reproduced ? 'finding.byTest' : 'finding.byReading') : null) },
-                  { title: t('findings.status'), cell: (item) => <StatusChip kind="finding" value={item.status} /> },
+                  { title: t('findings.status'), cell: (item) => (
+                    <Stack spacing={1} sx={{ alignItems: 'start' }}>
+                      <StatusChip kind="finding" value={item.status} />
+                      {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
+                    </Stack>
+                  ) },
                   { title: t('findings.repositories'), cell: (item) => item.repositories.join(', ') },
                   { title: t('findings.verified'), cell: (item) => <Time value={item.lastVerifiedAt} /> },
                 ]}

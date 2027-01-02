@@ -218,6 +218,13 @@ const connection = (changes: Partial<ConnectionView> = {}): ConnectionView => ({
   approved: [{ name: 'get_schema', isTool: true, digest: 'a'.repeat(64) }], calls: { received: 5, denied: 1, unavailable: 2, skipped: 0, lastAt: data.at }, ...changes,
 });
 
+test('a part of the system for administrators says so', async () => {
+  address.query = 'tab=trail';
+  stubApi({ [`GET ${providers}`]: { body: [] } });
+  show(<SystemScreen workspace="shop" />, { role: 'viewer' });
+  expect(await screen.findByText('The part "Commands" is for administrators.')).toBeInTheDocument();
+});
+
 test('only what can be read is offered for approval, with quoted names', () => {
   const evil = 'x"\n  - tool: drop';
   expect(approvalSnippet([offered({ readOnly: false }), offered({ approval: 'approved' }), offered({ approval: 'missing' })])).toBeNull();
@@ -251,7 +258,10 @@ test('an administrator stops a server and checks what it offers', async () => {
   const server = within(await screen.findByRole('region', { name: 'schemas' }));
   expect(server.getByText('answered: 5, denied: 1, no answer: 2, skipped: 0')).toBeInTheDocument();
   await user.click(server.getByRole('button', { name: 'Stop schemas' }));
+  expect(sent(calls, 'POST')).toHaveLength(0);
+  await user.click(within(await screen.findByRole('dialog', { name: 'Stop schemas?' })).getByRole('button', { name: 'Stop' }));
   await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ suspended: true, expectedVersion: 4 }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
   await user.click(server.getByRole('button', { name: 'Check schemas' }));
   expect(await server.findByText('Changed since the approval')).toBeInTheDocument();
