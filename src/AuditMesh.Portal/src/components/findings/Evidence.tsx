@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -54,10 +55,21 @@ export function Places({ places }: Readonly<{ places: readonly Place[] }>) {
   );
 }
 
-function PlaceCard({ cited: { place: { anchor, excerpt }, roles } }: Readonly<{ cited: CitedPlace }>) {
+function PlaceCard({ cited: { place: { anchor, excerpt, around }, roles } }: Readonly<{ cited: CitedPlace }>) {
   const { t } = useTranslation();
   const { startLine, endLine } = anchor;
   const where = startLine === endLine ? t('common.line', { line: startLine }) : t('common.lines', { from: startLine, to: endLine });
+  const first = around?.startLine ?? startLine;
+  const lines = (around?.text ?? excerpt).split('\n');
+  const isNamed = (line: number) => line >= startLine && line <= endLine;
+  const box = useRef<HTMLPreElement>(null);
+  // A long place begins where somebody has pointed to, not with the lines before it.
+  useEffect(() => {
+    const named = box.current?.querySelector<HTMLElement>('[data-named]');
+    if (box.current && named) {
+      box.current.scrollTop = Math.max(0, named.offsetTop - box.current.offsetTop - 72);
+    }
+  }, []);
   const name = `${anchor.repository}: ${anchor.path}, ${where}`;
 
   return (
@@ -70,20 +82,29 @@ function PlaceCard({ cited: { place: { anchor, excerpt }, roles } }: Readonly<{ 
           <Typography color="textSecondary">{roles.map((role) => t(`finding.places.${role}`)).join(', ')}</Typography>
           <Box
             component="pre"
+            ref={box}
             tabIndex={0}
             role="region"
             aria-label={name}
             sx={{ m: 0, p: 3, overflow: 'auto', maxHeight: 480, bgcolor: 'background.default', borderRadius: 1, border: 1, borderColor: 'divider' }}
           >
-            {excerpt.split('\n').map((line, index) => (
-              <Box key={index} component="span" sx={{ display: 'block' }}>
+            {lines.map((line, index) => {
+              const number = first + index;
+              const named = around !== undefined && around !== null && isNamed(number);
+              return (
+              <Box
+                key={number} component="span" data-named={named || undefined}
+                sx={{ display: 'block', borderInlineStart: 3, paddingInlineStart: 1, borderColor: named ? 'primary.main' : 'transparent', bgcolor: named ? 'action.selected' : undefined }}
+              >
                 <Box component="span" sx={{ display: 'inline-block', minWidth: '4ch', marginInlineEnd: 3, textAlign: 'end', color: 'text.secondary', userSelect: 'none' }}>
-                  {startLine + index}
+                  {number}
                 </Box>
                 {line}
               </Box>
-            ))}
+              );
+            })}
           </Box>
+          {around ? <Typography color="textSecondary">{t('finding.around')}</Typography> : null}
           <Disclosure title={t('finding.exactPlace')}>
           <Facts
             items={[

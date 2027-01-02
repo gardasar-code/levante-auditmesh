@@ -17,6 +17,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { formatTime } from '@/components/design/Time';
@@ -115,7 +116,7 @@ function Offer({ id, probe }: Readonly<{ id: string; probe: ConnectionProbe }>) 
   if (probe.problem) {
     return (
       <Alert severity="error">
-        {t('connections.noAnswer')} <span lang="en">{probe.problem}</span>
+        {t('connections.noAnswer')} <Reason text={probe.problem} />
       </Alert>
     );
   }

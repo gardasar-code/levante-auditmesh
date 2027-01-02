@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
 import { Facts } from '@/components/design/Facts';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import type { ContractComparison, GraphPlace, LinkView, SchemaPlace } from '@/lib/generated/model';
 import { linkState } from '@/lib/graph';
@@ -31,7 +32,7 @@ export function LinkDialog({ link, onClose }: Readonly<{ link: LinkView; onClose
               [t('graph.type'), t(`contract.${link.type}`)],
               [t('graph.state'), t(`link.${linkState(link)}`)],
               [t('graph.origin'), t(`graph.origins.${link.origin}`)],
-              ...(link.note ? [[t('graph.note'), <span key="note" lang="en">{link.note}</span>] as const] : []),
+              ...(link.note ? [[t('graph.note'), <Reason key="note" text={link.note} />] as const] : []),
             ]}
           />
           <Side title={t('graph.consumer')} repository={link.consumer} commit={link.consumerCommit} version={link.consumerVersion} places={link.consumerPlaces} />
@@ -59,7 +60,7 @@ function Comparison({ comparison }: Readonly<{ comparison: ContractComparison }>
           [t('graph.compatibility'), t(`compatibility.${comparison.result}`)],
           [t('graph.before'), <Description key="before" place={before} />],
           [t('graph.after'), after ? <Description key="after" place={after} /> : t('graph.gone')],
-          ...(notCompared.length > 0 ? [[t('graph.notCompared'), <span key="not" lang="en">{notCompared.join(' ')}</span>] as const] : []),
+          ...(notCompared.length > 0 ? [[t('graph.notCompared'), <Reason key="not" text={notCompared.join(' ')} />] as const] : []),
         ]}
       />
       {changes.length > 0 ? (
@@ -70,7 +71,7 @@ function Comparison({ comparison }: Readonly<{ comparison: ContractComparison }>
           columns={[
             { title: t('graph.element'), cell: (change) => <code>{change.element}</code> },
             { title: t('graph.effect'), cell: (change) => t(`compatibility.${change.effect}`) },
-            { title: t('graph.change'), cell: (change) => <span lang="en">{change.text}</span> },
+            { title: t('graph.change'), cell: (change) => <Reason text={change.text} /> },
           ]}
         />
       ) : null}

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '@/components/design/DataTable';
 import { Filter } from '@/components/design/Filter';
+import { NeedsRole } from '@/components/design/NeedsRole';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
 import { readSince, Since } from '@/components/design/Since';
@@ -48,6 +49,7 @@ export function RunsScreen({ workspace }: Readonly<{ workspace: string }>) {
           </Button>
         ) : null}
       </Stack>
+      {canManageRuns(caller.role) ? null : <NeedsRole role="operator">{t('runs.startNeeds')}</NeedsRole>}
       <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
         <Filter
           id="status"

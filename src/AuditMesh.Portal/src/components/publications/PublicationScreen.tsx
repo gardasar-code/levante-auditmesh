@@ -21,6 +21,7 @@ import { DataTable } from '@/components/design/DataTable';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
@@ -154,7 +155,7 @@ function Deliveries({ workspace, publication, deliveries }: Readonly<{ workspace
         columns={[
           { title: t('publications.issue'), cell: (item) => <span lang="en">{titleOf(item)}</span> },
           { title: t('publications.state'), cell: (item) => <StatusChip kind="delivery" value={item.status} /> },
-          { title: t('publications.reason'), cell: (item) => <span lang="en">{item.reason}</span> },
+          { title: t('publications.reason'), cell: (item) => <Reason text={item.reason} /> },
           { title: t('publications.attempts'), numeric: true, cell: (item) => item.attempts },
           { title: t('publications.ended'), cell: (item) => (item.finishedAt ? <Time value={item.finishedAt} /> : null) },
           ...(canAdminister(caller.role) && deliveries.some(stopped)

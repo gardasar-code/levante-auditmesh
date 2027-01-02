@@ -76,7 +76,7 @@ export function TrailTab() {
             ) : (
               <DataTable
                 label={t('system.tabs.trail')}
-                cardsBelow="lg"
+                cardsBelow="md"
                 rows={page.items}
                 rowKey={(item) => String(item.id)}
                 columns={[

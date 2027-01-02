@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Filter } from '@/components/design/Filter';
 import { PagedTable } from '@/components/design/PagedTable';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetGraph } from '@/lib/generated/api';
@@ -96,7 +97,7 @@ export function GraphTab({ workspace, run, live }: Readonly<TabProps>) {
                       { title: t('graph.state'), cell: (link) => t(`link.${linkState(link)}`) },
                       { title: t('graph.compatibility'), cell: (link) => t(`compatibility.${link.compatibility}`) },
                       { title: t('graph.versions'), cell: versions },
-                      { title: t('graph.note'), cell: (link) => <span lang="en">{link.note}</span> },
+                      { title: t('graph.note'), cell: (link) => <Reason text={link.note} /> },
                       {
                         title: t('graph.evidence'),
                         cell: (link) => (

@@ -18,7 +18,9 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { Facts } from '@/components/design/Facts';
+import { NeedsRole } from '@/components/design/NeedsRole';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
@@ -36,9 +38,19 @@ const canBeWithdrawn = (status: PatchStatus) => status === 'proposed' || status 
 export function PatchesSection({ workspace, finding }: Readonly<{ workspace: string; finding: FindingView }>) {
   const { t } = useTranslation();
   const patches = useListPatches(workspace, finding.id, { query: { refetchInterval: (query) => (query.state.data?.items.some((item) => moves(item.status)) ? 3_000 : false) } });
-  if (patches.isSuccess && patches.data.commit === null && patches.data.items.length === 0) {
-    // The settings do not mention repairs for this repository.
+  if (patches.isSuccess && patches.data.items.length === 0 && finding.status !== 'open' && finding.status !== 'regressed') {
+    // There is nothing to repair.
     return null;
+  }
+
+  if (patches.isSuccess && patches.data.items.length === 0 && patches.data.problem) {
+    return (
+      <Section title={t('patches.title')}>
+        <Typography>
+          {t('patches.impossible')} <Reason text={patches.data.problem} />
+        </Typography>
+      </Section>
+    );
   }
 
   return (
@@ -63,8 +75,9 @@ function Patches({ workspace, finding, data }: Readonly<{ workspace: string; fin
       <Typography color="textSecondary" sx={{ maxWidth: '65ch', overflowWrap: 'anywhere' }}>
         {t('patches.help')} {destination ? t('patches.where', { destination }) : t('patches.nowhere')}
       </Typography>
-      {problem ? <Typography lang="en">{problem}</Typography> : null}
+      {problem ? <Typography><Reason text={problem} /></Typography> : null}
       {request.error ? <ErrorMessage error={request.error} /> : null}
+      {canManageRuns(caller.role) || !commit || problem ? null : <NeedsRole role="operator">{t('patches.askNeeds')}</NeedsRole>}
       {canManageRuns(caller.role) && commit && !problem ? (
         <Button variant="outlined" loading={request.isPending} onClick={() => request.mutate(commit)} sx={{ alignSelf: 'start' }}>
           {t('patches.request')}
@@ -100,7 +113,7 @@ function Patch({ workspace, patch }: Readonly<{ workspace: string; patch: PatchV
             {t('patches.run')}
           </Link>
         </Stack>
-        {patch.reason ? <Typography lang="en">{patch.reason}</Typography> : null}
+        {patch.reason ? <Typography><Reason text={patch.reason} /></Typography> : null}
         <Facts
           items={[
             [t('patches.check'), t(`patches.checks.${patch.check}`)],

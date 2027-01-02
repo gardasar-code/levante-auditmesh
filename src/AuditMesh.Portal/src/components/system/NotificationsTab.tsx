@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { DataTable } from '@/components/design/DataTable';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -47,7 +48,7 @@ export function NotificationsTab({ workspace }: Readonly<{ workspace: string }>)
                     { title: t('notifications.status'), cell: (item) => <StatusChip kind="delivery" value={item.status} /> },
                     { title: t('notifications.attempts'), numeric: true, cell: (item) => item.attempts },
                     { title: t('notifications.finished'), cell: (item) => (item.finishedAt ? <Time value={item.finishedAt} seconds /> : null) },
-                    { title: t('notifications.reason'), cell: (item) => (item.reason ? <span lang="en">{item.reason}</span> : null) },
+                    { title: t('notifications.reason'), cell: (item) => (item.reason ? <Reason text={item.reason} /> : null) },
                   ]}
                 />
               )}

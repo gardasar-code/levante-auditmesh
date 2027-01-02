@@ -209,6 +209,7 @@ export * from './stageView';
 export * from './startRunRequest';
 export * from './statementView';
 export * from './storageState';
+export * from './surroundings';
 export * from './suspendConnectionRequest';
 export * from './systemAlert';
 export * from './systemView';

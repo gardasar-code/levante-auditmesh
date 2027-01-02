@@ -5,9 +5,14 @@
  * OpenAPI spec version: v1
  */
 import type { EvidenceAnchor } from './evidenceAnchor';
+import type { Surroundings } from './surroundings';
 
 export interface Place {
+  /** Where it is. */
   anchor: EvidenceAnchor;
+  /** Who named it. */
   role: string;
+  /** The named lines. */
   excerpt: string;
+  around?: null | Surroundings;
 }

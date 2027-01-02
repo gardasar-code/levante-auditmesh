@@ -16,6 +16,7 @@ import { Facts } from '@/components/design/Facts';
 import { Filter } from '@/components/design/Filter';
 import { Pager } from '@/components/design/Pager';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { Section } from '@/components/design/Section';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { useQueryParams } from '@/components/design/useQueryParams';
@@ -84,7 +85,7 @@ function Statement({ workspace, run, item }: Readonly<{ workspace: string; run: 
           </Stack>
           <Facts
             items={[
-              ...(item.reason ? [[t('statements.reason'), <AgentText key="reason">{item.reason}</AgentText>] as const] : []),
+              ...(item.reason ? [[t('statements.reason'), <Reason key="reason" text={item.reason} byAgent />] as const] : []),
               ...(item.missing.length > 0
                 ? [[
                     t('statements.missing'),

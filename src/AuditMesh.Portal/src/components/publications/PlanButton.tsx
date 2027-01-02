@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { Reason } from '@/components/design/Reason';
 import { ErrorMessage } from '@/components/design/ErrorMessage';
 import { preparePublication } from '@/lib/generated/api';
 
@@ -35,7 +36,7 @@ export function PlanButton({ workspace, target, finding }: Readonly<{ workspace:
       </Button>
       {plan.error ? <ErrorMessage error={plan.error} /> : null}
       <Typography role="status" color="textSecondary">
-        {nothing === null ? '' : t('publications.nothing')} {nothing ? <span lang="en">{nothing}</span> : null}
+        {nothing === null ? '' : t('publications.nothing')} {nothing ? <Reason text={nothing} /> : null}
       </Typography>
     </Stack>
   );

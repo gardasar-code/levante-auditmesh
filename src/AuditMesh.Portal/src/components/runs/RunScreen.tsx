@@ -23,6 +23,7 @@ import { Facts } from '@/components/design/Facts';
 import { Meter } from '@/components/design/Meter';
 import { PageHeading } from '@/components/design/PageHeading';
 import { QueryState } from '@/components/design/QueryState';
+import { Reason } from '@/components/design/Reason';
 import { StatusChip } from '@/components/design/StatusChip';
 import { duration, formatTime, Time } from '@/components/design/Time';
 import { usePageTitle } from '@/components/design/usePageTitle';
@@ -141,7 +142,7 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
           </Typography>
         ) : null}
         {/* The reason is a text of the API and is not translated. The plain count is said above already. */}
-        {run.statusReason && run.statusReason !== `Not checked: ${open} unit(s) and 0 more file(s).` ? <Typography lang="en">{run.statusReason}</Typography> : null}
+        {run.statusReason && run.statusReason !== `Not checked: ${open} unit(s) and 0 more file(s).` ? <Typography><Reason text={run.statusReason} /></Typography> : null}
         {run.status === 'blocked' ? (
           <Typography>
             {t(canManageRuns(caller.role) ? 'run.blockedHelp' : 'run.blockedOther')}{' '}
@@ -154,6 +155,7 @@ function Header({ workspace, run, waiting, seenAt }: Readonly<{ workspace: strin
         {run.repair === null ? null : <Typography>{t('run.repair')}</Typography>}
         {run.cancelRequested && !isFinal(run.status) ? <Typography>{t('run.cancelRequested')}</Typography> : null}
         {canFinish(run) ? <Typography>{t('run.finishHelp')}</Typography> : null}
+        {canResume(run.status) && !canFinish(run) && run.repair === null && canManageRuns(caller.role) ? <Typography>{t('run.finishNot')}</Typography> : null}
         {gaps ? (
           <Link component={NextLink} href={`/w/${workspace}/runs/${run.id}?tab=coverage`} color="inherit">
             {t('run.showGaps')}
