@@ -185,3 +185,9 @@ test('the portal is ready only with the API', async () => {
   api.mockRejectedValue(new Error('refused'));
   expect((await ready()).status).toBe(503);
 });
+
+test('the address of a page is known inside the server, without the word of the browser', () => {
+  const sent = request('/w/shop/findings/1?tab=a');
+  sent.headers.set('x-address', 'https://foreign.invalid');
+  expect(proxy(sent).headers.get('x-middleware-request-x-address')).toBe('/w/shop/findings/1?tab=a');
+});

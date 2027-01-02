@@ -1,5 +1,6 @@
 'use client';
 
+import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -24,6 +25,7 @@ export function SystemScreen({ workspace }: Readonly<{ workspace: string }>) {
   const { params, change } = useQueryParams();
   const shown = canAdminister(useCaller().role) ? tabs : (['agents'] as const);
   const tab = shown.find((item) => item === params.get('tab')) ?? 'agents';
+  const closed = tabs.find((item) => item === params.get('tab') && item !== tab);
 
   return (
     <Stack spacing={4}>
@@ -33,6 +35,7 @@ export function SystemScreen({ workspace }: Readonly<{ workspace: string }>) {
           <Tab key={item} value={item} id={`tab-${item}`} aria-controls="system-panel" label={t(`system.tabs.${item}`)} />
         ))}
       </Tabs>
+      {closed ? <Alert severity="info">{t('system.closed', { tab: t(`system.tabs.${closed}`) })}</Alert> : null}
       <div role="tabpanel" id="system-panel" aria-labelledby={`tab-${tab}`}>
         {tab === 'agents' ? <AgentsTab /> : null}
         {tab === 'connections' ? <ConnectionsTab workspace={workspace} /> : null}

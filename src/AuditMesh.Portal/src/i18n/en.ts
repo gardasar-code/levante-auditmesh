@@ -107,12 +107,13 @@ export const en = {
     places: { statement: 'named by the analysis', evidence: 'read again by the independent check', contradiction: 'speaks against it' },
   },
   triage: {
-    title: 'Decision', help: 'It is recorded with your name and does not change the code.', status: 'Decision', reason: 'Reason', reasonHelp: 'Write what the next reader has to know.', reasonRequired: 'Enter a reason.', until: 'Valid until', untilHelp: 'After this day the finding is open again.', submit: 'Save the decision', busy: 'Saving…', saved: 'The decision is saved.', choose: 'Choose a decision.',
+    title: 'Decision', help: 'It is recorded with your name and does not change the code.', status: 'Decision', reason: 'Reason', reasonHelp: 'Write what the next reader has to know.', reasonRequired: 'Enter a reason.', until: 'Valid until', untilHelp: 'After this day the finding is open again.', submit: 'Save the decision', busy: 'Saving…', saved: 'The decision is saved.', choose: 'Choose a decision.', again: 'Another reason or end of this decision', untilPast: 'Choose a day that is not over.',
+    overtaken: 'While you were writing, {{actor}} changed this finding. It is now: {{status}}.', overtakenReason: 'The reason: {{reason}}', overtakenNext: 'Your text is still here. Save it again only if your decision has to replace that one.',
     options: { acceptedRisk: 'Accept the risk', falsePositive: 'Not a defect', suppressed: 'Hide', open: 'Open again' },
   },
   approvals: {
-    title: 'Approvals', help: 'Programs ask here before they change something. An approval is for exactly this request, once, within 15 minutes. The texts of a request come from the program: check them.', show: 'Show', waiting: 'Waiting for a decision', empty: 'Nothing waits for a decision.', none: 'No program has asked yet.',
-    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Valid until', state: 'State', decision: 'Decision', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}', refuseOf: 'Refuse: {{what}}, {{requester}}',
+    title: 'Approvals', help: 'Programs ask here before they change something. An approval is for exactly this request, once, within 15 minutes after the decision. A request waits for an hour. The texts of a request come from the program: check them.', show: 'Show', waiting: 'Waiting for a decision', empty: 'Nothing waits for a decision.', none: 'No program has asked yet.',
+    requester: 'Who asks', what: 'What', at: 'Asked', until: 'Ends at', state: 'State', decision: 'Decision', notYours: 'Somebody else decides: a person who may do the same and who did not ask.', approve: 'Approve', refuse: 'Refuse', approveOf: 'Approve: {{what}}, {{requester}}', refuseOf: 'Refuse: {{what}}, {{requester}}',
     commands: { start: 'Start an audit', cancel: 'Cancel an audit', recheck: 'Check a finding again', triage: 'Decide about a finding' },
   },
   publications: {
@@ -143,7 +144,7 @@ export const en = {
     frequencies: { daily: 'Every day', weekdays: 'Monday to Friday', weekly: 'Once a week', custom: 'Own expression' }, plans: { daily: 'Every day at {{time}}', weekdays: 'Monday to Friday at {{time}}', weekly: '{{day}} at {{time}}' },
     preview: 'The next audits', yourTime: 'Your time: {{time}}', noTime: 'Enter a time.', zoneWrong: 'The server does not know this time zone.', tooOften: 'Audits have to be at least 15 minutes apart.', noMoment: 'There is no such moment in the future.',
   },
-  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' } },
+  system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', connections: 'External sources', state: 'State', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.' },
   agents: {
     help: 'The agents belong to the installation, so all workspaces share the limits. A day begins at midnight UTC.', state: 'State', pause: 'Paused', retryAt: 'The next try is at {{time}}.', retryNext: 'The next call tries again.', version: 'Version', updating: 'Being installed', previous: 'Version before', policy: 'Updates',
     unreachable: {
@@ -169,7 +170,7 @@ export const en = {
     knows: 'What it knows', kinds: { schemas: 'schemas of contracts', documentation: 'documents of the team', code: 'an index of the code' }, repositories: 'Asked about', allRepositories: 'all repositories', sends: 'What it is told',
     version: 'Approved version', anyVersion: 'any', license: 'License', until: 'Approved until', noEnd: 'no end', saysVersion: 'It calls itself version {{version}}.',
     help: 'MCP servers that audits may ask. What is approved is written in the settings file and reviewed there. Here a server can only be stopped.', empty: 'The settings of this workspace name no external server.', state: 'State', address: 'Address', credential: 'Credential', credentialYes: 'is set', credentialNo: 'is not set', limit: 'Questions in one audit, at most',
-    calls: 'Questions in 30 days', callCounts: 'answered: {{received}}, denied: {{denied}}, no answer: {{unavailable}}, skipped: {{skipped}}', lastCall: 'Last question', approved: 'Approved', suspend: 'Stop', suspendOf: 'Stop {{id}}', resume: 'Allow again', resumeOf: 'Allow again {{id}}', probe: 'Check', probeOf: 'Check {{id}}',
+    calls: 'Questions in 30 days', callCounts: 'answered: {{received}}, denied: {{denied}}, no answer: {{unavailable}}, skipped: {{skipped}}', lastCall: 'Last question', approved: 'Approved', suspend: 'Stop', suspendTitle: 'Stop {{id}}?', suspendText: 'It takes effect at once, in running audits too: their questions stay without an answer, and they become partial.', suspendOf: 'Stop {{id}}', resume: 'Allow again', resumeOf: 'Allow again {{id}}', probe: 'Check', probeOf: 'Check {{id}}',
     noAnswer: 'There is no usable answer.', answered: 'The server answered at {{time}}.', offered: 'What {{id}} offers', capability: 'Name', kind: 'Kind', tool: 'tool', resource: 'resource', approval: 'Approval', description: 'Text of the server',
     approve: 'To approve something, read its description, put these lines into the settings file, delete what is not needed and fill in the arguments.', snippet: 'Lines for the settings file',
   },

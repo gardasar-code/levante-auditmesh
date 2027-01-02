@@ -433,11 +433,11 @@ test('a decision needs a choice and a reason and names the version it was made f
   await user.click(screen.getByRole('button', { name: 'Save the decision' }));
   expect(screen.getByLabelText(/Reason/)).toHaveFocus();
   await user.type(screen.getByLabelText(/Reason/), ' Known. ');
-  await user.type(screen.getByLabelText('Valid until'), '2027-02-01');
+  await user.type(screen.getByLabelText('Valid until'), '2099-02-01');
   await user.click(screen.getByRole('button', { name: 'Save the decision' }));
 
   await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
-    status: 'acceptedRisk', reason: 'Known.', expectedVersion: 7, expiresAt: new Date('2027-02-01T23:59:59').toISOString(),
+    status: 'acceptedRisk', reason: 'Known.', expectedVersion: 7, expiresAt: new Date('2099-02-01T23:59:59').toISOString(),
   }));
 });
 
@@ -449,6 +449,54 @@ test('a decision about an old state is refused in words', async () => {
   await user.click(screen.getByRole('button', { name: 'Save the decision' }));
   expect(await screen.findByText(/Somebody changed it in the meantime/)).toBeInTheDocument();
   expect(screen.getByLabelText(/Reason/)).toHaveValue('Checked.');
+});
+
+test('a decision of somebody else does not take away what was written', async () => {
+  let state = data.finding();
+  const calls = findingApi({
+    [`GET ${w}/findings/finding-1`]: () => ({ body: state }),
+    [`POST ${w}/findings/finding-1/triage`]: () => {
+      if (state.finding.version === 7) {
+        const other = data.finding({ status: 'suppressed', version: 8 });
+        state = { ...other, history: [...other.history, { version: 8, at: data.at, actor: 'rita', status: 'suppressed', reason: 'Later.', runId: null, expiresAt: null }] };
+        return { status: 412 };
+      }
+
+      state = data.finding({ status: 'falsePositive', version: 9 });
+      return { body: { id: 'finding-1', status: 'falsePositive', version: 9 } };
+    },
+  });
+  const user = show(findingScreen, { role: 'reviewer' });
+  await user.click(await screen.findByRole('radio', { name: 'Not a defect' }));
+  await user.type(screen.getByLabelText(/Reason/), 'Checked.');
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+
+  expect(await screen.findByText(/rita changed this finding. It is now: Hidden. The reason: Later. Your text is still here/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Reason/)).toHaveValue('Checked.');
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+  await waitFor(() => expect(screen.getByLabelText(/Reason/)).toHaveValue(''));
+  expect(calls.filter((call) => call.method === 'POST').map((call) => (call.body as { expectedVersion: number }).expectedVersion)).toEqual([7, 8]);
+  expect(screen.queryByText(/Your text is still here/)).not.toBeInTheDocument();
+});
+
+test('an accepted risk gets another end, but not one in the past', async () => {
+  const calls = findingApi({
+    [`GET ${w}/findings/finding-1`]: { body: data.finding({ status: 'acceptedRisk', expiresAt: data.at }) },
+    [`POST ${w}/findings/finding-1/triage`]: { body: { id: 'finding-1', status: 'acceptedRisk', version: 8 } },
+  });
+  const user = show(findingScreen, { role: 'reviewer' });
+  await user.click(await screen.findByRole('radio', { name: 'Another reason or end of this decision' }));
+  await user.type(screen.getByLabelText(/Reason/), 'Longer.');
+  await user.type(screen.getByLabelText('Valid until'), '2020-02-01');
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+  expect(screen.getByLabelText('Valid until')).toHaveFocus();
+  expect(screen.getByLabelText('Valid until')).toHaveAccessibleDescription('Choose a day that is not over.');
+  expect(calls.some((call) => call.method === 'POST')).toBe(false);
+
+  await user.clear(screen.getByLabelText('Valid until'));
+  await user.type(screen.getByLabelText('Valid until'), '2099-02-01');
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+  await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ status: 'acceptedRisk', reason: 'Longer.' }));
 });
 
 test('an operator has a finding checked again, once', async () => {

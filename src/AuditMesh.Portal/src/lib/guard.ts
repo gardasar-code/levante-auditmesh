@@ -20,6 +20,9 @@ export function problem(status: number, title: string): Response {
   return Response.json({ status, title }, { status, headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' } });
 }
 
+/** The address of the page inside the server. A layout of Next.js does not know it. */
+export const addressHeader = 'x-address';
+
 /** Only a path of the portal itself. */
 export function safeReturn(value: string | null | undefined): string {
   if (!value) {

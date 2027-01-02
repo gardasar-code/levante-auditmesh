@@ -292,6 +292,8 @@ test('an administrator keeps a schedule and looks after the system', async ({ pa
   await expect(server.getByRole('row', { name: /get_schema/ })).toContainText('Approved');
   await look(page, 'system-offered');
   await server.getByRole('button', { name: 'Stop schema-catalog' }).click();
+  await look(page, 'system-stop');
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(server.getByText('Stopped')).toBeVisible();
   await server.getByRole('button', { name: 'Allow again schema-catalog' }).click();
   await expect(server.getByText('Allowed')).toBeVisible();
@@ -320,6 +322,10 @@ test('errors are said as they are', async ({ page, request }) => {
   await page.getByLabel('Access token').fill('wrong');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('The token is not accepted.')).toBeVisible();
+  // The link that was opened first still leads to its page.
+  await page.getByLabel('Access token').fill(tokens.viewer);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/w\/demo\/runs$/);
 
   await signIn(page, tokens.viewer);
   await page.goto('/w/demo/runs/01900000-0000-7000-8000-000000000000');

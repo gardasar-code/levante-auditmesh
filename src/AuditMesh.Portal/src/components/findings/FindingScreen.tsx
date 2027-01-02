@@ -123,7 +123,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
         </Stack>
         {decides ? (
           <Stack spacing={8}>
-            {canTriage(caller.role) ? <TriageForm key={finding.version} workspace={workspace} finding={finding} /> : null}
+            {canTriage(caller.role) ? <TriageForm workspace={workspace} finding={finding} last={history.at(-1)} /> : null}
             {canManageRuns(caller.role) && canBeRechecked(finding) ? <RecheckSection workspace={workspace} finding={finding} /> : null}
           </Stack>
         ) : null}
@@ -135,6 +135,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           {history.toReversed().map((item) => (
             <ListItem key={item.version} disableGutters divider sx={{ gap: 3, flexWrap: 'wrap' }}>
               <StatusChip kind="finding" value={item.status} />
+              {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
               <Time value={item.at} />
               <span>{t('finding.system', { actor: item.actor })}</span>
               {item.reason ? <span>{item.reason}</span> : null}
