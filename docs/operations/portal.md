@@ -63,6 +63,9 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 
 - The top of an audit says how many of the planned units of code were checked. Read this number before the findings: about the rest the audit
   says nothing.
+- **Check the rest** starts an audit of changes for the same repositories. It skips everything an earlier audit has checked with the same content,
+  so several audits cover together what one cannot. "Repositories" counts them together too.
+- "No agent was called" means that nothing has changed since an earlier check. Its results still hold, but nobody has read the code again.
 - **Partial** means that something planned has no result. The tab "Coverage" groups it by reason and can list the single units. It also names
   files that were not analyzed ("Was a file checked?" finds one of them by a part of its path), external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
@@ -72,7 +75,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 - **Steps** lists the work of the audit: what waits and until when, every attempt and why it failed.
 - **Budget** in "Usage" shows how many calls and tokens of the limit are used. There are no prices.
 - **Unknown** tokens in "Usage" are not zero: the provider did not report them.
-- **Evidence** shows the lines as they were at the checked commit. A contract defect has a place on both sides.
+- **Evidence** shows the lines as they were at the checked commit, marked among those around them. The others prove nothing. A contract defect has a place on both sides.
 - **Links** can be filtered by repository, direction, type, state and [change of the contract](graph.md#what-has-changed). "Show" names the commit and the lines of both sides and what differs in the descriptions. "What a change
   can reach" lists consumers, also indirect ones: a hint where to look, not a defect.
 - **Large graphs** have no picture. Choose a **group** of connected repositories or one repository. Long tables have pages, and every button
@@ -80,7 +83,8 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 - The code of a finding and a proposed repair can be downloaded, the repair as a `.patch` file for `git apply`.
 - **For the logs** in the overview of an audit has its number and the number of its [trace](monitoring.md#traces). An error of the server shows its own.
 - **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed.
-- **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, findings that stayed open, and links that were added,
+- An action that is not possible now says why, and who can do it.
+- **Comparison** shows an earlier audit next to this one, without a choice the one right before it: only repositories of both, findings whose state changed, findings that stayed open, and links that were added,
   removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.
 - **Reports** are files with a [retention](monitoring.md). When they are gone, the page says so; numbers and comparisons stay.
 - Texts of a finding are written by an agent. They are shown as plain text, with names of the code in another font, and are not translated.

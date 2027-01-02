@@ -127,6 +127,36 @@ test('gaps, units without a result and silent sources are listed', async () => {
   expect(await screen.findByRole('row', { name: 'orders-api lint 3 ci aaaaaaaaaaaa 12 5 7 0' })).toBeInTheDocument();
 });
 
+test('an operator starts an audit of what is left', async () => {
+  const left = { ...data.coverage({ deferred: 113 }), elsewhere: 100, profiles: [{ profile: 'security', units: { planned: 0, checked: 1, reused: 1, deferred: 113, failed: 0 } }] };
+  const calls = runApi({ status: 'partial', results: { checked: 2, units: 115, findings: 2 } }, {
+    [`GET ${w}/runs/run-1/coverage`]: { body: left }, [`GET ${w}`]: { body: data.workspace }, 'GET /api/v1/system/providers': { body: [] }, [`POST ${w}/runs`]: { body: data.run({ id: 'run-2' }) },
+  });
+  const user = show(runScreen);
+
+  expect(await screen.findByText('Other audits checked 100 of them with the same content.')).toBeInTheDocument();
+  expect(await screen.findByText('Security')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Check the rest' }));
+  expect(await screen.findByText(/skips what was checked with the same content/)).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Changes only' })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Start' }));
+  await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ mode: 'incremental', repositories: ['orders-api'] }));
+});
+
+test('nothing is left when other audits checked the rest', async () => {
+  runApi({ status: 'partial', results: { checked: 2, units: 5, findings: 2 } }, { [`GET ${w}/runs/run-1/coverage`]: { body: { ...data.coverage({ deferred: 3 }), elsewhere: 3 } } });
+  show(runScreen);
+  expect(await screen.findByText('Other audits checked all of them with the same content.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Check the rest' })).not.toBeInTheDocument();
+});
+
+test('an audit without a call of an agent says so', async () => {
+  const details = data.details({ mode: 'incremental', results: { checked: 4, units: 4, findings: 0 } });
+  runApi({}, { [`GET ${w}/runs/run-1`]: { body: { ...details, budget: { ...details.budget, calls: 0 } } } });
+  show(runScreen);
+  expect(await screen.findByText(/No agent was called: nothing has changed/)).toBeInTheDocument();
+});
+
 test('a partial run says in numbers how much was checked and leads to the gaps and its findings', async () => {
   runApi({ status: 'partial', results: { checked: 2, units: 115, findings: 2 } }, { [`GET ${w}/runs/run-1/coverage`]: { body: { ...data.coverage(), candidates: { pending: 0, rejected: 0, confirmed: 2, refuted: 0, inconclusive: 1, gone: 0 } } } });
   show(runScreen);

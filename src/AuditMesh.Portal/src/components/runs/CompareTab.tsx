@@ -25,18 +25,25 @@ import type { TabProps } from './tab';
 
 const limit = 200;
 
-/** Earlier audits that have something in common with this one. */
+/** Earlier audits that have something in common with this one. That of a proposed change is no state of the branch. */
 export const comparable = (run: RunView, runs: readonly RunView[]): RunView[] =>
-  runs.filter((item) => item.finishedAt !== null && run.finishedAt !== null && Date.parse(item.finishedAt) < Date.parse(run.finishedAt) && item.repositories.some((id) => run.repositories.includes(id)));
+  runs.filter((item) => item.proposal === null && item.repair === null && item.finishedAt !== null && run.finishedAt !== null && Date.parse(item.finishedAt) < Date.parse(run.finishedAt) && item.repositories.some((id) => run.repositories.includes(id)));
 
 export function CompareTab({ workspace, run }: Readonly<TabProps>) {
   const { t, i18n } = useTranslation();
   const { params, change } = useQueryParams();
-  const base = params.get('base') ?? '';
   const runs = useListRuns(workspace, { limit });
-  const comparison = useCompareRuns(workspace, run.id, base, { query: { enabled: base !== '' && isFinal(run.status) } });
+  const compares = run.proposal === null && run.repair === null;
+  // The list begins with the newest, so without a choice it is the audit right before this one.
+  const earlier = comparable(run, runs.data?.items ?? []);
+  const base = params.get('base') ?? earlier[0]?.id ?? '';
+  const comparison = useCompareRuns(workspace, run.id, base, { query: { enabled: compares && base !== '' && isFinal(run.status) } });
   if (!isFinal(run.status)) {
     return <Typography>{t('compare.pending')}</Typography>;
+  }
+
+  if (!compares) {
+    return <Typography>{t('compare.noState')}</Typography>;
   }
 
   return (
@@ -44,9 +51,9 @@ export function CompareTab({ workspace, run }: Readonly<TabProps>) {
       <Section title={t('compare.title')}>
         <Typography color="textSecondary">{t('compare.help')}</Typography>
         <QueryState query={runs}>
-          {(page) => {
-            const earlier = comparable(run, page.items);
-            const options = earlier.map((item) => [item.id, `${formatTime(item.finishedAt!, i18n.language)}, ${t(`mode.${item.mode}`)}, ${t(`status.run.${item.status}`)}`] as const);
+          {() => {
+            // The same moment as in the list of audits and in the title of the page.
+            const options = earlier.map((item) => [item.id, `${formatTime(item.createdAt, i18n.language)}, ${t(`mode.${item.mode}`)}, ${t(`status.run.${item.status}`)}`] as const);
             return earlier.length === 0 && !base ? (
               <Typography>{t('compare.none')}</Typography>
             ) : (
@@ -56,7 +63,7 @@ export function CompareTab({ workspace, run }: Readonly<TabProps>) {
                   label={t('compare.base')}
                   value={base}
                   onChange={(value) => change({ base: value, findings: null, links: null })}
-                  options={[['', t('graph.choose')], ...options, ...(base && !earlier.some((item) => item.id === base) ? [[base, base] as const] : [])]}
+                  options={[...options, ...(base && !earlier.some((item) => item.id === base) ? [[base, base] as const] : [])]}
                 />
                 {comparison.data ? (
                   <Button component="a" href={getGetComparisonReportUrl(workspace, run.id, base)} download variant="outlined">
@@ -96,6 +103,7 @@ function Differences({ workspace, data }: Readonly<{ workspace: string; data: Ru
         <DataTable
           label={t('compare.both')}
           rows={[
+            [t('run.created'), formatTime(data.base.createdAt, i18n.language), formatTime(data.run.createdAt, i18n.language)],
             [t('run.finished'), formatTime(data.base.finishedAt!, i18n.language), formatTime(data.run.finishedAt!, i18n.language)],
             [t('runs.mode'), t(`mode.${data.base.mode}`), t(`mode.${data.run.mode}`)],
             [t('runs.status'), t(`status.run.${data.base.status}`), t(`status.run.${data.run.status}`)],

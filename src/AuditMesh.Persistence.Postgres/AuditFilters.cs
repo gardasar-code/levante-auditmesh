@@ -29,6 +29,20 @@ internal static class AuditFilters
     public static IQueryable<Candidate> Unanswered(this IQueryable<Candidate> rows) =>
         rows.Where(static row => row.Status == CandidateStatus.Pending || (row.Status == CandidateStatus.Inconclusive && row.Verification == null));
 
+    /// <summary>Units with an answer that later audits can rely on.</summary>
+    public static IQueryable<AnalysisUnit> CheckedUnits(this AuditMeshDbContext database, WorkspaceId workspace) => database.Units
+        .Where(row => row.Status == UnitStatus.Checked
+            && database.Runs.WithResults().Any(run => run.Id == row.RunId && run.Workspace == workspace)
+            && !database.Candidates.Unanswered().Any(claim => claim.RunId == row.RunId && claim.UnitKey == row.Key));
+
+    /// <summary>Units without a result of their own whose same content is among the checked ones.</summary>
+    public static IQueryable<AnalysisUnit> CheckedElsewhere(this AuditMeshDbContext database, WorkspaceId workspace)
+    {
+        var known = database.CheckedUnits(workspace);
+        return database.Units.Where(row => (row.Status == UnitStatus.Deferred || row.Status == UnitStatus.Failed)
+            && known.Any(item => item.Repository == row.Repository && item.ContentHash == row.ContentHash));
+    }
+
     public static IQueryable<Finding> FilterFindings(this AuditMeshDbContext database, WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, FindingFilter filter) => database.Findings
         .Where(row => row.Workspace == workspace)
         .If(visible is not null, row => row.Repositories.All(id => visible!.Contains(id)))

@@ -29,6 +29,14 @@ public static partial class MarkdownReport
             ? "Everything planned was checked. This does not mean that the code has no defects."
             : $"**Not complete.** {Escape(report.Incomplete)}");
         Line();
+        if (report.Usage.Count == 0)
+        {
+            Line(report.Coverage.Units.Reused > 0
+                ? "No agent was called: nothing has changed since an earlier check, and its results still hold."
+                : "No agent was called.");
+            Line();
+        }
+
         Line("| Repository | Branch | Commit |");
         Line("|---|---|---|");
         foreach (var item in report.Snapshots)
@@ -63,6 +71,8 @@ public static partial class MarkdownReport
             Line($"- **Observed:** {Escape(statement.Observed)}");
             Line($"- **Impact:** {Escape(statement.Impact)}");
             Line($"- **Check:** {Escape(statement.Check)}");
+            List("Against it", statement.CounterEvidence);
+            List("Taken for granted", statement.Assumptions);
             Line($"- **Evidence:** `{statement.Artifact}`");
             if (alerts.Count > 0)
             {
@@ -77,6 +87,7 @@ public static partial class MarkdownReport
             Line();
         }
 
+        WriteUndecided(report.Undecided, report.Coverage.Candidates.Inconclusive);
         WriteContracts(report.Contracts);
         WriteCoverage(report);
         WriteContext(report.Context);
@@ -92,6 +103,47 @@ public static partial class MarkdownReport
         }
 
         return text.ToString();
+
+        void List(string name, IReadOnlyList<string> items)
+        {
+            if (items.Count > 0)
+            {
+                Line($"- **{name}:** {string.Join(' ', items.Select(Escape))}");
+            }
+        }
+
+        void WriteUndecided(IReadOnlyList<RunStatementView> statements, int count)
+        {
+            if (statements.Count == 0)
+            {
+                return;
+            }
+
+            Line($"## Undecided statements: {count}");
+            Line();
+            Line("The check could neither confirm nor refute them, so they are not findings. A person who knows the code can often decide at once.");
+            Line();
+            foreach (var item in statements)
+            {
+                Line($"- **{Name(item.Severity)}: {Escape(item.Title)}** `{item.Rule}`{string.Concat(item.Places.Take(1).Select(static place => $", {Code($"{place.Repository}: {place.Path}:{place.StartLine}-{place.EndLine}")}"))}");
+                if (item.Reason is { } reason)
+                {
+                    Line($"  - Why: {Escape(reason)}");
+                }
+
+                if (item.Missing.Count > 0)
+                {
+                    Line($"  - Would settle it: {string.Join(' ', item.Missing.Select(Escape))}");
+                }
+            }
+
+            if (count > statements.Count)
+            {
+                Line($"- And {count - statements.Count} more.");
+            }
+
+            Line();
+        }
 
         void WriteContracts(IReadOnlyList<ReportContract> contracts)
         {
@@ -128,6 +180,16 @@ public static partial class MarkdownReport
             Line("## Coverage");
             Line();
             Line($"- Units: {units.Checked} checked, {units.Reused} unchanged since an earlier check, {units.Deferred} deferred, {units.Failed} failed");
+            if (source.Coverage.Elsewhere > 0)
+            {
+                Line($"- Of those without a result, {source.Coverage.Elsewhere} were checked with the same content by another audit");
+            }
+
+            if (source.Coverage.Profiles.Count > 0)
+            {
+                Line($"- Looked for: {string.Join(", ", source.Coverage.Profiles.Select(static item => $"{Escape(item.Profile)} ({item.Units.Checked + item.Units.Reused} of {item.Units.Planned + item.Units.Checked + item.Units.Reused + item.Units.Deferred + item.Units.Failed} units)"))}");
+            }
+
             Line($"- Statements of the agents: {candidates.Confirmed} confirmed, {candidates.Refuted} refuted, {candidates.Inconclusive} undecided, {candidates.Rejected} without real evidence");
             Line($"- Links between repositories: {source.Links.Current} current, {source.Links.ConsumerOlder} with an older package, {source.Links.Weak} weak, {source.Links.Unknown} unknown");
             Line();

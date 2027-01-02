@@ -54,7 +54,24 @@ export function RepositoriesScreen({ workspace }: Readonly<{ workspace: string }
     { title: t('run.commit'), cell: ({ last }) => (last?.commit ? <code>{last.commit.slice(0, shortCommit)}</code> : null) },
     {
       title: t('overview.withResult'),
-      cell: ({ last }) => (last ? t('run.stageCount', { done: last.units.checked + last.units.reused, total: last.units.planned + last.units.checked + last.units.reused + last.units.deferred + last.units.failed }) : null),
+      cell: ({ last }) => {
+        if (!last) {
+          return null;
+        }
+
+        const { planned, checked, reused, deferred, failed } = last.units;
+        const [done, total] = [checked + reused, planned + checked + reused + deferred + failed];
+        return (
+          <Stack>
+            <span>{t('run.stageCount', { done, total })}</span>
+            {last.elsewhere ? (
+              <Typography component="span" color="textSecondary">
+                {t('repositories.together', { done: done + last.elsewhere, total })}
+              </Typography>
+            ) : null}
+          </Stack>
+        );
+      },
     },
     { title: t('repositories.files'), numeric: true, cell: ({ last }) => last?.filesNotAnalyzed },
     {
@@ -106,7 +123,7 @@ export function RepositoriesScreen({ workspace }: Readonly<{ workspace: string }
           return shown.length === 0 ? <Typography>{t('repositories.empty')}</Typography> : <DataTable label={t('repositories.title')} rows={shown} rowKey={(item) => item.id} columns={columns} />;
         }}
       </QueryState>
-      {starting ? <StartRunDialog workspace={workspace} only={starting} onClose={() => setStarting(null)} /> : null}
+      {starting ? <StartRunDialog workspace={workspace} only={[starting]} onClose={() => setStarting(null)} /> : null}
     </Stack>
   );
 }

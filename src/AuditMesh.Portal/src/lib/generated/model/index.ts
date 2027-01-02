@@ -149,6 +149,7 @@ export * from './principalView';
 export * from './problemDetails';
 export * from './productInfo';
 export * from './profileAgent';
+export * from './profileCoverage';
 export * from './providerDay';
 export * from './providerGap';
 export * from './providerKind';

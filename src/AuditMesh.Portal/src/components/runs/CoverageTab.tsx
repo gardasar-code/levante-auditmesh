@@ -16,11 +16,13 @@ import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { useQueryParams } from '@/components/design/useQueryParams';
 import { useGetContext, useGetCoverage, useGetRunAlerts, useListUnits } from '@/lib/generated/api';
+import { useProfileName } from '@/lib/profiles';
 
 import type { TabProps } from './tab';
 
 export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
   const { t } = useTranslation();
+  const profileName = useProfileName();
   const coverage = useGetCoverage(workspace, run.id, { query: { refetchInterval: live, queryKey: ['coverage', workspace, run.id, run.status] } });
   const context = useGetContext(workspace, run.id, { query: { refetchInterval: live, queryKey: ['context', workspace, run.id, run.status] } });
 
@@ -30,16 +32,32 @@ export function CoverageTab({ workspace, run, live }: Readonly<TabProps>) {
     <Stack spacing={8}>
       <Section title={t('coverage.units')}>
         <QueryState query={coverage}>
-          {({ units }) => (
-            <Facts
-              items={[
-                [t('coverage.checked'), units.checked],
-                [t('coverage.reused'), units.reused],
-                [t('coverage.planned'), units.planned],
-                [t('coverage.deferred'), units.deferred],
-                [t('coverage.failed'), units.failed],
-              ]}
-            />
+          {({ units, elsewhere, profiles = [] }) => (
+            <>
+              <Facts
+                items={[
+                  [t('coverage.checked'), units.checked],
+                  [t('coverage.reused'), units.reused],
+                  [t('coverage.planned'), units.planned],
+                  [t('coverage.deferred'), units.deferred],
+                  [t('coverage.failed'), units.failed],
+                  ...(elsewhere ? [[t('coverage.elsewhere'), elsewhere] as const] : []),
+                ]}
+              />
+              {profiles.length > 0 ? (
+                <DataTable
+                  label={t('coverage.profiles')}
+                  rows={profiles}
+                  rowKey={(item) => item.profile}
+                  columns={[
+                    { title: t('coverage.profile'), cell: (item) => profileName(item.profile) },
+                    { title: t('coverage.checked'), numeric: true, cell: (item) => item.units.checked },
+                    { title: t('coverage.reused'), numeric: true, cell: (item) => item.units.reused },
+                    { title: t('coverage.without'), numeric: true, cell: (item) => item.units.planned + item.units.deferred + item.units.failed },
+                  ]}
+                />
+              ) : null}
+            </>
           )}
         </QueryState>
       </Section>

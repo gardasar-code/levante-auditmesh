@@ -30,15 +30,18 @@ import { agentHealth } from '@/lib/agents';
 import { startRun, useGetWorkspace, useListProviders } from '@/lib/generated/api';
 import { RunMode, type AgentChoice } from '@/lib/generated/model';
 
-/** @param only The one repository that is chosen in the beginning. Without it all are. */
-export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspace: string; only?: string; onClose: () => void }>) {
+/**
+ * @param only The repositories that are chosen in the beginning. Without it all are.
+ * @param rest The audit is meant for what earlier ones have left out. Only the audit of changes skips what they have checked.
+ */
+export function StartRunDialog({ workspace, only, rest = false, onClose }: Readonly<{ workspace: string; only?: readonly string[]; rest?: boolean; onClose: () => void }>) {
   const { t } = useTranslation();
   const router = useRouter();
   const settings = useGetWorkspace(workspace);
-  const [mode, setMode] = useState<RunMode>(RunMode.full);
+  const [mode, setMode] = useState<RunMode>(rest ? RunMode.incremental : RunMode.full);
   const [agent, setAgent] = useState(0);
   // Null: the person has not changed the choice yet.
-  const [picked, setPicked] = useState<readonly string[] | null>(only ? [only] : null);
+  const [picked, setPicked] = useState<readonly string[] | null>(only ?? null);
   // One key for one choice: a repeated request does not start a second audit, a changed one is a new request.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const start = useMutation({
@@ -50,7 +53,7 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="start-title">
-      <DialogTitle id="start-title">{t('runs.startTitle')}</DialogTitle>
+      <DialogTitle id="start-title">{t(rest ? 'runs.restTitle' : 'runs.startTitle')}</DialogTitle>
       <QueryState query={settings}>
         {({ repositories, agents }) => {
           const chosenAgent = agents[agent]!;
@@ -69,6 +72,7 @@ export function StartRunDialog({ workspace, only, onClose }: Readonly<{ workspac
               <DialogContent>
                 <Stack spacing={4}>
                   <Typography>{t('runs.startHelp')}</Typography>
+                  {rest ? <Typography>{t('runs.restHelp')}</Typography> : null}
                   {start.error ? <ErrorMessage error={start.error} /> : null}
                   <FormControl disabled={busy}>
                     <FormLabel id="mode">{t('runs.mode')}</FormLabel>

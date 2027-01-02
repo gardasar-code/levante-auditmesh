@@ -17,12 +17,14 @@ import { Section } from '@/components/design/Section';
 import { Time } from '@/components/design/Time';
 import { getGetReportUrl, useGetCoverage } from '@/lib/generated/api';
 import type { CandidateStatus, RunDetails } from '@/lib/generated/model';
+import { useProfileName } from '@/lib/profiles';
 import { isFinal } from '@/lib/runs';
 
 import type { TabProps } from './tab';
 
 export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps & { details: RunDetails }>) {
   const { t } = useTranslation();
+  const profileName = useProfileName();
   const coverage = useGetCoverage(workspace, run.id, { query: { refetchInterval: live, queryKey: ['coverage', workspace, run.id, run.status] } });
 
   const available = details.reports.filter((report) => !report.removed);
@@ -59,9 +61,10 @@ export function OverviewTab({ workspace, run, live, details }: Readonly<TabProps
       {run.repair !== null ? null : (
         <Section title={t('run.results')}>
           <QueryState query={coverage}>
-            {({ candidates }) => (
+            {({ candidates, profiles = [] }) => (
               <Facts
                 items={[
+                  ...(profiles.length > 0 ? [[t('coverage.profile'), profiles.map((item) => profileName(item.profile)).join(', ')] as const] : []),
                   [t('run.confirmed'), statements('confirmed', candidates.confirmed)],
                   [t('run.undecided'), statements('inconclusive', candidates.inconclusive)],
                   ...(candidates.pending > 0 ? [[t('run.waiting'), statements('pending', candidates.pending)] as const] : []),

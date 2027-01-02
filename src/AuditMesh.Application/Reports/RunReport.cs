@@ -13,6 +13,7 @@ namespace Levante.AuditMesh.Application.Reports;
 public sealed record RunReport
 {
     public const int CurrentVersion = 1;
+    public const int MaxUndecided = 100;
     public const string JsonMediaType = "application/vnd.auditmesh.report+json";
     public const string MarkdownMediaType = "text/markdown";
 
@@ -51,6 +52,9 @@ public sealed record RunReport
 
     /// <summary>The most severe first.</summary>
     public required IReadOnlyList<ReportFinding> Findings { get; init; }
+
+    /// <summary>Statements the check could neither confirm nor refute, the most severe first. They are not findings. The coverage has their number.</summary>
+    public IReadOnlyList<RunStatementView> Undecided { get; init; } = [];
 
     public required CoverageView Coverage { get; init; }
 

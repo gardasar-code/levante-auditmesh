@@ -12,6 +12,7 @@ import type { ReportArtifact } from './reportArtifact';
 import type { ReportContract } from './reportContract';
 import type { ReportFinding } from './reportFinding';
 import type { RunMode } from './runMode';
+import type { RunStatementView } from './runStatementView';
 import type { RunTrigger } from './runTrigger';
 import type { SnapshotView } from './snapshotView';
 import type { UsageView } from './usageView';
@@ -48,6 +49,8 @@ export interface RunReport {
   snapshots: SnapshotView[];
   /** The most severe first. */
   findings: ReportFinding[];
+  /** Statements the check could neither confirm nor refute, the most severe first. They are not findings. The coverage has their number. */
+  undecided?: RunStatementView[];
   coverage: CoverageView;
   links: LinkCounts;
   usage: UsageView[];

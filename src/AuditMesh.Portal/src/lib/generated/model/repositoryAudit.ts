@@ -29,4 +29,6 @@ export interface RepositoryAudit {
   units: UnitCounts;
   /** Files of this repository that no profile looked at. */
   filesNotAnalyzed: number;
+  /** Units without a result here whose same content another audit checked. */
+  elsewhere?: number;
 }
