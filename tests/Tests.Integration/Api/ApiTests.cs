@@ -419,9 +419,26 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((finding.Id, FindingStatus.Open, "reviewer"), (decided.Id, decided.Status, decided.Decision?.Actor));
         Assert.Equal(decided.Decision, (await GetAsync<FindingDetails>(client, $"{Findings}/{finding.Id}")).Finding.Decision);
         Assert.Equal(before.Count - 1, (await GetAsync<OverviewView>(client, "/api/v1/workspaces/shop/overview")).Undecided);
+        Assert.Equal(DecisionKind.Defect, decided.Decision!.Kind);
         // Another audit confirms the defect and does not take the word of the person away.
         await _host.RunAsync(Ct, "orders-api");
-        Assert.Equal(finding.Id, Assert.Single((await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=true")).Items).Id);
+        var kept = Assert.Single((await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=true")).Items);
+        Assert.Equal((finding.Id, DecisionKind.Defect), (kept.Id, kept.Decision!.Kind));
+
+        // Taking an accepted risk back is another decision, although the finding is open as well.
+        await DecideAsync("acceptedRisk");
+        await DecideAsync("open");
+        var details = await GetAsync<FindingDetails>(client, $"{Findings}/{finding.Id}");
+        Assert.Equal(DecisionKind.Reopened, details.Finding.Decision!.Kind);
+        Assert.Equal([null, DecisionKind.Defect, DecisionKind.AcceptedRisk, DecisionKind.Reopened], details.History.Select(static item => item.Decision));
+        Assert.NotNull(details.ConfirmedBy);
+
+        async Task DecideAsync(string status)
+        {
+            var version = (await GetAsync<FindingDetails>(client, $"{Findings}/{finding.Id}")).Finding.Version;
+            using var answer = await AuditHost.PostAsync(client, $"{Findings}/{finding.Id}/triage", new { status, reason = "Synthetic.", expectedVersion = version }, status, Ct);
+            answer.EnsureSuccessStatusCode();
+        }
     }
 
     [Fact]

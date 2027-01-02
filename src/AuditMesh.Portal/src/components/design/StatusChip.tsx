@@ -25,7 +25,7 @@ const colors = {
   approval: { none: 'default', approved: 'success', changed: 'warning', missing: 'warning', writes: 'error' } satisfies Record<ApprovalStatus, Color>,
   outcome: { accepted: 'default', denied: 'warning', waiting: 'default' } satisfies Record<AuditOutcome, Color>,
   request: { waiting: 'info', approved: 'success', refused: 'error', used: 'success', expired: 'default' } satisfies Record<RequestStatus, Color>,
-  publication: { planned: 'info', expired: 'default', approved: 'success', refused: 'default' } satisfies Record<PublicationState, Color>,
+  publication: { planned: 'info', expired: 'default', approved: 'success', refused: 'default', empty: 'default' } satisfies Record<PublicationState, Color>,
   delivery: { pending: 'default', sending: 'info', sent: 'success', superseded: 'default', blocked: 'warning', failed: 'error' } satisfies Record<DeliveryStatus, Color>,
   patch: { requested: 'info', proposed: 'info', failed: 'default', approved: 'info', published: 'success', withdrawing: 'info', withdrawn: 'default', outdated: 'default', blocked: 'warning' } satisfies Record<PatchStatus, Color>,
   import: { accepted: 'success', rejected: 'error' } satisfies Record<AlertImportStatus, Color>,

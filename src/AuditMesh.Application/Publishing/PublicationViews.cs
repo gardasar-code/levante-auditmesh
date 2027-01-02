@@ -28,22 +28,27 @@ public enum PublicationState
 
     /// <summary>A person decided that it is not sent.</summary>
     Refused,
+
+    /// <summary>There was nothing to publish, so it waits for nobody.</summary>
+    Empty,
 }
 
 public sealed record PublicationSummary(
     Guid Id, string Target, string Destination, PublicationState State, int Issues, string CreatedBy, DateTimeOffset CreatedAt, string? ApprovedBy, DateTimeOffset? ApprovedAt)
 {
     public static PublicationSummary From(Publication row, DateTimeOffset now) => new(
-        row.Id, row.Target, row.Destination, StateOf(row, now), JsonSerializer.Deserialize<PublicationContent>(row.Content, AuditMeshJson.Options)!.Issues.Count, row.CreatedBy,
-        row.CreatedAt, row.ApprovedBy, row.ApprovedAt);
+        row.Id, row.Target, row.Destination, StateOf(row, now), IssuesOf(row), row.CreatedBy, row.CreatedAt, row.ApprovedBy, row.ApprovedAt);
 
     internal static PublicationState StateOf(Publication row, DateTimeOffset now) =>
         row.Status switch
         {
             PublicationStatus.Approved => PublicationState.Approved,
             PublicationStatus.Refused => PublicationState.Refused,
+            _ when IssuesOf(row) == 0 => PublicationState.Empty,
             _ => row.ExpiresAt <= now ? PublicationState.Expired : PublicationState.Planned,
         };
+
+    private static int IssuesOf(Publication row) => JsonSerializer.Deserialize<PublicationContent>(row.Content, AuditMeshJson.Options)!.Issues.Count;
 }
 
 /// <summary>A plan with every text as it would be sent.</summary>

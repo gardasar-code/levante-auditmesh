@@ -59,7 +59,7 @@ export function StateTab({ workspace }: Readonly<{ workspace: string }>) {
                 rows={history}
                 rowKey={(item) => `${item.alert} ${item.beganAt}`}
                 columns={[
-                  { title: t('state.what'), cell: (item) => t(`state.short.${item.alert}`) },
+                  { title: t('state.what'), cell: (item) => (causes[item.alert] && !item.endedAt ? <Link component={NextLink} href={`/w/${workspace}/${causes[item.alert]}`}>{t(`state.short.${item.alert}`)}</Link> : t(`state.short.${item.alert}`)) },
                   { title: t('state.began'), cell: (item) => <Time value={item.beganAt} /> },
                   { title: t('state.ended'), cell: (item) => (item.endedAt ? <Time value={item.endedAt} /> : t('state.now')) },
                   { title: t('run.elapsed'), cell: (item) => duration(item.beganAt, item.endedAt ?? null, Date.parse(at)) },

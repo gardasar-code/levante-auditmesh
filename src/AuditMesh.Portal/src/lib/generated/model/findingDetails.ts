@@ -17,4 +17,9 @@ export interface FindingDetails {
   /** Every change of the state, the oldest first. */
   history: FindingEventView[];
   lastCheck?: null | LastCheckView;
+  /**
+     * The audit that confirmed it last, at `lastVerifiedAt`.
+     * @nullable
+     */
+  confirmedBy?: string | null;
 }

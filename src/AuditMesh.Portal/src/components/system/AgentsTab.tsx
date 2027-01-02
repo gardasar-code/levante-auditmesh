@@ -49,6 +49,12 @@ export function AgentsTab() {
   );
 }
 
+/** The limits of a day begin again at midnight in UTC. */
+const nextDay = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString();
+};
+
 function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
   const { t, i18n } = useTranslation();
   const administers = canAdminister(useCaller().role);
@@ -110,6 +116,7 @@ function Agent({ agent }: Readonly<{ agent: ProviderView }>) {
             : []),
         ]}
       />
+      {today && agent.kind !== 'builtIn' ? <Typography color="textSecondary" sx={{ maxWidth: '65ch' }}>{t('agents.limitHelp', { time: formatTime(nextDay(), i18n.language) })}</Typography> : null}
       {/* The fake agent calls nobody. */}
       {today && today.callsWithoutUsage > 0 && agent.id !== 'fake' ? <Alert severity="info">{t('agents.incomplete')}</Alert> : null}
       {administers && runtime ? <Versions agent={agent.id} previous={runtime.previous} updating={runtime.updating !== null} /> : null}

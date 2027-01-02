@@ -490,9 +490,33 @@ public sealed record FindingView
 
 /// <param name="Actor">The person, or the program a person allowed it.</param>
 /// <param name="At">When.</param>
-public sealed record DecisionView(string Actor, DateTimeOffset At)
+/// <param name="Kind">What was decided. The state alone does not say it: an open finding was confirmed by a person or opened again.</param>
+public sealed record DecisionView(string Actor, DateTimeOffset At, DecisionKind Kind)
 {
-    public static DecisionView? From(FindingEvent? change) => change is { RunId: null } ? new DecisionView(change.Actor, change.At) : null;
+    /// <param name="change">The last change of the finding.</param>
+    /// <param name="before">The state before it.</param>
+    public static DecisionView? From(FindingEvent? change, FindingStatus? before) => KindOf(change, before) is { } kind ? new DecisionView(change!.Actor, change.At, kind) : null;
+
+    /// <summary>Null: an audit has changed it, or the end of an earlier decision.</summary>
+    public static DecisionKind? KindOf(FindingEvent? change, FindingStatus? before) => change is not { RunId: null } ? null : change.Status switch
+    {
+        FindingStatus.AcceptedRisk => DecisionKind.AcceptedRisk,
+        FindingStatus.FalsePositive => DecisionKind.FalsePositive,
+        FindingStatus.Suppressed => DecisionKind.Suppressed,
+        _ => before is FindingStatus.Open or FindingStatus.Regressed ? DecisionKind.Defect : DecisionKind.Reopened,
+    };
+}
+
+public enum DecisionKind
+{
+    /// <summary>A person agrees that it is a defect and has to be repaired.</summary>
+    Defect,
+
+    /// <summary>An earlier state no longer holds.</summary>
+    Reopened,
+    AcceptedRisk,
+    FalsePositive,
+    Suppressed,
 }
 
 /// <summary>What the last run that confirmed the finding saw.</summary>
@@ -602,13 +626,14 @@ public sealed record RunStatementView
     }
 }
 
-public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt, Resolution? Resolution = null);
+public sealed record FindingEventView(long Version, DateTimeOffset At, string Actor, FindingStatus Status, string? Reason, Guid? RunId, DateTimeOffset? ExpiresAt, Resolution? Resolution = null, DecisionKind? Decision = null);
 
 /// <param name="Finding">The current state.</param>
 /// <param name="Statement">What the last confirmation said.</param>
 /// <param name="History">Every change of the state, the oldest first.</param>
 /// <param name="LastCheck">How the last check of this finding ended, when it did not confirm it. An undecided one changes nothing, but the reader has to know.</param>
-public sealed record FindingDetails(FindingView Finding, StatementView Statement, IReadOnlyList<FindingEventView> History, LastCheckView? LastCheck = null);
+/// <param name="ConfirmedBy">The audit that confirmed it last, at <c>lastVerifiedAt</c>.</param>
+public sealed record FindingDetails(FindingView Finding, StatementView Statement, IReadOnlyList<FindingEventView> History, LastCheckView? LastCheck = null, Guid? ConfirmedBy = null);
 
 /// <param name="RunId">The audit.</param>
 /// <param name="At">When it finished.</param>

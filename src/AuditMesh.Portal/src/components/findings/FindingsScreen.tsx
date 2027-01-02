@@ -80,7 +80,8 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
           id="decided"
           label={t('findings.decided')}
           value={decided}
-          onChange={(value) => change({ decided: value, cursor: null })}
+          // With a decision most findings are no longer open.
+          onChange={(value) => change({ decided: value, cursor: null, ...(value === 'true' && status === 'active' ? { status: 'all' } : {}) })}
           options={[['', t('common.all')], ['false', t('findings.undecided')], ['true', t('findings.withDecision')]]}
         />
         <Filter
@@ -137,6 +138,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   { title: t('findings.status'), cell: (item) => (
                     <Stack spacing={1} sx={{ alignItems: 'start' }}>
                       <StatusChip kind="finding" value={item.status} resolution={item.resolution} />
+                      {item.decision?.kind === 'defect' || item.decision?.kind === 'reopened' ? <span>{t(`decision.${item.decision.kind}`)}</span> : null}
                       {item.decision ? <span>{t('findings.by', { actor: item.decision.actor })}</span> : null}
                       {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
                     </Stack>

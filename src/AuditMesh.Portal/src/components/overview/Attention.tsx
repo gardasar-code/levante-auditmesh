@@ -14,7 +14,7 @@ import { canAdminister, canManageRuns, canTriage } from '@/lib/rights';
 
 const often = { refetchInterval: 30_000, retry: false } as const;
 
-/** What a person has to do now, each with the page where it is done. Nothing is shown when there is nothing. */
+/** What a person has to do now, each with the page where it is done. When there is nothing, it says so. */
 export function Attention({ workspace, blocked }: Readonly<{ workspace: string; blocked: number }>) {
   const { t } = useTranslation();
   const { role } = useCaller();
@@ -33,12 +33,24 @@ export function Attention({ workspace, blocked }: Readonly<{ workspace: string; 
     ...(blocked > 0 ? [[t('attention.blocked', { count: blocked }), `${home}/runs?status=blocked`] as const] : []),
     ...(waiting > 0 ? [[t('attention.approvals', { count: waiting }), `${home}/approvals`] as const] : []),
     ...(plans > 0 ? [[t('attention.plans', { count: plans }), `${home}/publications`] as const] : []),
-    ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready').map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
+    ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready' && (agentHealth(item) !== 'off' || item.id === settings.data?.provider)).map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
     // The first two lines say these with their numbers.
     ...(state.data?.alerts ?? []).filter((item) => item !== 'runsBlocked' && item !== 'agentPaused').map((item) => [t(`state.alert.${item}`), `${home}/system?tab=state`] as const),
   ];
+  const asked = [settings, providers, ...(canTriage(role) ? [requests] : []), ...(canManageRuns(role) ? [state] : []), ...(canAdminister(role) ? [publications] : [])];
   if (items.length === 0) {
-    return null;
+    if (asked.some((item) => item.isPending)) {
+      return null;
+    }
+
+    // Silence would look the same as a part that could not be asked.
+    const failed = asked.some((item) => item.isError);
+    return (
+      <Alert severity={failed ? 'warning' : 'success'}>
+        {t(failed ? 'attention.unknown' : 'attention.nothing')}{' '}
+        {canManageRuns(role) ? <Link component={NextLink} href={`${home}/system?tab=state`} color="inherit">{t('attention.state')}</Link> : null}
+      </Alert>
+    );
   }
 
   return (

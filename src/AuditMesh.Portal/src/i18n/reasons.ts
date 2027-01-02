@@ -137,6 +137,7 @@ export const reasons: readonly (readonly [string, string])[] = [
   // Issues and messages
   ['The approval is for another content.', 'Разрешение дано для другого содержимого.'],
   ['Only a new plan can be approved. Prepare another one.', 'Разрешить можно только новый план. Составьте другой.'],
+  ['One of the findings got an issue after this plan was made. Prepare another one.', 'После составления плана для одной из находок уже создали задачу. Составьте другой.'],
   ['There is nothing to publish.', 'Публиковать нечего.'],
   ['The target is switched off in the settings or has changed after the plan was made.', 'Трекер выключен в настройках или изменился после составления плана.'],
   ['The target is switched off in the settings or has changed after the approval.', 'Трекер выключен в настройках или изменился после разрешения.'],

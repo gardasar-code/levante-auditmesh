@@ -14,10 +14,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorMessage } from './ErrorMessage';
 
-type Props = Readonly<{ title: string; text: string; confirm: string; act: (reason: string, key: string) => Promise<unknown>; onClose: () => void }>;
+type Props = Readonly<{ title: string; text: string; confirm: string; act: (reason: string, key: string) => Promise<unknown>; /** After the dialog has gone. */ onDone?: () => void; onClose: () => void }>;
 
 /** Asks for a reason before something that ends the work of somebody else. */
-export function ReasonDialog({ title, text, confirm, act, onClose }: Props) {
+export function ReasonDialog({ title, text, confirm, act, onDone, onClose }: Props) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -31,6 +31,7 @@ export function ReasonDialog({ title, text, confirm, act, onClose }: Props) {
     onSuccess: async () => {
       await client.invalidateQueries();
       onClose();
+      onDone?.();
     },
   });
 

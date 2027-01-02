@@ -2462,6 +2462,15 @@
             }
           },
           {
+            "name": "finding",
+            "in": "query",
+            "description": "Only plans with an issue for this finding.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "nextCursor of the previous page.",
@@ -7893,10 +7902,20 @@
         },
         "additionalProperties": false
       },
+      "DecisionKind": {
+        "enum": [
+          "defect",
+          "reopened",
+          "acceptedRisk",
+          "falsePositive",
+          "suppressed"
+        ]
+      },
       "DecisionView": {
         "required": [
           "actor",
-          "at"
+          "at",
+          "kind"
         ],
         "type": "object",
         "properties": {
@@ -7908,6 +7927,10 @@
             "type": "string",
             "description": "When.",
             "format": "date-time"
+          },
+          "kind": {
+            "description": "What was decided. The state alone does not say it: an open finding was confirmed by a person or opened again.",
+            "$ref": "#/components/schemas/DecisionKind"
           }
         },
         "additionalProperties": false
@@ -8268,6 +8291,14 @@
                 "$ref": "#/components/schemas/LastCheckView"
               }
             ]
+          },
+          "confirmedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The audit that confirmed it last, at \u0060lastVerifiedAt\u0060.",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -8325,6 +8356,16 @@
               },
               {
                 "$ref": "#/components/schemas/Resolution"
+              }
+            ]
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DecisionKind"
               }
             ]
           }
@@ -10320,7 +10361,8 @@
           "planned",
           "expired",
           "approved",
-          "refused"
+          "refused",
+          "empty"
         ]
       },
       "PublicationSummary": {

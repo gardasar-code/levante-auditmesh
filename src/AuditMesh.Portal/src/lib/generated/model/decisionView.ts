@@ -4,10 +4,13 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { DecisionKind } from './decisionKind';
 
 export interface DecisionView {
   /** The person, or the program a person allowed it. */
   actor: string;
   /** When. */
   at: string;
+  /** What was decided. The state alone does not say it: an open finding was confirmed by a person or opened again. */
+  kind: DecisionKind;
 }

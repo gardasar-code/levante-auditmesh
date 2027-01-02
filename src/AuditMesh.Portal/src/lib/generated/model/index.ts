@@ -53,6 +53,7 @@ export * from './contractType';
 export * from './contractVersions';
 export * from './coverageView';
 export * from './decideApprovalRequest';
+export * from './decisionKind';
 export * from './decisionView';
 export * from './deleteScheduleParams';
 export * from './deliveryStatus';

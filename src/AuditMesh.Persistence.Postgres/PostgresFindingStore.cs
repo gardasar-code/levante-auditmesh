@@ -76,10 +76,18 @@ internal sealed class PostgresFindingStore(AuditMeshDbContext database) : IFindi
     public async Task<IReadOnlyList<FindingEvent>> ListEventsAsync(Guid findingId, CancellationToken ct) =>
         await database.FindingEvents.Where(row => row.FindingId == findingId).OrderBy(static row => row.Version).ToListAsync(ct);
 
-    public async Task<IReadOnlyDictionary<Guid, FindingEvent>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct) =>
+    public async Task<Guid> FindConfirmingRunAsync(Guid findingId, CancellationToken ct) => (await ListLastAsync([findingId], ct))[findingId].RunId;
+
+    public async Task<IReadOnlyDictionary<Guid, (FindingEvent Event, FindingStatus? Before)>> ListDecisionsAsync(IReadOnlyCollection<Guid> findings, CancellationToken ct) =>
         await database.FindingEvents.Where(row => findings.Contains(row.FindingId) && row.RunId == null
                 && database.Findings.Any(finding => finding.Id == row.FindingId && finding.Version == row.Version))
-            .ToDictionaryAsync(static row => row.FindingId, ct);
+            .Select(row => new
+            {
+                Event = row,
+                Before = database.FindingEvents.Where(other => other.FindingId == row.FindingId && other.Version < row.Version)
+                    .OrderByDescending(static other => other.Version).Select(static other => (FindingStatus?)other.Status).FirstOrDefault(),
+            })
+            .ToDictionaryAsync(static item => item.Event.FindingId, static item => (item.Event, item.Before), ct);
 
     public Task AddAsync(Finding finding, FindingEvent created, CancellationToken ct)
     {

@@ -41,7 +41,7 @@ export function PatchesSection({ workspace, finding }: Readonly<{ workspace: str
   const patches = useListPatches(workspace, finding.id, { query: { refetchInterval: (query) => (query.state.data?.items.some((item) => moves(item.status)) ? 3_000 : false) } });
   if (patches.isSuccess && patches.data.items.length === 0 && finding.status !== 'open' && finding.status !== 'regressed') {
     // There is nothing to repair.
-    return null;
+    return finding.status === 'resolved' ? null : <Section title={t('patches.title')}><Typography>{t('finding.reopenFirst')}</Typography></Section>;
   }
 
   if (patches.isSuccess && patches.data.items.length === 0 && patches.data.problem) {

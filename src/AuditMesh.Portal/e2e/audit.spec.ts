@@ -100,7 +100,9 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
 
   // The stopped audit of the first test is an earlier one.
   await page.getByRole('tab', { name: 'Comparison' }).click();
-  await page.getByLabel('Earlier audit', { exact: true }).selectOption({ index: 1 });
+  // The planned audit of the demonstration can be in the list too, before or after it.
+  const earlier = page.getByLabel('Earlier audit', { exact: true });
+  await earlier.selectOption(await earlier.locator('option', { hasText: 'Stopped' }).first().getAttribute('value'));
   await expect(page.getByRole('region', { name: 'Both audits' }).first()).toBeVisible();
   await look(page, 'comparison');
   const comparison = page.waitForEvent('download');

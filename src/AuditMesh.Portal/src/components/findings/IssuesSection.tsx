@@ -1,5 +1,6 @@
 'use client';
 
+import NextLink from 'next/link';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -10,7 +11,7 @@ import { Section } from '@/components/design/Section';
 import { Time } from '@/components/design/Time';
 import { PlanButton } from '@/components/publications/PlanButton';
 import { useCaller } from '@/components/shell/CallerContext';
-import { useListIssues, useListPublishTargets } from '@/lib/generated/api';
+import { useListIssues, useListPublications, useListPublishTargets } from '@/lib/generated/api';
 import type { FindingView, IssueLinkView } from '@/lib/generated/model';
 import { isPage } from '@/lib/address';
 import { canTriage } from '@/lib/rights';
@@ -22,6 +23,9 @@ export function IssuesSection({ workspace, finding }: Readonly<{ workspace: stri
   const caller = useCaller();
   const issues = useListIssues(workspace, finding.id);
   const targets = useListPublishTargets(workspace);
+  // Another plan with the same text would only confuse the one who approves.
+  const plans = useListPublications(workspace, { finding: finding.id, limit: 20 });
+  const waiting = (plans.data?.items ?? []).filter((item) => item.state === 'planned');
   const fitting = (targets.data ?? []).filter((target) => finding.repositories.every((id) => target.repositories.includes(id)));
   const needsWork = finding.status === 'open' || finding.status === 'regressed';
   const stateOf = (issue: IssueLinkView) =>
@@ -52,7 +56,12 @@ export function IssuesSection({ workspace, finding }: Readonly<{ workspace: stri
           </Stack>
         )}
       </QueryState>
-      {canTriage(caller.role) ? fitting.map((target) => (
+      {waiting.map((plan) => (
+        <Typography key={plan.id}>
+          <Link component={NextLink} href={`/w/${workspace}/publications/${plan.id}`}>{t('issues.planned', { destination: plan.destination })}</Link>
+        </Typography>
+      ))}
+      {canTriage(caller.role) ? fitting.filter((target) => !waiting.some((plan) => plan.target === target.id)).map((target) => (
         <Stack key={target.id} direction="row" sx={{ gap: 3, alignItems: 'start', flexWrap: 'wrap' }}>
           <Typography>{target.destination}</Typography>
           <PlanButton workspace={workspace} target={target.id} finding={finding.id} />

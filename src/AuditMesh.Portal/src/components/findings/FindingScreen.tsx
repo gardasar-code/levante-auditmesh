@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AgentText } from '@/components/design/AgentText';
 import { BackLink } from '@/components/design/BackLink';
+import { Disclosure } from '@/components/design/Disclosure';
 import { Facts } from '@/components/design/Facts';
 import { PageHeading } from '@/components/design/PageHeading';
 import { QueryState } from '@/components/design/QueryState';
@@ -79,11 +80,16 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
             [t('findings.repositories'), finding.repositories.join(', ')],
             [t('finding.rule'), <code key="rule">{finding.rule}</code>],
             ...(typeof finding.reproduced === 'boolean' ? [[t('findings.reproduced'), t(finding.reproduced ? 'finding.byTest' : 'finding.byReading')] as const] : []),
-            ...(finding.decision ? [[t('findings.decided'), <span key="decision">{t('findings.by', { actor: finding.decision.actor })}, <Time value={finding.decision.at} /></span>] as const]
+            ...(finding.decision ? [[t('findings.decided'), <span key="decision">{t(`decision.${finding.decision.kind}`)}. {t('findings.by', { actor: finding.decision.actor })}, <Time value={finding.decision.at} /></span>] as const]
               : finding.status === 'open' || finding.status === 'regressed' ? [[t('findings.decided'), t('findings.undecided')] as const] : []),
             [t('finding.confidence'), t(`confidence.${finding.confidence}`)],
             [t('finding.firstSeen'), <Time key="first" value={finding.firstObservedAt} />],
-            [t('finding.lastChecked'), <Time key="last" value={finding.lastVerifiedAt} />],
+            [t('finding.lastConfirmed'), (
+              <span key="last">
+                <Time value={finding.lastVerifiedAt} />
+                {details.confirmedBy ? <>, <Link component={NextLink} href={`/w/${workspace}/runs/${details.confirmedBy}`} aria-label={t('finding.confirmedBy')}>{t('finding.run')}</Link></> : null}
+              </span>
+            )],
             ...(finding.expiresAt ? [[t('finding.expires'), <Time key="expires" value={finding.expiresAt} />] as const] : []),
           ]}
         />
@@ -101,12 +107,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
             {t(lastCheck.status === 'gone' ? 'finding.lastGone' : 'finding.lastUndecided')} <Time value={lastCheck.at} />
           </AlertTitle>
           {lastCheck.reason ? <Typography><Reason text={lastCheck.reason} byAgent /></Typography> : null}
-          {lastCheck.missing.length > 0 ? (
-            <>
-              <Typography>{t('finding.lastMissing')}</Typography>
-              {list(lastCheck.missing)}
-            </>
-          ) : null}
+          {lastCheck.missing.length > 0 ? <Disclosure title={t('finding.lastMissing')}>{list(lastCheck.missing)}</Disclosure> : null}
           <Link component={NextLink} href={`/w/${workspace}/runs/${lastCheck.runId}`} color="inherit">
             {t('finding.run')}
           </Link>
@@ -168,6 +169,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           {history.toReversed().map((item) => (
             <ListItem key={item.version} disableGutters divider sx={{ gap: 3, flexWrap: 'wrap' }}>
               <StatusChip kind="finding" value={item.status} resolution={item.resolution} />
+              {item.decision === 'defect' || item.decision === 'reopened' ? <span>{t(`decision.${item.decision}`)}</span> : null}
               {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
               <Time value={item.at} />
               <span>{t('finding.system', { actor: item.actor })}</span>
