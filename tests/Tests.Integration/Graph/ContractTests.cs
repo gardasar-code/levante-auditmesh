@@ -135,12 +135,14 @@ public sealed class ContractTests(PostgresFixture postgres) : IAsyncLifetime
 
         var all = await ReadAsync(null, Api);
         Assert.Contains(all.Edges, static edge => edge.Consumer == Web);
-        // The worker is pinned to an older version, a change does not reach it.
-        Assert.Equal([Web], all.Impact.Keys);
+        // The worker is pinned to an older version: a change reaches it only after an upgrade, and the answer says so.
+        Assert.Equal([Web, Worker], all.Impact.Keys.OrderBy(static id => id.Value, StringComparer.Ordinal));
+        Assert.Equal([Worker], all.AfterUpgrade);
 
         var limited = await ReadAsync([Api, Worker], Api);
         Assert.Contains(limited.Edges, static edge => edge.Consumer == Worker);
-        Assert.DoesNotContain("orders-web", JsonSerializer.Serialize(limited, AuditMeshJson.Options));
+        Assert.DoesNotContain("orders-web", JsonSerializer.Serialize(new { limited.Edges, limited.Cycles, limited.AfterUpgrade }, AuditMeshJson.Options));
+        Assert.Equal([Worker], limited.Impact.Keys);
         await Assert.ThrowsAsync<ObjectNotFoundException>(() => ReadAsync([Api], Web));
         await Assert.ThrowsAsync<ObjectNotFoundException>(() => ReadAsync([RepositoryId.Parse("other")], null));
 

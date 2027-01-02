@@ -82,7 +82,8 @@ export const overview = (changes: Partial<OverviewView> = {}): OverviewView => (
 
 export const repositories: RepositoryState[] = [
   {
-    id: 'orders-api', branch: 'main', profiles: [], tags: [], coverage: 'incomplete', openFindings: 4, lastComplete: null,
+    id: 'orders-api', branch: 'main', profiles: [], tags: [], coverage: 'incomplete', openFindings: 4, lastComplete: null, linksRunId: 'run-0',
+    later: { runId: 'run-2', status: 'cancelled', finishedAt: at },
     last: { runId: 'run-1', mode: 'full', status: 'partial', finishedAt: at, commit, units, filesNotAnalyzed: 6 },
   },
   { id: 'orders-web', branch: 'main', profiles: [], tags: [], coverage: 'unknown', openFindings: 0, lastComplete: null, last: null },

@@ -10,4 +10,6 @@ export interface ImpactView {
   repository: string;
   /** Number of links to the asked repository. */
   distance: number;
+  /** Somebody on the way uses an older package, so the change arrives only after an upgrade. */
+  afterUpgrade?: boolean;
 }

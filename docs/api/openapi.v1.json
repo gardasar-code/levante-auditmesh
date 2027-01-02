@@ -7336,6 +7336,29 @@
         },
         "additionalProperties": false
       },
+      "CheckedByView": {
+        "required": [
+          "runId",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The audit.",
+            "format": "uuid"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "ComparedRepository": {
         "required": [
           "repository",
@@ -8634,6 +8657,11 @@
             "type": "integer",
             "description": "Number of links to the asked repository.",
             "format": "int32"
+          },
+          "afterUpgrade": {
+            "type": "boolean",
+            "description": "Somebody on the way uses an older package, so the change arrives only after an upgrade.",
+            "default": false
           }
         },
         "additionalProperties": false
@@ -8880,6 +8908,12 @@
             "type": "integer",
             "description": "A side or the version is not known.",
             "format": "int32"
+          },
+          "withoutConsumer": {
+            "type": "integer",
+            "description": "Offered contracts that nobody in the audit is known to use. They are not among the others.",
+            "format": "int32",
+            "default": 0
           }
         },
         "additionalProperties": false
@@ -10927,10 +10961,29 @@
                 "type": "null"
               },
               {
-                "description": "The last finished audit of its source. An audit of the links alone does not count.",
+                "description": "The last audit of its source with results. One that was stopped or failed checked nothing for good, so it is here only when there is no\nother. An audit of the links alone does not count.",
                 "$ref": "#/components/schemas/RepositoryAudit"
               }
             ]
+          },
+          "later": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A newer audit that ended without results. Null: there is none.",
+                "$ref": "#/components/schemas/WithoutResults"
+              }
+            ]
+          },
+          "linksRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last audit that looked at it together with others. Only such an audit knows links.",
+            "format": "uuid"
           },
           "lastComplete": {
             "oneOf": [
@@ -11291,6 +11344,13 @@
             "items": {
               "$ref": "#/components/schemas/UsageView"
             }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentChoice"
+            },
+            "description": "What the settings of the audit asked for. A provider does not always say which model answered."
           },
           "context": {
             "type": "array",
@@ -12743,6 +12803,17 @@
               "type": "string"
             },
             "description": "Only when a file was looked for: the files of the unit that match, at most 20."
+          },
+          "checkedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only when a file was looked for and the unit has no result here: the last audit that checked the same content.",
+                "$ref": "#/components/schemas/CheckedByView"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -12984,6 +13055,34 @@
           "reason": {
             "type": "string",
             "description": "Why it is not wanted, for the next reader."
+          }
+        },
+        "additionalProperties": false
+      },
+      "WithoutResults": {
+        "required": [
+          "runId",
+          "status",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The audit.",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "Stopped or failed.",
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
           }
         },
         "additionalProperties": false

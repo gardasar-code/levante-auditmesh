@@ -30,6 +30,8 @@ has exactly as many items. A person with rights for some repositories gets numbe
 - **Repositories** shows the last audit of each one, its commit, units with a result and files that were not analyzed. "No audit to see"
   can also mean that an audit exists that includes a repository hidden from you.
 - "Nobody has decided yet" counts open findings without a decision of a person, and leads to them.
+- An audit that was stopped or failed changes nothing about what the one before it checked. It is named next to that one.
+- Links are known only from an audit of several repositories, so "Show" leads to the last one of those.
 - An audit of the links alone does not make a repository look checked.
 - Repositories are added and removed in the [settings](settings.md), not here.
 
@@ -70,7 +72,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
   so several audits cover together what one cannot. "Repositories" counts them together too.
 - "No agent was called" means that nothing has changed since an earlier check. Its results still hold, but nobody has read the code again.
 - **Partial** means that something planned has no result. The tab "Coverage" groups it by reason and can list the single units. It also names
-  files that were not analyzed ("Was a file checked?" finds one of them by a part of its path), external sources that did not answer and what was used of [other tools](alerts.md).
+  files that were not analyzed ("Was a file checked?" finds one of them by a part of its path, and names another audit that checked the same content), external sources that did not answer and what was used of [other tools](alerts.md).
 - **Succeeded** means that everything planned was checked, not that the code has no defects.
 - **Statements** shows everything agents claimed and what the independent check said. Only confirmed statements become findings. An
   **undecided** one can still be a defect: its reason and what is missing help a person who knows the code to decide. "Show the code" opens the lines the check has looked at.

@@ -76,6 +76,10 @@ public interface IAuditReader
     /// <summary>Number of units by point of view, in the order of the names.</summary>
     Task<IReadOnlyList<ProfileCoverage>> CountUnitsAsync(Guid runId, CancellationToken ct);
 
+    /// <summary>The last visible audit that checked these contents.</summary>
+    Task<IReadOnlyDictionary<(RepositoryId Repository, string ContentHash), CheckedByView>> ListCheckedByAsync(
+        WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, IReadOnlyCollection<string> hashes, CancellationToken ct);
+
     /// <summary>Number of units without a result whose same content another audit checked.</summary>
     Task<int> CountElsewhereAsync(AuditRun run, CancellationToken ct);
 

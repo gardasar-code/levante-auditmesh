@@ -83,6 +83,15 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
             .Select(static group => new ProfileCoverage(group.Key, UnitCounts.From(group.ToDictionary(static item => item.Status, static item => item.Count)))),
     ];
 
+    public async Task<IReadOnlyDictionary<(RepositoryId Repository, string ContentHash), CheckedByView>> ListCheckedByAsync(
+        WorkspaceId workspace, IReadOnlyCollection<RepositoryId>? visible, IReadOnlyCollection<string> hashes, CancellationToken ct) => hashes.Count == 0
+        ? new Dictionary<(RepositoryId, string), CheckedByView>()
+        : (await database.CheckedUnits(workspace).Where(row => hashes.Contains(row.ContentHash))
+            .Join(database.FilterRuns(workspace, visible, new RunFilter()), static row => row.RunId, static run => run.Id, static (row, run) => new { row.Repository, row.ContentHash, run.Id, run.FinishedAt })
+            .Distinct().ToListAsync(ct))
+        .GroupBy(static item => (item.Repository, item.ContentHash))
+        .ToDictionary(static group => group.Key, static group => group.OrderByDescending(static item => item.FinishedAt).Select(static item => new CheckedByView(item.Id, item.FinishedAt)).First());
+
     public Task<int> CountElsewhereAsync(AuditRun run, CancellationToken ct) => database.CheckedElsewhere(run.Workspace).CountAsync(row => row.RunId == run.Id, ct);
 
     public async Task<IReadOnlyList<OpenUnitsView>> ListOpenUnitsAsync(Guid runId, CancellationToken ct) => (await database.Units

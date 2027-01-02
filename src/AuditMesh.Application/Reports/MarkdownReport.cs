@@ -191,7 +191,7 @@ public static partial class MarkdownReport
             }
 
             Line($"- Statements of the agents: {candidates.Confirmed} confirmed, {candidates.Refuted} refuted, {candidates.Inconclusive} undecided, {candidates.Rejected} without real evidence");
-            Line($"- Links between repositories: {source.Links.Current} current, {source.Links.ConsumerOlder} with an older package, {source.Links.Weak} weak, {source.Links.Unknown} unknown");
+            Line($"- Links between repositories: {source.Links.Current} current, {source.Links.ConsumerOlder} with an older package, {source.Links.Weak} weak, {source.Links.Unknown} unknown. Offered without a known consumer: {source.Links.WithoutConsumer}");
             Line();
             Line("| Gap | Reason | Files |");
             Line("|---|---|---|");
@@ -255,10 +255,15 @@ public static partial class MarkdownReport
             Line("|---|---|---|---|---|---|---|---|");
             foreach (var item in usage)
             {
-                Line($"| {Escape(item.Provider)} | {Escape(item.Model ?? "unknown")} | {Name(item.Stage)} | {item.Calls} | {item.FailedCalls} | {Tokens(item.InputTokens)} | {Tokens(item.OutputTokens)} | {item.EstimatedTokens.ToString(CultureInfo.InvariantCulture)} |");
+                Line($"| {Escape(item.Provider)} | {Escape(item.Model ?? Configured(item.Provider))} | {Name(item.Stage)} | {item.Calls} | {item.FailedCalls} | {Tokens(item.InputTokens)} | {Tokens(item.OutputTokens)} | {item.EstimatedTokens.ToString(CultureInfo.InvariantCulture)} |");
             }
 
             Line();
+
+            // A model is named only when the settings leave no doubt which one it was.
+            string Configured(string provider) => report.Agents.Where(item => item.Provider == provider).Select(static item => item.Model).Distinct().ToList() is [{ } model]
+                ? $"not reported, the settings ask for {model}"
+                : "not reported";
 
             static string Tokens(long? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
         }

@@ -7,6 +7,7 @@ using Levante.AuditMesh.Application.Findings;
 using Levante.AuditMesh.Application.Planning;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Reports;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Alerts;
 using Levante.AuditMesh.Domain.Findings;
@@ -28,6 +29,7 @@ public sealed class ReportHandler(
         var gap = FindGap(coverage, await reader.ListTasksAsync(run.Id, AuditTaskStatus.Failed, PageRequest.Create(null, PageRequest.MaxLimit), ct));
         var edges = await plans.ListEdgesAsync(run.Id, ct);
         var statements = await candidates.ListAsync(run.Id, ct);
+        var settings = WorkspaceSettings.FromJson(run.Configuration);
         var report = new RunReport
         {
             SchemaVersion = RunReport.CurrentVersion,
@@ -50,6 +52,7 @@ public sealed class ReportHandler(
                 .OrderByDescending(static item => item.Severity).ThenBy(static item => item.Id).Take(RunReport.MaxUndecided)],
             Coverage = coverage,
             Links = LinkCounts.From(edges),
+            Agents = settings.Agents.Used(new AgentChoice { Provider = settings.Provider, Model = settings.Model }),
             Context = [.. (await plans.ListContextAsync(run.Id, ct)).Select(ContextView.From)],
             Usage = AuditQueries.Summarize(await reader.ListExecutionsAsync(run.Id, ct)),
             Artifacts = [],

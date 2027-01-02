@@ -272,8 +272,9 @@ public sealed class GraphTests
         Assert.Equal(["a", "b", "c"], Assert.Single(GraphWalk.Cycles(edges)).Select(static id => id.Value));
         Assert.Equal([("c", 1), ("d", 1), ("b", 2), ("e", 2)], Impact(5));
         Assert.Equal([("c", 1), ("d", 1)], Impact(1));
+        Assert.Equal([("c", 1), ("d", 1), ("f", 1)], Impact(1, upgraded: true));
 
-        IEnumerable<(string, int)> Impact(int depth) => GraphWalk.Impact(edges, [RepositoryId.Parse("a")], depth)
+        IEnumerable<(string, int)> Impact(int depth, bool upgraded = false) => GraphWalk.Impact(edges, [RepositoryId.Parse("a")], depth, upgraded)
             .OrderBy(static item => item.Value).ThenBy(static item => item.Key.Value, StringComparer.Ordinal).Select(static item => (item.Key.Value, item.Value));
     }
 

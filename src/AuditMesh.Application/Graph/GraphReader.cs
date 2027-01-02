@@ -10,8 +10,10 @@ namespace Levante.AuditMesh.Application.Graph;
 /// <param name="Edges">Links between repositories the caller can see.</param>
 /// <param name="Cycles">Repositories that depend on each other.</param>
 /// <param name="Impact">Consumers of the asked repository and their distance.</param>
+/// <param name="AfterUpgrade">Those of them that the change reaches only after an upgrade of a package.</param>
 public sealed record RunGraph(
-    IReadOnlyList<GraphEdge> Edges, IReadOnlyList<IReadOnlyList<RepositoryId>> Cycles, IReadOnlyDictionary<RepositoryId, int> Impact);
+    IReadOnlyList<GraphEdge> Edges, IReadOnlyList<IReadOnlyList<RepositoryId>> Cycles, IReadOnlyDictionary<RepositoryId, int> Impact,
+    IReadOnlySet<RepositoryId> AfterUpgrade);
 
 /// <summary>
 /// Reads the graph of a run. A link with a repository outside the scope is left out before anything is computed, so neither a cycle nor
@@ -31,10 +33,15 @@ public sealed class GraphReader(IRunStore runs, IPlanStore plans)
         }
 
         List<GraphEdge> edges = [.. (await plans.ListEdgesAsync(runId, ct)).Where(edge => CanSee(edge.Consumer) && CanSee(edge.Provider))];
-        return new RunGraph(
-            edges,
-            GraphWalk.Cycles(edges),
-            changed is { } repository ? GraphWalk.Impact(edges, [repository], Math.Clamp(depth, 1, MaxDepth)) : new Dictionary<RepositoryId, int>());
+        if (changed is not { } repository)
+        {
+            return new RunGraph(edges, GraphWalk.Cycles(edges), new Dictionary<RepositoryId, int>(), new HashSet<RepositoryId>());
+        }
+
+        // Who is reached now keeps that distance, also when a shorter way needs an upgrade.
+        var now = GraphWalk.Impact(edges, [repository], Math.Clamp(depth, 1, MaxDepth));
+        var later = GraphWalk.Impact(edges, [repository], Math.Clamp(depth, 1, MaxDepth), upgraded: true).Where(item => !now.ContainsKey(item.Key)).ToDictionary();
+        return new RunGraph(edges, GraphWalk.Cycles(edges), now.Concat(later).ToDictionary(), later.Keys.ToHashSet());
 
         bool CanSee(RepositoryId? repository) => repository is null || access.CanSee(workspace, repository.Value);
     }

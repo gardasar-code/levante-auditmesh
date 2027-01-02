@@ -182,12 +182,19 @@ public sealed class AuditQueries(
     {
         await FindRunAsync(access, workspace, runId, ct);
         DemandText(file, MaxPath);
-        return page.Cut(await reader.ListUnitsAsync(runId, status, file, page, ct), static unit => unit.Key).Select(unit => new UnitView(
+        var units = await reader.ListUnitsAsync(runId, status, file, page, ct);
+        // The question is whether the file was checked at all, and not only by this audit.
+        var known = file is null ? null : await reader.ListCheckedByAsync(
+            workspace, access.VisibleRepositories(workspace), [.. units.Where(static unit => !HasResult(unit)).Select(static unit => unit.ContentHash).Distinct()], ct);
+        return page.Cut(units, static unit => unit.Key).Select(unit => new UnitView(
             unit.Key, unit.Repository, unit.RelatedRepository, unit.Profile, unit.ProfileVersion, unit.Files.Count + unit.RelatedFiles.Count, unit.Bytes, unit.Risk, unit.Status,
             unit.Reason)
         {
             Matches = file is null ? null : [.. unit.Files.Concat(unit.RelatedFiles).Where(path => path.Contains(file, StringComparison.OrdinalIgnoreCase)).Take(MaxMatches)],
+            CheckedBy = HasResult(unit) ? null : known?.GetValueOrDefault((unit.Repository, unit.ContentHash)),
         });
+
+        static bool HasResult(AnalysisUnit unit) => unit.Status is UnitStatus.Checked or UnitStatus.Reused;
     }
 
     /// <summary>What the agents said, also what was not confirmed: a person can decide what a check could not.</summary>
@@ -242,11 +249,11 @@ public sealed class AuditQueries(
             throw new Commands.InvalidCommandException($"The depth has to be from 1 to {GraphReader.MaxDepth}.");
         }
 
-        var (edges, cycles, impact) = await graph.ReadAsync(access, workspace, runId, changed, depth ?? 2, ct);
+        var (edges, cycles, impact, later) = await graph.ReadAsync(access, workspace, runId, changed, depth ?? 2, ct);
         return new GraphView(
             [.. edges.Select(LinkView.From)],
             cycles,
-            [.. impact.OrderBy(static item => item.Value).ThenBy(static item => item.Key.Value, StringComparer.Ordinal).Select(static item => new ImpactView(item.Key, item.Value))]);
+            [.. impact.OrderBy(static item => item.Value).ThenBy(static item => item.Key.Value, StringComparer.Ordinal).Select(item => new ImpactView(item.Key, item.Value, later.Contains(item.Key)))]);
     }
 
     public async Task<ArtifactContent> GetReportAsync(AccessContext access, WorkspaceId workspace, Guid runId, ReportFormat format, CancellationToken ct)

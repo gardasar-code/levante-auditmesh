@@ -90,6 +90,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **What was checked:** an audit says what it looked for, what other audits checked with the same content and when no agent was called. "Check the rest" starts an audit of what is left, reports name assumptions, counter-evidence and undecided statements, and a comparison begins with the audit before (#142).
 - **Decisions:** a person can agree with a finding, and the list and the overview show those nobody has decided about. A plan of issues can be dropped and a repair withdrawn with a reason, a sent issue has its link, and a request of a program has a number and leads to its result (#146).
 - **Schedules:** the form names the agent and warns that source code leaves the installation, the list says which moments were missed and why, every next moment has the clock of the reader too, and operators see what is left of the limits of an agent (#147).
+- **Honest numbers:** a stopped or failed audit no longer hides what the one before it checked, the search for a file names another audit that checked the same content, the impact of a change lists consumers that first need an upgrade, and the Markdown report counts contracts without a known consumer and names the configured model (#151).
 
 ### Security
 

@@ -1,4 +1,5 @@
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Graph;
@@ -62,6 +63,9 @@ public sealed record RunReport
 
     public required IReadOnlyList<UsageView> Usage { get; init; }
 
+    /// <summary>What the settings of the audit asked for. A provider does not always say which model answered.</summary>
+    public IReadOnlyList<AgentChoice> Agents { get; init; } = [];
+
     /// <summary>What external sources were asked. Their answers prove nothing.</summary>
     public required IReadOnlyList<ContextView> Context { get; init; }
 
@@ -119,7 +123,8 @@ public sealed record ReportFinding(FindingChange Change, FindingView Finding, St
 /// <param name="ConsumerOlder">The consumer is pinned to an older package.</param>
 /// <param name="Weak">Only the route fits.</param>
 /// <param name="Unknown">A side or the version is not known.</param>
-public sealed record LinkCounts(int Current, int ConsumerOlder, int Weak, int Unknown)
+/// <param name="WithoutConsumer">Offered contracts that nobody in the audit is known to use. They are not among the others.</param>
+public sealed record LinkCounts(int Current, int ConsumerOlder, int Weak, int Unknown, int WithoutConsumer = 0)
 {
     public static LinkCounts From(IReadOnlyList<GraphEdge> edges)
     {
@@ -127,7 +132,7 @@ public sealed record LinkCounts(int Current, int ConsumerOlder, int Weak, int Un
         var current = links.Count(static edge => edge.IsCurrent);
         var older = links.Count(static edge => edge.Strength == EdgeStrength.Strong && edge.WaitsForUpgrade);
         var weak = links.Count(static edge => edge.Strength == EdgeStrength.Weak);
-        return new LinkCounts(current, older, weak, links.Count - current - older - weak);
+        return new LinkCounts(current, older, weak, links.Count - current - older - weak, edges.Count - links.Count);
     }
 }
 

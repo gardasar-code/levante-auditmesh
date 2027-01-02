@@ -70,7 +70,7 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         var markdown = await client.GetStringAsync($"{Runs}/{id}/report?format=markdown", Ct);
         Assert.All(stored, item => Assert.Contains($"id `{item.Id}`", markdown));
-        Assert.Contains("| fake | unknown | analyze |", markdown);
+        Assert.Contains("| fake | not reported | analyze |", markdown);
 
         // The provider reports no tokens. Nobody may turn that into a zero.
         var usage = await GetAsync<List<UsageView>>(client, $"{Runs}/{id}/usage");
@@ -126,6 +126,17 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(units.Where(unit => unit.Files.Concat(unit.RelatedFiles).Contains(path)).Select(static unit => unit.Key).Order(StringComparer.Ordinal), found.Select(static unit => unit.Key));
         Assert.All(found, unit => Assert.Contains(path, unit.Matches!));
+        Assert.All(found, static unit => Assert.Null(unit.CheckedBy));
+
+        // A later audit without a result for the same content names the one that has it, but only to somebody who sees that one.
+        var later = await _host.RunAsync(Ct, "orders-api");
+        using var narrow = _host.Client("api-only");
+        await scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>().Units.Where(row => row.RunId == Guid.Parse(later))
+            .ExecuteUpdateAsync(static set => set.SetProperty(static row => row.Status, UnitStatus.Deferred), Ct);
+        var open = (await GetAsync<Page<UnitView>>(client, $"{Runs}/{later}/units?file=.cs")).Items;
+        Assert.NotEmpty(open);
+        Assert.All(open, unit => Assert.Equal(id, unit.CheckedBy!.RunId.ToString()));
+        Assert.All((await GetAsync<Page<UnitView>>(narrow, $"{Runs}/{later}/units?file=.cs")).Items, static unit => Assert.Null(unit.CheckedBy));
         // The text is not a pattern.
         Assert.Empty(await FindAsync("%"));
         Assert.Empty(await FindAsync("absent/file.cs"));

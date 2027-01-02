@@ -46,6 +46,7 @@ export function ImpactSection({ workspace, run }: Readonly<TabProps>) {
                 rowKey={(item) => item.repository}
                 columns={[
                   { title: t('graph.consumer'), cell: (item) => item.repository },
+                  { title: t('graph.when'), cell: (item) => t(item.afterUpgrade ? 'graph.afterUpgrade' : 'graph.now') },
                   { title: t('graph.distance'), numeric: true, cell: (item) => item.distance },
                 ]}
               />
