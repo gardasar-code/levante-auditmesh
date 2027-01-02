@@ -41,6 +41,8 @@ var host = builder.AddDotnetProject(ResourceNames.Host, "../AuditMesh.Host/Audit
     .WithEnvironment("Sources__LocalRoots__0", demo.Sources)
     .WithEnvironment("Sources__CacheDirectory", demo.Combine("cache"))
     .WithEnvironment("Artifacts__Directory", demo.Combine("artifacts"))
+    // The repositories are synthetic, so everybody may see how the questions look.
+    .WithEnvironment("Retention__ExchangeDays", "1")
     .WaitFor(database);
 
 GiveAccess(0, "local-admin", "Admin", accessToken);

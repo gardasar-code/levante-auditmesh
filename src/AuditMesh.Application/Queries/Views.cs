@@ -381,6 +381,9 @@ public sealed record ExecutionView
 
     public required long? OutputTokens { get; init; }
 
+    /// <summary>The question and the answer were kept for administrators. Their time can be over.</summary>
+    public required bool Kept { get; init; }
+
     public static ExecutionView From(AgentExecution row) => new()
     {
         Id = row.Id,
@@ -395,8 +398,16 @@ public sealed record ExecutionView
         Failure = row.Failure,
         InputTokens = row.InputTokens,
         OutputTokens = row.OutputTokens,
+        Kept = row.Exchange is not null,
     };
 }
+
+/// <summary>What one call sent to the agent and what came back. Values that look like credentials are removed. Nobody has checked the answer.</summary>
+/// <param name="Instructions">Written by AuditMesh.</param>
+/// <param name="Evidence">The part of the question with texts of the audited repositories.</param>
+/// <param name="Answer">As it came, also when it could not be used. Null: there was none.</param>
+/// <param name="ExpiresAt">When the file is removed.</param>
+public sealed record ExchangeView(string Instructions, string Evidence, string? Answer, DateTimeOffset ExpiresAt);
 
 /// <summary>Calls of one model in one stage. A number of tokens is null when the provider did not report it for any of the calls.</summary>
 public sealed record UsageView

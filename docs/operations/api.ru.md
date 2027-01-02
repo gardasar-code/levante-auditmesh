@@ -24,6 +24,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H "Cont
 | `/approvals`, `/approvals/{id}/decision` | [Запросы программ](mcp.ru.md#с-подтверждением-человека), которые ждут человека |
 | `/trends` | Последние `days` дней и период перед ними по репозиториям, проверенным полностью в обоих |
 | `/runs/{id}/usage`, `/runs/{id}/executions` | Вызовы и токены; каждый вызов отдельно |
+| `/runs/{id}/executions/{call}/exchange` | О чём спросили агента и что он ответил. Для администраторов, если установка [это хранит](monitoring.ru.md#вопросы-агентам-и-их-ответы) |
 | `/runs/{id}/comparison/{baseRun}`, `…/report` | Аудит и более ранний по общим репозиториям; то же в Markdown |
 | `/runs/{id}/report` | Отчёт, `format=json`, `markdown` или `sarif` |
 | `/findings`, `/findings/{id}` | [Находки](findings.ru.md) с доказательствами и историей; `text` ищет по названию и правилу, `sort=severity` ставит серьёзные первыми, `run=<id>` показывает подтверждённое одним аудитом; `/triage` записывает решение, `/recheck` запускает полный аудит её репозиториев |

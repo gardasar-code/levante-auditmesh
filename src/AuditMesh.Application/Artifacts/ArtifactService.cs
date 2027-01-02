@@ -57,7 +57,7 @@ public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifac
             Size = content.Length,
             Sensitivity = sensitivity,
             CreatedAt = now,
-            ExpiresAt = now.AddDays(retention.EvidenceDays),
+            ExpiresAt = now.AddDays(sensitivity == Sensitivity.Exchange ? retention.ExchangeDays : retention.EvidenceDays),
         };
     }
 
@@ -67,12 +67,27 @@ public sealed class ArtifactService(IArtifactFiles files, IArtifactStore artifac
         access.Demand(AccessRight.Read, workspace);
         var artifact = await artifacts.FindAsync(workspace, sha256, ct) ?? throw new ObjectNotFoundException();
         access.Demand(AccessRight.Read, workspace, artifact.Repositories);
+        // Its address alone must not open it: there is one way to it, and that asks for more.
+        return artifact.Sensitivity == Sensitivity.Exchange ? throw new ObjectNotFoundException() : await OpenAsync(artifact, ct);
+    }
+
+    /// <summary>What an agent was asked and what it answered: more than any other file of the audit, and not checked by anybody.</summary>
+    public async Task<ArtifactContent> ReadExchangeAsync(AccessContext access, WorkspaceId workspace, string sha256, CancellationToken ct)
+    {
+        access.Demand(AccessRight.Administer, workspace);
+        var artifact = await artifacts.FindAsync(workspace, sha256, ct) ?? throw new ObjectNotFoundException();
+        access.Demand(AccessRight.Administer, workspace, artifact.Repositories);
+        return await OpenAsync(artifact, ct);
+    }
+
+    private async Task<ArtifactContent> OpenAsync(EvidenceArtifact artifact, CancellationToken ct)
+    {
         if (artifact.RemovedAt is not null)
         {
             throw new ExpiredArtifactException();
         }
 
-        var bytes = await files.ReadAsync(workspace, artifact.Sha256, ct);
+        var bytes = await files.ReadAsync(artifact.Workspace, artifact.Sha256, ct);
         return bytes is not null && Convert.ToHexStringLower(SHA256.HashData(bytes)) == artifact.Sha256
             ? new ArtifactContent(artifact, bytes)
             : throw new DamagedArtifactException();

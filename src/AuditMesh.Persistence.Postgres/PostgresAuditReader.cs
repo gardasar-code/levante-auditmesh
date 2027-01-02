@@ -145,6 +145,9 @@ internal sealed class PostgresAuditReader(AuditMeshDbContext database) : IAuditR
         .Where(row => row.RunId == runId).If(failed, static row => row.Failure != null).If(page.AfterId is not null, row => row.Id > page.AfterId)
         .OrderBy(static row => row.Id).Take(page.Limit + 1).ToListAsync(ct);
 
+    public Task<AgentExecution?> FindExecutionAsync(Guid runId, Guid id, CancellationToken ct) =>
+        database.Executions.SingleOrDefaultAsync(row => row.RunId == runId && row.Id == id, ct);
+
     public Task AddReportsAsync(IReadOnlyList<RunReportFile> reports, CancellationToken ct)
     {
         database.AddRange(reports);

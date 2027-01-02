@@ -28,7 +28,8 @@ code of the analyzed repositories is sensitive.
 6. **Artifacts** are files outside the database, addressed by their SHA-256. PostgreSQL keeps the reference, digest, size,
    sensitivity, expiry and only a bounded redacted excerpt. Access is authorized before the file is opened.
 7. **Retention defaults:** findings and their history are kept. Reports and evidence are kept for 180 days, or longer while
-   an open finding refers to them. Mirrors are kept until the repository is removed. Raw agent transcripts are not stored.
+   an open finding refers to them. Mirrors are kept until the repository is removed. Raw agent transcripts are not stored,
+   unless an installation asks for it ([ADR-039](adr-039-questions-and-answers.md)).
 
 ## Consequences
 

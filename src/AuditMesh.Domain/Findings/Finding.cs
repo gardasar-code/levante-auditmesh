@@ -134,6 +134,9 @@ public enum Sensitivity
 
     /// <summary>Contains source code.</summary>
     Source,
+
+    /// <summary>What an agent was asked and what it answered. Only for administrators (ADR-039).</summary>
+    Exchange,
 }
 
 /// <summary>A file in the artifact storage, addressed by its content.</summary>

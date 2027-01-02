@@ -106,6 +106,8 @@ public interface IAuditReader
     /// <summary>The same reports with what became of their files.</summary>
     Task<IReadOnlyList<ReportView>> ListReportStatesAsync(AuditRun run, CancellationToken ct);
 
+    Task<AgentExecution?> FindExecutionAsync(Guid runId, Guid id, CancellationToken ct);
+
     /// <summary>The oldest first.</summary>
     /// <param name="runId">The audit.</param>
     /// <param name="failed">Only calls without a usable answer.</param>

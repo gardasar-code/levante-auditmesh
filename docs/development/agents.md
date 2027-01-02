@@ -28,7 +28,8 @@ How a question to an agent is built. Decisions are in [ADR-006](../adr/adr-006-a
   model reported one ignored cancellation as reliability, correctness and security.
 - A candidate is rejected when one of its places does not exist in the evidence of that call. Rejected ones are kept to measure agents.
 - An empty answer is a result. No prompt names an expected number of defects.
-- Every call is stored with the provider, its version and model as reported, versions of prompt, schema and profile, and hashes of what was sent.
+- Every call is stored with the provider, its version and model as reported, versions of prompt, schema and profile, and hashes of what was sent. The texts themselves
+  are kept only when the installation asks for it ([ADR-039](../adr/adr-039-questions-and-answers.md)).
   The texts themselves are not stored.
 
 ## The check

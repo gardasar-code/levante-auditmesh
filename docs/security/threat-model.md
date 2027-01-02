@@ -110,6 +110,7 @@ names such as `password` or `token`. It works in linear time.
 
 - logs, traces and metrics never contain source code, prompts, model output or tokens, redacted or not;
 - an excerpt is stored only where evidence needs it, and is limited in length;
+- whole questions and answers of agents are kept only when an installation asks for it, for at most 30 days and for administrators (ADR-039);
 - the message of a validation error does not repeat the refused value.
 
 ## Versions of contracts

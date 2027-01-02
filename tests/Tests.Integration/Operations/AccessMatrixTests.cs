@@ -57,6 +57,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             ["repository"] = "orders-web",
             ["publication"] = publication.ToString(),
             ["baseRun"] = run,
+            ["call"] = (await database.Executions.FirstAsync(row => row.RunId == id, Ct)).Id.ToString(),
             ["patch"] = Guid.NewGuid().ToString(),
             ["approval"] = Guid.NewGuid().ToString(),
             ["delivery"] = Guid.NewGuid().ToString(),

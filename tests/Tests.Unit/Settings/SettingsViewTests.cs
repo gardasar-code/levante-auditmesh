@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Access;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Queries;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
@@ -19,11 +20,11 @@ public sealed class SettingsViewTests
     [Fact]
     public void Should_Show_No_Address_And_No_Credential_When_Settings_Are_Read()
     {
-        var view = SettingsView.From(Create(), Access(), evidenceDays: 90);
+        var view = SettingsView.From(Create(), Access(), new RetentionOptions { EvidenceDays = 90, ExchangeDays = 7 });
 
         var text = JsonSerializer.Serialize(view, AuditMeshJson.Options);
         Assert.DoesNotContain("private", text, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(90, view.EvidenceDays);
+        Assert.Equal((90, 7), (view.EvidenceDays, view.ExchangeDays));
         Assert.Equal(["orders", "billing"], view.Repositories.Select(static item => item.Id.Value));
         var orders = view.Repositories[0];
         Assert.Equal(["**/generated/**"], orders.Exclude);
@@ -35,7 +36,7 @@ public sealed class SettingsViewTests
     [Fact]
     public void Should_Show_Only_Visible_Repositories_When_The_Caller_Is_Limited()
     {
-        var view = SettingsView.From(Create(), Access(Orders), evidenceDays: 90);
+        var view = SettingsView.From(Create(), Access(Orders), new RetentionOptions { EvidenceDays = 90, ExchangeDays = 7 });
 
         Assert.Equal(Orders, Assert.Single(view.Repositories).Id);
         Assert.Empty(view.Notifications);

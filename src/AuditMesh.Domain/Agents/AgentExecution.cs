@@ -95,4 +95,7 @@ public sealed record AgentExecution
 
     /// <summary>What the limits count: the reported tokens, otherwise an upper estimate. It is not a statement about the usage.</summary>
     public long CountedTokens { get; init; }
+
+    /// <summary>Address of the file with the question and the answer. Null: it was not kept.</summary>
+    public string? Exchange { get; init; }
 }

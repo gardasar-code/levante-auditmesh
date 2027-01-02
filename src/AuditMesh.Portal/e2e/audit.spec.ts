@@ -98,6 +98,13 @@ test('an operator starts an audit, follows it, reads the evidence and decides', 
     await look(page, tab.toLowerCase());
   }
 
+  // The demonstration keeps what the agent was asked and what it answered. Only an administrator gets here.
+  await page.getByRole('button', { name: /^Show the question and the answer/ }).first().click();
+  await expect(page.getByRole('region', { name: 'Answer of the agent' })).toContainText('schemaVersion');
+  await page.getByText('What was sent: code and documents').click();
+  await look(page, 'exchange');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
   // The stopped audit of the first test is an earlier one.
   await page.getByRole('tab', { name: 'Comparison' }).click();
   // The planned audit of the demonstration can be in the list too, before or after it.

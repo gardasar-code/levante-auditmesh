@@ -1,9 +1,14 @@
 using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Agents;
+using Levante.AuditMesh.Application.Artifacts;
 using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Agents;
+using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Runs;
 using Microsoft.Extensions.Time.Testing;
 
@@ -12,6 +17,10 @@ namespace Levante.AuditMesh.Tests.Unit.Agents;
 public sealed class AgentRunnerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+
+    private const string Secret = "synthetic-value-42";
+    private const string Evidence = $$"""{"path":"orders.cs","text":"password = '{{Secret}}'"}""";
+    private const string Empty = """{"schemaVersion":1,"candidates":[]}""";
 
     private static readonly WorkspaceSettings Settings = new()
     {
@@ -25,6 +34,8 @@ public sealed class AgentRunnerTests
     };
 
     private readonly List<AgentExecution> _executions = [];
+    private readonly Files _files = new();
+    private RetentionOptions _retention = new() { ExchangeDays = 7 };
 
     [Fact]
     public async Task Should_Record_Who_Answered_When_The_Call_Succeeds()
@@ -101,6 +112,64 @@ public sealed class AgentRunnerTests
     }
 
     [Fact]
+    public async Task Should_Keep_The_Question_And_The_Answer_Without_Credentials_When_The_Installation_Wants_It()
+    {
+        await AskAsync(new AgentEvent.Output($"Use the password = \"{Secret}\""), new AgentEvent.Completed());
+
+        var (artifact, content) = Assert.Single(_files.Saved);
+        Assert.Equal((artifact.Sha256, AgentFailureKind.Malformed), (_executions[0].Exchange, _executions[0].Failure));
+        Assert.Equal((Sensitivity.Exchange, Now.AddDays(7)), (artifact.Sensitivity, artifact.ExpiresAt));
+        var exchange = JsonSerializer.Deserialize<AgentExchange>(content, AuditMeshJson.Options)!;
+        Assert.Equal(_executions[0].Id, exchange.Call);
+        Assert.Contains("orders", exchange.Evidence, StringComparison.Ordinal);
+        Assert.StartsWith("Use the password", exchange.Answer, StringComparison.Ordinal);
+        Assert.NotEmpty(exchange.Instructions);
+        Assert.DoesNotContain(Secret, Encoding.UTF8.GetString(content), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Should_Keep_Nothing_When_The_Installation_Has_Not_Asked_For_It()
+    {
+        _retention = new RetentionOptions();
+
+        await AskAsync(new AgentEvent.Output(Empty), new AgentEvent.Completed());
+
+        Assert.Empty(_files.Saved);
+        Assert.Null(_executions[0].Exchange);
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Question_Only_When_The_Agent_Got_It()
+    {
+        await AskAsync(new AgentEvent.Failed(AgentFailureKind.Refusal));
+        await AskAsync(new AgentEvent.Failed(AgentFailureKind.Busy));
+
+        Assert.Single(_files.Saved);
+        Assert.Null(JsonSerializer.Deserialize<AgentExchange>(_files.Saved[0].Content, AuditMeshJson.Options)!.Answer);
+        Assert.Equal([true, false], _executions.Select(static item => item.Exchange is not null));
+    }
+
+    [Fact]
+    public async Task Should_Use_The_Answer_When_It_Cannot_Be_Kept()
+    {
+        _files.Broken = true;
+
+        var (answer, failure) = await AskAsync(new AgentEvent.Output(Empty), new AgentEvent.Completed());
+
+        Assert.NotNull(answer);
+        Assert.Null(failure);
+        Assert.Null(_executions[0].Exchange);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    [InlineData(-1, false)]
+    public void Should_Limit_The_Days_When_Questions_And_Answers_Are_Kept(int days, bool valid) =>
+        Assert.Equal(valid, !new RetentionOptions { ExchangeDays = days }.Validate().Any());
+
+    [Fact]
     public async Task Should_Block_When_The_Provider_Is_Not_Registered() =>
         Assert.IsType<TaskOutcome.Blocked>((await AskAsync("codex")).Failure);
 
@@ -124,8 +193,9 @@ public sealed class AgentRunnerTests
             CreatedAt = Now,
         };
         var task = new AuditTask { Id = Guid.CreateVersion7(), RunId = run.Id, Stage = RunStage.Analyze, Key = "u", AvailableAt = Now, Attempts = 1 };
-        return new AgentRunner([new ScriptedProvider(events)], new Store(_executions), new AgentOptions(), new FakeTimeProvider(Now)).AskAsync(
-            new ClaimedTask(task, run), Settings, new AgentChoice { Provider = provider, Model = "wanted" }, PromptCatalog.Compose(PromptCatalog.Reliability), "{}", 1, 3,
+        var time = new FakeTimeProvider(Now);
+        return new AgentRunner([new ScriptedProvider(events)], new Store(_executions), new ExchangeKeeper(new ArtifactService(_files, _files, _retention, time), _files, _retention), new AgentOptions(), time).AskAsync(
+            new ClaimedTask(task, run), Settings, new AgentChoice { Provider = provider, Model = "wanted" }, PromptCatalog.Compose(PromptCatalog.Reliability), Evidence, 1, 3,
             static json => AgentAnswer.ParseCandidates(json, AuditProfiles.Reliability), ct);
     }
 
@@ -146,6 +216,35 @@ public sealed class AgentRunnerTests
                 yield return item;
             }
         }
+    }
+
+    private sealed class Files : IArtifactFiles, IArtifactStore
+    {
+        private readonly Dictionary<string, byte[]> _content = [];
+
+        public List<(EvidenceArtifact Artifact, byte[] Content)> Saved { get; } = [];
+
+        public bool Broken { get; set; }
+
+        public Task WriteAsync(WorkspaceId workspace, string sha256, ReadOnlyMemory<byte> content, CancellationToken ct)
+        {
+            _content[sha256] = Broken ? throw new IOException("The disk is full.") : content.ToArray();
+            return Task.CompletedTask;
+        }
+
+        public Task AddAsync(EvidenceArtifact artifact, CancellationToken ct)
+        {
+            Saved.Add((artifact, _content[artifact.Sha256]));
+            return Task.CompletedTask;
+        }
+
+        public Task<byte[]?> ReadAsync(WorkspaceId workspace, string sha256, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<EvidenceArtifact?> FindAsync(WorkspaceId workspace, string sha256, CancellationToken ct) => throw new NotSupportedException();
+
+        public bool Remove(WorkspaceId workspace, string sha256, DateTimeOffset writtenBefore) => throw new NotSupportedException();
+
+        public long? MeasureFreeSpace() => null;
     }
 
     private sealed class Store(List<AgentExecution> executions) : IAgentCallStore

@@ -40,6 +40,7 @@ import type {
   DeleteScheduleParams,
   DeliveryView,
   EvidenceFile,
+  ExchangeView,
   FindingDetails,
   FindingPatches,
   FindingState,
@@ -5763,6 +5764,124 @@ export function useListExecutions<TData = Awaited<ReturnType<typeof listExecutio
   const queryOptions = getListExecutionsQueryOptions(workspace,id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExecutions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetExchangeUrl = (workspace: string,
+    id: string,
+    call: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/runs/${id}/executions/${call}/exchange`
+}
+
+/**
+ * @summary What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it.
+ */
+export const getExchange = async (workspace: string,
+    id: string,
+    call: string, options?: Parameters<typeof request>[1]): Promise<ExchangeView> => {
+
+  return request<ExchangeView>(getGetExchangeUrl(workspace,id,call),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExchangeQueryKey = (workspace: string,
+    id: string,
+    call: string,) => {
+    const queryKey = [
+    `/api/v1/workspaces/${workspace}/runs/${id}/executions/${call}/exchange`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getExchange>>, ProblemDetails>;
+    }
+
+
+export const getGetExchangeQueryOptions = <TData = Awaited<ReturnType<typeof getExchange>>, TError = ProblemDetails>(workspace: string,
+    id: string,
+    call: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExchangeQueryKey(workspace,id,call);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExchange>>> = ({ signal }) => getExchange(workspace,id,call, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: workspace !== null && workspace !== undefined && id !== null && id !== undefined && call !== null && call !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> }
+}
+
+export type GetExchangeQueryResult = NonNullable<Awaited<ReturnType<typeof getExchange>>>
+export type GetExchangeQueryError = ProblemDetails
+
+
+/** @summary What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it. */
+export function useGetExchange<TData = Awaited<ReturnType<typeof getExchange>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    call: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExchange>>,
+          TError,
+          Awaited<ReturnType<typeof getExchange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> }
+/** @summary What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it. */
+export function useGetExchange<TData = Awaited<ReturnType<typeof getExchange>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    call: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExchange>>,
+          TError,
+          Awaited<ReturnType<typeof getExchange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> }
+/** @summary What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it. */
+export function useGetExchange<TData = Awaited<ReturnType<typeof getExchange>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    call: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> }
+/** @summary What the agent was asked and what it answered. Only for administrators, and only when the installation keeps it. */
+export function useGetExchange<TData = Awaited<ReturnType<typeof getExchange>>, TError = ProblemDetails>(
+ workspace: string,
+    id: string,
+    call: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExchange>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> } {
+
+  const queryOptions = getGetExchangeQueryOptions(workspace,id,call,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExchange>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

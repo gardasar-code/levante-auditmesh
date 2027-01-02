@@ -8,7 +8,23 @@ public sealed record RetentionOptions
     /// <summary>How long reports and evidence are kept (ADR-011). A change concerns what is saved after it.</summary>
     public int EvidenceDays { get; init; } = 180;
 
-    public IEnumerable<string> Validate() => EvidenceDays is >= 1 and <= 3650 ? [] : ["Retention: EvidenceDays has to be from 1 to 3650."];
+    /// <summary>How long questions and answers of agents are kept (ADR-039). They contain source code, so 0 keeps none and is the default.</summary>
+    public int ExchangeDays { get; init; }
+
+    public bool KeepsExchanges => ExchangeDays > 0;
+
+    public IEnumerable<string> Validate()
+    {
+        if (EvidenceDays is < 1 or > 3650)
+        {
+            yield return "Retention: EvidenceDays has to be from 1 to 3650.";
+        }
+
+        if (ExchangeDays is < 0 or > 30)
+        {
+            yield return "Retention: ExchangeDays has to be from 0 to 30. 0 keeps no questions and answers of agents.";
+        }
+    }
 }
 
 public interface IRetentionStore
