@@ -40,7 +40,11 @@ export async function signIn(page: Page, token: string) {
 
 export async function look(page: Page, name: string) {
   // In the middle of a transition every colour is a mixture.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((item) => item.effect?.getComputedTiming().endTime !== Infinity).map((item) => item.finished)));
+  await page.evaluate(() => Promise.race([
+    Promise.allSettled(document.getAnimations().filter((item) => item.effect?.getComputedTiming().endTime !== Infinity).map((item) => item.finished)),
+    // One that is held back never finishes.
+    new Promise((resolve) => setTimeout(resolve, 3_000)),
+  ]));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((item) => `${item.id}: ${item.nodes.map((node) => node.target.join(' ')).join(', ')}`), name).toEqual([]);
   // Only tables, code and the picture may be wider than the screen, inside their own frames.
