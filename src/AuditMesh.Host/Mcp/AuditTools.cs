@@ -17,8 +17,8 @@ internal static class AuditTools
     private const string WorkspaceText = "Id from list_workspaces.";
     private const string RunText = "Id from list_runs.";
     private const string FindingText = "Id from list_findings.";
-    private const string TrustText = "How far to trust one: with basis test a test reproduced it; with basis source only agents read the code, so a person has to check its trigger and assumptions first. "
-        + "confidence is the strength of that reading, not a probability. ";
+    private const string TrustText = "How far to trust one: with reproduced true a test fails because of the defect. With reproduced false nothing was executed, only agents read the code: "
+        + "say so, and have a person check the trigger and the assumptions before a repair. A high confidence does not change that, it is the opinion of an agent. ";
     private const string CursorText = "nextCursor of the previous page.";
     private const string LimitText = "1 to 200, 50 by default.";
 

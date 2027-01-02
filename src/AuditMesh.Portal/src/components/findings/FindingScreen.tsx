@@ -65,7 +65,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
           items={[
             [t('findings.repositories'), finding.repositories.join(', ')],
             [t('finding.rule'), <code key="rule">{finding.rule}</code>],
-            ...(finding.basis ? [[t('findings.basis'), t(`finding.bases.${finding.basis}`)] as const] : []),
+            ...(typeof finding.reproduced === 'boolean' ? [[t('findings.reproduced'), t(finding.reproduced ? 'finding.byTest' : 'finding.byReading')] as const] : []),
             [t('finding.confidence'), t(`confidence.${finding.confidence}`)],
             [t('finding.firstSeen'), <Time key="first" value={finding.firstObservedAt} />],
             [t('finding.lastChecked'), <Time key="last" value={finding.lastVerifiedAt} />],
@@ -80,7 +80,7 @@ function Details({ workspace, details }: Readonly<{ workspace: string; details: 
             <Typography sx={{ maxWidth: '75ch' }}>
               {text(statement.rootCause)}
             </Typography>
-            {finding.basis === 'source' ? (
+            {finding.reproduced === false ? (
               <Typography color="textSecondary" sx={{ maxWidth: '75ch' }}>
                 {t('finding.sourceOnly')}
               </Typography>

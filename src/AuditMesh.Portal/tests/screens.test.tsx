@@ -205,10 +205,10 @@ test('the list of audits tells them apart by what they checked and found', async
 
 test('the list of findings says what shows each of them', async () => {
   address.path = '/w/shop/findings';
-  stubApi({ [`GET ${w}/findings`]: { body: { items: [data.finding({ basis: 'test' }).finding, data.finding({ id: 'finding-2', basis: 'source' }).finding, data.finding({ id: 'finding-3' }).finding], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
+  stubApi({ [`GET ${w}/findings`]: { body: { items: [data.finding({ reproduced: true }).finding, data.finding({ id: 'finding-2', reproduced: false }).finding, data.finding({ id: 'finding-3' }).finding], nextCursor: null } }, [`GET ${w}`]: { body: data.workspace } });
   show(<FindingsScreen workspace="shop" />);
   const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2]!.textContent);
-  expect(rows).toEqual(['A test', 'The code only', '']);
+  expect(rows).toEqual(['Yes, by a test', 'No, from reading the code', '']);
 });
 
 test('the findings of one audit are a filter that can be removed', async () => {
@@ -381,8 +381,8 @@ test('a finding shows its places once each, and texts of an agent stay text', as
   expect(screen.getByRole('link', { name: 'Audit of version 1' })).toHaveAttribute('href', '/w/shop/runs/run-1');
 });
 
-test.each([['source', 'The code only', 1], ['test', 'A test', 0]] as const)('a finding shown by %s says how far to trust it', async (basis, words, warnings) => {
-  findingApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ basis }) } });
+test.each([[false, 'No, from reading the code', 1], [true, 'Yes, by a test', 0]] as const)('a finding with reproduced %s says how far to trust it', async (reproduced, words, warnings) => {
+  findingApi({ [`GET ${w}/findings/finding-1`]: { body: data.finding({ reproduced }) } });
   show(findingScreen, { role: 'viewer' });
   expect(await screen.findByText(words)).toBeInTheDocument();
   expect(screen.queryAllByText(/No test reproduced this defect/)).toHaveLength(warnings);

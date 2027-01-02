@@ -38,7 +38,7 @@ export const link = (changes: Partial<LinkView> = {}): LinkView => ({
 export const finding = (changes: Partial<FindingDetails['finding']> = {}): FindingDetails => ({
   finding: {
     id: 'finding-1', repositories: ['orders-api', 'orders-web'], rule: 'contract.response-nullability', title: 'A field can be null', severity: 'high', confidence: 'high', status: 'open',
-    firstObservedAt: at, lastObservedAt: at, lastVerifiedAt: at, expiresAt: null, version: 7, ...changes,
+    firstObservedAt: at, lastObservedAt: at, lastVerifiedAt: at, expiresAt: null, version: 7, reproduced: null, assumptions: null, ...changes,
   },
   statement: {
     rootCause: '<img src=x onerror=alert(1)>', expected: 'e', observed: 'o', trigger: 't', impact: 'i', assumptions: ['The route is public.'], counterEvidence: [], recommendedVerification: 'Call it.', check: 'c',

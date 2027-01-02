@@ -13,8 +13,8 @@ code. Lines, words and severity can change.
 | Accepted risk, suppressed | Decided by a person, until a date if there is one |
 | False positive | Decided by a person |
 
-- **Confirmed is not reproduced.** `basis` says what shows the defect: `test`, when a [regression test](tests.md) fails because of it, or `source`, when
-  one agent found it and an independent check agreed after reading the code. For `source`, make sure that the trigger is possible and read the
+- **Confirmed is not reproduced.** `reproduced` is true when a [regression test](tests.md) fails because of the defect. Otherwise
+  one agent found it and an independent check agreed after reading the code: nothing was executed. Then make sure that the trigger is possible and read the
   assumptions before you repair anything. `confidence` is the judgment of the check and not a probability.
 - **Silence closes nothing.** If a run does not mention a finding, could not check it or did not reach it, the finding stays open. The date of
   the last check shows how old the knowledge is.
