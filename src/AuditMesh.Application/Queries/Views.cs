@@ -394,16 +394,6 @@ public sealed record UsageView
     public required double Seconds { get; init; }
 }
 
-/// <summary>What shows a confirmed defect.</summary>
-public enum FindingBasis
-{
-    /// <summary>The source only: an agent found it and an independent check agreed.</summary>
-    Source,
-
-    /// <summary>A test fails because of it, too.</summary>
-    Test,
-}
-
 public sealed record FindingView
 {
     public required Guid Id { get; init; }
@@ -419,8 +409,8 @@ public sealed record FindingView
     /// <summary>How strong the check found the evidence. It is not a probability.</summary>
     public required Confidence Confidence { get; init; }
 
-    /// <summary>Null: not looked up here, see the finding itself.</summary>
-    public FindingBasis? Basis { get; init; }
+    /// <summary>True: a test fails because of the defect. False: an agent found it in the source and an independent check agreed. Null: not looked up here.</summary>
+    public bool? Reproduced { get; init; }
 
     /// <summary>What the agent took for granted without a proof. Null: not looked up here.</summary>
     public int? Assumptions { get; init; }
@@ -456,7 +446,7 @@ public sealed record FindingView
 
     public static FindingView From(Finding row, Findings.OccurrenceDetails details) => From(row) with
     {
-        Basis = details.Verification.Test?.Outcome == Reproduction.TestOutcome.Reproduced ? FindingBasis.Test : FindingBasis.Source,
+        Reproduced = details.Verification.Test?.Outcome == Reproduction.TestOutcome.Reproduced,
         Assumptions = details.Statement.Assumptions.Count,
     };
 }

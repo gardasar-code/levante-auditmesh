@@ -3,14 +3,14 @@ using Levante.AuditMesh.Application.Reproduction;
 
 namespace Levante.AuditMesh.Tests.Unit.Reports;
 
-public sealed class FindingBasisTests
+public sealed class ReproducedFindingTests
 {
     [Theory]
-    [InlineData(null, FindingBasis.Source)]
-    [InlineData(TestOutcome.Inconclusive, FindingBasis.Source)]
-    [InlineData(TestOutcome.NotReproduced, FindingBasis.Source)]
-    [InlineData(TestOutcome.Reproduced, FindingBasis.Test)]
-    public void Should_Name_A_Test_Only_When_It_Reproduced_The_Defect(TestOutcome? outcome, FindingBasis expected)
+    [InlineData(null, false)]
+    [InlineData(TestOutcome.Inconclusive, false)]
+    [InlineData(TestOutcome.NotReproduced, false)]
+    [InlineData(TestOutcome.Reproduced, true)]
+    public void Should_Be_Reproduced_Only_When_A_Test_Showed_The_Defect(TestOutcome? outcome, bool expected)
     {
         var details = Sample.Details();
         details = details with
@@ -21,7 +21,7 @@ public sealed class FindingBasisTests
 
         var view = FindingView.From(Sample.Finding(), details);
 
-        Assert.Equal((expected, 1), (view.Basis, view.Assumptions));
-        Assert.Null(FindingView.From(Sample.Finding()).Basis);
+        Assert.Equal((expected, 1), (view.Reproduced, view.Assumptions));
+        Assert.Null(FindingView.From(Sample.Finding()).Reproduced);
     }
 }

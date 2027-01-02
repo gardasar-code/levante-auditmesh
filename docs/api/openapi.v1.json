@@ -7733,13 +7733,6 @@
         "additionalProperties": false,
         "description": "One call of an agent."
       },
-      "FindingBasis": {
-        "enum": [
-          "source",
-          "test",
-          null
-        ]
-      },
       "FindingChange": {
         "enum": [
           "new",
@@ -7980,16 +7973,12 @@
             "description": "How strong the check found the evidence. It is not a probability.",
             "$ref": "#/components/schemas/Confidence"
           },
-          "basis": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "Null: not looked up here, see the finding itself.",
-                "$ref": "#/components/schemas/FindingBasis"
-              }
-            ]
+          "reproduced": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True: a test fails because of the defect. False: an agent found it in the source and an independent check agreed. Null: not looked up here."
           },
           "assumptions": {
             "type": [

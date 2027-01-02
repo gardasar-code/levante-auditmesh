@@ -94,12 +94,12 @@ export const en = {
     each: 'Each call', show: 'Show', onlyFailed: 'Only without an answer', noneFailed: 'Every call has an answer.', prompt: 'Prompt', answered: 'Answered',
   },
   findings: {
-    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', basis: 'Shown by', active: 'Open and returned',
+    title: 'Findings', text: 'Title or rule', search: 'Search', sort: 'Order', sorts: { newest: 'The newest first', severity: 'The most severe first' }, empty: 'There are no findings with these filters. It says nothing about code that was not checked.', status: 'Status', severity: 'Severity', repository: 'Repository', finding: 'Finding', repositories: 'Repositories', verified: 'Last checked', reproduced: 'Reproduced', active: 'Open and returned',
   },
   finding: {
     rule: 'Rule', confidence: 'Confidence', firstSeen: 'First seen', lastChecked: 'Last checked', expires: 'Valid until', cause: 'Cause', expected: 'Expected', observed: 'Observed', trigger: 'What triggers it', impact: 'Impact', check: 'Independent check', assumptions: 'Assumptions', counter: 'What speaks against it',
     recommended: 'How to check it', evidence: 'Evidence', evidenceHelp: 'The lines as they were at the checked commit. Credentials are removed.', evidenceMissing: 'The evidence file is not available any more.', symbol: 'Symbol', exactPlace: 'Commit, symbol and hash',
-    bases: { test: 'A test', source: 'The code only' }, sourceOnly: 'No test reproduced this defect: one agent found it in the code, and an independent check agreed. The confidence is the judgment of that check, not a probability. Before you repair it, make sure that the trigger is possible and read the assumptions.',
+    byTest: 'Yes, by a test', byReading: 'No, from reading the code', sourceOnly: 'No test reproduced this defect: one agent found it in the code, and an independent check agreed. The confidence is the judgment of that check, not a probability. Before you repair it, make sure that the trigger is possible and read the assumptions.',
     test: 'Regression test', testFile: 'Download the test and its result',
     testOutcomes: { reproduced: 'Shows the defect', notReproduced: 'Did not show the defect', inconclusive: 'No result' },
     history: 'History', run: 'audit', runOf: 'Audit of version {{version}}', version: 'Version {{version}}', system: 'by {{actor}}',
