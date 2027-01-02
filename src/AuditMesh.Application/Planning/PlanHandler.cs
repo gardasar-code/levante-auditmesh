@@ -170,7 +170,7 @@ public sealed class PlanHandler(
                     RunId = run.Id,
                     Repository = group.Key,
                     Kind = GapKind.NotRechecked,
-                    Reason = $"The limit of {limits.MaxUnits} checks of known findings is reached.",
+                    Reason = $"The limit of {limits.MaxUnits} checks of known findings (limits.maxUnits) is reached. The next audit goes on with them.",
                     Files = group.Distinct(StringComparer.Ordinal).Count(),
                     Examples = [.. group.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(CoverageGap.MaxExamples)],
                 }),

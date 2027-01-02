@@ -93,7 +93,8 @@ internal static class AuditTools
     }
 
     [McpServerTool(Name = "get_coverage", Title = "Get coverage", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns how many units of code a run checked and how many it did not, with a number for every reason, and the files and external sources that are missing. Answers what was not checked in one call.")]
+    [Description("Returns how many units of code a run checked and how many it did not, with a number for every reason, and the files and external sources that are missing. Answers what was not checked in one call. "
+        + "To check deferred units start another audit, which takes them first, or let an operator raise the limit named in the reason in the settings of the workspace.")]
     public static Task<CoverageView> GetCoverageAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(RunText)] string run, CancellationToken ct) =>
         queries.GetCoverageAsync(access, Workspace(workspace), Id(run, "run"), ct);
