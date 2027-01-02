@@ -32,9 +32,6 @@ import { approvePatch, requestPatch, retryPatch, useGetPatch, useListPatches, wi
 import type { FindingPatches, FindingView, PatchStatus, PatchView } from '@/lib/generated/model';
 import { canAdminister, canManageRuns } from '@/lib/rights';
 
-/** Why nobody can allow it. The server has the last word, this only explains it. */
-const obstacle = (patch: PatchView) => (patch.check === 'notTested' ? 'notTested' : patch.check !== 'repaired' ? 'notProved' : patch.destination ? 'expired' : 'nowhere');
-
 /** The address comes from another server. Anything but a page is only shown as text. */
 const moves = (status: PatchStatus) => status === 'requested' || status === 'approved' || status === 'withdrawing';
 const canBeWithdrawn = (status: PatchStatus) => status === 'proposed' || status === 'approved' || status === 'published' || status === 'blocked';
@@ -132,7 +129,7 @@ function Patch({ workspace, patch }: Readonly<{ workspace: string; patch: PatchV
               : []),
           ]}
         />
-        {patch.status === 'proposed' && !patch.canBeApproved ? <Alert severity="info">{t(`patches.cannot.${obstacle(patch)}`)}</Alert> : null}
+        {patch.obstacle ? <Alert severity="info">{t(`patches.cannot.${patch.obstacle}`)}</Alert> : null}
         {patch.canBeApproved && !admin ? <Alert severity="info">{t('patches.needsAdmin')}</Alert> : null}
         {retry.error ? <ErrorMessage error={retry.error} /> : null}
         <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>

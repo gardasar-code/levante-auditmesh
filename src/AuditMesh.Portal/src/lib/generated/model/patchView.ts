@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { PatchCheck } from './patchCheck';
+import type { PatchObstacle } from './patchObstacle';
 import type { PatchStatus } from './patchStatus';
 
 export interface PatchView {
@@ -46,6 +47,7 @@ export interface PatchView {
   withdrawnBy: string | null;
   /** @nullable */
   withdrawalReason?: string | null;
-  /** The test shows the repair, the settings have a place for it, and its time is not over. */
+  /** It is proposed, and nothing stands in the way of an approval. */
   canBeApproved: boolean;
+  obstacle?: null | PatchObstacle;
 }

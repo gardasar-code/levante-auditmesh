@@ -46,7 +46,7 @@ Everything is on the page of the finding under "Repair", and in the API:
 | State | Meaning |
 |---|---|
 | `requested` | The agent writes, or the test runs |
-| `proposed` | It can be read. `check` says whether it can be approved: only `repaired` can, in time and with a place in the settings. The portal names what is missing |
+| `proposed` | It can be read. `check` says whether it can be approved: only `repaired` can, in time, and while the finding and the place in the settings are the same. A decision about the finding needs a new repair. `obstacle` and the portal name what is in the way |
 | `failed` | There is no repair. Often the agent says that no small and safe one exists |
 | `approved` | It is being published. With a reason: it was tried and will be tried again |
 | `published` | A branch `auditmesh/repair-…` and a draft of a request exist |

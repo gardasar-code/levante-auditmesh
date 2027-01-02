@@ -3,11 +3,14 @@ using System.Net;
 using System.Net.Http.Json;
 using Levante.AuditMesh.Application;
 using Levante.AuditMesh.Application.Queries;
+using Levante.AuditMesh.Application.Repairs;
+using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Findings;
 using Levante.AuditMesh.Domain.Repairs;
 using Levante.AuditMesh.Domain.Runs;
 using Levante.AuditMesh.Persistence.Postgres;
+using Levante.AuditMesh.Tests.Fixtures;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -111,9 +114,13 @@ public sealed class OverviewTests(PostgresFixture postgres) : IAsyncLifetime
         var findings = (await GetAsync<Page<FindingView>>(client, AuditHost.Findings)).Items;
         var run = (await GetAsync<Page<RunView>>(client, AuditHost.Runs)).Items[0].Id;
         var now = DateTimeOffset.UtcNow;
+        var target = new RepairPublishSettings { Kind = PublishKind.GitHub, Project = "example/orders", CredentialsRef = SecretRef.Parse("secret:synthetic") };
+        await _host.ApplyAsync(settings => settings with { Repositories = [.. settings.Repositories.Select(item => item with { Repair = new RepairSettings { Publish = target } })] }, Ct);
         await using (var scope = _host.Services.CreateAsyncScope())
         {
             var database = scope.ServiceProvider.GetRequiredService<AuditMeshDbContext>();
+
+            var place = scope.ServiceProvider.GetServices<IPatchPublisher>().First(static item => item.Kind == PublishKind.GitHub).Describe(target);
 
             // Two of one finding count once. The others cannot be allowed.
             Add(findings[0], static patch => patch);
@@ -121,7 +128,10 @@ public sealed class OverviewTests(PostgresFixture postgres) : IAsyncLifetime
             Add(findings[1], static patch => patch with { Check = PatchCheck.NotTested });
             Add(findings[1], static patch => patch with { Destination = null });
             Add(findings[1], patch => patch with { ExpiresAt = now.AddMinutes(-1) });
-            Add(findings[1], static patch => patch with { Status = PatchStatus.Published });
+            Add(findings[1], static patch => patch with { FindingVersion = patch.FindingVersion + 1 });
+            Add(findings[1], static patch => patch with { Destination = patch.Destination + "-old" });
+            Add(findings[2], static patch => patch);
+            Add(findings[2], static patch => patch with { Status = PatchStatus.Published });
             await database.SaveChangesAsync(Ct);
             await EndAsync(findings[0].Id, now.AddDays(6));
             await EndAsync(findings[1].Id, now.AddDays(8));
@@ -137,7 +147,7 @@ public sealed class OverviewTests(PostgresFixture postgres) : IAsyncLifetime
                 RunId = run,
                 Status = PatchStatus.Proposed,
                 Check = PatchCheck.Repaired,
-                Destination = "synthetic",
+                Destination = $"{place}#{SyntheticRepository.Branch}",
                 RequestedBy = "operator",
                 CreatedAt = now,
                 ExpiresAt = now.AddDays(1),

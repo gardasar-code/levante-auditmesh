@@ -38,7 +38,7 @@ for (const [width, colorScheme] of [[1280, 'light'], [390, 'dark']] as const) {
     await expect(page.getByText(/^There are no findings with these filters/)).toBeVisible();
 
     const first = patch({});
-    await answer(page, /\/findings\/[^/]+\/patches$/, { problem: null, commit, destination: first.destination, items: [first, patch({ id: '01900000-0000-7000-8000-000000000004', check: 'notTested', canBeApproved: false })] });
+    await answer(page, /\/findings\/[^/]+\/patches$/, { problem: null, commit, destination: first.destination, items: [first, patch({ id: '01900000-0000-7000-8000-000000000004', check: 'notTested', canBeApproved: false, obstacle: 'notTested' })] });
     await answer(page, /\/patches\/[^/]+$/, { patch: first, summary: 'The name becomes a parameter.', diff });
     await page.goto('/w/demo/findings?status=all');
     await page.getByRole('table').getByRole('link').first().click();

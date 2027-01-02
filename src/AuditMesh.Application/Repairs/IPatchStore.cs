@@ -13,6 +13,9 @@ public interface IPatchStore
     /// <summary>The newest first.</summary>
     Task<IReadOnlyList<Patch>> ListAsync(WorkspaceId workspace, Guid findingId, CancellationToken ct);
 
+    /// <summary>Patches for the current version of their findings.</summary>
+    Task<IReadOnlyList<Patch>> ListCurrentAsync(WorkspaceId workspace, CancellationToken ct);
+
     Task AddAsync(Patch patch, CancellationToken ct);
 
     /// <summary>The caller holds the lock of the workspace.</summary>

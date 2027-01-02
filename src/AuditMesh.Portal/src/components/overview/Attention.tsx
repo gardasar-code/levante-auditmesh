@@ -21,7 +21,7 @@ export function Attention({ workspace, overview }: Readonly<{ workspace: string;
   const { role } = useCaller();
   const home = `/w/${workspace}`;
   const settings = useGetWorkspace(workspace);
-  const providers = useListProviders({ query: often });
+  const providers = useListProviders({ query: { ...often, enabled: canManageRuns(role) } });
   const requests = useListApprovals(workspace, { waiting: true, limit: 50 }, { query: { ...often, enabled: canTriage(role) } });
   const state = useGetSystemState({ query: { ...often, enabled: canManageRuns(role) } });
 
@@ -30,7 +30,7 @@ export function Attention({ workspace, overview }: Readonly<{ workspace: string;
   const used = new Set(settings.data?.agents.map((item) => item.provider));
   const waiting = requests.data?.items.filter((item) => item.canDecide).length ?? 0;
   const plans = publications.data?.items.filter((item) => item.state === 'planned' && item.issues > 0).length ?? 0;
-  const blocked = overview.runs.find((item) => item.status === 'blocked')?.count ?? 0;
+  const blocked = canManageRuns(role) ? (overview.runs.find((item) => item.status === 'blocked')?.count ?? 0) : 0;
   const repairs = canAdminister(role) ? (overview.repairsWaiting ?? 0) : 0;
   const ending = canTriage(role) ? (overview.decisionsEnding ?? 0) : 0;
   const incomplete = canManageRuns(role) ? overview.repositories.incomplete : 0;
@@ -40,12 +40,12 @@ export function Attention({ workspace, overview }: Readonly<{ workspace: string;
     ...(plans > 0 ? [[t('attention.plans', { count: plans }), `${home}/publications`] as const] : []),
     ...(repairs > 0 ? [[t('attention.repairs', { count: repairs }), `${home}/findings?status=all&repairWaiting=true`] as const] : []),
     ...(ending > 0 && overview.endingBefore ? [[t('attention.ending', { count: ending }), `${home}/findings?status=all&endsBefore=${encodeURIComponent(overview.endingBefore)}`] as const] : []),
-    ...(incomplete > 0 ? [[t('attention.incomplete', { count: incomplete }), `${home}/repositories`] as const] : []),
+    ...(incomplete > 0 ? [[t('attention.incomplete', { count: incomplete }), `${home}/repositories?coverage=incomplete`] as const] : []),
     ...(providers.data ?? []).filter((item) => used.has(item.id) && agentHealth(item) !== 'ready' && (agentHealth(item) !== 'off' || item.id === settings.data?.provider)).map((item) => [t('attention.agent', { agent: item.id, state: t(`status.agent.${agentHealth(item)}`) }), `${home}/system`] as const),
     // The first two lines say these with their numbers.
     ...(state.data?.alerts ?? []).filter((item) => item !== 'runsBlocked' && item !== 'agentPaused').map((item) => [t(`state.alert.${item}`), `${home}/system?tab=state`] as const),
   ];
-  const asked = [settings, providers, ...(canTriage(role) ? [requests] : []), ...(canManageRuns(role) ? [state] : []), ...(canAdminister(role) ? [publications] : [])];
+  const asked = [settings, ...(canTriage(role) ? [requests] : []), ...(canManageRuns(role) ? [providers, state] : []), ...(canAdminister(role) ? [publications] : [])];
   if (items.length === 0) {
     if (asked.some((item) => item.isPending)) {
       return null;

@@ -831,16 +831,16 @@ test('the overview begins with what needs a person, and only with that', async (
   expect(await list.findByRole('link', { name: '1 request waits for your decision' })).toHaveAttribute('href', '/w/shop/approvals');
   // The workspace does not use the other agent.
   expect(await list.findByRole('link', { name: 'The agent codex: Does not work' })).toHaveAttribute('href', '/w/shop/system');
-  expect(list.getByRole('link', { name: 'The last audit of 1 repository did not check everything' })).toHaveAttribute('href', '/w/shop/repositories');
+  expect(list.getByRole('link', { name: 'The last audit of 1 repository did not check everything' })).toHaveAttribute('href', '/w/shop/repositories?coverage=incomplete');
   // An operator cannot allow a repair, and a decision belongs to a reviewer.
   expect(list.getAllByRole('link')).toHaveLength(5);
   cleanup();
 
-  const calls = stubApi({ ...api, [`GET ${w}/overview`]: { body: data.overview({ runs: [] }) }, 'GET /api/v1/providers': { body: [] } });
+  const calls = stubApi({ ...api, [`GET ${w}/overview`]: { body: data.overview({ runs: [{ status: 'blocked', count: 1 }] }) } });
   show(<OverviewScreen workspace="shop" />, { role: 'viewer' });
-  expect(await screen.findByText('There was no audit in this period.')).toBeInTheDocument();
+  expect(await screen.findByText('Nothing waits for your decision.')).toBeInTheDocument();
   expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
-  expect(calls.some((call) => call.path.includes('system/state') || call.path.includes('approvals'))).toBe(false);
+  expect(calls.some((call) => call.path.includes('system/state') || call.path.includes('providers') || call.path.includes('approvals'))).toBe(false);
 });
 
 test('the overview says when nothing waits, and does not say it when it could not ask', async () => {
@@ -854,8 +854,17 @@ test('the overview says when nothing waits, and does not say it when it could no
   expect(await screen.findByText('Nothing waits for your decision.')).toBeInTheDocument();
   cleanup();
 
-  stubApi({ ...api, 'GET /api/v1/providers': { status: 503 } });
-  show(<OverviewScreen workspace="shop" />, { role: 'viewer' });
+  const asked = {
+    ...api, [`GET ${w}/overview`]: { body: data.overview({ runs: [], repositories: { total: 1, complete: 1, incomplete: 0, unknown: 0 } }) },
+    [`GET ${w}/approvals`]: empty, 'GET /api/v1/system/state': { body: { alerts: [] } },
+  };
+  stubApi(asked);
+  show(<OverviewScreen workspace="shop" />, { role: 'operator' });
+  expect(await screen.findByText('Nothing waits for your decision.')).toBeInTheDocument();
+  cleanup();
+
+  stubApi({ ...asked, 'GET /api/v1/providers': { status: 503 } });
+  show(<OverviewScreen workspace="shop" />, { role: 'operator' });
   expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
   expect(screen.queryByText('Nothing waits for your decision.')).not.toBeInTheDocument();
 });

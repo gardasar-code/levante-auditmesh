@@ -1,5 +1,6 @@
 using Levante.AuditMesh.Application.Access;
 using Levante.AuditMesh.Application.Commands;
+using Levante.AuditMesh.Application.Repairs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Access;
@@ -8,7 +9,7 @@ using Levante.AuditMesh.Domain.Findings;
 namespace Levante.AuditMesh.Application.Queries;
 
 /// <summary>The workspace as a whole: numbers and the state of its repositories, only of what the caller sees.</summary>
-public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore settings, TimeProvider time)
+public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore settings, Patches patches, TimeProvider time)
 {
     public const int DefaultDays = 30;
     public const int MaxDays = 365;
@@ -32,7 +33,7 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
             Runs = await reader.CountRunsAsync(workspace, visible, since, ct),
             Findings = await reader.CountFindingsAsync(workspace, visible, ct),
             Undecided = await reader.CountFindingsAsync(workspace, visible, new FindingFilter([FindingStatus.Open, FindingStatus.Regressed], Decided: false), ct),
-            RepairsWaiting = await reader.CountFindingsAsync(workspace, visible, new FindingFilter(RepairWaitingAt: now), ct),
+            RepairsWaiting = await reader.CountFindingsAsync(workspace, visible, new FindingFilter(Ids: await patches.ListWaitingAsync(access, workspace, ct)), ct),
             EndingBefore = now + Soon,
             DecisionsEnding = await reader.CountFindingsAsync(workspace, visible, new FindingFilter(EndsBefore: now + Soon), ct),
             Changes = new FindingChanges(

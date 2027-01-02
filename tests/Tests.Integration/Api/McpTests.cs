@@ -89,6 +89,8 @@ public sealed class McpTests(PostgresFixture postgres) : IAsyncLifetime
         var filtered = await CallAsync(client, "list_findings", new(workspace) { ["status"] = (string[])["resolved"], ["severity"] = (string[])["high", "critical"] });
         Assert.Equal(0, filtered.StructuredContent!.Value.GetProperty("items").GetArrayLength());
 
+        Assert.Equal(0, (await CallAsync(client, "list_findings", new(workspace) { ["endsBefore"] = DateTimeOffset.UtcNow.AddDays(7) })).StructuredContent!.Value.GetProperty("items").GetArrayLength());
+
         var uri = $"auditmesh://workspaces/shop/runs/{run}";
         foreach (var (part, path) in ((string, string)[])[("", ""), ("/coverage", "/coverage"), ("/graph", "/graph"), ("/report", "/report?format=markdown")])
         {

@@ -14,6 +14,9 @@ internal sealed class PostgresPatchStore(AuditMeshDbContext database, TimeProvid
     public async Task<IReadOnlyList<Patch>> ListAsync(WorkspaceId workspace, Guid findingId, CancellationToken ct) =>
         await database.Patches.Where(row => row.Workspace == workspace && row.FindingId == findingId).OrderByDescending(static row => row.Id).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Patch>> ListCurrentAsync(WorkspaceId workspace, CancellationToken ct) => await database.Patches
+        .Where(row => row.Workspace == workspace && database.Findings.Any(finding => finding.Id == row.FindingId && finding.Version == row.FindingVersion)).ToListAsync(ct);
+
     public Task AddAsync(Patch patch, CancellationToken ct)
     {
         database.Add(patch);

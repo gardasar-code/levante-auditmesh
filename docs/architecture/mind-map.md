@@ -4,7 +4,7 @@ What a person can do or learn with AuditMesh, and where the code says so. The ma
 only partly there, or missing, is in the table under the picture. Decisions are in the [ADRs](../adr/README.md), the structure in the
 [overview](overview.md).
 
-Read from the code on 2027-01-02, with #155, #156 and #158. Whoever adds, closes or drops a leaf changes the map in the same pull request.
+Read from the code on 2027-01-02, with #161. Whoever adds, closes or drops a leaf changes the map in the same pull request.
 
 Marks: no mark is "there", `~` is "partly", `x` is "missing", `adr` is "left out on purpose".
 
@@ -67,7 +67,7 @@ mindmap
     Programs
       REST with OpenAPI
       MCP read
-        Fewer objects than REST
+        Fewer objects and filters than REST
       MCP write
         Grant for each tool adr 020
         Approval in the portal adr 028
@@ -102,14 +102,14 @@ mindmap
 
 | Leaf | State | Place | What is missing |
 |---|---|---|---|
-| Blocked audit of an MCP client | Partly | `src/AuditMesh.Host/Mcp/WriteTools.cs`, `src/AuditMesh.Host/Api/AuditEndpoints.cs` | REST has `/resume` and `/finish`. MCP has only `cancel_audit`, which throws the answers away. A client that started an audit cannot keep what is there. ADR-020 names four tools, so a fifth needs a new decision |
-| One repository through REST | Missing | `src/AuditMesh.Host/Mcp/AuditTools.cs`, `src/AuditMesh.Host/Api/AuditEndpoints.cs` | MCP has `get_repository`, REST only the list. The portal has no page of one repository |
-| End of an accepted risk | Partly | `src/AuditMesh.Application/Findings/ReconcileHandler.cs` | A decision that has ended is opened again only when the next audit reconciles. The overview names it seven days before and until then; no message is sent |
-| Merge two findings | Missing | `docs/adr/adr-011-evidence-identity-retention.md:35-36` | ADR-011 answers duplicates with "a person can merge findings". There is no such command in REST, MCP or the portal. Not verified: whether aliases can be written by anything but a rename |
-| Four events only | Partly | `src/AuditMesh.Domain/Publishing/Notification.cs` | Finished, stuck, approval waiting, delivery stuck. No message for a repair or a plan that waits for an administrator, or for a missed moment of a schedule. Not verified on a running installation |
-| Course before the first complete audit | Partly | `src/AuditMesh.Portal/src/components/overview/TrendChart.tsx` | A point without a complete audit draws nothing. When every point is like that, the picture has axes and no word why |
-| Rows without an end | Partly | `docs/operations/monitoring.md`, retention; `src/AuditMesh.Persistence.Postgres/AuditMeshDbContext.cs` | Statements of agents and uploads quote source code and are never removed. The guide says so; an end for them needs a decision, because findings and comparisons read the statements |
-| Audit trail | On purpose | `docs/security/threat-model.md:131-132` | Reading and failed commands are not recorded. Named as a known gap, not a leaf to close without a new reason |
+| Blocked audit of an MCP client | Partly | `src/AuditMesh.Host/Mcp/WriteTools.cs:66`, `src/AuditMesh.Host/Api/AuditEndpoints.cs:116-123` | REST has `/resume` and `/finish`. MCP has only `cancel_audit`, which throws the answers away. A client that started an audit cannot keep what is there. ADR-020 names four tools, so a fifth needs a new decision |
+| One repository through REST | Missing | `src/AuditMesh.Host/Mcp/AuditTools.cs:64`, `src/AuditMesh.Host/Api/AuditEndpoints.cs:61` | MCP has `get_repository`, REST only the list. The portal has no page of one repository |
+| End of an accepted risk | Partly | `src/AuditMesh.Application/Findings/ReconcileHandler.cs:172-181` | A decision that has ended is opened again only when the next audit reconciles. The overview names it seven days before and until then; no message is sent |
+| Merge two findings | Missing | `docs/adr/adr-011-evidence-identity-retention.md:36-37` | ADR-011 answers duplicates with "a person can merge findings". There is no such command in REST, MCP or the portal. Not verified: whether aliases can be written by anything but a rename |
+| Four events only | Partly | `src/AuditMesh.Domain/Publishing/Notification.cs:3-15` | Finished, stuck, approval waiting, delivery stuck. No message for a repair or a plan that waits for an administrator, or for a missed moment of a schedule. Not verified on a running installation |
+| Course before the first complete audit | Partly | `src/AuditMesh.Portal/src/components/overview/TrendChart.tsx:13-14` | A point without a complete audit draws nothing. When every point is like that, the picture has axes and no word why |
+| Rows without an end | Partly | `docs/operations/monitoring.md:75`, `src/AuditMesh.Persistence.Postgres/AuditMeshDbContext.cs:32-102` | Statements of agents and uploads quote source code and are never removed. The guide says so; an end for them needs a decision, because findings and comparisons read the statements |
+| Audit trail | On purpose | `docs/security/threat-model.md:132-133` | Reading, and a command that was allowed and then failed, are not recorded. Named as a known gap, not a leaf to close without a new reason |
 | Access | On purpose | `docs/adr/adr-021-management-in-the-portal.md:30` | Tokens and roles are changed in the settings file only |
 
 ## Not verified
@@ -117,3 +117,4 @@ mindmap
 - Whether messages and missed moments of schedules behave on an installation as the code reads.
 - Whether the portal is complete against every parameter of the API; only the operations were compared (`src/AuditMesh.Portal/src/lib/generated/api.ts` against the components). Every operation except the upload of tool results is used, and that one belongs to a CI.
 - Sizes: how many rows the unnamed tables gain in a month.
+- Questions and answers (ADR-039) were read in the code and in `tests/Tests.Integration/Api/ExchangeTests.cs`, not on a running installation.
