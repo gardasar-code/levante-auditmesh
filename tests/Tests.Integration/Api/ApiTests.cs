@@ -43,6 +43,10 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
         var findings = await GetAsync<Page<FindingView>>(client, Findings);
         Assert.Equal(stored.Select(static item => item.Id), findings.Items.Select(static item => item.Id));
         Assert.NotEmpty(stored);
+        // No test was tried, so the source is all there is.
+        Assert.All(findings.Items, static item => Assert.Equal(FindingBasis.Source, item.Basis));
+        var single = await GetAsync<FindingDetails>(client, $"{Findings}/{stored[0].Id}");
+        Assert.Equal((FindingBasis.Source, single.Statement.Assumptions.Count), (single.Finding.Basis, single.Finding.Assumptions));
 
         var report = await GetAsync<RunReport>(client, $"{Runs}/{id}/report");
         Assert.Equal(stored.Select(static item => item.Id).Order(), report.Findings.Select(static item => item.Finding.Id).Order());

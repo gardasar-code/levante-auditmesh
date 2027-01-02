@@ -79,6 +79,7 @@ Versioning](https://semver.org/). Rules for keeping the changelog are in [CONTRI
 - **Copies of repositories:** System → State shows their size and the free space of every process, the alert `low_space` looks at them too, and a copy nobody used for [30 days](docs/operations/monitoring.md#mirrors-of-repositories) is removed (#113).
 - **One file:** the tab "Coverage", REST and `list_units` say whether an audit checked a file, found by a part of its path (#124).
 - **Comparison through MCP:** the tool `compare_runs` says what changed between two audits. A finding that was not checked again no longer looks repaired (#125). Findings that stayed open are named there, in the portal and in the report (#129).
+- **Trust in findings:** the portal, REST and MCP say whether a test reproduced a defect or only agents read the code, and that [confidence](docs/operations/findings.md) is not a probability (#133).
 
 ### Security
 

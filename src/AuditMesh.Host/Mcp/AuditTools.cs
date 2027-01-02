@@ -17,6 +17,8 @@ internal static class AuditTools
     private const string WorkspaceText = "Id from list_workspaces.";
     private const string RunText = "Id from list_runs.";
     private const string FindingText = "Id from list_findings.";
+    private const string TrustText = "How far to trust one: with basis test a test reproduced it; with basis source only agents read the code, so a person has to check its trigger and assumptions first. "
+        + "confidence is the strength of that reading, not a probability. ";
     private const string CursorText = "nextCursor of the previous page.";
     private const string LimitText = "1 to 200, 50 by default.";
 
@@ -136,7 +138,7 @@ internal static class AuditTools
         queries.CompareAsync(access, Workspace(workspace), Id(run, "run"), Id(baseRun, "baseRun"), ct);
 
     [McpServerTool(Name = "list_findings", Title = "List findings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns confirmed defects, also those that are resolved or were judged by a person. To see what changed between two runs call compare_runs: a finding that a run did not look at again is not repaired.")]
+    [Description("Returns confirmed defects, also those that are resolved or were judged by a person. " + TrustText + "To see what changed between two runs call compare_runs: a finding that a run did not look at again is not repaired.")]
     public static Task<Page<FindingView>> ListFindingsAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace,
         FindingStatus[]? status = null, Severity[]? severity = null, string? repository = null, [Description("For example security.injection.")] string? rule = null,
@@ -150,7 +152,7 @@ internal static class AuditTools
             PageRequest.Create(cursor, limit), ct);
 
     [McpServerTool(Name = "get_finding", Title = "Get finding", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns a finding with cause, trigger, impact, the reasoning of the check, exact places and its history.")]
+    [Description("Returns a finding with cause, trigger, impact, assumptions, the reasoning of the check, exact places and its history. " + TrustText)]
     public static Task<FindingDetails> GetFindingAsync(
         AccessContext access, AuditQueries queries, [Description(WorkspaceText)] string workspace, [Description(FindingText)] string finding, CancellationToken ct) =>
         queries.GetFindingAsync(access, Workspace(workspace), Id(finding, "finding"), ct);

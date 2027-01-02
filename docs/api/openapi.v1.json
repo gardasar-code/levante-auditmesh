@@ -7733,6 +7733,13 @@
         "additionalProperties": false,
         "description": "One call of an agent."
       },
+      "FindingBasis": {
+        "enum": [
+          "source",
+          "test",
+          null
+        ]
+      },
       "FindingChange": {
         "enum": [
           "new",
@@ -7970,7 +7977,27 @@
             "$ref": "#/components/schemas/Severity"
           },
           "confidence": {
+            "description": "How strong the check found the evidence. It is not a probability.",
             "$ref": "#/components/schemas/Confidence"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null: not looked up here, see the finding itself.",
+                "$ref": "#/components/schemas/FindingBasis"
+              }
+            ]
+          },
+          "assumptions": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "What the agent took for granted without a proof. Null: not looked up here.",
+            "format": "int32"
           },
           "status": {
             "$ref": "#/components/schemas/FindingStatus"
