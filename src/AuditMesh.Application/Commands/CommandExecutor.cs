@@ -62,13 +62,14 @@ public sealed class CommandExecutor(ICommandJournal journal, ApprovalGate gate, 
                 }
 
                 var result = await handler(command, token);
+                var reference = (result as ICommandResult)?.Reference;
                 if (approval is not null)
                 {
-                    await gate.UseAsync(approval, token);
+                    await gate.UseAsync(approval, reference, token);
                 }
 
                 await journal.AddAsync(new CommandRecord(key, hash, JsonSerializer.Serialize(result, AuditMeshJson.Options)), token);
-                await journal.AddAuditAsync(Audit(AuditOutcome.Accepted, (result as ICommandResult)?.Reference), token);
+                await journal.AddAuditAsync(Audit(AuditOutcome.Accepted, reference), token);
                 return (result, null);
             },
             ct);

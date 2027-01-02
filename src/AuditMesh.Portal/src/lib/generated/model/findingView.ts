@@ -5,6 +5,7 @@
  * OpenAPI spec version: v1
  */
 import type { Confidence } from './confidence';
+import type { DecisionView } from './decisionView';
 import type { FindingStatus } from './findingStatus';
 import type { Resolution } from './resolution';
 import type { Severity } from './severity';
@@ -34,6 +35,7 @@ export interface FindingView {
   lastVerifiedAt: string;
   /** @nullable */
   expiresAt: string | null;
+  decision?: null | DecisionView;
   /** Has to be sent back with a decision. */
   version: number;
 }

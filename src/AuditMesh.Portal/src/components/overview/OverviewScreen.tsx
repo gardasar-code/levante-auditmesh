@@ -49,7 +49,7 @@ export function OverviewScreen({ workspace }: Readonly<{ workspace: string }>) {
         />
       </Stack>
       <QueryState query={overview}>
-        {({ since, runs, findings, changes, repositories, units, lastComplete, usage }) => {
+        {({ since, runs, findings, undecided = 0, changes, repositories, units, lastComplete, usage }) => {
           const from = encodeURIComponent(since);
           const inSeverity = (severity: Severity) => findings.filter((item) => item.severity === severity && (item.status === 'open' || item.status === 'regressed')).reduce((sum, item) => sum + item.count, 0);
           const inStatus = (status: FindingStatus) => findings.filter((item) => item.status === status).reduce((sum, item) => sum + item.count, 0);
@@ -67,7 +67,12 @@ export function OverviewScreen({ workspace }: Readonly<{ workspace: string }>) {
               </Alert>
               <Box sx={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignItems: 'start' }}>
                 <Section title={t('overview.open')}>
-                  <Facts items={Object.values(Severity).reverse().map((item) => count(t(`severity.${item}`), inSeverity(item), `findings?severity=${item}`))} />
+                  <Facts
+                    items={[
+                      ...Object.values(Severity).reverse().map((item) => count(t(`severity.${item}`), inSeverity(item), `findings?severity=${item}`)),
+                      count(t('overview.undecided'), undecided, 'findings?decided=false'),
+                    ]}
+                  />
                 </Section>
                 <Section title={t('overview.changes', { time: formatTime(since, i18n.language) })}>
                   <Facts

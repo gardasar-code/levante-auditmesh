@@ -35,4 +35,9 @@ export interface ApprovalView {
   decidedAt: string | null;
   /** Whether the caller may decide now. */
   canDecide: boolean;
+  /**
+     * What the executed command made, for example the audit. Null: not executed, or nothing new.
+     * @nullable
+     */
+  reference?: string | null;
 }

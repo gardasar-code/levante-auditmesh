@@ -726,6 +726,25 @@ test.each([
   expect(dialog.getByRole('button', { name: 'Start' }).hasAttribute('disabled')).toBe(closed);
 });
 
+test('a person can agree with a finding, and it stays open', async () => {
+  const calls = findingApi({ [`POST ${w}/findings/finding-1/triage`]: { body: data.finding().finding } });
+  const user = show(findingScreen, { role: 'reviewer' });
+  await user.click(await screen.findByRole('radio', { name: 'It is a defect and has to be repaired' }));
+  await user.type(screen.getByLabelText(/Reason/), 'Seen in the shop.');
+  await user.click(screen.getByRole('button', { name: 'Save the decision' }));
+  await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ status: 'open', reason: 'Seen in the shop.' }));
+});
+
+test('an administrator sees the plans that wait', async () => {
+  const row = { state: 'planned', issues: 2 };
+  stubApi({
+    [`GET ${w}/overview`]: { body: data.overview({ runs: [] }) }, [`GET ${w}`]: { body: data.workspace },
+    [`GET ${w}/publications`]: { body: { items: [{ ...row, id: 'a' }, { ...row, id: 'b', issues: 0 }, { ...row, id: 'c', state: 'refused' }], nextCursor: null } },
+  });
+  show(<OverviewScreen workspace="shop" />);
+  expect(await screen.findByRole('link', { name: '1 plan of issues waits for your approval' })).toHaveAttribute('href', '/w/shop/publications');
+});
+
 test('the overview begins with what needs a person, and only with that', async () => {
   const api = {
     [`GET ${w}/overview`]: { body: data.overview() }, [`GET ${w}`]: { body: data.workspace }, [`GET ${w}/approvals`]: { body: { items: [{ id: 'a', canDecide: true }, { id: 'b', canDecide: false }], nextCursor: null } },

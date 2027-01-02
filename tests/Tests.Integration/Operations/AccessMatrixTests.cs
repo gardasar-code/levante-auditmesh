@@ -176,6 +176,7 @@ public sealed class AccessMatrixTests(PostgresFixture postgres) : IAsyncLifetime
             "suspend" => new { suspended = true, expectedVersion = 0 },
             "update" => new { },
             "publications" => new { target = "tracker" },
+            "refuse" or "withdraw" => new { reason = "none" },
             "approve" => new { contentHash = "none" },
             "patches" => new { commit = new string('a', 40) },
             "decision" => new { approved = true },

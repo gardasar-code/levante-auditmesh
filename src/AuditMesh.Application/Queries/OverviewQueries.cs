@@ -29,6 +29,7 @@ public sealed class OverviewQueries(IOverviewReader reader, ISettingsStore setti
             Since = since,
             Runs = await reader.CountRunsAsync(workspace, visible, since, ct),
             Findings = await reader.CountFindingsAsync(workspace, visible, ct),
+            Undecided = await reader.CountFindingsAsync(workspace, visible, new FindingFilter([FindingStatus.Open, FindingStatus.Regressed], Decided: false), ct),
             Changes = new FindingChanges(
                 await reader.CountFindingsAsync(workspace, visible, new FindingFilter(NewSince: since), ct),
                 await reader.CountFindingsAsync(workspace, visible, new FindingFilter([FindingStatus.Resolved], ChangedSince: since), ct),

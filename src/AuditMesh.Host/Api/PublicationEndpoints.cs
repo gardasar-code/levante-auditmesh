@@ -44,6 +44,11 @@ internal static class PublicationEndpoints
                 AccessContext access, Publications commands, CancellationToken ct) =>
                 commands.ApproveAsync(access, new ApprovePublication(key, workspace, publication, request.ContentHash), ct))
             .WithName("approvePublication").WithSummary("Allows to send exactly these texts. For administrators.").ProducesConflicts();
+        publications.MapPost("/{publication:guid}/refuse", static (
+                WorkspaceId workspace, Guid publication, RefusePublicationRequest request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
+                AccessContext access, Publications commands, CancellationToken ct) =>
+                commands.RefuseAsync(access, new RefusePublication(key, workspace, publication, request.Reason), ct))
+            .WithName("refusePublication").WithSummary("Ends a plan without sending anything.").ProducesConflicts();
         publications.MapPost("/{publication:guid}/deliveries/{delivery:guid}/retry", static (
                 WorkspaceId workspace, Guid publication, Guid delivery, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
                 AccessContext access, Publications commands, CancellationToken ct) =>

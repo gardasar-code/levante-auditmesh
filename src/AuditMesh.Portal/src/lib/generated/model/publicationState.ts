@@ -12,4 +12,5 @@ export const PublicationState = {
   planned: 'planned',
   expired: 'expired',
   approved: 'approved',
+  refused: 'refused',
 } as const;

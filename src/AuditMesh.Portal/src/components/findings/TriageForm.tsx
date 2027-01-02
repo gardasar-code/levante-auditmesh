@@ -21,7 +21,7 @@ import { triageFinding } from '@/lib/generated/api';
 import type { FindingEventView, FindingView } from '@/lib/generated/model';
 import { ApiError } from '@/lib/request';
 
-const decisions = ['acceptedRisk', 'falsePositive', 'suppressed', 'open'] as const;
+const decisions = ['open', 'acceptedRisk', 'falsePositive', 'suppressed'] as const;
 type Decision = (typeof decisions)[number];
 
 const hasEnd = (decision: Decision | null) => decision === 'acceptedRisk' || decision === 'suppressed';
@@ -39,8 +39,16 @@ export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: s
   const [until, setUntil] = useState('');
   const [refusedDay, setRefusedDay] = useState('');
   const [checked, setChecked] = useState(false);
-  // A risk that is accepted already can get another end or reason.
-  const offered = decisions.filter((item) => item !== finding.status || hasEnd(item));
+  // A risk that is accepted already can get another end or reason. An open finding stays open when a person agrees with it.
+  const offered = decisions.filter((item) => item !== finding.status || hasEnd(item) || item === 'open');
+  const unsettled = finding.status === 'open' || finding.status === 'regressed';
+  const nameOf = (item: Decision) => {
+    if (item === 'open' && unsettled) {
+      return t(finding.decision ? 'triage.again' : 'triage.agree');
+    }
+
+    return t(item === finding.status ? 'triage.again' : `triage.options.${item}`);
+  };
   const decision = chosen && offered.includes(chosen) ? chosen : null;
   const overtaken = finding.version !== seen && (chosen !== null || reason !== '');
   const past = hasEnd(decision) && until !== '' && until === refusedDay;
@@ -96,7 +104,7 @@ export function TriageForm({ workspace, finding, last }: Readonly<{ workspace: s
           <FormLabel id="decision">{t('triage.status')}</FormLabel>
           <RadioGroup aria-labelledby="decision" aria-describedby={checked && !decision ? 'decision-error' : undefined} value={decision} onChange={(event) => setChosen(event.target.value as Decision)}>
             {offered.map((item) => (
-              <FormControlLabel key={item} value={item} control={<Radio />} label={t(item === finding.status ? 'triage.again' : `triage.options.${item}`)} />
+              <FormControlLabel key={item} value={item} control={<Radio />} label={nameOf(item)} />
             ))}
           </RadioGroup>
           {checked && !decision ? <FormHelperText id="decision-error">{t('triage.choose')}</FormHelperText> : null}

@@ -391,9 +391,18 @@ test('a person reads a request of a program and decides', async () => {
   expect(within(rows[1]!).queryByRole('button')).not.toBeInTheDocument();
   expect(calls[0]?.path).toContain('waiting=true');
 
-  await user.click(screen.getByRole('button', { name: 'Approve: Start an audit, editor' }));
+  await user.click(screen.getByRole('button', { name: 'Approve: Start an audit, editor, number r1' }));
   await waitFor(() => expect(sent(calls, 'POST')[0]?.body).toEqual({ approved: true }));
   expect(sent(calls, 'POST')[0]?.headers.get('idempotency-key')).toBeTruthy();
+});
+
+test('a used request leads to what it has made', async () => {
+  address.query = 'show=all';
+  const id = '00000000-0000-0000-0000-0000abcd1234';
+  stubApi({ [`GET ${w}/approvals`]: { body: { items: [request({ id, status: 'used', reference: 'run-9', canDecide: false }), request({ id: 'r2', status: 'refused', canDecide: false })], nextCursor: null } } });
+  show(<ApprovalsScreen workspace="shop" />);
+  expect(await screen.findByRole('link', { name: 'Show the result of the request abcd1234' })).toHaveAttribute('href', '/w/shop/runs/run-9');
+  expect(screen.getAllByRole('link', { name: /^Show the result/ })).toHaveLength(1);
 });
 
 test('a refusal that comes too late says it, and the history has the deciders', async () => {

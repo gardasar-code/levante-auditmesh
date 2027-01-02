@@ -2839,6 +2839,125 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/publications/{publication}/refuse": {
+      "post": {
+        "tags": [
+          "Publications"
+        ],
+        "summary": "Ends a plan without sending anything.",
+        "operationId": "refusePublication",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "publication",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chosen by the caller. The same key with the same request returns the first answer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefusePublicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/publications/{publication}/deliveries/{delivery}/retry": {
       "post": {
         "tags": [
@@ -3201,6 +3320,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WithdrawPatchRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -5945,6 +6080,14 @@
             }
           },
           {
+            "name": "decided",
+            "in": "query",
+            "description": "Whether the current state is the word of a person. false: what nobody has decided about yet.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "description": "nextCursor of the previous page.",
@@ -6904,6 +7047,14 @@
           "canDecide": {
             "type": "boolean",
             "description": "Whether the caller may decide now."
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the executed command made, for example the audit. Null: not executed, or nothing new.",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -7719,6 +7870,25 @@
         },
         "additionalProperties": false
       },
+      "DecisionView": {
+        "required": [
+          "actor",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string",
+            "description": "The person, or the program a person allowed it."
+          },
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "DeliveryStatus": {
         "enum": [
           "pending",
@@ -7779,6 +7949,13 @@
             ],
             "description": "When it ended.",
             "format": "date-time"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The issue of the finding in the tracker, for people. Null: there is none yet."
           }
         },
         "additionalProperties": false
@@ -8290,6 +8467,17 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who decided about the current state. Null: nobody, or not looked up here. With \u0060open\u0060 the person agrees that it is a defect.",
+                "$ref": "#/components/schemas/DecisionView"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9037,6 +9225,11 @@
             },
             "description": "All findings, not only those of the period. Combinations without findings are left out."
           },
+          "undecided": {
+            "type": "integer",
+            "description": "Findings that are open or have returned and that no person has decided about.",
+            "format": "int32"
+          },
           "changes": {
             "$ref": "#/components/schemas/FindingChanges"
           },
@@ -9509,6 +9702,12 @@
             "format": "date-time"
           },
           "withdrawnBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withdrawalReason": {
             "type": [
               "null",
               "string"
@@ -10055,7 +10254,8 @@
         "enum": [
           "planned",
           "expired",
-          "approved"
+          "approved",
+          "refused"
         ]
       },
       "PublicationSummary": {
@@ -10188,6 +10388,25 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "refusedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "refusedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "refusalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false,
@@ -10298,6 +10517,19 @@
             "type": "integer",
             "description": "Audits that go on by themselves.",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefusePublicationRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why it is not sent, for the next reader."
           }
         },
         "additionalProperties": false
@@ -12697,6 +12929,19 @@
             "type": "integer",
             "description": "More are refused.",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WithdrawPatchRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why it is not wanted, for the next reader."
           }
         },
         "additionalProperties": false

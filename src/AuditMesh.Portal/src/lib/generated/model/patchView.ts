@@ -44,6 +44,8 @@ export interface PatchView {
   approvedAt: string | null;
   /** @nullable */
   withdrawnBy: string | null;
+  /** @nullable */
+  withdrawalReason?: string | null;
   /** The test shows the repair, the settings have a place for it, and its time is not over. */
   canBeApproved: boolean;
 }

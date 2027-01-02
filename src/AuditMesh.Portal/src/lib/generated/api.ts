@@ -89,6 +89,7 @@ import type {
   PublicationDetails,
   PublicationView,
   PublishTargetView,
+  RefusePublicationRequest,
   RepositoryState,
   RequestPatchRequest,
   RunComparison,
@@ -107,6 +108,7 @@ import type {
   TriageRequest,
   UpdateProviderRequest,
   UsageView,
+  WithdrawPatchRequest,
   WorkspaceSummary,
   WorkspaceView
 } from './model';
@@ -3211,6 +3213,81 @@ export const useApprovePublication = <TError = ProblemDetails,
       return useMutation(getApprovePublicationMutationOptions(options), queryClient);
     }
 
+export const getRefusePublicationUrl = (workspace: string,
+    publication: string,) => {
+
+
+
+
+  return `/api/v1/workspaces/${workspace}/publications/${publication}/refuse`
+}
+
+/**
+ * @summary Ends a plan without sending anything.
+ */
+export const refusePublication = async (workspace: string,
+    publication: string,
+    refusePublicationRequest: RefusePublicationRequest, options?: Parameters<typeof request>[1]): Promise<PublicationView> => {
+
+  return request<PublicationView>(getRefusePublicationUrl(workspace,publication),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(refusePublicationRequest)
+  }
+);}
+
+
+
+
+
+export const getRefusePublicationMutationKey = () => ['refusePublication'] as const;
+
+export const getRefusePublicationMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refusePublication>>, TError,RefusePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof refusePublication>>, TError,RefusePublicationMutationVariables, TContext> => {
+
+const mutationKey = getRefusePublicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refusePublication>>, RefusePublicationMutationVariables> = (props) => {
+          const {workspace,publication,data} = props ?? {};
+
+          return  refusePublication(workspace,publication,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefusePublicationMutationResult = NonNullable<Awaited<ReturnType<typeof refusePublication>>>
+    export type RefusePublicationMutationBody = RefusePublicationRequest
+    export type RefusePublicationMutationError = ProblemDetails
+    export type RefusePublicationMutationVariables = {workspace: string;publication: string;data: RefusePublicationRequest}
+
+    /** @summary Ends a plan without sending anything. */
+export const useRefusePublication = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refusePublication>>, TError,RefusePublicationMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refusePublication>>,
+        TError,
+        RefusePublicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefusePublicationMutationOptions(options), queryClient);
+    }
+
 export const getRetryDeliveryUrl = (workspace: string,
     publication: string,
     delivery: string,) => {
@@ -3485,14 +3562,15 @@ export const getWithdrawPatchUrl = (workspace: string,
  * @summary Refuses the patch, or closes its request and removes its branch. For administrators.
  */
 export const withdrawPatch = async (workspace: string,
-    patch: string, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
+    patch: string,
+    nullWithdrawPatchRequest?: null | WithdrawPatchRequest, options?: Parameters<typeof request>[1]): Promise<PatchView> => {
 
   return request<PatchView>(getWithdrawPatchUrl(workspace,patch),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nullWithdrawPatchRequest)
   }
 );}
 
@@ -3517,9 +3595,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawPatch>>, WithdrawPatchMutationVariables> = (props) => {
-          const {workspace,patch} = props ?? {};
+          const {workspace,patch,data} = props ?? {};
 
-          return  withdrawPatch(workspace,patch,requestOptions)
+          return  withdrawPatch(workspace,patch,data,requestOptions)
         }
 
 
@@ -3530,9 +3608,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type WithdrawPatchMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawPatch>>>
-
+    export type WithdrawPatchMutationBody = null | WithdrawPatchRequest | undefined
     export type WithdrawPatchMutationError = ProblemDetails
-    export type WithdrawPatchMutationVariables = {workspace: string;patch: string}
+    export type WithdrawPatchMutationVariables = {workspace: string;patch: string;data?: null | WithdrawPatchRequest}
 
     /** @summary Refuses the patch, or closes its request and removes its branch. For administrators. */
 export const useWithdrawPatch = <TError = ProblemDetails,

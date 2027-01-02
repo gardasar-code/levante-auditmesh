@@ -27,4 +27,9 @@ export interface DeliveryView {
      * @nullable
      */
   finishedAt: string | null;
+  /**
+     * The issue of the finding in the tracker, for people. Null: there is none yet.
+     * @nullable
+     */
+  url?: string | null;
 }

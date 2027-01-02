@@ -31,8 +31,9 @@ internal static class PatchEndpoints
                 commands.ApproveAsync(access, new ApprovePatch(key, workspace, patch, request.ContentHash), ct))
             .WithName("approvePatch").WithSummary("Allows to publish exactly this patch as a branch with a draft request. For administrators.").ProducesConflicts();
         patches.MapPost("/withdraw", static (
-                WorkspaceId workspace, Guid patch, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, Patches commands, CancellationToken ct) =>
-                commands.WithdrawAsync(access, new WithdrawPatch(key, workspace, patch), ct))
+                WorkspaceId workspace, Guid patch, [FromBody] WithdrawPatchRequest? request, [FromHeader(Name = KeyHeader), Description(KeyText)] string key,
+                AccessContext access, Patches commands, CancellationToken ct) =>
+                commands.WithdrawAsync(access, new WithdrawPatch(key, workspace, patch, request?.Reason), ct))
             .WithName("withdrawPatch").WithSummary("Refuses the patch, or closes its request and removes its branch. For administrators.").ProducesConflicts();
         patches.MapPost("/retry", static (
                 WorkspaceId workspace, Guid patch, [FromHeader(Name = KeyHeader), Description(KeyText)] string key, AccessContext access, Patches commands, CancellationToken ct) =>

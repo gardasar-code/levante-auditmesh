@@ -33,6 +33,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
   const repository = params.get('repository') ?? '';
   const text = params.get('text') ?? '';
   const run = params.get('run') ?? '';
+  const decided = ['true', 'false'].find((item) => item === params.get('decided')) ?? '';
   const sort = params.get('sort') === 'severity' ? ListFindingsSort.severity : ListFindingsSort.newest;
   const known = Object.values(FindingStatus).find((item) => item === status);
   const filter: ListFindingsParams = {
@@ -43,6 +44,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
     newSince: readSince(params, 'newSince'),
     changedSince: readSince(params, 'changedSince'),
     run: run || undefined,
+    decided: decided === '' ? undefined : decided === 'true',
     sort: sort === ListFindingsSort.newest ? undefined : sort,
     cursor: params.get('cursor') ?? undefined,
     limit: 25,
@@ -73,6 +75,13 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
           value={repository}
           onChange={(value) => change({ repository: value, cursor: null })}
           options={[['', t('common.all')], ...(settings.data?.repositories ?? []).map((item) => [item.id, item.id] as const)]}
+        />
+        <Filter
+          id="decided"
+          label={t('findings.decided')}
+          value={decided}
+          onChange={(value) => change({ decided: value, cursor: null })}
+          options={[['', t('common.all')], ['false', t('findings.undecided')], ['true', t('findings.withDecision')]]}
         />
         <Filter
           id="sort"
@@ -128,6 +137,7 @@ export function FindingsScreen({ workspace }: Readonly<{ workspace: string }>) {
                   { title: t('findings.status'), cell: (item) => (
                     <Stack spacing={1} sx={{ alignItems: 'start' }}>
                       <StatusChip kind="finding" value={item.status} resolution={item.resolution} />
+                      {item.decision ? <span>{t('findings.by', { actor: item.decision.actor })}</span> : null}
                       {item.expiresAt ? <span>{t('finding.expires')} <Time value={item.expiresAt} /></span> : null}
                     </Stack>
                   ) },

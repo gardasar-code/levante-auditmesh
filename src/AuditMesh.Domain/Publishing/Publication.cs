@@ -7,6 +7,9 @@ public enum PublicationStatus
 
     /// <summary>A person allowed exactly these texts for exactly this destination.</summary>
     Approved,
+
+    /// <summary>A person decided that these texts are not sent.</summary>
+    Refused,
 }
 
 /// <summary>What would be written into an issue tracker. The texts are frozen: an approval is valid for them only.</summary>
@@ -43,6 +46,13 @@ public sealed record Publication
     public string? ApprovedBy { get; init; }
 
     public DateTimeOffset? ApprovedAt { get; init; }
+
+    public string? RefusedBy { get; init; }
+
+    public DateTimeOffset? RefusedAt { get; init; }
+
+    /// <summary>Why, in the words of the person.</summary>
+    public string? RefusalReason { get; init; }
 }
 
 public enum DeliveryStatus

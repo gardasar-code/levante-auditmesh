@@ -392,6 +392,28 @@ public sealed class ApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Stay_Open_With_A_Decision_When_A_Person_Agrees_With_A_Finding()
+    {
+        await _host.RunAsync(Ct, "orders-api");
+        using var client = _host.Client("reviewer");
+        var before = (await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=false")).Items;
+        var finding = before[0];
+        Assert.All(before, static item => Assert.Null(item.Decision));
+        Assert.Empty((await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=true")).Items);
+
+        using var agreed = await AuditHost.PostAsync(client, $"{Findings}/{finding.Id}/triage", new { status = "open", reason = "We repair it.", expectedVersion = finding.Version }, "a", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, agreed.StatusCode);
+        var decided = Assert.Single((await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=true")).Items);
+        Assert.Equal((finding.Id, FindingStatus.Open, "reviewer"), (decided.Id, decided.Status, decided.Decision?.Actor));
+        Assert.Equal(decided.Decision, (await GetAsync<FindingDetails>(client, $"{Findings}/{finding.Id}")).Finding.Decision);
+        Assert.Equal(before.Count - 1, (await GetAsync<OverviewView>(client, "/api/v1/workspaces/shop/overview")).Undecided);
+        // Another audit confirms the defect and does not take the word of the person away.
+        await _host.RunAsync(Ct, "orders-api");
+        Assert.Equal(finding.Id, Assert.Single((await GetAsync<Page<FindingView>>(client, $"{Findings}?decided=true")).Items).Id);
+    }
+
+    [Fact]
     public async Task Should_Answer_Like_For_A_Missing_Object_When_The_Caller_May_Not_See_It()
     {
         var id = await _host.RunAsync(Ct);

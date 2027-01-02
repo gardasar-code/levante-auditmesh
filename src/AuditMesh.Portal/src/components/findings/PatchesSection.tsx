@@ -21,17 +21,18 @@ import { Facts } from '@/components/design/Facts';
 import { NeedsRole } from '@/components/design/NeedsRole';
 import { QueryState } from '@/components/design/QueryState';
 import { Reason } from '@/components/design/Reason';
+import { ReasonDialog } from '@/components/design/ReasonDialog';
 import { Section } from '@/components/design/Section';
 import { StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
 import { useCaller } from '@/components/shell/CallerContext';
 import { saveText } from '@/lib/download';
+import { isPage } from '@/lib/address';
 import { approvePatch, requestPatch, retryPatch, useGetPatch, useListPatches, withdrawPatch } from '@/lib/generated/api';
 import type { FindingPatches, FindingView, PatchStatus, PatchView } from '@/lib/generated/model';
 import { canAdminister, canManageRuns } from '@/lib/rights';
 
 /** The address comes from another server. Anything but a page is only shown as text. */
-const isPage = (url: string | null): url is string => url !== null && /^https?:\/\//i.test(url);
 const moves = (status: PatchStatus) => status === 'requested' || status === 'approved' || status === 'withdrawing';
 const canBeWithdrawn = (status: PatchStatus) => status === 'proposed' || status === 'approved' || status === 'published' || status === 'blocked';
 
@@ -122,6 +123,7 @@ function Patch({ workspace, patch }: Readonly<{ workspace: string; patch: PatchV
             ...(patch.canBeApproved ? [[t('patches.until'), <Time key="until" value={patch.expiresAt} />] as const] : []),
             ...(patch.approvedBy ? [[t('patches.approvedBy'), patch.approvedBy] as const] : []),
             ...(patch.withdrawnBy ? [[t('patches.withdrawnBy'), patch.withdrawnBy] as const] : []),
+            ...(patch.withdrawalReason ? [[t('triage.reason'), patch.withdrawalReason] as const] : []),
             ...(patch.url
               ? [[t('patches.published'), isPage(patch.url) ? <Link key="url" href={patch.url} target="_blank" rel="noreferrer">{patch.branch}</Link> : patch.branch] as const]
               : []),
@@ -148,7 +150,10 @@ function Patch({ workspace, patch }: Readonly<{ workspace: string; patch: PatchV
         </Stack>
       </Stack>
       {dialog === 'change' ? <ChangeDialog workspace={workspace} patch={patch} onClose={close} /> : null}
-      {dialog === 'withdraw' ? <WithdrawDialog workspace={workspace} patch={patch} onClose={close} /> : null}
+      {dialog === 'withdraw' ? <ReasonDialog
+          title={t('patches.withdrawTitle')} text={t(patch.status === 'proposed' ? 'patches.refuseText' : 'patches.withdrawText')} confirm={t('patches.confirmWithdraw')}
+          act={(reason, key) => withdrawPatch(workspace, patch.id, { reason }, { headers: { 'Idempotency-Key': key } })} onClose={close}
+        /> : null}
     </Paper>
   );
 }
@@ -204,39 +209,6 @@ function ChangeDialog({ workspace, patch, onClose }: Readonly<{ workspace: strin
             {t('patches.approve')}
           </Button>
         ) : null}
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-function WithdrawDialog({ workspace, patch, onClose }: Readonly<{ workspace: string; patch: PatchView; onClose: () => void }>) {
-  const { t } = useTranslation();
-  const client = useQueryClient();
-  const [key] = useState(() => crypto.randomUUID());
-  const withdraw = useMutation({
-    mutationFn: () => withdrawPatch(workspace, patch.id, { headers: { 'Idempotency-Key': key } }),
-    onSuccess: async () => {
-      await client.invalidateQueries();
-      onClose();
-    },
-  });
-
-  return (
-    <Dialog open onClose={withdraw.isPending ? undefined : onClose} aria-labelledby="withdraw-title">
-      <DialogTitle id="withdraw-title">{t('patches.withdrawTitle')}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={3}>
-          <Typography>{t(patch.status === 'proposed' ? 'patches.refuseText' : 'patches.withdrawText')}</Typography>
-          {withdraw.error ? <ErrorMessage error={withdraw.error} /> : null}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={withdraw.isPending}>
-          {t('common.cancel')}
-        </Button>
-        <Button color="error" loading={withdraw.isPending} onClick={() => withdraw.mutate()}>
-          {t('patches.confirmWithdraw')}
-        </Button>
       </DialogActions>
     </Dialog>
   );

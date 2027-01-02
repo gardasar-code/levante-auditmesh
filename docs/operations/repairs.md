@@ -60,8 +60,8 @@ Everything is on the page of the finding under "Repair", and in the API:
 | `stillFails` | The defect is still there |
 | `inconclusive`, `notTested` | No usable result, or the finding has no test |
 
-**Taking it back.** `POST /patches/{id}/withdraw` closes the request and removes the branch. This also works after an attempt that
-failed half way. A branch with commits of other people stays. A merged change can only be reverted in the repository.
+**Taking it back.** `POST /patches/{id}/withdraw` closes the request and removes the branch. Give a `reason`, the next reader sees it.
+This also works after an attempt that failed half way. A branch with commits of other people stays. A merged change can only be reverted in the repository.
 
 ## Limits
 

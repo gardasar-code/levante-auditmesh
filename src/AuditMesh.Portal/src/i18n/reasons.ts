@@ -216,6 +216,7 @@ export const reasons: readonly (readonly [string, string])[] = [
   ['Whoever asked cannot approve.', 'Тот, кто просит, не может сам разрешить.'],
   ['The request does not wait for a decision any more.', 'Запрос больше не ждёт решения.'],
   ['A reason of 1 to {max} characters is required.', 'Нужна причина длиной от 1 до {max} символов.'],
+  ['Only a plan that waits can be refused.', 'Отказаться можно только от плана, который ждёт решения.'],
   ['An end in the future is possible for an accepted risk and for a suppression.', 'Срок в будущем возможен для принятого риска и для скрытия.'],
   ['A person decided about this finding. Reopen it first.', 'По этой находке уже решил человек. Сначала откройте её снова.'],
   ['A repository of this finding is not in the settings any more.', 'Репозитория этой находки больше нет в настройках.'],

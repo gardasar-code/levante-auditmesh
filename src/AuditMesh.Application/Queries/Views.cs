@@ -445,6 +445,9 @@ public sealed record FindingView
 
     public required DateTimeOffset? ExpiresAt { get; init; }
 
+    /// <summary>Who decided about the current state. Null: nobody, or not looked up here. With <c>open</c> the person agrees that it is a defect.</summary>
+    public DecisionView? Decision { get; init; }
+
     /// <summary>Has to be sent back with a decision.</summary>
     public required long Version { get; init; }
 
@@ -470,6 +473,13 @@ public sealed record FindingView
         Reproduced = details.Verification.Test?.Outcome == Reproduction.TestOutcome.Reproduced,
         Assumptions = details.Statement.Assumptions.Count,
     };
+}
+
+/// <param name="Actor">The person, or the program a person allowed it.</param>
+/// <param name="At">When.</param>
+public sealed record DecisionView(string Actor, DateTimeOffset At)
+{
+    public static DecisionView? From(FindingEvent? change) => change is { RunId: null } ? new DecisionView(change.Actor, change.At) : null;
 }
 
 /// <summary>What the last run that confirmed the finding saw.</summary>

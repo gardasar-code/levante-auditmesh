@@ -12,10 +12,10 @@ import { PlanButton } from '@/components/publications/PlanButton';
 import { useCaller } from '@/components/shell/CallerContext';
 import { useListIssues, useListPublishTargets } from '@/lib/generated/api';
 import type { FindingView, IssueLinkView } from '@/lib/generated/model';
+import { isPage } from '@/lib/address';
 import { canTriage } from '@/lib/rights';
 
 /** The address comes from another server. Anything but a page is only shown as text. */
-const isPage = (url: string) => /^https?:\/\//i.test(url);
 
 export function IssuesSection({ workspace, finding }: Readonly<{ workspace: string; finding: FindingView }>) {
   const { t } = useTranslation();

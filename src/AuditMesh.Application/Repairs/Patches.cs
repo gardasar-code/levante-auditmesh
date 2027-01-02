@@ -38,7 +38,11 @@ public sealed record ApprovePatch(string IdempotencyKey, WorkspaceId Workspace, 
 }
 
 /// <summary>Refuses a patch, or takes its branch and its request back.</summary>
-public sealed record WithdrawPatch(string IdempotencyKey, WorkspaceId Workspace, Guid PatchId) : ICommand
+/// <param name="IdempotencyKey">Chosen by the caller.</param>
+/// <param name="Workspace">Workspace of the patch.</param>
+/// <param name="PatchId">The patch.</param>
+/// <param name="Reason">For the next reader. Callers of the time before it do not send one.</param>
+public sealed record WithdrawPatch(string IdempotencyKey, WorkspaceId Workspace, Guid PatchId, string? Reason = null) : ICommand
 {
     public static string Name => "patch.withdraw";
 
@@ -101,6 +105,8 @@ public sealed record PatchView : ICommandResult
 
     public required string? WithdrawnBy { get; init; }
 
+    public string? WithdrawalReason { get; init; }
+
     /// <summary>The test shows the repair, the settings have a place for it, and its time is not over.</summary>
     public required bool CanBeApproved { get; init; }
 
@@ -131,6 +137,7 @@ public sealed record PatchView : ICommandResult
             ApprovedBy = patch.ApprovedBy,
             ApprovedAt = patch.ApprovedAt,
             WithdrawnBy = patch.WithdrawnBy,
+            WithdrawalReason = patch.WithdrawalReason,
             CanBeApproved = patch is { Status: PatchStatus.Proposed, Check: PatchCheck.Repaired, Destination: not null } && patch.ExpiresAt > now,
         };
     }
@@ -262,6 +269,7 @@ public sealed class Patches(
                 },
                 WithdrawnBy = access.Actor,
                 WithdrawnAt = now,
+                WithdrawalReason = command.Reason is null ? null : PersonReason.Require(command.Reason),
                 AvailableAt = now,
                 // A worker that is late can store nothing any more.
                 LeaseExpiresAt = null,

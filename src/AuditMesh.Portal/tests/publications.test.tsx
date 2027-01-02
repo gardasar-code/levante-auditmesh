@@ -87,6 +87,37 @@ test('a refused approval stays in the dialog, and others cannot approve', async 
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 });
 
+test('a reviewer drops a plan with a reason', async () => {
+  let refused = false;
+  const calls = stubApi({
+    [`GET ${w}/publications/p1`]: () => ({ body: details(refused ? { state: 'refused', refusedBy: 'tester', refusalReason: 'The team knows it.' } : {}) }),
+    [`POST ${w}/publications/p1/refuse`]: () => {
+      refused = true;
+      return { body: plan() };
+    },
+  });
+  const user = show(<PublicationScreen workspace="shop" publication="p1" />, { role: 'reviewer' });
+  await user.click(await screen.findByRole('button', { name: 'Do not send…' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Drop this plan?' }));
+  await user.click(dialog.getByRole('button', { name: 'Drop the plan' }));
+  expect(dialog.getByText('Enter a reason.')).toBeInTheDocument();
+  expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  await user.type(dialog.getByRole('textbox'), ' The team knows it. ');
+  await user.click(dialog.getByRole('button', { name: 'Drop the plan' }));
+
+  expect(await screen.findByText('The team knows it.')).toBeInTheDocument();
+  expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ reason: 'The team knows it.' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.queryByRole('button', { name: 'Do not send…' })).not.toBeInTheDocument();
+});
+
+test.each([['https://tracker.example/7', 1], ['javascript:alert(1)', 0], [null, 0]])('a sent issue with the address %s has %i links', async (url, links) => {
+  stubApi({ [`GET ${w}/publications/p1`]: { body: details({ state: 'approved' }, [delivery({ status: 'sent', reason: null, url })]) } });
+  show(<PublicationScreen workspace="shop" publication="p1" />);
+  expect(await screen.findByRole('row', { name: /Stock is lost Sent/ })).toBeInTheDocument();
+  expect(screen.queryAllByRole('link', { name: 'Stock is lost' })).toHaveLength(links);
+});
+
 test('an operator sees who has to approve', async () => {
   stubApi({ [`GET ${w}/publications/p1`]: { body: details() } });
   show(<PublicationScreen workspace="shop" publication="p1" />, { role: 'operator' });
