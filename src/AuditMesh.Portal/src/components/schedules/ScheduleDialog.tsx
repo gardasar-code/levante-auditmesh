@@ -116,7 +116,7 @@ export function ScheduleDialog({ workspace, schedule, onClose }: Readonly<{ work
                 )}
                 <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
                   <Filter
-                    id="schedule-mode" label={t('runs.mode')} disabled={busy} value={form.mode} onChange={(value) => change({ mode: value as RunMode })}
+                    id="schedule-mode" label={t('runs.mode')} disabled={busy} value={form.mode} help={t(`modeHelp.${form.mode}`)} onChange={(value) => change({ mode: value as RunMode })}
                     options={Object.values(RunMode).map((item) => [item, t(`mode.${item}`)] as const)}
                   />
                   <Filter

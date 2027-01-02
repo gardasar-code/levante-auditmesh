@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
@@ -80,7 +81,10 @@ export function StartRunDialog({ workspace, only, rest = false, onClose }: Reado
                         setKey(crypto.randomUUID());
                       }}>
                       {Object.values(RunMode).map((item) => (
-                        <FormControlLabel key={item} value={item} control={<Radio />} label={t(`mode.${item}`)} />
+                        <Box key={item}>
+                          <FormControlLabel value={item} control={<Radio slotProps={{ input: { 'aria-describedby': `mode-${item}` } }} />} label={t(`mode.${item}`)} />
+                          <FormHelperText id={`mode-${item}`} sx={{ mt: 0, marginInlineStart: 8 }}>{t(`modeHelp.${item}`)}</FormHelperText>
+                        </Box>
                       ))}
                     </RadioGroup>
                   </FormControl>

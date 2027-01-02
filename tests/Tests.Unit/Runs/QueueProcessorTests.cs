@@ -93,7 +93,7 @@ public sealed class QueueProcessorTests
 
         public Task AddAsync(Guid runId, IReadOnlyList<NewTask> tasks, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<AuditRun> CancelRunAsync(Guid runId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<AuditRun> CancelRunAsync(Guid runId, string actor, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<AuditRun> ResumeRunAsync(Guid runId, CancellationToken ct) => throw new NotSupportedException();
 

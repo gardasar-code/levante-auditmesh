@@ -146,6 +146,7 @@ export * from './pauseScheduleRequest';
 export * from './periodCoverage';
 export * from './periodView';
 export * from './place';
+export * from './placeView';
 export * from './plannedIssue';
 export * from './preparePublicationRequest';
 export * from './previewScheduleParams';

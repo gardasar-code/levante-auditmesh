@@ -200,7 +200,7 @@ public sealed class RunCommands(
     public Task<RunReference> CancelAsync(AccessContext access, CancelRun command, CancellationToken ct) => executor.ExecuteAsync(
         access,
         command,
-        async (request, token) => Reference(await queue.CancelRunAsync((await FindAsync(access, request.Workspace, request.RunId, token)).Id, token)),
+        async (request, token) => Reference(await queue.CancelRunAsync((await FindAsync(access, request.Workspace, request.RunId, token)).Id, access.Actor, token)),
         ct);
 
     public Task<RunReference> ResumeAsync(AccessContext access, ResumeRun command, CancellationToken ct) => executor.ExecuteAsync(
@@ -281,7 +281,7 @@ public sealed class RunCommands(
             // Nobody waits for the previous commit of the same change any more.
             foreach (var older in commit is null ? [] : (await runs.ListActiveAsync(workspace.Id, access.Actor, commit.Ref, ct)).Where(id => id != run.Id))
             {
-                await queue.CancelRunAsync(older, ct);
+                await queue.CancelRunAsync(older, access.Actor, ct);
             }
 
             await queue.AddAsync(run.Id, [new NewTask(RunStage.Acquire)], ct);
