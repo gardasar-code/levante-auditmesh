@@ -127,8 +127,9 @@ internal static class AuditTools
         queries.GetGraphAsync(access, Workspace(workspace), Id(run, "run"), Repository(changed), depth, ct);
 
     [McpServerTool(Name = "compare_runs", Title = "Compare two audits", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Returns what changed from an earlier run to a later one over the repositories of both: findings whose state differs, the number of open findings then and now, "
-        + "units that were checked, and links. Both runs have to be finished.")]
+    [Description("Returns what changed from an earlier run to a later one over the repositories of both: findings whose state differs (findings), findings that were open both times (remaining), "
+        + "units that were checked, and links. A repaired finding is in findings with resolved as its state after; onlyInBase and onlyInRun are repositories, not findings. "
+        + "Both runs have to be finished.")]
     public static Task<RunComparison> CompareRunsAsync(
         AccessContext access, HistoryQueries queries, [Description(WorkspaceText)] string workspace, [Description("The later run, an id from list_runs.")] string run,
         [Description("The earlier run, an id from list_runs.")] string baseRun, CancellationToken ct) =>

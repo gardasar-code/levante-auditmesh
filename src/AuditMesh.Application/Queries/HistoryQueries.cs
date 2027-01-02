@@ -97,6 +97,7 @@ public sealed class HistoryQueries(IHistoryReader history, ISettingsStore settin
         List<RepositoryId> common = [.. after.Repositories.Intersect(before.Repositories)];
         var (oldCommits, newCommits) = (await CommitsAsync(baseId), await CommitsAsync(id));
         var findings = await history.ListFindingsAsync(workspace, common, ct);
+        var remaining = findings.Where(item => item.IsOpenAt(afterEnd) && item.StatusAt(afterEnd) == item.StatusAt(beforeEnd)).Select(static item => item.Finding).ToList();
         return new RunComparison
         {
             Base = RunView.From(before),
@@ -115,6 +116,9 @@ public sealed class HistoryQueries(IHistoryReader history, ISettingsStore settin
                     .OrderByDescending(static item => item.Finding.Severity).ThenByDescending(static item => item.Finding.Id)
                     .Select(static item => new ChangedFinding(FindingView.From(item.Finding), item.Before, item.After!.Value)),
             ],
+            Remaining = new RemainingFindings(
+                remaining.Count,
+                [.. remaining.OrderByDescending(static item => item.Severity).ThenByDescending(static item => item.Id).Take(RemainingFindings.Limit).Select(FindingView.From)]),
             Links = await history.HasGraphAsync(baseId, ct) && await history.HasGraphAsync(id, ct)
                 ? Compare(await plans.ListEdgesAsync(baseId, ct), await plans.ListEdgesAsync(id, ct), common, before.Repositories.ToHashSet().SetEquals(after.Repositories))
                 : null,

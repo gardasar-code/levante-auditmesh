@@ -30,6 +30,7 @@ export const en = {
   compare: {
     title: 'Comparison with an earlier audit', help: 'Only what both audits looked at is compared.', pending: 'An audit can be compared after it has ended.', none: 'There is no earlier audit of the same repositories.', base: 'Earlier audit', both: 'Both audits', first: 'Earlier', second: 'This one', units: 'Units with a result',
     partial: 'One of the audits did not check everything. That can hide a new defect as well as a repaired one.', leftOut: 'Not compared, because only one of the audits has them: {{list}}.', findings: 'Findings that changed', findingsHelp: 'Decisions of people and other audits between the two count too.', noFindings: 'No finding changed.', unknownThen: 'Not known yet',
+    remaining: 'Findings still open: {{count}}', remainingHelp: 'They were open after both audits. This audit did not have to look at them again.', remainingShown: 'The most severe ones are shown: {{count}}.', verified: 'Last checked',
     links: 'Links that changed', linkCounts: 'Added: {{added}}, removed: {{removed}}, changed: {{changed}}, the same: {{same}}.', linksLeftOut: 'Links that cannot be compared, because the audits have different repositories: {{count}}.', change: 'Change', kinds: { added: 'Added', removed: 'Removed', changed: 'Changed' },
     noGraph: 'One of the audits ended before it had read the links.',
   },

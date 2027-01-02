@@ -157,6 +157,7 @@ export * from './publicationView';
 export * from './publishKind';
 export * from './publishTargetView';
 export * from './queueState';
+export * from './remainingFindings';
 export * from './reportArtifact';
 export * from './reportContract';
 export * from './reportFinding';

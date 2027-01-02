@@ -78,7 +78,7 @@ is there" keeps the results so far and leaves the rest to the next audit of the 
 - **Large graphs** have no picture. Choose a **group** of connected repositories or one repository. Long tables have pages, and every button
   works with the keyboard.
 - **Each call** in "Usage" names the step, the agent, the prompt, the time and why a call failed.
-- **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, and links that were added,
+- **Comparison** shows an earlier audit next to this one: only repositories of both, findings whose state changed, findings that stayed open, and links that were added,
   removed or changed. It can be downloaded as Markdown, by people who see all repositories of both audits.
 - **Reports** are files with a [retention](monitoring.md). When they are gone, the page says so; numbers and comparisons stay.
 - Texts of a finding are written by an agent. They are shown as plain text, with names of the code in another font, and are not translated.

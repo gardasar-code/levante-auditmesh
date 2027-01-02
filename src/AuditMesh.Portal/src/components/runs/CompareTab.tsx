@@ -147,6 +147,29 @@ function Differences({ workspace, data }: Readonly<{ workspace: string; data: Ru
           />
         )}
       </Section>
+      {data.remaining.count > 0 ? (
+        <Section title={t('compare.remaining', { count: data.remaining.count })}>
+          <Typography color="textSecondary">{t('compare.remainingHelp')}</Typography>
+          {data.remaining.count > data.remaining.first.length ? <Typography>{t('compare.remainingShown', { count: data.remaining.first.length })}</Typography> : null}
+          <DataTable
+            label={t('compare.remaining', { count: data.remaining.count })}
+            rows={data.remaining.first}
+            rowKey={(item) => item.id}
+            columns={[
+              {
+                title: t('findings.finding'),
+                cell: (item) => (
+                  <Link component={NextLink} href={`/w/${workspace}/findings/${item.id}`} lang="en">
+                    {item.title}
+                  </Link>
+                ),
+              },
+              { title: t('findings.severity'), cell: (item) => <SeverityChip value={item.severity} /> },
+              { title: t('compare.verified'), cell: (item) => formatTime(item.lastVerifiedAt, i18n.language) },
+            ]}
+          />
+        </Section>
+      ) : null}
       <Section title={t('compare.links')}>
         {links ? (
           <>

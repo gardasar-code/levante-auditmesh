@@ -105,6 +105,7 @@ export const comparison = (changes: Partial<RunComparison> = {}): RunComparison 
   base: run({ id: 'run-0' }), run: run(), repositories: [{ repository: 'orders-api', baseCommit: commit, commit: null }], onlyInBase: ['orders-web'], onlyInRun: [],
   baseUnits: units, units, baseOpen: 4, open: 3,
   findings: [{ finding: finding().finding, before: null, after: 'open' }, { finding: finding({ id: 'finding-2', title: 'Another one' }).finding, before: 'open', after: 'resolved' }],
+  remaining: { count: 0, first: [] },
   links: { added: [link()], removed: [link({ contract: 'GET /old' })], changed: [{ before: link({ contract: 'Orders', type: 'nuget', consumerVersion: '1.0.0' }), after: link({ contract: 'Orders', type: 'nuget', consumerVersion: '2.0.0' }) }], same: 9, notCompared: 2 },
   ...changes,
 });
