@@ -72,6 +72,7 @@ The installation decides what can be read at all. Without these settings every s
 ## Schedules
 
 - One planned moment gives one run, also when the event arrives twice. After a downtime a schedule gets **one** catch-up run.
+  The portal and `GET /schedules` (`missed`) say for a week how many moments passed and why.
 - When the clocks change, a nightly run still happens once: a missing 02:30 becomes 03:00, a repeated 02:30 is used once.
 - Operators can create more schedules in the [portal](portal.md#schedules). They are kept in the database, name only repositories and groups of
   this file, and stop when those are gone. When both have the same id, the file wins.

@@ -114,5 +114,8 @@ public interface IAuditReader
     /// <summary>The last run of every schedule.</summary>
     Task<IReadOnlyDictionary<string, AuditRun>> ListLastScheduledAsync(WorkspaceId workspace, CancellationToken ct);
 
+    /// <summary>The schedules with moments after <paramref name="since"/> that got no audit.</summary>
+    Task<IReadOnlyDictionary<string, MissedView>> ListMissedAsync(WorkspaceId workspace, DateTimeOffset since, CancellationToken ct);
+
     Task<IReadOnlyDictionary<string, ProviderDay>> SumProvidersAsync(DateTimeOffset since, CancellationToken ct);
 }

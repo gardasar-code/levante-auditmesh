@@ -7,6 +7,7 @@ using Levante.AuditMesh.Application.Runs;
 using Levante.AuditMesh.Application.Settings;
 using Levante.AuditMesh.Domain;
 using Levante.AuditMesh.Domain.Runs;
+using Levante.AuditMesh.Domain.Workspaces;
 using Levante.AuditMesh.Tests.Integration.Persistence;
 using Levante.AuditMesh.Tests.SchemaServer;
 using Microsoft.Extensions.DependencyInjection;
@@ -196,6 +197,30 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Should_Show_The_Newest_Missed_Moments_For_A_Week_When_A_Schedule_Was_Not_Kept()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Assert.Equal(JsonValueKind.Null, (await MissedAsync()).ValueKind);
+
+        await MarkAsync(now.AddDays(-8), 2);
+        Assert.Equal(JsonValueKind.Null, (await MissedAsync()).ValueKind);
+        await MarkAsync(now.AddHours(-1), 3);
+        await MarkAsync(now.AddHours(-2), 9);
+
+        var missed = await MissedAsync();
+        Assert.Equal((3, "queueFull"), (missed.GetProperty("count").GetInt32(), missed.GetProperty("reason").GetString()));
+
+        async Task MarkAsync(DateTimeOffset last, int count)
+        {
+            await using var scope = _host.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IScheduleStore>().MarkMissedAsync(WorkspaceId.Parse("shop"), "nightly", last, count, MissedReason.QueueFull, Ct);
+        }
+
+        async Task<JsonElement> MissedAsync() => (await GetAsync("viewer", Api + "/workspaces/shop/schedules")).EnumerateArray()
+            .Single(static item => item.GetProperty("schedule").GetProperty("id").GetString() == "nightly").GetProperty("missed");
+    }
+
+    [Fact]
     public async Task Should_Say_What_Is_Not_Known_When_The_Use_Of_Today_Is_Shown()
     {
         await _host.RunAsync(Ct);
@@ -204,7 +229,9 @@ public sealed class ManagementTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(fake.GetProperty("calls").GetInt32() > 0);
         Assert.InRange(fake.GetProperty("callsWithoutUsage").GetInt32(), 0, fake.GetProperty("calls").GetInt32());
         // The numbers cover all workspaces, so others do not see them.
-        Assert.Equal(JsonValueKind.Null, Provider(await GetAsync("operator", Api + "/providers")).GetProperty("today").ValueKind);
+        // Whoever starts audits has to know what is left. The others do not.
+        Assert.Equal(JsonValueKind.Object, Provider(await GetAsync("operator", Api + "/providers")).GetProperty("today").ValueKind);
+        Assert.Equal(JsonValueKind.Null, Provider(await GetAsync("viewer", Api + "/providers")).GetProperty("today").ValueKind);
 
         static JsonElement Provider(JsonElement list) => list.EnumerateArray().First(static item => Text(item, "id") == "fake");
     }

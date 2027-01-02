@@ -12,6 +12,7 @@ import { Facts } from '@/components/design/Facts';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { duration, formatTime, Time } from '@/components/design/Time';
+import { formatIn, ownTimeZone } from '@/lib/cron';
 import { useGetSystemState } from '@/lib/generated/api';
 import type { SystemAlert } from '@/lib/generated/model';
 
@@ -103,7 +104,7 @@ export function StateTab({ workspace }: Readonly<{ workspace: string }>) {
             <Facts
               items={[
                 [t('state.triggers'), number.format(scheduler.triggers)],
-                [t('state.next'), scheduler.nextAt ? <Time key="next" value={scheduler.nextAt} /> : t('common.none')],
+                [t('state.next'), scheduler.nextAt ? <time key="next" dateTime={scheduler.nextAt}>{formatIn(scheduler.nextAt, i18n.language, ownTimeZone())}</time> : t('common.none')],
               ]}
             />
           </Section>

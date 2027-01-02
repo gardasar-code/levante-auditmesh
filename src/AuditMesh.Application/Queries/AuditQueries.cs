@@ -29,6 +29,7 @@ public sealed class AuditQueries(
     IScheduleRules rules, RetentionOptions retention, TimeProvider time)
 {
     private const int NextMoments = 3;
+    private static readonly TimeSpan MissedShown = TimeSpan.FromDays(7);
 
     private const int MaxPath = 300;
 
@@ -88,12 +89,14 @@ public sealed class AuditQueries(
     {
         var shown = (await GetWorkspaceAsync(access, workspace, ct)).Schedules;
         var last = shown.Count == 0 ? new Dictionary<string, AuditRun>() : await reader.ListLastScheduledAsync(workspace, ct);
+        var missed = shown.Count == 0 ? new Dictionary<string, MissedView>() : await reader.ListMissedAsync(workspace, time.GetUtcNow() - MissedShown, ct);
         return
         [
             .. shown.Select(item => new ScheduleDetails(
                 item,
                 item is { Active: true, Paused: false } ? rules.ListNext(item.Cron, item.TimeZone, time.GetUtcNow(), NextMoments) : [],
-                last.GetValueOrDefault(item.Id) is { } run ? RunView.From(run) : null)),
+                last.GetValueOrDefault(item.Id) is { } run ? RunView.From(run) : null,
+                missed.GetValueOrDefault(item.Id))),
         ];
     }
 
@@ -298,7 +301,7 @@ public sealed class AuditQueries(
     /// <summary>A provider that does not answer in time is not available. The reason stays in the log of the server.</summary>
     public async Task<IReadOnlyList<ProviderView>> ListProvidersAsync(AccessContext access, CancellationToken ct)
     {
-        var today = access.Role.Allows(AccessRight.Administer) ? await reader.SumProvidersAsync(new DateTimeOffset(time.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero), ct) : null;
+        var today = access.Role.Allows(AccessRight.ReadSystem) ? await reader.SumProvidersAsync(new DateTimeOffset(time.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero), ct) : null;
         var states = (await calls.ListStatesAsync(ct)).Where(static state => state.Reason is not null).ToDictionary(static state => state.Provider, static state => new ProviderPause(state.Reason!.Value, state.RetryAt));
         // All at once: they share an executor, and when it hangs the page has to wait for it only once.
         List<ProviderView> found = [.. await Task.WhenAll(providers.Select(ProbeAsync))];

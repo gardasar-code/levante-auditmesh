@@ -52,6 +52,9 @@ internal sealed class PostgresSettingsStore(AuditMeshDbContext database, TimePro
                     TimeZone = item.TimeZone!,
                     Active = item.Enabled,
                     Paused = old?.Paused ?? false,
+                    MissedAt = old?.MissedAt,
+                    MissedCount = old?.MissedCount ?? 0,
+                    MissedReason = old?.MissedReason,
                     Version = (old?.Version ?? 0) + 1,
                 }).State = old is null ? EntityState.Added : EntityState.Modified;
                 if (old is not null)

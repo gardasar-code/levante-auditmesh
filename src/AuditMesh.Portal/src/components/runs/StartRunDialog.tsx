@@ -1,9 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
@@ -15,7 +13,6 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import FormHelperText from '@mui/material/FormHelperText';
 import FormLabel from '@mui/material/FormLabel';
-import Link from '@mui/material/Link';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -29,6 +26,8 @@ import { QueryState } from '@/components/design/QueryState';
 import { agentHealth } from '@/lib/agents';
 import { startRun, useGetWorkspace, useListProviders } from '@/lib/generated/api';
 import { RunMode, type AgentChoice } from '@/lib/generated/model';
+
+import { AgentNotice } from './AgentNotice';
 
 /**
  * @param only The repositories that are chosen in the beginning. Without it all are.
@@ -98,15 +97,7 @@ export function StartRunDialog({ workspace, only, rest = false, onClose }: Reado
                       }}
                     />
                   ) : null}
-                  {health && health !== 'ready' ? (
-                    <Alert severity={health === 'off' ? 'error' : 'warning'}>
-                      {t(`runs.agentState.${health}`, { provider: chosenAgent.provider })}{' '}
-                      <Link component={NextLink} href={`/w/${workspace}/system`} color="inherit">
-                        {t('runs.showAgents')}
-                      </Link>
-                    </Alert>
-                  ) : null}
-                  {chosenAgent.provider === 'fake' || health === 'off' ? null : <Alert severity="warning">{t('runs.leaves', { provider: chosenAgent.provider })}</Alert>}
+                  <AgentNotice workspace={workspace} provider={chosenAgent.provider} />
                   <FormControl component="fieldset" disabled={busy} error={chosen.length === 0}>
                     <FormLabel component="legend">{t('runs.repositories')}</FormLabel>
                     <FormGroup>

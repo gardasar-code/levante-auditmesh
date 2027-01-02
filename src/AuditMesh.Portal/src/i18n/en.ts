@@ -165,6 +165,8 @@ export const en = {
     everything: 'the whole workspace', group: 'group {{id}}', chosen: 'chosen repositories', day: 'Day', time: 'Time', timeZone: 'Time zone', save: 'Save', cron: 'Quartz expression', cronHelp: 'Seconds, minutes, hours, day of the month, month, day of the week. For example: 0 30 2 1 * ?', cronWrong: 'This is not a Quartz expression.',
     frequencies: { daily: 'Every day', weekdays: 'Monday to Friday', weekly: 'Once a week', custom: 'Own expression' }, plans: { daily: 'Every day at {{time}}', weekdays: 'Monday to Friday at {{time}}', weekly: '{{day}} at {{time}}' },
     preview: 'The next audits', yourTime: 'Your time: {{time}}', noTime: 'Enter a time.', zoneWrong: 'The server does not know this time zone.', tooOften: 'Audits have to be at least 15 minutes apart.', noMoment: 'There is no such moment in the future.',
+    agent: 'The agent {{agent}} does the work. It is the first one in the settings of the workspace.', missed_one: '{{count}} moment was missed, at {{time}}.', missed_other: '{{count}} moments were missed, the last one at {{time}}.',
+    missedReasons: { notRunning: 'The program was not running. One audit makes up for it.', queueFull: 'Too many audits were waiting. Nothing makes up for it.' },
   },
   system: { title: 'System', sections: 'Parts of the system', tabs: { agents: 'Agents', settings: 'Settings', state: 'State', notifications: 'Messages', alerts: 'Results of tools', connections: 'External sources', trail: 'Commands', access: 'Access' }, closed: 'The part "{{tab}}" is for administrators.', closedState: 'The part "{{tab}}" is for operators and administrators.' },
   agents: {

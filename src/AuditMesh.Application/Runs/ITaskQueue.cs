@@ -85,5 +85,8 @@ public interface IScheduleStore
 
     Task UpdateAsync(Schedule schedule, CancellationToken ct);
 
+    /// <summary>Remembers moments without an audit. Not a change of the schedule, so its version stays. An older or the same moment changes nothing.</summary>
+    Task MarkMissedAsync(WorkspaceId workspace, string id, DateTimeOffset last, int count, MissedReason reason, CancellationToken ct);
+
     Task RemoveAsync(Schedule schedule, CancellationToken ct);
 }

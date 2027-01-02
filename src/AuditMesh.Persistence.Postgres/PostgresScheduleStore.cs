@@ -25,4 +25,8 @@ internal sealed class PostgresScheduleStore(AuditMeshDbContext database) : ISche
     }
 
     public Task UpdateAsync(Schedule schedule, CancellationToken ct) => database.UpdateVersionedAsync(schedule, schedule.Version, ct);
+
+    public Task MarkMissedAsync(WorkspaceId workspace, string id, DateTimeOffset last, int count, MissedReason reason, CancellationToken ct) =>
+        database.Schedules.Where(row => row.Workspace == workspace && row.Id == id && (row.MissedAt == null || row.MissedAt < last)).ExecuteUpdateAsync(
+            row => row.SetProperty(static item => item.MissedAt, last).SetProperty(static item => item.MissedCount, count).SetProperty(static item => item.MissedReason, reason), ct);
 }

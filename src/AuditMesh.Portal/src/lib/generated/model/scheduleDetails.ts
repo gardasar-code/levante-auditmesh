@@ -4,6 +4,7 @@
  * Levante.AuditMesh
  * OpenAPI spec version: v1
  */
+import type { MissedView } from './missedView';
 import type { RunView } from './runView';
 import type { ScheduleView } from './scheduleView';
 
@@ -13,4 +14,5 @@ export interface ScheduleDetails {
   /** The next moments in UTC. Empty while it is paused or not active. */
   next: string[];
   last: null | RunView;
+  missed?: null | MissedView;
 }

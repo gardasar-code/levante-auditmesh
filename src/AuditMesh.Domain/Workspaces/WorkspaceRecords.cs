@@ -49,7 +49,24 @@ public sealed record Schedule
     /// <summary>False when the settings switched it off or do not have it, or its repositories, any more.</summary>
     public bool Active { get; init; } = true;
 
+    /// <summary>The newest planned moment that got no audit of its own. Null: none since the schedule was written.</summary>
+    public DateTimeOffset? MissedAt { get; init; }
+
+    /// <summary>How many moments passed together with that one.</summary>
+    public int MissedCount { get; init; }
+
+    public MissedReason? MissedReason { get; init; }
+
     public long Version { get; init; } = 1;
+}
+
+public enum MissedReason
+{
+    /// <summary>Nobody was there to start an audit. One audit makes up for all of them.</summary>
+    NotRunning,
+
+    /// <summary>Too many audits were waiting already. Nothing makes up for it.</summary>
+    QueueFull,
 }
 
 /// <summary>Who owns a schedule. Only the owner changes it; both can be paused.</summary>
