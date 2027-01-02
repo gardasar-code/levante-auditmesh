@@ -26,7 +26,11 @@ const dark = {
   divider: '#3d3d3d',
 };
 
+/** MUI removes the outline of everything that can be pressed, so the common rule does not reach it. */
+const focus = (outlineOffset: number) => ({ '&.Mui-focusVisible': { outline: '2px solid var(--mui-palette-primary-main)', outlineOffset } });
+
 const rem = (px: number) => `${px / 16}rem`;
+const labelScale = 0.86;
 const type = (size: number, line: number, fontWeight: number) => ({
   fontSize: rem(size),
   lineHeight: rem(line),
@@ -58,8 +62,8 @@ export const theme = createTheme({
     easing: { easeOut: 'cubic-bezier(0,0,0,1)', easeIn: 'cubic-bezier(1,0,1,1)', easeInOut: 'cubic-bezier(0.33,0,0.67,1)' },
   },
   components: {
-      // Without it the rows of a wrapped stack touch and start at different places.
-      MuiStack: { defaultProps: { useFlexGap: true } },
+    // Without it the rows of a wrapped stack touch and start at different places.
+    MuiStack: { defaultProps: { useFlexGap: true } },
     MuiCssBaseline: {
       styleOverrides: {
         'code, pre': { fontFamily: 'ui-monospace, Menlo, Consolas, monospace' },
@@ -74,7 +78,10 @@ export const theme = createTheme({
         },
       },
     },
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiButtonBase: { defaultProps: { disableRipple: true }, styleOverrides: { root: focus(2) } },
+    // Their container cuts off what is outside.
+    MuiTab: { styleOverrides: { root: focus(-2) } },
+    MuiListItemButton: { styleOverrides: { root: focus(-2) } },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
@@ -108,11 +115,23 @@ export const theme = createTheme({
       defaultProps: { variant: 'outlined' },
       styleOverrides: { root: { borderRadius: 12 } },
     },
+    // A label above its field has 12 px. The scale of MUI would make 10.5 px of it.
+    MuiInputLabel: {
+      styleOverrides: {
+        standard: { '&.MuiInputLabel-shrink': { transform: `translate(0, -1.5px) scale(${labelScale})` } },
+        outlined: { '&.MuiInputLabel-shrink': { transform: `translate(14px, -9px) scale(${labelScale})` } },
+      },
+    },
+    MuiTableCell: { styleOverrides: { root: { borderBottomColor: 'var(--mui-palette-divider)' } } },
+    // A track in the colour of the bar makes nothing look like almost everything.
+    MuiLinearProgress: { styleOverrides: { root: { backgroundColor: 'var(--mui-palette-divider)' } } },
     MuiOutlinedInput: {
       styleOverrides: {
         // At least 3:1.
         notchedOutline: ({ theme: t }) => ({
           borderColor: '#616161',
+          // The gap in the border is as wide as the label.
+          '& legend': { fontSize: `${labelScale}em` },
           ...t.applyStyles('dark', { borderColor: '#adadad' }),
         }),
       },

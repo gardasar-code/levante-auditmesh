@@ -13,10 +13,12 @@ import { useTranslation } from 'react-i18next';
 import { AgentText } from '@/components/design/AgentText';
 import { BackLink } from '@/components/design/BackLink';
 import { Facts } from '@/components/design/Facts';
+import { PageHeading } from '@/components/design/PageHeading';
 import { QueryState } from '@/components/design/QueryState';
 import { Section } from '@/components/design/Section';
 import { SeverityChip, StatusChip } from '@/components/design/StatusChip';
 import { Time } from '@/components/design/Time';
+import { usePageTitle } from '@/components/design/usePageTitle';
 import { useCaller } from '@/components/shell/CallerContext';
 import { getGetArtifactUrl, useGetFinding } from '@/lib/generated/api';
 import type { FindingDetails } from '@/lib/generated/model';
@@ -29,8 +31,14 @@ import { canBeRechecked, RecheckSection } from './RecheckSection';
 import { TriageForm } from './TriageForm';
 
 export function FindingScreen({ workspace, finding: id }: Readonly<{ workspace: string; finding: string }>) {
+  const { t } = useTranslation();
   const finding = useGetFinding(workspace, id);
-  return <QueryState query={finding}>{(details) => <Details workspace={workspace} details={details} />}</QueryState>;
+  usePageTitle(finding.data?.finding.title ?? t('findings.finding'));
+  return (
+    <QueryState query={finding} heading={<PageHeading href={`/w/${workspace}/findings`} list={t('app.findings')}>{t('findings.finding')}</PageHeading>}>
+      {(details) => <Details workspace={workspace} details={details} />}
+    </QueryState>
+  );
 }
 
 /** Texts of the finding come from an agent. They are shown as plain text and are not translated. */

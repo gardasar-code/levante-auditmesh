@@ -269,7 +269,9 @@ test('an administrator keeps a schedule and looks after the system', async ({ pa
   await dialog.getByLabel('When').selectOption('custom');
   await dialog.getByLabel('Quartz expression').fill('0 * * * * ?');
   await expect(dialog.getByRole('alert')).toContainText('at least 15 minutes');
-  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByLabel('Quartz expression')).toBeFocused();
+  await expect(dialog).toBeVisible();
   await look(page, 'schedule-refused');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await row.getByRole('button', { name: 'Delete weekly-api' }).click();
@@ -325,8 +327,38 @@ test('errors are said as they are', async ({ page, request }) => {
   await page.goto('/w/other/findings');
   await expect(page.getByText('There is no such object, or you have no access to it.').first()).toBeVisible();
 
+  await page.goto('/w/demo/nothing');
+  await expect(page.getByRole('heading', { level: 1, name: 'There is no such page' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  await page.goto('/nothing');
+  await expect(page.getByRole('heading', { level: 1, name: 'There is no such page' })).toBeVisible();
+
   const foreign = await request.post('/api/v1/workspaces/demo/runs', { headers: { origin: 'https://foreign.invalid', 'sec-fetch-site': 'cross-site' }, data: {} });
   expect(foreign.status()).toBe(403);
+});
+
+test('the keyboard is always seen', async ({ page }) => {
+  await signIn(page, tokens.viewer);
+  await page.goto('/w/demo/runs');
+  await page.getByRole('table').getByRole('link').first().click();
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page.getByRole('tab', { selected: true })).toBeVisible();
+  // Everything in the order of the page, from the skip link to the tabs and what follows them.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  const hidden: string[] = [];
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press('Tab');
+    const unseen = await page.evaluate(() => {
+      const item = document.activeElement as HTMLElement;
+      // A field shows it with its line.
+      const seen = item === document.body || item.matches('input, select, textarea') || (getComputedStyle(item).outlineStyle !== 'none' && getComputedStyle(item).outlineWidth !== '0px');
+      return seen ? null : item.outerHTML.slice(0, 120);
+    });
+    if (unseen) {
+      hidden.push(unseen);
+    }
+  }
+  expect(hidden).toEqual([]);
 });
 
 test('every screen fits, in both themes and languages', async ({ page }) => {

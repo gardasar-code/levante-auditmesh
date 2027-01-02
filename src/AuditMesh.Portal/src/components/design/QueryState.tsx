@@ -13,11 +13,13 @@ import { formatClock } from './Time';
 
 interface Props<T> {
   query: Pick<UseQueryResult<T, unknown>, 'data' | 'error' | 'refetch' | 'dataUpdatedAt'>;
+  /** What stands above an error when there is no data. Without it the page has no heading then. */
+  heading?: ReactNode;
   children: (data: T) => ReactNode;
 }
 
 /** Old data stays visible when a later request fails, together with the error: it must not look current. */
-export function QueryState<T>({ query, children }: Readonly<Props<T>>) {
+export function QueryState<T>({ query, heading, children }: Readonly<Props<T>>) {
   const { t, i18n } = useTranslation();
   const error = query.error ? (
     <ErrorMessage
@@ -30,13 +32,16 @@ export function QueryState<T>({ query, children }: Readonly<Props<T>>) {
     />
   ) : null;
   if (query.data === undefined) {
-    return (
-      error ?? (
-        <Stack role="status" aria-label={t('common.loading')} spacing={2}>
-          <Skeleton variant="rounded" height={40} />
-          <Skeleton variant="rounded" height={120} />
-        </Stack>
-      )
+    return error ? (
+      <Stack spacing={3}>
+        {heading}
+        {error}
+      </Stack>
+    ) : (
+      <Stack role="status" aria-label={t('common.loading')} spacing={2}>
+        <Skeleton variant="rounded" height={40} />
+        <Skeleton variant="rounded" height={120} />
+      </Stack>
     );
   }
 

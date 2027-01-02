@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import NextLink from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import BugReport from '@mui/icons-material/BugReportOutlined';
@@ -24,6 +24,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { visuallyHidden } from '@mui/utils';
 import { useTranslation } from 'react-i18next';
 
 import { useListApprovals } from '@/lib/generated/api';
@@ -53,6 +54,15 @@ export function Shell({ caller, children }: Readonly<{ caller: Caller; children:
   const { t } = useTranslation();
   const { workspace } = useParams<{ workspace?: string }>();
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  const shown = useRef(path);
+  useEffect(() => {
+    // The link of the old page is gone. Without this the keyboard starts again at the top of the document.
+    if (shown.current !== path) {
+      shown.current = path;
+      document.getElementById('content')?.focus({ preventScroll: true });
+    }
+  }, [path]);
   const name = (
     <Link component={NextLink} href="/" color="inherit" underline="hover" variant="h4">
       {t('app.name')}
@@ -104,7 +114,7 @@ export function Shell({ caller, children }: Readonly<{ caller: Caller; children:
               <Account caller={caller} />
             </Drawer>
           ) : null}
-          <Box component="main" id="content" tabIndex={-1} sx={{ maxWidth: 1600, px: { xs: 4, sm: 6, md: 8 }, py: 6, '&:focus': { outline: 'none' } }}>
+          <Box component="main" id="content" tabIndex={-1} sx={{ maxWidth: 1600, px: { xs: 4, sm: 6, md: 8 }, py: 6, '&:focus, &:focus-visible': { outline: 'none' } }}>
             {children}
           </Box>
         </div>
@@ -120,6 +130,7 @@ function Sections({ workspace, caller, onGo }: Readonly<{ workspace: string; cal
   // A program waits for these at most 15 minutes, so they have to be seen from every page.
   const requests = useListApprovals(workspace, { waiting: true, limit: approvalLimit }, { query: { enabled: canTriage(caller.role), refetchInterval: 30_000, retry: false } });
   const waiting = requests.data?.items.filter((item) => item.canDecide).length ?? 0;
+  const count = waiting === approvalLimit ? `${approvalLimit}+` : waiting;
 
   return (
     <Box component="nav" aria-label={t('app.menu')} sx={{ flexGrow: 1 }}>
@@ -142,8 +153,9 @@ function Sections({ workspace, caller, onGo }: Readonly<{ workspace: string; cal
                   </ListItemIcon>
                   <ListItemText primary={t(`app.${section}`)} slotProps={{ primary: { sx: { fontWeight: current ? 600 : 400 } } }} />
                   {section === 'approvals' && waiting > 0 ? (
-                    <Typography component="span" variant="caption" sx={{ fontWeight: 600 }}>
-                      {t('app.waiting', { count: waiting === approvalLimit ? `${approvalLimit}+` : waiting })}
+                    <Typography component="span" variant="caption" sx={{ fontWeight: 600, marginInlineStart: 2, px: 2, borderRadius: 4, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+                      <span aria-hidden>{count}</span>
+                      <span style={visuallyHidden}>{t('app.waiting', { count })}</span>
                     </Typography>
                   ) : null}
                 </ListItemButton>

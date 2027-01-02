@@ -71,6 +71,8 @@ export function ApprovalsScreen({ workspace }: Readonly<{ workspace: string }>) 
               <Typography>{t(all ? 'approvals.none' : 'approvals.empty')}</Typography>
             ) : (
               <DataTable
+                // The buttons are in the last column.
+                cardsBelow="lg"
                 label={t('approvals.title')}
                 rows={page.items}
                 rowKey={(item) => item.id}
